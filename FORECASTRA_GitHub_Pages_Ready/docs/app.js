@@ -590,10 +590,13 @@
   }
   function rainfallPage() {
     const daily = state.weather?.daily;
-    return `${pageHeading('Rainfall','Recent precipitation and forecast rainfall at the selected coordinate')}
-      <div class="metric-grid">${metric('RAIN RIGHT NOW',num(currentOrDash('precipitation')),'mm','Current conditions')}${metric('TODAY TOTAL',num(daily?.precipitation_sum?.[0]),'mm','Daily forecast')}${metric('NEXT 72 HOURS',num(state.alertMetrics.nextRain),'mm','Forecast accumulation')}${metric('RAIN CHANCE',num(daily?.precipitation_probability_max?.[0],0),'%','Maximum daily probability')}</div>
-      <div class="two-col">${panel('HOURLY PRECIPITATION','Millimetres · recent and forecast',`<div class="chart-box"><canvas id="rainHourChart"></canvas></div>`)}${panel('DAILY PRECIPITATION','Daily forecast totals',`<div class="chart-box"><canvas id="rainDayChart"></canvas></div>`)}</div>
-      <div class="info-strip" style="margin-top:13px">Precipitation estimates are forecast-grid values. Rainfall distribution can vary substantially over short distances, especially during convective storms.</div>`;
+    const todayIndex = currentDailyIndex(daily);
+    const todayTotal = todayIndex >= 0 ? daily?.precipitation_sum?.[todayIndex] : null;
+    const todayChance = todayIndex >= 0 ? daily?.precipitation_probability_max?.[todayIndex] : null;
+    return pageHeading('Rainfall','Hourly precipitation and daily forecast totals for the selected location')
+      + '<div class="metric-grid">' + metric('RAIN RIGHT NOW',num(currentOrDash('precipitation')),'mm','Current model estimate') + metric('TODAY TOTAL',num(todayTotal),'mm','Daily forecast for local today') + metric('NEXT 72 HOURS',num(state.alertMetrics.nextRain),'mm','Forecast accumulation from now') + metric('RAIN CHANCE',num(todayChance,0),'%','Maximum daily forecast probability') + '</div>'
+      + '<div class="two-col">' + panel('HOURLY PRECIPITATION','mm per hour · recent 12 hours and next 48 hours','<div class="chart-box"><canvas id="rainHourChart"></canvas></div>') + panel('DAILY PRECIPITATION','mm per day · today and next six days','<div class="chart-box"><canvas id="rainDayChart"></canvas></div>') + '</div>'
+      + '<div class="info-strip" style="margin-top:13px">Precipitation estimates are forecast-grid values, not a local rain-gauge reading. Rainfall can vary substantially over short distances.</div>';
   }
   function floodPage() {
     const a = state.alertMetrics, score = Math.min(100, Math.round(((a.pastRain||0)/100*35 + (a.nextRain||0)/150*45 + (a.maxWind||0)/100*20)));
@@ -823,9 +826,15 @@
     try{const cache=JSON.parse(localStorage.getItem('forecastraCycloneCache')||'null');if(cache?.records){state.cycloneRecords=cache.records;state.cycloneSources=cache.sources||[];state.cycloneFetchedAt=cache.fetchedAt;state.cycloneOffline=true;}}catch{}
   }
   function climatePage() {
+    const daily = state.weather?.daily || {};
+    const todayIndex = currentDailyIndex(daily);
+    const todayMax = todayIndex >= 0 ? daily.temperature_2m_max?.[todayIndex] : null;
+    const todayMin = todayIndex >= 0 ? daily.temperature_2m_min?.[todayIndex] : null;
+    const forecastRainTotal = dailyForecastIndices(daily,7).reduce((sum,index)=>sum+(Number(daily.precipitation_sum?.[index])||0),0);
+    const forecastMaxWind = Math.max(0,...dailyForecastIndices(daily,7).map(index=>Number(daily.wind_speed_10m_max?.[index])).filter(Number.isFinite));
     return `${pageHeading('Climate Analytics','Explore recent weather patterns; short-term weather is not the same as long-term climate')}
       <div class="info-strip climate-study-note"><strong>IMPORTANT — CURRENT DATA LIMITATION</strong><p>This workspace currently summarizes <strong>recent daily weather data</strong>. A reliable <strong>climate-trend study</strong> needs <strong>longer, quality-controlled records</strong>, suitable <strong>reference periods</strong> and <strong>appropriate statistical methods</strong>.</p><p>Therefore, the charts below describe recent weather patterns; they should not be interpreted as proof of long-term climate change or a formal climate trend.</p></div>
-      <div class="metric-grid">${metric('DAILY MAX TEMP',num(state.weather?.daily?.temperature_2m_max?.[0]),'°C','Today forecast')}${metric('DAILY MIN TEMP',num(state.weather?.daily?.temperature_2m_min?.[0]),'°C','Today forecast')}${metric('WEEK RAIN TOTAL',num(state.weather?.daily?.precipitation_sum?.reduce((s,v)=>s+(Number(v)||0),0)),'mm','Available forecast days')}${metric('MAX WIND',num(Math.max(0,...(state.weather?.daily?.wind_speed_10m_max||[]))),'km/h','Forecast period')}</div>
+      <div class="metric-grid">${metric('DAILY MAX TEMP',num(todayMax),'°C','Today forecast')}${metric('DAILY MIN TEMP',num(todayMin),'°C','Today forecast')}${metric('WEEK RAIN TOTAL',num(forecastRainTotal),'mm','Today and next six forecast days')}${metric('MAX WIND',num(forecastMaxWind),'km/h','Today and next six forecast days')}</div>
       <div class="two-col">${panel('TEMPERATURE RANGE','Daily forecast · °C',`<div class="chart-box"><canvas id="climateTempChart"></canvas></div>`)}${panel('PRECIPITATION PATTERN','Daily forecast · mm',`<div class="chart-box"><canvas id="climateRainChart"></canvas></div>`)}</div><h3 class="climate-section-title">CLIMATE INTELLIGENCE · SCIENTIFIC ANALYSIS FRAMEWORK</h3>
       <div class="two-col">
       <div class="content-card"><h3>TEMPERATURE & HEAT EXTREMES</h3><ul><li><strong>Mean temperature:</strong> annual and seasonal averages.</li><li><strong>Temperature anomalies:</strong> departures from a defined climatological normal.</li><li><strong>Hot days and warm nights:</strong> frequency above locally appropriate thresholds.</li><li><strong>Heatwaves:</strong> duration, intensity, frequency and spatial extent using documented definitions.</li><li><strong>Cold extremes:</strong> cold spells and cold-night frequency where relevant.</li><li><strong>Urban heat:</strong> assess land-cover and urbanisation effects separately.</li></ul></div>
