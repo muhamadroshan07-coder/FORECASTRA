@@ -850,11 +850,11 @@
       <div id="historyOutput">${panel('HISTORICAL DATA','',`<div class="coverage">Choose a date range and load archive data. Historical availability depends on the source dataset and location.</div>`)}</div>`;
   }
   function chatMarkup() {
-    return `${pageHeading('Research AI','Ask environmental questions, analyse datasets and draft research summaries')}
-      <div class="chat-layout"><section class="chat-shell"><div class="chat-head"><div class="ai-badge">F</div><div class="chat-head-copy"><strong>FORECASTRA Research AI</strong><div>Environmental research assistant · powered by your configured Groq model</div></div><span class="status-pill off" id="aiConnectionStatus">CHECKING…</span></div>
-      <div class="chat-stream" id="chatStream"><div class="chat-welcome"><div class="ai-badge">F</div><h2>What would you like to investigate?</h2><p>Ask about weather, rainfall, climate records, flood screening or an uploaded dataset. I will separate observations, forecasts and estimates, and point out data limitations.</p><div class="suggestions"><button class="suggestion" data-prompt="Summarise the current weather at my selected location.">Summarise current weather</button><button class="suggestion" data-prompt="Explain the rainfall signals relevant to flood screening at this location.">Explain flood indicators</button><button class="suggestion" data-prompt="Help me design a fair comparison between baseline flood model A and enhanced model B.">Compare flood models</button><button class="suggestion" data-prompt="Analyse the dataset I uploaded and explain its main trends and limitations.">Analyse uploaded data</button></div></div></div>
-      <form class="chat-compose" id="chatForm"><div class="composer-box"><textarea id="chatInput" rows="1" placeholder="Message FORECASTRA…" aria-label="Message FORECASTRA"></textarea><div class="composer-tools"><div class="composer-left"><button type="button" class="tool-btn" id="micButton" title="Dictate your message">🎙 Microphone</button><button type="button" class="tool-btn" id="talkButton" title="Start voice conversation">◉ Talk mode</button><span class="tool-status" id="voiceStatus">Enter to send · Shift + Enter for a new line</span></div><button class="send-btn" id="chatSend" type="submit" aria-label="Send message">↑</button></div></div><div class="composer-disclaimer">AI analysis can be incomplete · Not an official emergency warning</div></form></section>
-      <aside class="chat-context"><div class="context-card research-graphs-card"><div class="research-graph-heading"><div><h3>LIVE RESEARCH GRAPHS</h3><p>Updated from the selected location’s latest Open-Meteo data. Forecast-grid estimates, not ground-station measurements.</p></div><button type="button" class="secondary-btn" id="refreshResearchGraphs">↻ Refresh</button></div><div class="research-live-meta" id="researchGraphStatus">Waiting for weather data…</div><h4>THREE-DAY OUTLOOK · REAL DATA</h4><div class="chart-box small"><canvas id="researchOutlookChart"></canvas></div><div class="chart-box small"><canvas id="researchTempChart"></canvas></div><div class="chart-box small"><canvas id="researchRainChart"></canvas></div><div class="chart-box small"><canvas id="researchWindChart"></canvas></div><h3>GROUND-STATION OBSERVATIONS</h3><p>Recorded river water levels from the nearest available Tamil Nadu station. These are historical station observations, not live weather readings.</p><div id="researchStationStatus" class="metric-foot">Checking available station records…</div><div class="chart-box small"><canvas id="researchStationChart"></canvas></div><div id="researchDatasetGraph"></div><p class="metric-foot">Source: Open-Meteo · selected location · timestamps and units shown on each chart</p></div><div class="context-card"><h3>SELECTED CONTEXT</h3><p><strong style="color:var(--text)">${escapeHTML(state.location.name)}</strong><br>${state.location.lat.toFixed(4)}°, ${state.location.lon.toFixed(4)}°<br>${state.weather?.current ? `${num(state.weather.current.temperature_2m)}°C · ${weatherDescription(state.weather.current.weather_code)}` : 'Weather data unavailable'}</p></div><div class="context-card"><h3>AVAILABLE DATA</h3><ul><li>Current weather and forecast</li><li>Rainfall screening indicators</li><li>Selected elevation grid</li><li>${state.dataset ? `Uploaded dataset: ${escapeHTML(state.dataset.name)}` : 'No user dataset loaded'}</li></ul></div><div class="context-card"><h3>VOICE CONTROLS</h3><p>Talk mode listens for your question and reads Research AI replies aloud. Choose a voice available on this device.</p><div class="field" style="margin:10px 0"><label for="aiVoiceSelect">RESEARCH AI VOICE</label><select id="aiVoiceSelect"><option value="auto-female-en-IN">Female · Indian English (recommended)</option></select></div><div class="report-actions"><button class="secondary-btn" id="testAiVoice" type="button">▶ Test voice</button><button class="primary-btn" data-start-talk>Start talk mode</button></div><small class="muted" id="aiVoiceStatus">Using the closest available female English (India) voice.</small></div></aside></div>`;
+    return `<div class="chat-layout chat-layout-full"><section class="chat-shell chat-shell-full">
+      <div class="chat-head chat-head-prominent"><img class="research-brand-icon" src="./icon.png" alt="FORECASTRA logo"><div class="chat-head-copy"><strong>FORECASTRA Research AI</strong><div>Your environmental research assistant · clear explanations backed by real data</div></div><span class="status-pill off" id="aiConnectionStatus">CHECKING…</span></div>
+      <div class="chat-stream" id="chatStream"><div class="chat-welcome"><img class="research-welcome-icon" src="./icon.png" alt="FORECASTRA"><h2>What would you like to investigate?</h2><p>Ask me anything about weather, climate, rainfall, floods or environmental datasets. I’ll explain it clearly and use the available evidence.</p><div class="suggestions"><button class="suggestion" data-prompt="Explain the current weather at my selected location in simple words.">Explain current weather</button><button class="suggestion" data-prompt="Show me a graph of the next three days of weather at my selected location.">Show a weather graph</button><button class="suggestion" data-prompt="Explain the rainfall signals relevant to flood screening at this location.">Explain flood indicators</button><button class="suggestion" data-prompt="Analyse the dataset I uploaded and explain its main trends and limitations.">Analyse uploaded data</button></div></div></div>
+      <form class="chat-compose chat-compose-full" id="chatForm"><div class="composer-box"><textarea id="chatInput" rows="1" placeholder="Ask FORECASTRA anything…" aria-label="Message FORECASTRA"></textarea><div class="composer-tools"><div class="composer-left"><button type="button" class="tool-btn" id="micButton" title="Dictate your message">🎙 Microphone</button><button type="button" class="tool-btn" id="talkButton" title="Start voice conversation">◉ Talk mode</button><span class="tool-status" id="voiceStatus">Enter to send · Shift + Enter for a new line</span></div><button class="send-btn" id="chatSend" type="submit" aria-label="Send message">↑</button></div></div><div class="composer-disclaimer">AI analysis can be incomplete · Not an official emergency warning</div></form>
+    </section></div>`;
   }
   function dataLabPage() {
     return `${pageHeading('Data Laboratory','Upload datasets, explore environmental data and compare flood-model performance')}
@@ -1107,6 +1107,7 @@
       'Settings': settingsPage
     };
     view.innerHTML = (templates[state.page] || globalIntelligencePage)();
+    document.body.classList.toggle('research-ai-active',state.page==='Research AI');
     $('topTitle').textContent = state.page;
     $('topKicker').textContent = ({'Global Intelligence':'WORLDWIDE SITUATIONAL PICTURE','3D Earth':'GLOBAL OBSERVATION','Research AI':'ENVIRONMENTAL RESEARCH ASSISTANT','Data Laboratory':'DATA ANALYSIS WORKSPACE','API Management':'CONNECTED SERVICES','Settings':'WORKSPACE CONFIGURATION'}[state.page] || 'ENVIRONMENTAL INTELLIGENCE WORKSPACE');
     document.querySelectorAll('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.page === state.page));
@@ -1148,41 +1149,11 @@
       chart('climateTempChart','line',weather.daily.time.map(t=>t.slice(5)),[{label:'Minimum °C',data:weather.daily.temperature_2m_min,borderColor:'#2bb9e0',pointRadius:2},{label:'Maximum °C',data:weather.daily.temperature_2m_max,borderColor:'#f1a342',pointRadius:2}]);
       chart('climateRainChart','bar',weather.daily.time.map(t=>t.slice(5)),[{label:'Precipitation mm',data:weather.daily.precipitation_sum,backgroundColor:'#239ec4'}]);
     }
-    if (state.page === 'Research AI') {
-      const today = String(weather.current?.time || new Date().toISOString()).slice(0,10);
-      const todayIndex = Math.max(0,(weather.daily.time||[]).indexOf(today));
-      const outlookIndices=[todayIndex-1,todayIndex,todayIndex+1].filter(i=>i>=0&&i<weather.daily.time.length);
-      const outlookLabels=outlookIndices.map((i,n)=>n===0&&weather.daily.time[i]<today?'Yesterday':weather.daily.time[i]===today?'Today':'Tomorrow');
-      const d=weather.daily;
-      chart('researchOutlookChart','bar',outlookLabels,[
-        {type:'line',label:'Maximum temperature (°C)',data:outlookIndices.map(i=>d.temperature_2m_max?.[i]??null),borderColor:'#f4ad62',backgroundColor:'rgba(244,173,98,.08)',yAxisID:'yTemp',tension:.25,pointRadius:4},
-        {type:'line',label:'Minimum temperature (°C)',data:outlookIndices.map(i=>d.temperature_2m_min?.[i]??null),borderColor:'#35c8e5',backgroundColor:'rgba(53,200,229,.08)',yAxisID:'yTemp',tension:.25,pointRadius:4},
-        {type:'bar',label:'Rainfall (mm)',data:outlookIndices.map(i=>d.precipitation_sum?.[i]??null),backgroundColor:'rgba(54,169,213,.45)',borderColor:'#36a9d5',borderWidth:1,yAxisID:'yRain'},
-        {type:'line',label:'Rain probability (%)',data:outlookIndices.map(i=>d.precipitation_probability_max?.[i]??null),borderColor:'#70d6b1',borderDash:[5,4],yAxisID:'yProb',tension:.2,pointRadius:3}
-      ],{plugins:{tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+(ctx.parsed.y??'—')+(ctx.dataset.yAxisID==='yTemp'?' °C':ctx.dataset.yAxisID==='yRain'?' mm':ctx.dataset.yAxisID==='yProb'?' %':'')}}},scales:{x:{ticks:{color:'#90a4b8'},grid:{display:false}},yTemp:{position:'left',title:{display:true,text:'Temperature °C'},ticks:{color:'#90a4b8'}},yRain:{position:'right',beginAtZero:true,title:{display:true,text:'Rainfall mm'},ticks:{color:'#36a9d5'},grid:{drawOnChartArea:false}},yProb:{display:false,min:0,max:100}}});
-      const graphStatus=$('researchGraphStatus');
-      if(graphStatus)graphStatus.textContent='Source: Open-Meteo · Retrieved '+new Date().toLocaleTimeString()+' · Forecast grid for '+state.location.name+' · Values update when refreshed';
-      const times = (weather.hourly.time || []).slice(currentIndex, currentIndex + 48);
-      const labels = times.map(t => t.slice(5,16).replace('T',' '));
-      const start = currentIndex, end = Math.min(weather.hourly.time.length, currentIndex + 48);
-      chart('researchTempChart','line',labels,[{label:'Temperature (°C)',data:weather.hourly.temperature_2m.slice(start,end),borderColor:'#35c8e5',backgroundColor:'rgba(53,200,229,.12)',fill:true,tension:.25,pointRadius:0}]);
-      chart('researchRainChart','bar',labels,[{label:'Precipitation (mm)',data:weather.hourly.precipitation.slice(start,end),backgroundColor:'rgba(54,169,213,.55)',borderColor:'#36a9d5',borderWidth:1}]);
-      chart('researchWindChart','line',labels,[{label:'Wind speed (km/h)',data:weather.hourly.wind_speed_10m.slice(start,end),borderColor:'#e5a13b',backgroundColor:'rgba(229,161,59,.10)',fill:true,tension:.25,pointRadius:0}]);
-      const datasetBox = $('researchDatasetGraph');
-      if (datasetBox && state.dataset?.numeric?.length) {
-        const column = state.dataset.numeric[0], rows = state.dataset.rows.slice(0,48);
-        datasetBox.innerHTML = '<h3>UPLOADED DATASET · ' + escapeHTML(column) + '</h3><div class="chart-box small"><canvas id="researchDatasetChart"></canvas></div>';
-        chart('researchDatasetChart','line',rows.map((row,i)=>String(row[state.dataset.columns.find(c=>/date|time|year/i.test(c))] ?? i+1)),[{label:column,data:rows.map(row=>datasetNumber(row[column])),borderColor:'#70d6b1',pointRadius:2,tension:.2}]);
-      } else if (datasetBox) {
-        datasetBox.innerHTML = '<p class="metric-foot">Upload a CSV, XLSX or JSON dataset in Data Laboratory to see its measured values graphed here.</p>';
-      }
-    }
   }
   function bindPageEvents() {
     $('refreshGlobal')?.addEventListener('click',()=>refreshLocationData(false));
     $('refreshOverview')?.addEventListener('click',()=>refreshLocationData(false));
     $('refreshProviders')?.addEventListener('click',refreshAdditionalWeatherProviders);
-    $('refreshResearchGraphs')?.addEventListener('click',async()=>{const button=$('refreshResearchGraphs');if(button)button.disabled=true;try{await loadWeather();renderChartsForPage();statusToast('Research graphs refreshed with the latest available data.');}catch(error){statusToast('Could not refresh research graphs: '+error.message,true);}finally{if(button)button.disabled=false;} });
     $('refreshOcean')?.addEventListener('click',loadOceanData);
     $('openEarthBtn')?.addEventListener('click',()=>navigate('3D Earth'));
     $('layersBtn')?.addEventListener('click',()=>statusToast('Base layer: satellite imagery when available, with OpenStreetMap fallback. RainViewer radar can be toggled separately.'));
@@ -1617,15 +1588,29 @@ ${weatherReportHtml(d)}
       flushList();paragraph.push(t);
     }flushParagraph();flushList();return blocks.join('')||'<p></p>';
   }
-  function addChatMessage(role,text){
+  function attachInlineResearchChart(bubble,spec){
+    if(!bubble||!spec||!window.Chart)return;
+    const wrap=document.createElement('section');wrap.className='chat-inline-chart';
+    const heading=document.createElement('div');heading.className='chat-inline-chart-heading';heading.textContent=spec.title||'Research graph';
+    const canvas=document.createElement('canvas');canvas.id='inline-research-chart-'+Date.now()+'-'+Math.floor(Math.random()*100000);
+    const frame=document.createElement('div');frame.className='chat-inline-chart-frame';frame.append(canvas);
+    const source=document.createElement('p');source.className='chat-inline-chart-source';source.textContent=spec.source||'Source and date range are shown in the chart data.';
+    wrap.append(heading,frame,source);bubble.append(wrap);
+    chart(canvas.id,spec.type||'line',spec.labels||[],spec.datasets||[],spec.options||{});
+  }
+  function addChatMessage(role,text,chartSpec){
     const stream=$('chatStream');if(!stream)return;stream.querySelector('.chat-welcome')?.remove();
     const row=document.createElement('div');row.className='chat-message '+role;
-    const avatar=document.createElement('div');avatar.className='chat-avatar';avatar.textContent=role==='user'?'YOU':'F';
+    const avatar=document.createElement('div');avatar.className='chat-avatar';
+    if(role==='user')avatar.textContent='YOU';
+    else{const logo=document.createElement('img');logo.src='./icon.png';logo.alt='FORECASTRA';logo.className='chat-avatar-logo';avatar.append(logo);}
     const bubble=document.createElement('div');bubble.className='chat-bubble';
     if(role==='assistant')bubble.innerHTML=formatAssistantText(text);else bubble.textContent=text;
-    row.append(avatar,bubble);stream.append(row);stream.scrollTop=stream.scrollHeight;return bubble;
+    row.append(avatar,bubble);stream.append(row);
+    if(role==='assistant'&&chartSpec)attachInlineResearchChart(bubble,chartSpec);
+    stream.scrollTop=stream.scrollHeight;return bubble;
   }
-  function renderChatHistory(){if(!state.chat.length)return;const stream=$('chatStream');stream.innerHTML='';state.chat.forEach(item=>addChatMessage(item.role,item.content));}
+  function renderChatHistory(){if(!state.chat.length)return;const stream=$('chatStream');stream.innerHTML='';state.chat.forEach(item=>addChatMessage(item.role,item.content,item.chartSpec));}
   async function loadResearchStationObservations(){
     if(Array.isArray(state.researchStationRows)) return state.researchStationRows;
     if(!state.supabase) return [];
@@ -1677,6 +1662,55 @@ ${weatherReportHtml(d)}
     }
     databaseContext.historicalCyclones=(state.cycloneRecords||[]).filter(r=>r.kind==='historical_track').slice(0,60).map(r=>({title:r.title,season:r.season,source:r.source,start:r.issuedAt,end:r.expiresAt,maxWindKt:r.maxWindKt,minPressureHpa:r.minPressureHpa,description:r.description,trackPoints:(r.track||[]).length,track:(r.track||[]).filter((p,i,a)=>i===0||i===a.length-1||i%Math.max(1,Math.floor(a.length/8))===0).slice(0,10)}));databaseContext.cycloneOfficialAlerts=(state.cycloneRecords||[]).filter(r=>r.kind==='official_alert').slice(0,30);databaseContext.cycloneGlobalEvents=(state.cycloneRecords||[]).filter(r=>r.kind==='global_event').slice(0,30);databaseContext.currentCycloneTracks=(state.cycloneRecords||[]).filter(r=>r.kind==='official_track').map(r=>({title:r.title,source:r.source,severity:r.severity,issuedAt:r.issuedAt,latestWindKmph:r.latestWindKmph,observedTrack:r.track,forecastTrack:r.forecastTrack}));const daily=state.weather?.daily||{};const today=String(state.weather?.current?.time||'').slice(0,10);const todayIndex=Math.max(0,(daily.time||[]).indexOf(today));const graphHourly=state.weather?.hourly||{};const hourlyStart=Math.max(0,(graphHourly.time||[]).findIndex(t=>t>=String(state.weather?.current?.time||'')));const researchGraphData={dailyOutlook:[todayIndex-1,todayIndex,todayIndex+1].filter(i=>i>=0&&(daily.time||[])[i]).map(i=>({date:daily.time[i],maxTempC:daily.temperature_2m_max?.[i],minTempC:daily.temperature_2m_min?.[i],rainMm:daily.precipitation_sum?.[i],rainChancePercent:daily.precipitation_probability_max?.[i],maxWindKmh:daily.wind_speed_10m_max?.[i]})),nextHours:(graphHourly.time||[]).slice(hourlyStart,hourlyStart+12).map((time,j)=>({time,temperatureC:graphHourly.temperature_2m?.[hourlyStart+j],precipitationMm:graphHourly.precipitation?.[hourlyStart+j],rainChancePercent:graphHourly.precipitation_probability?.[hourlyStart+j],windKmh:graphHourly.wind_speed_10m?.[hourlyStart+j]}))};return{location:state.location,retrievedAt:new Date().toISOString(),researchGraphData,current:state.weather?.current||null,daily:state.weather?.daily||null,elevationM:state.elevation,screeningIndicators:state.alertMetrics,databaseContext,uploadedWeatherDocument:state.weatherDocument?{name:state.weatherDocument.name,kind:state.weatherDocument.kind,dates:state.weatherDocument.dates,units:state.weatherDocument.units,findings:state.weatherDocument.findings,extractedText:state.weatherDocument.excerpt}:null,uploadedDataset:state.dataset?{name:state.dataset.name,rowCount:state.dataset.rows.length,columns:state.dataset.columns,columnProfiles:state.dataset.columnProfiles,numericSummary:state.dataset.summary,weatherReport:classifyWeatherDataset(state.dataset),sampleRows:state.dataset.rows.slice(0,20)}:null};
   }
+  function userRequestedGraph(question){
+    return /\\b(graph|chart|plot|visuali[sz]e|draw|show.*trend|plot.*trend)\\b/i.test(String(question||''));
+  }
+  function buildRequestedResearchGraph(question){
+    const q=String(question||'').toLowerCase(),weather=state.weather;
+    if(/\\b(river|water.?level|ground.?station|station observation)\\b/.test(q)){
+      const rows=state.researchStationRows||[],nearest=state.researchNearestStation;
+      if(!rows.length||!nearest||nearest.distanceKm>150)return null;
+      return {title:'Ground-station river water-level observations',source:nearest.name+' · '+(nearest.district||'Tamil Nadu')+' · '+nearest.distanceKm.toFixed(1)+' km away · recorded observations · latest stored: '+(rows[rows.length-1]?.observed_at_local||'unknown'),type:'line',labels:rows.map(r=>r.observed_at_local||''),datasets:[{label:'Observed river water level (m)',data:rows.map(r=>Number(r.water_level_m)),borderColor:'#70d6b1',backgroundColor:'rgba(112,214,177,.12)',fill:true,tension:.18,pointRadius:2}],options:{scales:{y:{title:{display:true,text:'Water level (m)'}}}}};
+    }
+    const dataset=state.dataset;
+    if(dataset&&(/\\b(dataset|uploaded file|uploaded data)\\b/.test(q)||dataset.numeric.some(c=>q.includes(c.toLowerCase())))){
+      const requested=dataset.numeric.find(c=>q.includes(c.toLowerCase()))||dataset.numeric[0];
+      if(requested){
+        const xColumn=dataset.columns.find(c=>/date|time|year|timestamp/i.test(c));
+        const step=Math.max(1,Math.ceil(dataset.rows.length/300));
+        const rows=dataset.rows.filter((_,i)=>i%step===0).slice(0,300);
+        return {title:'Uploaded dataset · '+requested,source:dataset.name+' · '+rows.length+' plotted records sampled evenly from '+dataset.rows.length+' rows · user-supplied data',type:'line',labels:rows.map((row,i)=>String(xColumn?(row[xColumn]??i+1):i+1)),datasets:[{label:requested,data:rows.map(row=>datasetNumber(row[requested])),borderColor:'#70d6b1',backgroundColor:'rgba(112,214,177,.12)',fill:true,tension:.16,pointRadius:0}]};
+      }
+    }
+    if(!weather?.daily||!weather?.hourly)return null;
+    const hourly=/\\b(hourly|hours|next 24|next 48)\\b/.test(q);
+    if(hourly){
+      const currentIndex=Math.max(0,weather.hourly.time.findIndex(t=>t>=weather.current.time));
+      const end=Math.min(weather.hourly.time.length,currentIndex+48);
+      const times=weather.hourly.time.slice(currentIndex,end),labels=times.map(t=>t.slice(5,16).replace('T',' '));
+      let variables=[];
+      if(/rain|precip/.test(q))variables=[{key:'precipitation',label:'Precipitation (mm)',color:'#35a9d5'}];
+      else if(/wind/.test(q))variables=[{key:'wind_speed_10m',label:'Wind speed (km/h)',color:'#e5a13b'}];
+      else if(/humid/.test(q))variables=[{key:'relative_humidity_2m',label:'Relative humidity (%)',color:'#70d6b1'}];
+      else if(/probab|chance/.test(q))variables=[{key:'precipitation_probability',label:'Rain probability (%)',color:'#70d6b1'}];
+      else variables=[{key:'temperature_2m',label:'Temperature (°C)',color:'#35c8e5'}];
+      const datasets=variables.map(v=>({label:v.label,data:(weather.hourly[v.key]||[]).slice(currentIndex,end),borderColor:v.color,backgroundColor:v.color+'22',fill:true,tension:.22,pointRadius:0}));
+      if(!datasets.some(d=>d.data.length&&d.data.some(v=>v!=null)))return null;
+      return {title:'Hourly '+variables.map(v=>v.label.toLowerCase()).join(' and ')+' · next 48 hours',source:'Open-Meteo forecast grid · '+state.location.name+' · retrieved '+new Date().toLocaleString()+' · forecast values, not ground-station measurements',type:variables[0].key==='precipitation'?'bar':'line',labels,datasets};
+    }
+    const d=weather.daily,today=String(weather.current?.time||new Date().toISOString()).slice(0,10),todayIndex=Math.max(0,d.time.indexOf(today));
+    let indices;
+    if(/next week|7.?day|seven.?day/.test(q))indices=Array.from({length:Math.min(7,d.time.length-todayIndex)},(_,i)=>todayIndex+i);
+    else indices=[todayIndex-1,todayIndex,todayIndex+1].filter(i=>i>=0&&i<d.time.length);
+    const labels=indices.map(i=>d.time[i]===today?'Today':d.time[i]<today?'Yesterday':'Tomorrow');
+    let datasets=[];
+    if(/rain|precip/.test(q))datasets=[{label:'Rainfall (mm)',data:indices.map(i=>d.precipitation_sum?.[i]??null),backgroundColor:'rgba(53,169,213,.55)',borderColor:'#35a9d5',borderWidth:1}];
+    else if(/wind/.test(q))datasets=[{label:'Peak wind speed (km/h)',data:indices.map(i=>d.wind_speed_10m_max?.[i]??null),borderColor:'#e5a13b',backgroundColor:'rgba(229,161,59,.15)',fill:true,tension:.2,pointRadius:3}];
+    else if(/probab|chance/.test(q))datasets=[{label:'Chance of rain (%)',data:indices.map(i=>d.precipitation_probability_max?.[i]??null),borderColor:'#70d6b1',backgroundColor:'rgba(112,214,177,.15)',fill:true,tension:.2,pointRadius:3}];
+    else if(/temp/.test(q))datasets=[{label:'Maximum temperature (°C)',data:indices.map(i=>d.temperature_2m_max?.[i]??null),borderColor:'#f4ad62',tension:.2,pointRadius:3},{label:'Minimum temperature (°C)',data:indices.map(i=>d.temperature_2m_min?.[i]??null),borderColor:'#35c8e5',tension:.2,pointRadius:3}];
+    else datasets=[{label:'Maximum temperature (°C)',data:indices.map(i=>d.temperature_2m_max?.[i]??null),borderColor:'#f4ad62',tension:.2,pointRadius:3},{label:'Minimum temperature (°C)',data:indices.map(i=>d.temperature_2m_min?.[i]??null),borderColor:'#35c8e5',tension:.2,pointRadius:3},{label:'Rainfall (mm)',data:indices.map(i=>d.precipitation_sum?.[i]??null),backgroundColor:'rgba(53,169,213,.40)',borderColor:'#35a9d5',type:'bar',yAxisID:'yRain'}];
+    return {title:(/next week|7.?day|seven.?day/.test(q)?'Seven-day': 'Three-day')+' '+(/rain|precip/.test(q)?'rainfall':/wind/.test(q)?'wind':/temp/.test(q)?'temperature':'weather')+' graph',source:'Open-Meteo forecast grid · '+state.location.name+' · retrieved '+new Date().toLocaleString()+' · model forecast, not station observations',type:'line',labels,datasets,options:{scales:{y:{title:{display:true,text:/rain|precip/.test(q)?'Rainfall (mm)':/wind/.test(q)?'Wind speed (km/h)':/probab|chance/.test(q)?'Probability (%)':'Temperature (°C)'}},yRain:{position:'right',beginAtZero:true,title:{display:true,text:'Rainfall (mm)'},grid:{drawOnChartArea:false}}}}};
+  }
   async function sendAIMessage(forcedText) {
     const input=$('chatInput');const question=String(forcedText??input?.value??'').trim();if(!question||state.aiBusy)return;
     const previousAnswer=[...state.chat].reverse().find(item=>item.role==='assistant')?.content||'';
@@ -1708,16 +1742,22 @@ ${weatherReportHtml(d)}
     state.aiBusy=true;if($('chatSend'))$('chatSend').disabled=true;
     if(state.listening)stopListening();
     try{
-      setThinkingStage('Gathering weather, forecast and saved research context…',1);
+      const wantsGraph=userRequestedGraph(question);
+      setThinkingStage(wantsGraph?'Refreshing the data for your graph…':'Gathering weather, forecast and saved research context…',1);
+      if(wantsGraph)await loadWeather();
       const context=await aiContext();
+      const graphSpec=wantsGraph?buildRequestedResearchGraph(question):null;
       setThinkingStage('Sending your question to the configured AI service…',2);
       const data=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:aiQuestion,context,history:state.chat.slice(-9,-1).map(item=>({role:item.role,content:item.content.slice(0,2500)}))})});
       pending.classList.remove('thinking-bubble');
       state.config.groqConfigured=true;
       const connectionStatus=$('aiConnectionStatus');if(connectionStatus){connectionStatus.textContent='GROQ CONNECTED';connectionStatus.classList.remove('off');}
-      pending.innerHTML=formatAssistantText(data.answer);state.chat.push({role:'assistant',content:data.answer});localStorage.setItem('forecastraResearchChat',JSON.stringify(state.chat.slice(-60)));
-      persistSupabaseResearchMessage('assistant',data.answer).catch(error=>console.warn('Research reply was not saved:',error.message));
-      if(state.talkMode&&state.settings.autoSpeak) speakAnswer(data.answer);
+      const finalAnswer=wantsGraph&&!graphSpec?data.answer+'\\n\\nI could not find enough suitable data to draw that graph. Try asking for a weather, rainfall, temperature, wind, river-level or uploaded-dataset graph.':data.answer;
+      pending.innerHTML=formatAssistantText(finalAnswer);
+      if(graphSpec)attachInlineResearchChart(pending,graphSpec);
+      state.chat.push({role:'assistant',content:finalAnswer,...(graphSpec?{chartSpec:graphSpec}:{})});localStorage.setItem('forecastraResearchChat',JSON.stringify(state.chat.slice(-60)));
+      persistSupabaseResearchMessage('assistant',finalAnswer).catch(error=>console.warn('Research reply was not saved:',error.message));
+      if(state.talkMode&&state.settings.autoSpeak) speakAnswer(finalAnswer);
     }catch(error){
       state.config.groqConfigured=false;
       const connectionStatus=$('aiConnectionStatus');if(connectionStatus){connectionStatus.textContent=/limit reached|429/i.test(error.message)?'RATE LIMITED':'NOT CONNECTED';connectionStatus.classList.add('off');}
@@ -1781,7 +1821,7 @@ ${weatherReportHtml(d)}
     const saved=JSON.parse(localStorage.getItem('forecastraSettings')||'{}');state.settings={...state.settings,...saved};try{const localChat=JSON.parse(localStorage.getItem('forecastraResearchChat')||'[]');if(Array.isArray(localChat))state.chat=localChat.filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string').slice(-60);}catch{state.chat=[];}
     if(localStorage.getItem('forecastraTheme')==='light')document.body.classList.add('light');
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
-    bindNavigationAndHeader();clockTick();setInterval(clockTick,1000);setInterval(async()=>{try{await loadWeather();if(state.page==='Research AI'){renderChartsForPage();const status=$('researchGraphStatus');if(status)status.textContent='Auto-refreshed '+new Date().toLocaleTimeString()+' · Open-Meteo forecast grid · '+state.location.name; }},300000);updateTopLocation();
+    bindNavigationAndHeader();clockTick();setInterval(clockTick,1000);updateTopLocation();
     restoreCycloneCache();restoreHazardCache();
     await loadConfig();
     await refreshLocationData(false);
