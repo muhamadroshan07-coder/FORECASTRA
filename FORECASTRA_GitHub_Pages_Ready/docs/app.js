@@ -1781,7 +1781,7 @@ ${weatherReportHtml(d)}
     const saved=JSON.parse(localStorage.getItem('forecastraSettings')||'{}');state.settings={...state.settings,...saved};try{const localChat=JSON.parse(localStorage.getItem('forecastraResearchChat')||'[]');if(Array.isArray(localChat))state.chat=localChat.filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string').slice(-60);}catch{state.chat=[];}
     if(localStorage.getItem('forecastraTheme')==='light')document.body.classList.add('light');
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
-    bindNavigationAndHeader();clockTick();setInterval(clockTick,1000);updateTopLocation();
+    bindNavigationAndHeader();clockTick();setInterval(clockTick,1000);setInterval(async()=>{try{await loadWeather();if(state.page==='Research AI'){renderChartsForPage();const status=$('researchGraphStatus');if(status)status.textContent='Auto-refreshed '+new Date().toLocaleTimeString()+' · Open-Meteo forecast grid · '+state.location.name; }},300000);updateTopLocation();
     restoreCycloneCache();restoreHazardCache();
     await loadConfig();
     await refreshLocationData(false);
