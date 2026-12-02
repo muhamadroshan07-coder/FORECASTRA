@@ -1924,50 +1924,76 @@ ${weatherReportHtml(d)}
     return /\b(graph|chart|plot|visuali[sz]e|draw|show.*trend|plot.*trend)\b/i.test(String(question||''));
   }
   function buildRequestedResearchGraph(question){
-    const q=String(question||'').toLowerCase(),weather=state.weather;
-    if(/\b(river|water.?level|ground.?station|station observation)\b/.test(q)){
-      const rows=state.researchStationRows||[],nearest=state.researchNearestStation;
-      if(!rows.length||!nearest||nearest.distanceKm>150)return null;
-      return {title:'Ground-station river water-level observations',source:nearest.name+' · '+(nearest.district||'Tamil Nadu')+' · '+nearest.distanceKm.toFixed(1)+' km away · recorded observations · latest stored: '+(rows[rows.length-1]?.observed_at_local||'unknown'),type:'line',labels:rows.map(r=>r.observed_at_local||''),datasets:[{label:'Observed river water level (m)',data:rows.map(r=>Number(r.water_level_m)),borderColor:'#70d6b1',backgroundColor:'rgba(112,214,177,.12)',fill:true,tension:.18,pointRadius:2}],options:{scales:{y:{title:{display:true,text:'Water level (m)'}}}}};
-    }
+    const q=String(question||'').toLowerCase();
+    const weather=state.weather;
+    const daily=weather?.daily||{};
+    const hourly=weather?.hourly||{};
+    const todayIndex=currentDailyIndex(daily);
+    const selectedLocation=state.location?.name||'selected location';
+    const retrievedAt=new Date().toLocaleString('en-IN',{timeZone:selectedTimeZone()});
+    const isWeekly=/\b(next week|7.?day|seven.?day|weekly)\b/.test(q);
+    const isHourly=/\b(hourly|by hour|each hour|next 24|next 48|24.?hour|48.?hour)\b/.test(q);
+    const sourceForecast='Open-Meteo forecast grid · '+selectedLocation+' · retrieved '+retrievedAt+' · modelled forecast values, not ground-station measurements';
+    const variableRules=[
+      {id:'rain',pattern:/\b(rain|rainfall|precipitation|precip)\b/,daily:'precipitation_sum',hourly:'precipitation',label:'Precipitation',unit:'mm',kind:'bar',color:'#35a9d5'},
+      {id:'probability',pattern:/\b(rain chance|chance of rain|rain probability|precipitation probability|probability)\b/,daily:'precipitation_probability_max',hourly:'precipitation_probability',label:'Precipitation probability',unit:'%',kind:'line',color:'#70d6b1'},
+      {id:'temperature',pattern:/\b(temperature|temp|hot|cold)\b/,daily:'temperature_2m_max',hourly:'temperature_2m',label:'Temperature',unit:'°C',kind:'line',color:'#35c8e5'},
+      {id:'wind',pattern:/\b(wind|gust)\b/,daily:'wind_speed_10m_max',hourly:'wind_speed_10m',label:'Wind speed',unit:'km/h',kind:'line',color:'#e5a13b'},
+      {id:'humidity',pattern:/\b(humidity|moisture in air)\b/,daily:'relative_humidity_2m_mean',hourly:'relative_humidity_2m',label:'Relative humidity',unit:'%',kind:'line',color:'#70d6b1'},
+      {id:'cloud',pattern:/\b(cloud|cloudiness)\b/,daily:'cloud_cover_mean',hourly:'cloud_cover',label:'Cloud cover',unit:'%',kind:'line',color:'#ad91e8'}
+    ];
+    const selected=variableRules.find(rule=>rule.pattern.test(q));
     const dataset=state.dataset;
-    if(dataset&&(/\b(dataset|uploaded file|uploaded data)\b/.test(q)||dataset.numeric.some(c=>q.includes(c.toLowerCase())))){
-      const requested=dataset.numeric.find(c=>q.includes(c.toLowerCase()))||dataset.numeric[0];
+    if(dataset&&(/\b(dataset|uploaded file|uploaded data|csv|spreadsheet)\b/.test(q)||dataset.numeric.some(column=>q.includes(column.toLowerCase())))){
+      const requested=dataset.numeric.find(column=>q.includes(column.toLowerCase()))||dataset.numeric[0];
       if(requested){
-        const xColumn=dataset.columns.find(c=>/date|time|year|timestamp/i.test(c));
-        const step=Math.max(1,Math.ceil(dataset.rows.length/300));
-        const rows=dataset.rows.filter((_,i)=>i%step===0).slice(0,300);
-        return {title:'Uploaded dataset · '+requested,source:dataset.name+' · '+rows.length+' plotted records sampled evenly from '+dataset.rows.length+' rows · user-supplied data',type:'line',labels:rows.map((row,i)=>String(xColumn?(row[xColumn]??i+1):i+1)),datasets:[{label:requested,data:rows.map(row=>datasetNumber(row[requested])),borderColor:'#70d6b1',backgroundColor:'rgba(112,214,177,.12)',fill:true,tension:.16,pointRadius:0}]};
+        const xColumn=dataset.columns.find(column=>/date|time|timestamp/i.test(column));
+        const sortedRows=dataset.rows.map((row,index)=>({row,index,x:xColumn?row[xColumn]:index+1,y:datasetNumber(row[requested])})).filter(item=>item.y!==null);
+        if(!sortedRows.length)return null;
+        if(xColumn)sortedRows.sort((a,b)=>String(a.x).localeCompare(String(b.x),undefined,{numeric:true}));
+        const step=Math.max(1,Math.ceil(sortedRows.length/400));
+        const rows=sortedRows.filter((_,index)=>index%step===0).slice(0,400);
+        const temporal=!!xColumn;
+        const labels=rows.map((item,index)=>String(item.x??index+1));
+        const numericCategory=!temporal&&rows.length<=30;
+        return {title:'Uploaded dataset · '+requested,source:dataset.name+' · '+rows.length+' valid plotted rows from '+dataset.rows.length+' total rows · missing values excluded · '+(temporal?'ordered by '+xColumn:'source row order; no date column was found'),type:temporal?'line':'bar',labels,datasets:[{label:requested,data:rows.map(item=>item.y),borderColor:'#70d6b1',backgroundColor:temporal?'rgba(112,214,177,.14)':'rgba(112,214,177,.58)',fill:temporal,tension:0,pointRadius:temporal?1:2,borderWidth:2}],options:{scales:{y:{title:{display:true,text:requested},beginAtZero:!temporal&&rows.every(item=>item.y>=0)},x:{ticks:{maxTicksLimit:10,autoSkip:true}}}}};
       }
     }
-    if(!weather?.daily||!weather?.hourly)return null;
-    const hourly=/\b(hourly|hours|next 24|next 48)\b/.test(q);
-    if(hourly){
-      const currentIndex=Math.max(0,weather.hourly.time.findIndex(t=>t>=weather.current.time));
-      const end=Math.min(weather.hourly.time.length,currentIndex+48);
-      const times=weather.hourly.time.slice(currentIndex,end),labels=times.map(t=>t.slice(5,16).replace('T',' '));
-      let variables=[];
-      if(/rain|precip/.test(q))variables=[{key:'precipitation',label:'Precipitation (mm)',color:'#35a9d5'}];
-      else if(/wind/.test(q))variables=[{key:'wind_speed_10m',label:'Wind speed (km/h)',color:'#e5a13b'}];
-      else if(/humid/.test(q))variables=[{key:'relative_humidity_2m',label:'Relative humidity (%)',color:'#70d6b1'}];
-      else if(/probab|chance/.test(q))variables=[{key:'precipitation_probability',label:'Rain probability (%)',color:'#70d6b1'}];
-      else variables=[{key:'temperature_2m',label:'Temperature (°C)',color:'#35c8e5'}];
-      const datasets=variables.map(v=>({label:v.label,data:(weather.hourly[v.key]||[]).slice(currentIndex,end),borderColor:v.color,backgroundColor:v.color+'22',fill:true,tension:.22,pointRadius:0}));
-      if(!datasets.some(d=>d.data.length&&d.data.some(v=>v!=null)))return null;
-      return {title:'Hourly '+variables.map(v=>v.label.toLowerCase()).join(' and ')+' · next 48 hours',source:'Open-Meteo forecast grid · '+state.location.name+' · retrieved '+new Date().toLocaleString()+' · forecast values, not ground-station measurements',type:variables[0].key==='precipitation'?'bar':'line',labels,datasets};
+    if(/\b(river|water.?level|ground.?station|station observation)\b/.test(q)){
+      if(!state.researchStationRows?.length||!state.researchNearestStation||state.researchNearestStation.distanceKm>150)return null;
+      const rows=[...state.researchStationRows].filter(row=>Number.isFinite(Number(row.water_level_m))&&row.observed_at_local).sort((a,b)=>String(a.observed_at_local).localeCompare(String(b.observed_at_local)));
+      if(!rows.length)return null;
+      const nearest=state.researchNearestStation;
+      return {title:'Ground-station river water-level observations',source:nearest.name+' · '+(nearest.district||'Tamil Nadu')+' · '+nearest.distanceKm.toFixed(1)+' km away · '+rows.length+' recorded observations · latest stored '+rows[rows.length-1].observed_at_local+' · station measurements, not forecast-grid estimates',type:'line',labels:rows.map(row=>row.observed_at_local),datasets:[{label:'Observed river water level (m)',data:rows.map(row=>Number(row.water_level_m)),borderColor:'#70d6b1',backgroundColor:'rgba(112,214,177,.10)',fill:false,tension:0,pointRadius:2,borderWidth:2}],options:{scales:{y:{title:{display:true,text:'Water level (m)'}}}}};
     }
-    const d=weather.daily,today=String(weather.current?.time||new Date().toISOString()).slice(0,10),todayIndex=Math.max(0,d.time.indexOf(today));
-    let indices;
-    if(/next week|7.?day|seven.?day/.test(q))indices=Array.from({length:Math.min(7,d.time.length-todayIndex)},(_,i)=>todayIndex+i);
-    else indices=[todayIndex-1,todayIndex,todayIndex+1].filter(i=>i>=0&&i<d.time.length);
-    const labels=indices.map(i=>d.time[i]===today?'Today':d.time[i]<today?'Yesterday':'Tomorrow');
+    if(!weather?.daily||!weather?.hourly||!selected)return null;
+    if(isHourly){
+      const start=currentHourlyIndex(weather),end=Math.min((hourly.time||[]).length,start+(/\b(next 24|24.?hour)\b/.test(q)?24:48));
+      const indices=Array.from({length:Math.max(0,end-start)},(_,i)=>start+i);
+      const times=indices.map(i=>hourly.time[i]);
+      const dataFor=key=>indices.map(i=>hourly[key]?.[i]??null);
+      const series=[];
+      if(selected.id==='temperature'&&/\b(min(?:imum)?\s*(?:\/|and|&)\s*max(?:imum)?|range)\b/.test(q)){
+        series.push({label:'Temperature (°C)',data:dataFor('temperature_2m'),borderColor:selected.color,fill:false,tension:0,pointRadius:0});
+      }else series.push({label:selected.label+' ('+selected.unit+')',data:dataFor(selected.hourly),borderColor:selected.color,backgroundColor:selected.kind==='bar'?'rgba(53,169,213,.58)':selected.color+'22',fill:selected.kind==='line',tension:0,pointRadius:0,borderWidth:2});
+      if(!series.some(item=>item.data.some(value=>value!==null)))return null;
+      return {title:'Hourly '+selected.label.toLowerCase()+' · '+indices.length+' forecast hours',source:sourceForecast,type:selected.kind,labels:hourlyAxisLabels(times),datasets:series,options:{scales:{y:{beginAtZero:selected.id!=='temperature',min:selected.id==='probability'||selected.id==='humidity'||selected.id==='cloud'?0:undefined,max:selected.id==='probability'||selected.id==='humidity'||selected.id==='cloud'?100:undefined,title:{display:true,text:selected.label+' ('+selected.unit+')'}}}}};
+    }
+    const count=isWeekly?7:3;
+    const indices=Array.from({length:Math.min(count,Math.max(0,(daily.time||[]).length-todayIndex))},(_,i)=>todayIndex+i);
+    if(!indices.length)return null;
+    const labels=dailyAxisLabels(daily,indices);
     let datasets=[];
-    if(/rain|precip/.test(q))datasets=[{label:'Rainfall (mm)',data:indices.map(i=>d.precipitation_sum?.[i]??null),backgroundColor:'rgba(53,169,213,.55)',borderColor:'#35a9d5',borderWidth:1}];
-    else if(/wind/.test(q))datasets=[{label:'Peak wind speed (km/h)',data:indices.map(i=>d.wind_speed_10m_max?.[i]??null),borderColor:'#e5a13b',backgroundColor:'rgba(229,161,59,.15)',fill:true,tension:.2,pointRadius:3}];
-    else if(/probab|chance/.test(q))datasets=[{label:'Chance of rain (%)',data:indices.map(i=>d.precipitation_probability_max?.[i]??null),borderColor:'#70d6b1',backgroundColor:'rgba(112,214,177,.15)',fill:true,tension:.2,pointRadius:3}];
-    else if(/temp/.test(q))datasets=[{label:'Maximum temperature (°C)',data:indices.map(i=>d.temperature_2m_max?.[i]??null),borderColor:'#f4ad62',tension:.2,pointRadius:3},{label:'Minimum temperature (°C)',data:indices.map(i=>d.temperature_2m_min?.[i]??null),borderColor:'#35c8e5',tension:.2,pointRadius:3}];
-    else datasets=[{label:'Maximum temperature (°C)',data:indices.map(i=>d.temperature_2m_max?.[i]??null),borderColor:'#f4ad62',tension:.2,pointRadius:3},{label:'Minimum temperature (°C)',data:indices.map(i=>d.temperature_2m_min?.[i]??null),borderColor:'#35c8e5',tension:.2,pointRadius:3},{label:'Rainfall (mm)',data:indices.map(i=>d.precipitation_sum?.[i]??null),backgroundColor:'rgba(53,169,213,.40)',borderColor:'#35a9d5',type:'bar',yAxisID:'yRain'}];
-    return {title:(/next week|7.?day|seven.?day/.test(q)?'Seven-day': 'Three-day')+' '+(/rain|precip/.test(q)?'rainfall':/wind/.test(q)?'wind':/temp/.test(q)?'temperature':'weather')+' graph',source:'Open-Meteo forecast grid · '+state.location.name+' · retrieved '+new Date().toLocaleString()+' · model forecast, not station observations',type:'line',labels,datasets,options:{scales:{y:{title:{display:true,text:/rain|precip/.test(q)?'Rainfall (mm)':/wind/.test(q)?'Wind speed (km/h)':/probab|chance/.test(q)?'Probability (%)':'Temperature (°C)'}},yRain:{position:'right',beginAtZero:true,title:{display:true,text:'Rainfall (mm)'},grid:{drawOnChartArea:false}}}}};
+    if(selected.id==='temperature'){
+      datasets=[
+        {label:'Minimum temperature (°C)',data:indices.map(i=>daily.temperature_2m_min?.[i]??null),borderColor:'#35c8e5',fill:false,tension:0,pointRadius:3,borderWidth:2},
+        {label:'Maximum temperature (°C)',data:indices.map(i=>daily.temperature_2m_max?.[i]??null),borderColor:'#f4ad62',fill:false,tension:0,pointRadius:3,borderWidth:2}
+      ];
+    }else{
+      datasets=[{label:selected.label+' ('+selected.unit+')',data:indices.map(i=>daily[selected.daily]?.[i]??null),borderColor:selected.color,backgroundColor:selected.kind==='bar'?selected.color+'99':selected.color+'22',fill:selected.kind==='line',tension:0,pointRadius:3,borderWidth:2}];
+    }
+    if(!datasets.some(dataset=>dataset.data.some(value=>value!==null)))return null;
+    return {title:(isWeekly?'Seven-day':'Three-day')+' '+selected.label.toLowerCase()+' forecast',source:sourceForecast,type:selected.id==='rain'?'bar':'line',labels,datasets,options:{scales:{y:{beginAtZero:['rain','probability','wind','humidity','cloud'].includes(selected.id),min:['probability','humidity','cloud'].includes(selected.id)?0:undefined,max:['probability','humidity','cloud'].includes(selected.id)?100:undefined,title:{display:true,text:selected.label+' ('+selected.unit+')'}}}}};
   }
   async function sendAIMessage(forcedText) {
     const input=$('chatInput');const question=String(forcedText??input?.value??'').trim();if(!question||state.aiBusy)return;
