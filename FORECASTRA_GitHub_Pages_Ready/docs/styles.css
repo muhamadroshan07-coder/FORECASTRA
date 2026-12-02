@@ -944,3 +944,15 @@ body[data-sky-weather="storm"] .weather-hero:before{background:radial-gradient(c
 @media(max-width:650px){.forecast-visual-wrap{padding:10px 8px 6px}.forecast-chart-legend{gap:9px 13px;font-size:8px}.forecast-visual-chart{height:245px}}
 .light .forecast-visual-wrap{background:linear-gradient(145deg,#f3f9fc,#eaf3f8);border-color:#d4e5ed}
 .light .forecast-chart-legend{color:#34536a}
+
+/* Daily Research AI conversation history */
+.research-history-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.research-history-head h3{margin:0}
+.research-history-card>p{margin:7px 0 9px!important;font-size:10px!important;color:var(--muted)!important}
+.research-history-list{display:flex;flex-direction:column;gap:6px;max-height:230px;overflow:auto}
+.history-entry{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);cursor:pointer}
+.history-entry strong{font-size:10px;color:var(--cyan);letter-spacing:.3px}
+.history-entry span{font-size:11px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+.history-entry:hover,.history-entry.active{border-color:#2384a5;background:var(--panel3)}
+.research-history-empty{font-size:10px!important;color:var(--muted)!important;margin:4px 0!important}
+.chat-compose textarea:disabled{opacity:.65;cursor:not-allowed}
