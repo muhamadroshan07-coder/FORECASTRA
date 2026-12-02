@@ -11,7 +11,7 @@
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false,
-    supabase: null, supabaseConversationId: null, alertMetrics: { red: 0, orange: 0, total: 0 },
+    supabase: null, supabaseConversationId: null, chatSessions: [], activeChatSessionId: null, activeChatDate: null, chatReadOnly: false, chatOwnerToken: null, chatHistoryLoading: false, alertMetrics: { red: 0, orange: 0, total: 0 },
     settings: { units: 'metric', voice: true, autoSpeak: true, speechVoice: 'auto-female-en-IN', forecastDays: 7 }
   };
   const DAY = 86400000;
@@ -128,65 +128,76 @@
     };
     if (state.config.supabaseUrl && state.config.supabaseAnonKey && window.supabase?.createClient) {
       try {
-        state.supabase = window.supabase.createClient(state.config.supabaseUrl, state.config.supabaseAnonKey);
+        state.chatOwnerToken = getResearchOwnerToken();
+        state.supabase = window.supabase.createClient(state.config.supabaseUrl, state.config.supabaseAnonKey, { global: { headers: { 'x-forecastra-session-token': state.chatOwnerToken } } });
         // Public FORECASTRA mode: no account or sign-in is required.
       } catch (error) { console.warn('Supabase client unavailable', error); }
     }
   }
-  async function ensureSupabaseResearchConversation() {
-    if (!state.supabase) return null;
-    const { data: sessionData, error: sessionError } = await state.supabase.auth.getSession();
-    if (sessionError) throw sessionError;
-    const user = sessionData.session?.user;
-    if (!user) return null;
-    if (state.supabaseConversationId) return { id: state.supabaseConversationId, userId: user.id };
-    const { data: recent, error: recentError } = await state.supabase
-      .from('research_conversations').select('id').order('updated_at', { ascending: false }).limit(1).maybeSingle();
-    if (recentError) throw recentError;
-    if (recent?.id) state.supabaseConversationId = recent.id;
-    else {
-      const { data: created, error } = await state.supabase.from('research_conversations')
-        .insert({ title: 'FORECASTRA Research Session' }).select('id').single();
-      if (error) throw error;
-      state.supabaseConversationId = created.id;
-    }
-    return { id: state.supabaseConversationId, userId: user.id };
+  function getResearchOwnerToken() {
+    const key='forecastraResearchOwnerToken';
+    let token=localStorage.getItem(key);
+    if(!token){token=window.crypto?.randomUUID?.()||('fc-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));localStorage.setItem(key,token);}
+    return token;
   }
-  async function persistSupabaseResearchMessage(role, content) {
-    const conversation = await ensureSupabaseResearchConversation();
-    if (!conversation) return false;
-    const { error } = await state.supabase.from('research_messages').insert({
-      conversation_id: conversation.id, user_id: conversation.userId, role, content,
-      model: role === 'assistant' ? (state.config.groqModel || null) : null
-    });
-    if (error) throw error;
-    const { error: updateError } = await state.supabase.from('research_conversations')
-      .update({ updated_at: new Date().toISOString() }).eq('id', conversation.id);
-    if (updateError) throw updateError;
-    return true;
+  function researchDateKey(){return isoDate(new Date());}
+  function localResearchChatKey(date){return 'forecastraResearchChatDay:'+date;}
+  function saveLocalResearchChat(date=state.activeChatDate||researchDateKey()){try{localStorage.setItem(localResearchChatKey(date),JSON.stringify(state.chat.slice(-100)));}catch(error){console.warn('Local Research AI history backup failed:',error.message);}}
+  async function ensureDailyResearchSession(date=researchDateKey(),title='Research session'){
+    if(!state.supabase)return null;
+    const token=state.chatOwnerToken||getResearchOwnerToken();
+    const {data:existing,error:findError}=await state.supabase.from('research_chat_sessions').select('id,session_date,title').eq('owner_token',token).eq('session_date',date).maybeSingle();
+    if(findError)throw findError;if(existing)return existing;
+    const {data:created,error:createError}=await state.supabase.from('research_chat_sessions').insert({owner_token:token,session_date:date,title:String(title||'Research session').slice(0,120)}).select('id,session_date,title').single();
+    if(createError){const {data:raced,error:retryError}=await state.supabase.from('research_chat_sessions').select('id,session_date,title').eq('owner_token',token).eq('session_date',date).maybeSingle();if(retryError||!raced)throw createError;return raced;}
+    return created;
   }
-  async function loadSupabaseResearchHistory() {
-    if (!state.supabase) return;
-    try {
-      const conversation = await ensureSupabaseResearchConversation();
-      if (!conversation) return;
-      const { data, error } = await state.supabase.from('research_messages')
-        .select('role,content,created_at').eq('conversation_id', conversation.id)
-        .order('created_at', { ascending: true }).limit(100);
-      if (error) throw error;
-      if (Array.isArray(data) && data.length) {
-        state.chat = data.map(item => ({ role: item.role, content: item.content }));
-        if (state.page === 'Research AI') {
-      renderChatHistory();
-      const badge = $('aiConnectionStatus');
-      if (badge) {
-        badge.textContent = state.supabase ? 'READY TO TEST' : 'NOT CONNECTED';
-        badge.classList.toggle('off', !state.supabase);
-      }
-    }
-      }
-    } catch (error) { console.warn('Could not load saved research history:', error.message); }
+  async function persistResearchMessage(role,content){
+    const date=state.activeChatDate||researchDateKey();if(state.chatReadOnly)return false;saveLocalResearchChat(date);if(!state.supabase)return false;
+    const token=state.chatOwnerToken||getResearchOwnerToken(),session=await ensureDailyResearchSession(date,role==='user'?content:'Research session');
+    if(!session)return false;state.activeChatSessionId=session.id;
+    const {error}=await state.supabase.from('research_chat_messages').insert({session_id:session.id,owner_token:token,role,content,model:role==='assistant'?(state.config.groqModel||null):null});
+    if(error)throw error;
+    await state.supabase.from('research_chat_sessions').update({updated_at:new Date().toISOString()}).eq('id',session.id).eq('owner_token',token);
+    await loadResearchHistoryList();return true;
   }
+  async function loadResearchHistoryList(){
+    const list=$('researchHistoryList');if(!state.supabase){renderResearchHistoryList();return;}
+    try{const token=state.chatOwnerToken||getResearchOwnerToken();const {data,error}=await state.supabase.from('research_chat_sessions').select('id,session_date,title,updated_at').eq('owner_token',token).order('session_date',{ascending:false}).order('updated_at',{ascending:false}).limit(90);if(error)throw error;state.chatSessions=data||[];}
+    catch(error){console.warn('Research history list could not be loaded:',error.message);}
+    if(list)renderResearchHistoryList();
+  }
+  function renderResearchHistoryList(){
+    const list=$('researchHistoryList');if(!list)return;list.innerHTML='';
+    const sessions=[...(state.chatSessions||[])];
+    if(!sessions.length){const empty=document.createElement('p');empty.className='research-history-empty';empty.textContent='Your daily conversations will appear here.';list.append(empty);return;}
+    sessions.forEach(session=>{const button=document.createElement('button');button.type='button';button.className='history-entry'+(session.id===state.activeChatSessionId?' active':'');button.dataset.sessionId=session.id;button.dataset.sessionDate=session.session_date;
+      const date=document.createElement('strong');date.textContent=session.session_date===researchDateKey()?'Today':new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(session.session_date+'T12:00:00Z'));
+      const title=document.createElement('span');title.textContent=session.title||'Research session';button.append(date,title);list.append(button);});
+  }
+  function setResearchChatReadOnly(readOnly){
+    state.chatReadOnly=Boolean(readOnly);const input=$('chatInput'),send=$('chatSend');
+    if(input){input.disabled=state.chatReadOnly;input.placeholder=state.chatReadOnly?'Past conversation · read only':'Message FORECASTRA…';}
+    if(send)send.disabled=state.chatReadOnly||state.aiBusy;
+    const notice=$('researchHistoryNotice');if(notice)notice.textContent=state.chatReadOnly?'Viewing an earlier day · select Today to continue chatting.':'Messages save automatically as you chat.';
+  }
+  async function switchResearchSession(sessionId,date){
+    if(!state.supabase||!sessionId)return;
+    try{const token=state.chatOwnerToken||getResearchOwnerToken();const {data,error}=await state.supabase.from('research_chat_messages').select('role,content,created_at').eq('session_id',sessionId).eq('owner_token',token).order('created_at',{ascending:true}).limit(300);if(error)throw error;
+      state.activeChatSessionId=sessionId;state.activeChatDate=date;state.chat=(data||[]).map(item=>({role:item.role,content:item.content}));state.chatReadOnly=date!==researchDateKey();saveLocalResearchChat(date);renderChatHistory();setResearchChatReadOnly(state.chatReadOnly);renderResearchHistoryList();}
+    catch(error){statusToast('Could not open that conversation: '+error.message,true);}
+  }
+  async function loadResearchHistory(){
+    if(state.chatHistoryLoading)return;state.chatHistoryLoading=true;const today=researchDateKey();state.activeChatDate=today;
+    try{if(state.supabase){const token=state.chatOwnerToken||getResearchOwnerToken();const {data:sessions,error}=await state.supabase.from('research_chat_sessions').select('id,session_date,title,updated_at').eq('owner_token',token).order('session_date',{ascending:false}).order('updated_at',{ascending:false}).limit(90);if(error)throw error;state.chatSessions=sessions||[];
+        const todays=state.chatSessions.find(item=>item.session_date===today);
+        if(todays){const {data:messages,error:messageError}=await state.supabase.from('research_chat_messages').select('role,content,created_at').eq('session_id',todays.id).eq('owner_token',token).order('created_at',{ascending:true}).limit(300);if(messageError)throw messageError;state.activeChatSessionId=todays.id;state.chat= (messages||[]).map(item=>({role:item.role,content:item.content}));}
+        else{state.activeChatSessionId=null;try{state.chat=JSON.parse(localStorage.getItem(localResearchChatKey(today))||'[]');}catch{state.chat=[];}}
+      }else{try{state.chat=JSON.parse(localStorage.getItem(localResearchChatKey(today))||'[]');}catch{state.chat=[];}}
+    }catch(error){console.warn('Could not load cloud Research AI history; using browser backup:',error.message);try{state.chat=JSON.parse(localStorage.getItem(localResearchChatKey(today))||'[]');}catch{state.chat=[];}}
+    if(state.page==='Research AI'){renderChatHistory();renderResearchHistoryList();setResearchChatReadOnly(false);}state.chatHistoryLoading=false;
+  }
+  async function saveSupabaseResearchMessage(role,content){return persistResearchMessage(role,content);}
   async function saveSupabaseDatasetAnalysis(dataset) {
     if (!state.supabase || !dataset) return;
     const { data: sessionData, error: sessionError } = await state.supabase.auth.getSession();
@@ -854,7 +865,7 @@
       <div class="chat-layout"><section class="chat-shell"><div class="chat-head"><div class="ai-badge">F</div><div class="chat-head-copy"><strong>FORECASTRA Research AI</strong><div>Environmental research assistant · powered by your configured Groq model</div></div><span class="status-pill off" id="aiConnectionStatus">CHECKING…</span></div>
       <div class="chat-stream" id="chatStream"><div class="chat-welcome"><div class="ai-badge">F</div><h2>What would you like to investigate?</h2><p>Ask about weather, rainfall, climate records, flood screening or an uploaded dataset. I will separate observations, forecasts and estimates, and point out data limitations.</p><div class="suggestions"><button class="suggestion" data-prompt="Summarise the current weather at my selected location.">Summarise current weather</button><button class="suggestion" data-prompt="Explain the rainfall signals relevant to flood screening at this location.">Explain flood indicators</button><button class="suggestion" data-prompt="Help me design a fair comparison between baseline flood model A and enhanced model B.">Compare flood models</button><button class="suggestion" data-prompt="Analyse the dataset I uploaded and explain its main trends and limitations.">Analyse uploaded data</button></div></div></div>
       <form class="chat-compose" id="chatForm"><div class="composer-box"><textarea id="chatInput" rows="1" placeholder="Message FORECASTRA…" aria-label="Message FORECASTRA"></textarea><div class="composer-tools"><div class="composer-left"><button type="button" class="tool-btn" id="micButton" title="Dictate your message">🎙 Microphone</button><button type="button" class="tool-btn" id="talkButton" title="Start voice conversation">◉ Talk mode</button><span class="tool-status" id="voiceStatus">Enter to send · Shift + Enter for a new line</span></div><button class="send-btn" id="chatSend" type="submit" aria-label="Send message">↑</button></div></div><div class="composer-disclaimer">AI analysis can be incomplete · Not an official emergency warning</div></form></section>
-      <aside class="chat-context"><div class="context-card research-graphs-card"><div class="research-graph-heading"><div><h3>LIVE RESEARCH GRAPHS</h3><p>Updated from the selected location’s latest Open-Meteo data. Forecast-grid estimates, not ground-station measurements.</p></div><button type="button" class="secondary-btn" id="refreshResearchGraphs">↻ Refresh</button></div><div class="research-live-meta" id="researchGraphStatus">Waiting for weather data…</div><h4>THREE-DAY OUTLOOK · REAL DATA</h4><div class="chart-box small"><canvas id="researchOutlookChart"></canvas></div><div class="chart-box small"><canvas id="researchTempChart"></canvas></div><div class="chart-box small"><canvas id="researchRainChart"></canvas></div><div class="chart-box small"><canvas id="researchWindChart"></canvas></div><h3>GROUND-STATION OBSERVATIONS</h3><p>Recorded river water levels from the nearest available Tamil Nadu station. These are historical station observations, not live weather readings.</p><div id="researchStationStatus" class="metric-foot">Checking available station records…</div><div class="chart-box small"><canvas id="researchStationChart"></canvas></div><div id="researchDatasetGraph"></div><p class="metric-foot">Source: Open-Meteo · selected location · timestamps and units shown on each chart</p></div><div class="context-card"><h3>SELECTED CONTEXT</h3><p><strong style="color:var(--text)">${escapeHTML(state.location.name)}</strong><br>${state.location.lat.toFixed(4)}°, ${state.location.lon.toFixed(4)}°<br>${state.weather?.current ? `${num(state.weather.current.temperature_2m)}°C · ${weatherDescription(state.weather.current.weather_code)}` : 'Weather data unavailable'}</p></div><div class="context-card"><h3>AVAILABLE DATA</h3><ul><li>Current weather and forecast</li><li>Rainfall screening indicators</li><li>Selected elevation grid</li><li>${state.dataset ? `Uploaded dataset: ${escapeHTML(state.dataset.name)}` : 'No user dataset loaded'}</li></ul></div><div class="context-card"><h3>VOICE CONTROLS</h3><p>Talk mode listens for your question and reads Research AI replies aloud. Choose a voice available on this device.</p><div class="field" style="margin:10px 0"><label for="aiVoiceSelect">RESEARCH AI VOICE</label><select id="aiVoiceSelect"><option value="auto-female-en-IN">Female · Indian English (recommended)</option></select></div><div class="report-actions"><button class="secondary-btn" id="testAiVoice" type="button">▶ Test voice</button><button class="primary-btn" data-start-talk>Start talk mode</button></div><small class="muted" id="aiVoiceStatus">Using the closest available female English (India) voice.</small></div></aside></div>`;
+      <aside class="chat-context"><div class="context-card research-history-card"><div class="research-history-head"><h3>HISTORY</h3><button type="button" class="secondary-btn" id="todayResearchChat">Today</button></div><p id="researchHistoryNotice">Messages save automatically as you chat.</p><div id="researchHistoryList" class="research-history-list"></div></div><div class="context-card research-graphs-card"><div class="research-graph-heading"><div><h3>LIVE RESEARCH GRAPHS</h3><p>Updated from the selected location’s latest Open-Meteo data. Forecast-grid estimates, not ground-station measurements.</p></div><button type="button" class="secondary-btn" id="refreshResearchGraphs">↻ Refresh</button></div><div class="research-live-meta" id="researchGraphStatus">Waiting for weather data…</div><h4>THREE-DAY OUTLOOK · REAL DATA</h4><div class="chart-box small"><canvas id="researchOutlookChart"></canvas></div><div class="chart-box small"><canvas id="researchTempChart"></canvas></div><div class="chart-box small"><canvas id="researchRainChart"></canvas></div><div class="chart-box small"><canvas id="researchWindChart"></canvas></div><h3>GROUND-STATION OBSERVATIONS</h3><p>Recorded river water levels from the nearest available Tamil Nadu station. These are historical station observations, not live weather readings.</p><div id="researchStationStatus" class="metric-foot">Checking available station records…</div><div class="chart-box small"><canvas id="researchStationChart"></canvas></div><div id="researchDatasetGraph"></div><p class="metric-foot">Source: Open-Meteo · selected location · timestamps and units shown on each chart</p></div><div class="context-card"><h3>SELECTED CONTEXT</h3><p><strong style="color:var(--text)">${escapeHTML(state.location.name)}</strong><br>${state.location.lat.toFixed(4)}°, ${state.location.lon.toFixed(4)}°<br>${state.weather?.current ? `${num(state.weather.current.temperature_2m)}°C · ${weatherDescription(state.weather.current.weather_code)}` : 'Weather data unavailable'}</p></div><div class="context-card"><h3>AVAILABLE DATA</h3><ul><li>Current weather and forecast</li><li>Rainfall screening indicators</li><li>Selected elevation grid</li><li>${state.dataset ? `Uploaded dataset: ${escapeHTML(state.dataset.name)}` : 'No user dataset loaded'}</li></ul></div><div class="context-card"><h3>VOICE CONTROLS</h3><p>Talk mode listens for your question and reads Research AI replies aloud. Choose a voice available on this device.</p><div class="field" style="margin:10px 0"><label for="aiVoiceSelect">RESEARCH AI VOICE</label><select id="aiVoiceSelect"><option value="auto-female-en-IN">Female · Indian English (recommended)</option></select></div><div class="report-actions"><button class="secondary-btn" id="testAiVoice" type="button">▶ Test voice</button><button class="primary-btn" data-start-talk>Start talk mode</button></div><small class="muted" id="aiVoiceStatus">Using the closest available female English (India) voice.</small></div></aside></div>`;
   }
   function dataLabPage() {
     return `${pageHeading('Data Laboratory','Upload datasets, explore environmental data and compare flood-model performance')}
@@ -1116,7 +1127,7 @@
     if (state.page === 'Global Intelligence') { createGlobe('globalGlobe'); }
     if (state.page === '3D Earth' || state.page === 'Cyclone Tracking') { createGlobe(state.page==='3D Earth'?'earthGlobe':'cycloneGlobe', true); }
     renderChartsForPage();
-    if (state.page === 'Research AI') { renderChatHistory(); checkAIConnection(); loadResearchStationGraph(); }
+    if (state.page === 'Research AI') { renderChatHistory(); checkAIConnection(); loadResearchStationGraph(); loadResearchHistory(); }
   }
   function chart(id, type, labels, datasets, options = {}) {
     const canvas = $(id); if (!canvas || !window.Chart) return;
@@ -1228,6 +1239,8 @@
     $('autoSpeakSetting')?.addEventListener('change',event=>state.settings.autoSpeak=event.target.checked);
     $('voiceSetting')?.addEventListener('change',event=>state.settings.voice=event.target.checked);
     $('chatForm')?.addEventListener('submit',event=>{event.preventDefault();sendAIMessage();});
+    $('todayResearchChat')?.addEventListener('click',()=>loadResearchHistory());
+    $('researchHistoryList')?.addEventListener('click',event=>{const item=event.target.closest('[data-session-id]');if(item)switchResearchSession(item.dataset.sessionId,item.dataset.sessionDate);});
     $('chatInput')?.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAIMessage();}});
     $('chatInput')?.addEventListener('input',event=>{event.target.style.height='auto';event.target.style.height=Math.min(event.target.scrollHeight,140)+'px';});
     $('micButton')?.addEventListener('click',()=>{if(state.listening)stopListening();else startListening(false);});
@@ -1625,7 +1638,7 @@ ${weatherReportHtml(d)}
     if(role==='assistant')bubble.innerHTML=formatAssistantText(text);else bubble.textContent=text;
     row.append(avatar,bubble);stream.append(row);stream.scrollTop=stream.scrollHeight;return bubble;
   }
-  function renderChatHistory(){if(!state.chat.length)return;const stream=$('chatStream');stream.innerHTML='';state.chat.forEach(item=>addChatMessage(item.role,item.content));}
+  function renderChatHistory(){const stream=$('chatStream');if(!stream||!state.chat.length)return;stream.innerHTML='';state.chat.forEach(item=>addChatMessage(item.role,item.content));}
   async function loadResearchStationObservations(){
     if(Array.isArray(state.researchStationRows)) return state.researchStationRows;
     if(!state.supabase) return [];
@@ -1678,22 +1691,22 @@ ${weatherReportHtml(d)}
     databaseContext.historicalCyclones=(state.cycloneRecords||[]).filter(r=>r.kind==='historical_track').slice(0,60).map(r=>({title:r.title,season:r.season,source:r.source,start:r.issuedAt,end:r.expiresAt,maxWindKt:r.maxWindKt,minPressureHpa:r.minPressureHpa,description:r.description,trackPoints:(r.track||[]).length,track:(r.track||[]).filter((p,i,a)=>i===0||i===a.length-1||i%Math.max(1,Math.floor(a.length/8))===0).slice(0,10)}));databaseContext.cycloneOfficialAlerts=(state.cycloneRecords||[]).filter(r=>r.kind==='official_alert').slice(0,30);databaseContext.cycloneGlobalEvents=(state.cycloneRecords||[]).filter(r=>r.kind==='global_event').slice(0,30);databaseContext.currentCycloneTracks=(state.cycloneRecords||[]).filter(r=>r.kind==='official_track').map(r=>({title:r.title,source:r.source,severity:r.severity,issuedAt:r.issuedAt,latestWindKmph:r.latestWindKmph,observedTrack:r.track,forecastTrack:r.forecastTrack}));const daily=state.weather?.daily||{};const today=String(state.weather?.current?.time||'').slice(0,10);const todayIndex=Math.max(0,(daily.time||[]).indexOf(today));const graphHourly=state.weather?.hourly||{};const hourlyStart=Math.max(0,(graphHourly.time||[]).findIndex(t=>t>=String(state.weather?.current?.time||'')));const researchGraphData={dailyOutlook:[todayIndex-1,todayIndex,todayIndex+1].filter(i=>i>=0&&(daily.time||[])[i]).map(i=>({date:daily.time[i],maxTempC:daily.temperature_2m_max?.[i],minTempC:daily.temperature_2m_min?.[i],rainMm:daily.precipitation_sum?.[i],rainChancePercent:daily.precipitation_probability_max?.[i],maxWindKmh:daily.wind_speed_10m_max?.[i]})),nextHours:(graphHourly.time||[]).slice(hourlyStart,hourlyStart+12).map((time,j)=>({time,temperatureC:graphHourly.temperature_2m?.[hourlyStart+j],precipitationMm:graphHourly.precipitation?.[hourlyStart+j],rainChancePercent:graphHourly.precipitation_probability?.[hourlyStart+j],windKmh:graphHourly.wind_speed_10m?.[hourlyStart+j]}))};return{location:state.location,retrievedAt:new Date().toISOString(),researchGraphData,current:state.weather?.current||null,daily:state.weather?.daily||null,elevationM:state.elevation,screeningIndicators:state.alertMetrics,databaseContext,uploadedWeatherDocument:state.weatherDocument?{name:state.weatherDocument.name,kind:state.weatherDocument.kind,dates:state.weatherDocument.dates,units:state.weatherDocument.units,findings:state.weatherDocument.findings,extractedText:state.weatherDocument.excerpt}:null,uploadedDataset:state.dataset?{name:state.dataset.name,rowCount:state.dataset.rows.length,columns:state.dataset.columns,columnProfiles:state.dataset.columnProfiles,numericSummary:state.dataset.summary,weatherReport:classifyWeatherDataset(state.dataset),sampleRows:state.dataset.rows.slice(0,20)}:null};
   }
   async function sendAIMessage(forcedText) {
-    const input=$('chatInput');const question=String(forcedText??input?.value??'').trim();if(!question||state.aiBusy)return;
+    const input=$('chatInput');const question=String(forcedText??input?.value??'').trim();if(!question||state.aiBusy||state.chatReadOnly)return;
     const previousAnswer=[...state.chat].reverse().find(item=>item.role==='assistant')?.content||'';
     const wantsShortExplanation=/^(?:please\\s+)?(?:explain(?:\\s+it)?\\s+(?:more\\s+)?short(?:ly)?|make\\s+(?:it|this)\\s+shorter|shorten\\s+(?:it|that)|in\\s+short|summari[sz]e\\s+(?:it\\s+)?briefly|explain\\s+briefly)[.!?\\s]*$/i.test(question);
     if(wantsShortExplanation&&!previousAnswer){
       if(input){input.value='';input.style.height='auto';}
-      addChatMessage('user',question);state.chat.push({role:'user',content:question});
+      addChatMessage('user',question);state.chat.push({role:'user',content:question});saveLocalResearchChat();persistResearchMessage('user',question).catch(error=>console.warn('Research message was not saved:',error.message));
       const notice='There is no earlier answer to shorten yet. Ask me a question first, then say “explain more short”.';
-      addChatMessage('assistant',notice);state.chat.push({role:'assistant',content:notice});
+      addChatMessage('assistant',notice);state.chat.push({role:'assistant',content:notice});saveLocalResearchChat();persistResearchMessage('assistant',notice).catch(error=>console.warn('Research reply was not saved:',error.message));
       return;
     }
     const aiQuestion=wantsShortExplanation
       ? 'Rewrite your immediately previous answer as a short, easy-to-understand explanation. Keep only the most important points, use 2–4 concise bullet points or 2–3 short sentences, and avoid unnecessary detail. Do not add facts that were not in the previous answer.'
       : question;
     if(input){input.value='';input.style.height='auto';}
-    state.chat.push({role:'user',content:question});localStorage.setItem('forecastraResearchChat',JSON.stringify(state.chat.slice(-60)));addChatMessage('user',question);
-    persistSupabaseResearchMessage('user',question).catch(error=>console.warn('Research message was not saved:',error.message));
+    state.chat.push({role:'user',content:question});saveLocalResearchChat();addChatMessage('user',question);
+    persistResearchMessage('user',question).catch(error=>console.warn('Research message was not saved:',error.message));
     const pending=addChatMessage('assistant','');
     pending.classList.add('thinking-bubble');
     pending.innerHTML='<div class="thinking-head"><span class="thinking-orbit"><i></i></span><div><strong>Thinking</strong><span class="thinking-dots"><i></i><i></i><i></i></span><p data-thinking-stage>Gathering the latest environmental context…</p></div></div><div class="thinking-steps"><div class="thinking-step active" data-step="context"><span class="step-mark">01</span><span><strong>Understanding your question</strong><small>Reading your request and selected location</small></span><b>IN PROGRESS</b></div><div class="thinking-step" data-step="data"><span class="step-mark">02</span><span><strong>Checking available data</strong><small>Weather, forecast and connected Supabase records</small></span><b>WAITING</b></div><div class="thinking-step" data-step="model"><span class="step-mark">03</span><span><strong>Generating the answer</strong><small>Waiting for the configured AI provider</small></span><b>WAITING</b></div></div>';
@@ -1715,13 +1728,13 @@ ${weatherReportHtml(d)}
       pending.classList.remove('thinking-bubble');
       state.config.groqConfigured=true;
       const connectionStatus=$('aiConnectionStatus');if(connectionStatus){connectionStatus.textContent='GROQ CONNECTED';connectionStatus.classList.remove('off');}
-      pending.innerHTML=formatAssistantText(data.answer);state.chat.push({role:'assistant',content:data.answer});localStorage.setItem('forecastraResearchChat',JSON.stringify(state.chat.slice(-60)));
-      persistSupabaseResearchMessage('assistant',data.answer).catch(error=>console.warn('Research reply was not saved:',error.message));
+      pending.innerHTML=formatAssistantText(data.answer);state.chat.push({role:'assistant',content:data.answer});saveLocalResearchChat();
+      persistResearchMessage('assistant',data.answer).catch(error=>console.warn('Research reply was not saved:',error.message));
       if(state.talkMode&&state.settings.autoSpeak) speakAnswer(data.answer);
     }catch(error){
       state.config.groqConfigured=false;
       const connectionStatus=$('aiConnectionStatus');if(connectionStatus){connectionStatus.textContent=/limit reached|429/i.test(error.message)?'RATE LIMITED':'NOT CONNECTED';connectionStatus.classList.add('off');}
-      pending.textContent=`I could not complete that request: ${error.message}`;state.chat.push({role:'assistant',content:pending.textContent});localStorage.setItem('forecastraResearchChat',JSON.stringify(state.chat.slice(-60)));statusToast(error.message,true);
+      pending.textContent=`I could not complete that request: ${error.message}`;state.chat.push({role:'assistant',content:pending.textContent});saveLocalResearchChat();persistResearchMessage('assistant',pending.textContent).catch(saveError=>console.warn('Research error reply was not saved:',saveError.message));statusToast(error.message,true);
     }
     finally{state.aiBusy=false;if($('chatSend'))$('chatSend').disabled=false;if(state.talkMode&&!window.speechSynthesis?.speaking)startListening(true);}
   }
@@ -1778,7 +1791,7 @@ ${weatherReportHtml(d)}
     $('mobileScrim').addEventListener('click',()=>{$('sidebar').classList.remove('open');$('mobileScrim').classList.remove('show');});
   }
   async function init(){
-    const saved=JSON.parse(localStorage.getItem('forecastraSettings')||'{}');state.settings={...state.settings,...saved};try{const localChat=JSON.parse(localStorage.getItem('forecastraResearchChat')||'[]');if(Array.isArray(localChat))state.chat=localChat.filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string').slice(-60);}catch{state.chat=[];}
+    const saved=JSON.parse(localStorage.getItem('forecastraSettings')||'{}');state.settings={...state.settings,...saved};state.activeChatDate=researchDateKey();try{const localChat=JSON.parse(localStorage.getItem(localResearchChatKey(state.activeChatDate))||localStorage.getItem('forecastraResearchChat')||'[]');if(Array.isArray(localChat))state.chat=localChat.filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string').slice(-100);}catch{state.chat=[];}
     if(localStorage.getItem('forecastraTheme')==='light')document.body.classList.add('light');
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
     bindNavigationAndHeader();clockTick();setInterval(clockTick,1000);updateTopLocation();
