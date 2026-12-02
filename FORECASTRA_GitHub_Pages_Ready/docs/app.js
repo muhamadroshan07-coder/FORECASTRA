@@ -212,7 +212,7 @@
         .order('created_at', { ascending: true }).limit(100);
       if (error) throw error;
       if (Array.isArray(data) && data.length) {
-        state.chat = data.map(item => ({ role: item.role, content: item.content }));
+        state.chat = data.map(item => ({ role: item.role, content: item.content, createdAt: item.created_at }));
         if (state.page === 'Research AI') {
       renderChatHistory();
       const badge = $('aiConnectionStatus');
@@ -906,7 +906,8 @@
   function chatMarkup() {
     return `${pageHeading('Research AI','Ask questions, explore environmental data and request graphs directly in the conversation')}
     <div class="chat-layout chat-layout-full"><section class="chat-shell chat-shell-full">
-      <div class="chat-head chat-head-prominent"><img class="research-brand-icon" src="./icon.png" alt="FORECASTRA logo"><div class="chat-head-copy"><strong>FORECASTRA Research AI</strong><div>Your environmental research assistant · clear explanations backed by real data</div></div><span class="status-pill off" id="aiConnectionStatus">CHECKING…</span></div>
+      <div class="chat-head chat-head-prominent"><img class="research-brand-icon" src="./icon.png" alt="FORECASTRA logo"><div class="chat-head-copy"><strong>FORECASTRA Research AI</strong><div>Your environmental research assistant · clear explanations backed by real data</div></div><button type="button" class="research-history-toggle" id="researchHistoryToggle" aria-expanded="false" aria-controls="researchHistoryPanel"><span aria-hidden="true">◷</span> History <span class="research-history-count" id="researchHistoryCount">0</span></button><span class="status-pill off" id="aiConnectionStatus">CHECKING…</span></div>
+      <aside class="research-history-panel" id="researchHistoryPanel" hidden aria-hidden="true"><div class="research-history-panel-head"><div><strong>Research history</strong><p>Your earlier questions and answers are kept here.</p></div><button type="button" class="research-history-close" id="closeResearchHistory" aria-label="Close history">×</button></div><div class="research-history-items" id="researchHistoryItems"></div></aside>
       <div class="chat-stream" id="chatStream"><div class="chat-welcome"><img class="research-welcome-icon" src="./icon.png" alt="FORECASTRA"><h2>What would you like to investigate?</h2><p>Ask me anything about weather, climate, rainfall, floods or environmental datasets. I’ll explain it clearly and use the available evidence.</p><div class="suggestions"><button class="suggestion" data-prompt="Explain the current weather at my selected location in simple words.">Explain current weather</button><button class="suggestion" data-prompt="Show me a graph of the next three days of weather at my selected location.">Show a weather graph</button><button class="suggestion" data-prompt="Explain the rainfall signals relevant to flood screening at this location.">Explain flood indicators</button><button class="suggestion" data-prompt="Analyse the dataset I uploaded and explain its main trends and limitations.">Analyse uploaded data</button></div></div></div>
       <form class="chat-compose chat-compose-full" id="chatForm"><div class="composer-box"><textarea id="chatInput" rows="1" placeholder="Ask FORECASTRA anything…" aria-label="Message FORECASTRA"></textarea><div class="composer-tools"><div class="composer-left"><button type="button" class="tool-btn" id="micButton" title="Dictate your message">🎙 Microphone</button><button type="button" class="tool-btn" id="talkButton" title="Start voice conversation">◉ Talk mode</button><span class="tool-status" id="voiceStatus">Enter to send · Shift + Enter for a new line</span></div><button class="send-btn" id="chatSend" type="submit" aria-label="Send message">↑</button></div></div><div class="composer-disclaimer">AI analysis can be incomplete · Not an official emergency warning</div></form>
     </section></div>`;
@@ -1465,6 +1466,21 @@
     if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=refreshAiVoiceSelector;
     $('autoSpeakSetting')?.addEventListener('change',event=>state.settings.autoSpeak=event.target.checked);
     $('voiceSetting')?.addEventListener('change',event=>state.settings.voice=event.target.checked);
+    $('researchHistoryToggle')?.addEventListener('click',()=>{
+      const panel=$('researchHistoryPanel'),button=$('researchHistoryToggle');
+      if(!panel||!button)return;
+      const opening=panel.hidden;
+      renderChatHistory();
+      panel.hidden=!opening;
+      panel.setAttribute('aria-hidden',String(!opening));
+      button.setAttribute('aria-expanded',String(opening));
+      button.classList.toggle('active',opening);
+    });
+    $('closeResearchHistory')?.addEventListener('click',()=>{
+      const panel=$('researchHistoryPanel'),button=$('researchHistoryToggle');
+      if(panel){panel.hidden=true;panel.setAttribute('aria-hidden','true');}
+      if(button){button.setAttribute('aria-expanded','false');button.classList.remove('active');}
+    });
     $('chatForm')?.addEventListener('submit',event=>{event.preventDefault();sendAIMessage();});
     $('chatInput')?.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAIMessage();}});
     $('chatInput')?.addEventListener('input',event=>{event.target.style.height='auto';event.target.style.height=Math.min(event.target.scrollHeight,140)+'px';});
@@ -1877,7 +1893,62 @@ ${weatherReportHtml(d)}
     if(role==='assistant'&&chartSpec)attachInlineResearchChart(bubble,chartSpec);
     stream.scrollTop=stream.scrollHeight;return bubble;
   }
-  function renderChatHistory(){if(!state.chat.length)return;const stream=$('chatStream');stream.innerHTML='';state.chat.forEach(item=>addChatMessage(item.role,item.content,item.chartSpec));}
+  function renderChatHistory(){
+    const list=$('researchHistoryItems');
+    const count=$('researchHistoryCount');
+    const items=(state.chat||[]).slice(-100);
+    if(count)count.textContent=String(items.length);
+    if(!list)return;
+    list.innerHTML='';
+    if(!items.length){
+      const empty=document.createElement('div');
+      empty.className='research-history-empty';
+      empty.textContent='No saved messages yet. Your Research AI conversations will appear here after you start chatting.';
+      list.append(empty);
+      return;
+    }
+    let lastDay='';
+    items.forEach((item,index)=>{
+      const rawDate=item.createdAt||item.created_at||null;
+      let dayLabel='Earlier saved messages';
+      if(rawDate){
+        const date=new Date(rawDate);
+        if(Number.isFinite(date.getTime()))dayLabel=new Intl.DateTimeFormat('en-IN',{dateStyle:'full'}).format(date);
+      }
+      if(dayLabel!==lastDay){
+        const divider=document.createElement('div');
+        divider.className='research-history-day';
+        divider.textContent=dayLabel;
+        list.append(divider);
+        lastDay=dayLabel;
+      }
+      const entry=document.createElement('article');
+      entry.className='research-history-entry '+(item.role==='user'?'history-user':'history-assistant');
+      const meta=document.createElement('div');
+      meta.className='research-history-meta';
+      const role=document.createElement('strong');
+      role.textContent=item.role==='user'?'YOU':'FORECASTRA';
+      const time=document.createElement('span');
+      if(rawDate){
+        const date=new Date(rawDate);
+        time.textContent=Number.isFinite(date.getTime())?new Intl.DateTimeFormat('en-IN',{hour:'2-digit',minute:'2-digit'}).format(date):'';
+      }else time.textContent='';
+      meta.append(role,time);
+      const message=document.createElement('div');
+      message.className='research-history-message';
+      if(item.role==='assistant')message.innerHTML=formatAssistantText(item.content||'');
+      else message.textContent=String(item.content||'');
+      entry.append(meta,message);
+      if(item.chartSpec){
+        const graph=document.createElement('div');
+        graph.className='research-history-graph-note';
+        graph.textContent='Graph included in this response: '+(item.chartSpec.title||'Research chart');
+        entry.append(graph);
+      }
+      list.append(entry);
+    });
+    list.scrollTop=list.scrollHeight;
+  }
   async function loadResearchStationObservations(){
     if(Array.isArray(state.researchStationRows)) return state.researchStationRows;
     if(!state.supabase) return [];
