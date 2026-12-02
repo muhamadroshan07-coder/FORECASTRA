@@ -1433,7 +1433,7 @@
     if(has(/dfsi|flood|inundat|flooded.?area|water.?level|river|discharge|streamflow/))categories.push('flood / hydrology');
     if(has(/cyclone|storm.?id|track.?point|ibtracs|basin|wind.?speed|central.?pressure/)&&has(/lat|latitude/)&&has(/lon|longitude/))categories.push('cyclone / storm track');
     if(has(/ndvi|evi|vegetation|modis|lst|land.?surface.?temp|thermal|brightness.?temperature/))categories.push('satellite / land surface');
-    if(has(/drain|infrastructure|road|culvert|waterway|river.?network|geometry|shape|wkt|latitude|longitude|\\blat\\b|\\blon\\b/))categories.push('geospatial / infrastructure');
+    if(has(/drain|infrastructure|road|culvert|waterway|river.?network|geometry|shape|wkt|latitude|longitude|\blat\b|\blon\b/))categories.push('geospatial / infrastructure');
     if(nameHas(/dfsi|district.?flood.?severity/))categories.unshift('DFSI — District Flood Severity Index');
     if(!categories.length)categories.push('general environmental / tabular dataset');
     const isDFSI=has(/dfsi|district.?flood.?severity.?index|flood.?severity.?index/)||nameHas(/dfsi|district.?flood.?severity/);
@@ -1451,23 +1451,23 @@
         [/(tmin|min.?temp|minimum.?temp)/,'Minimum temperature over the field’s stated interval. Confirm °C/°F and daily/hourly period.'],
         [/(temperature|temp|tmean|mean.?temp|air.?temp)/,'Temperature measurement or average. Identify what is measured (air, soil, water, or land surface), height/depth, unit and time interval.'],
         [/(dew.?point)/,'Dew-point temperature: the temperature at which air would become saturated. It is commonly used with air temperature to understand moisture; check unit.'],
-        [/(humidity|\\brh\\b|relative.?humid)/,'Relative humidity: how close the air is to saturation, usually percent (%). Confirm sensor level and observation time.'],
+        [/(humidity|\brh\b|relative.?humid)/,'Relative humidity: how close the air is to saturation, usually percent (%). Confirm sensor level and observation time.'],
         [/(wind.?gust|gust)/,'Peak short-duration wind speed, which can be higher than sustained wind. Confirm unit and averaging interval.'],
-        [/(wind.?speed|windspeed|\\bwind\\b)/,'Wind speed. Confirm unit (m/s, km/h, knots, etc.) and averaging period.'],
-        [/(wind.?direction|direction_deg|\\bwd\\b)/,'Wind direction, usually degrees clockwise from north or a compass label. Check whether it means where wind comes from or goes toward.'],
+        [/(wind.?speed|windspeed|\bwind\b)/,'Wind speed. Confirm unit (m/s, km/h, knots, etc.) and averaging period.'],
+        [/(wind.?direction|direction_deg|\bwd\b)/,'Wind direction, usually degrees clockwise from north or a compass label. Check whether it means where wind comes from or goes toward.'],
         [/(pressure|barometric|mslp|sea.?level.?pressure)/,'Atmospheric pressure. Confirm whether station pressure or sea-level pressure, plus unit (hPa, mb, Pa) and timestamp.'],
         [/(cloud|overcast|sky.?cover)/,'Cloud or sky-cover amount, often expressed as a percentage or category. Check the scale and observation method.'],
         [/(visibility)/,'Visibility distance. Confirm unit and whether it is measured or coded.'],
         [/(weather.?code|condition|weather.?description)/,'Weather condition or code. Use the source’s code legend; numeric codes are categories, not quantities to average.'],
-        [/(flood.?severity|\\bdfsi\\b|severity.?index|flood.?index)/,'Flood severity index/score. Treat as a defined composite historical indicator only if the source methodology confirms it; not automatically a live flood probability, depth or forecast.'],
+        [/(flood.?severity|\bdfsi\b|severity.?index|flood.?index)/,'Flood severity index/score. Treat as a defined composite historical indicator only if the source methodology confirms it; not automatically a live flood probability, depth or forecast.'],
         [/(total.?flood|flood.?count|total.?events|event.?count)/,'Number of flood events recorded for the stated place and period. Check event definition and coverage.'],
         [/(flood.?duration|mean.?duration|duration)/,'Duration of an event or average duration. Confirm unit (hours/days) and which events/period are included.'],
         [/(flooded.?area|inundated.?area|percent.?flooded|flood.?fraction)/,'Area or share identified as flooded. Confirm unit, denominator, mapping method and whether it is historical/event-specific.'],
         [/(water.?level|river.?level|stage|gauge)/,'Water level or river stage at a gauge/location. Check datum/reference height, unit, station ID and timestamp; level is not the same as discharge.'],
         [/(discharge|streamflow|flow_rate|flow)/,'Water flow rate (discharge). Confirm unit (e.g. m³/s), gauge/location and time interval.'],
         [/(cyclone|storm.?name|storm.?id|ibtracs)/,'Cyclone or storm identification/track record. Verify the agency/source, time convention and whether positions are best-track history or forecast track.'],
-        [/(latitude|\\blat\\b)/,'Latitude coordinate. Check coordinate reference system and whether it represents a station, point, pixel or district centroid.'],
-        [/(longitude|\\blon\\b|\\blng\\b)/,'Longitude coordinate. Check coordinate reference system and whether it represents a station, point, pixel or district centroid.'],
+        [/(latitude|\blat\b)/,'Latitude coordinate. Check coordinate reference system and whether it represents a station, point, pixel or district centroid.'],
+        [/(longitude|\blon\b|\blng\b)/,'Longitude coordinate. Check coordinate reference system and whether it represents a station, point, pixel or district centroid.'],
         [/(ndvi|evi|vegetation.?index)/,'Vegetation index derived from reflected light. It can indicate relative vegetation greenness/condition; check product, scale factor, cloud masking and date. It is not a direct measurement of plant health by itself.'],
         [/(lst|land.?surface.?temp|surface.?temperature|thermal)/,'Land-surface temperature or thermal observation. This is the temperature of the observed surface, not necessarily air temperature. Check Kelvin/Celsius scale, product and satellite overpass time.'],
         [/(population|human.?fatal|fatalit|death|injur|impact)/,'Historical population or impact measure. Confirm whether it is a count, estimate, rate or text field and the source period; do not treat it as a prediction.'],
@@ -1483,7 +1483,7 @@
       for(const [re,meaning] of rules)if(re.test(x))return meaning;
       return 'Column detected in the uploaded file. Its exact meaning is not safely identifiable from the name alone; check the original data dictionary, metadata and unit before interpreting it.';
     };
-    const placeCols=cols.filter(c=>/district|state|region|city|station|location|latitude|longitude|\\blat\\b|\\blon\\b/i.test(c));
+    const placeCols=cols.filter(c=>/district|state|region|city|station|location|latitude|longitude|\blat\b|\blon\b/i.test(c));
     const timeCols=cols.filter(c=>/date|time|timestamp|year|month|period|valid|observed|issued/i.test(c));
     const sourceCols=cols.filter(c=>/source|provider|agency|dataset|product|version/i.test(c));
     const sampleValues=c=>[...new Set(d.rows.map(row=>String(row[c]??'').trim()).filter(Boolean))].slice(0,4).join(', ');
@@ -1663,17 +1663,17 @@ ${weatherReportHtml(d)}
     databaseContext.historicalCyclones=(state.cycloneRecords||[]).filter(r=>r.kind==='historical_track').slice(0,60).map(r=>({title:r.title,season:r.season,source:r.source,start:r.issuedAt,end:r.expiresAt,maxWindKt:r.maxWindKt,minPressureHpa:r.minPressureHpa,description:r.description,trackPoints:(r.track||[]).length,track:(r.track||[]).filter((p,i,a)=>i===0||i===a.length-1||i%Math.max(1,Math.floor(a.length/8))===0).slice(0,10)}));databaseContext.cycloneOfficialAlerts=(state.cycloneRecords||[]).filter(r=>r.kind==='official_alert').slice(0,30);databaseContext.cycloneGlobalEvents=(state.cycloneRecords||[]).filter(r=>r.kind==='global_event').slice(0,30);databaseContext.currentCycloneTracks=(state.cycloneRecords||[]).filter(r=>r.kind==='official_track').map(r=>({title:r.title,source:r.source,severity:r.severity,issuedAt:r.issuedAt,latestWindKmph:r.latestWindKmph,observedTrack:r.track,forecastTrack:r.forecastTrack}));const daily=state.weather?.daily||{};const today=String(state.weather?.current?.time||'').slice(0,10);const todayIndex=Math.max(0,(daily.time||[]).indexOf(today));const graphHourly=state.weather?.hourly||{};const hourlyStart=Math.max(0,(graphHourly.time||[]).findIndex(t=>t>=String(state.weather?.current?.time||'')));const researchGraphData={dailyOutlook:[todayIndex-1,todayIndex,todayIndex+1].filter(i=>i>=0&&(daily.time||[])[i]).map(i=>({date:daily.time[i],maxTempC:daily.temperature_2m_max?.[i],minTempC:daily.temperature_2m_min?.[i],rainMm:daily.precipitation_sum?.[i],rainChancePercent:daily.precipitation_probability_max?.[i],maxWindKmh:daily.wind_speed_10m_max?.[i]})),nextHours:(graphHourly.time||[]).slice(hourlyStart,hourlyStart+12).map((time,j)=>({time,temperatureC:graphHourly.temperature_2m?.[hourlyStart+j],precipitationMm:graphHourly.precipitation?.[hourlyStart+j],rainChancePercent:graphHourly.precipitation_probability?.[hourlyStart+j],windKmh:graphHourly.wind_speed_10m?.[hourlyStart+j]}))};return{location:state.location,retrievedAt:new Date().toISOString(),researchGraphData,current:state.weather?.current||null,daily:state.weather?.daily||null,elevationM:state.elevation,screeningIndicators:state.alertMetrics,databaseContext,uploadedWeatherDocument:state.weatherDocument?{name:state.weatherDocument.name,kind:state.weatherDocument.kind,dates:state.weatherDocument.dates,units:state.weatherDocument.units,findings:state.weatherDocument.findings,extractedText:state.weatherDocument.excerpt}:null,uploadedDataset:state.dataset?{name:state.dataset.name,rowCount:state.dataset.rows.length,columns:state.dataset.columns,columnProfiles:state.dataset.columnProfiles,numericSummary:state.dataset.summary,weatherReport:classifyWeatherDataset(state.dataset),sampleRows:state.dataset.rows.slice(0,20)}:null};
   }
   function userRequestedGraph(question){
-    return /\\b(graph|chart|plot|visuali[sz]e|draw|show.*trend|plot.*trend)\\b/i.test(String(question||''));
+    return /\b(graph|chart|plot|visuali[sz]e|draw|show.*trend|plot.*trend)\b/i.test(String(question||''));
   }
   function buildRequestedResearchGraph(question){
     const q=String(question||'').toLowerCase(),weather=state.weather;
-    if(/\\b(river|water.?level|ground.?station|station observation)\\b/.test(q)){
+    if(/\b(river|water.?level|ground.?station|station observation)\b/.test(q)){
       const rows=state.researchStationRows||[],nearest=state.researchNearestStation;
       if(!rows.length||!nearest||nearest.distanceKm>150)return null;
       return {title:'Ground-station river water-level observations',source:nearest.name+' · '+(nearest.district||'Tamil Nadu')+' · '+nearest.distanceKm.toFixed(1)+' km away · recorded observations · latest stored: '+(rows[rows.length-1]?.observed_at_local||'unknown'),type:'line',labels:rows.map(r=>r.observed_at_local||''),datasets:[{label:'Observed river water level (m)',data:rows.map(r=>Number(r.water_level_m)),borderColor:'#70d6b1',backgroundColor:'rgba(112,214,177,.12)',fill:true,tension:.18,pointRadius:2}],options:{scales:{y:{title:{display:true,text:'Water level (m)'}}}}};
     }
     const dataset=state.dataset;
-    if(dataset&&(/\\b(dataset|uploaded file|uploaded data)\\b/.test(q)||dataset.numeric.some(c=>q.includes(c.toLowerCase())))){
+    if(dataset&&(/\b(dataset|uploaded file|uploaded data)\b/.test(q)||dataset.numeric.some(c=>q.includes(c.toLowerCase())))){
       const requested=dataset.numeric.find(c=>q.includes(c.toLowerCase()))||dataset.numeric[0];
       if(requested){
         const xColumn=dataset.columns.find(c=>/date|time|year|timestamp/i.test(c));
@@ -1683,7 +1683,7 @@ ${weatherReportHtml(d)}
       }
     }
     if(!weather?.daily||!weather?.hourly)return null;
-    const hourly=/\\b(hourly|hours|next 24|next 48)\\b/.test(q);
+    const hourly=/\b(hourly|hours|next 24|next 48)\b/.test(q);
     if(hourly){
       const currentIndex=Math.max(0,weather.hourly.time.findIndex(t=>t>=weather.current.time));
       const end=Math.min(weather.hourly.time.length,currentIndex+48);
