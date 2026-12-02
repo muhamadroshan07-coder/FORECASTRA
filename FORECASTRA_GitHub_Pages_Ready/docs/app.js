@@ -95,14 +95,51 @@
     return map[code] || 'Conditions unavailable';
   }
   function currentData() { return state.weather?.current || null; }
+  function dailyForecastIndices(daily, limit = 7) {
+    if (!Array.isArray(daily?.time) || !daily.time.length) return [];
+    const today = isoDate();
+    let first = daily.time.findIndex(date => date >= today);
+    if (first < 0) first = Math.max(0, daily.time.length - 1);
+    return daily.time.slice(first, first + Math.max(1, limit)).map((_, offset) => first + offset);
+  }
+  function currentDailyIndex(daily) {
+    if (!Array.isArray(daily?.time) || !daily.time.length) return -1;
+    const today = isoDate();
+    const exact = daily.time.indexOf(today);
+    if (exact >= 0) return exact;
+    const next = daily.time.findIndex(date => date >= today);
+    return next >= 0 ? next : 0;
+  }
+  function currentHourlyIndex(weather = state.weather) {
+    const times = weather?.hourly?.time || [];
+    if (!times.length) return 0;
+    const currentTime = weather?.current?.time || '';
+    const exact = times.findIndex(time => time >= currentTime);
+    if (exact >= 0) return exact;
+    const today = isoDate();
+    const todayStart = times.findIndex(time => time.slice(0, 10) >= today);
+    return todayStart >= 0 ? todayStart : times.length - 1;
+  }
+  function hourlyAxisLabels(times) {
+    return (times || []).map(time => {
+      const date = String(time || '');
+      return date.slice(0, 10) + ' ' + date.slice(11, 16);
+    });
+  }
+  function dailyAxisLabels(daily, indices) {
+    return indices.map(index => formatDateOnly(daily.time[index], 'en-IN', { weekday:'short', day:'numeric', month:'short' }));
+  }
   function computeMetrics() {
     const weather = state.weather;
     if (!weather?.hourly || !weather?.current) { state.alertMetrics = { red:0, orange:0, total:0 }; return; }
     const current = weather.current;
-    const nowIndex = Math.max(0, weather.hourly.time.findIndex(time => time >= current.time));
-    const pastRain = weather.hourly.precipitation?.slice(Math.max(0, nowIndex - 24), nowIndex).reduce((sum, v) => sum + (Number(v) || 0), 0) || 0;
-    const nextRain = weather.hourly.precipitation?.slice(nowIndex, nowIndex + 72).reduce((sum, v) => sum + (Number(v) || 0), 0) || 0;
-    const maxWind = Math.max(0, ...(weather.hourly.wind_speed_10m || []).slice(nowIndex, nowIndex + 120).map(Number).filter(Number.isFinite));
+    const nowIndex = currentHourlyIndex(weather);
+    const pastValues = (weather.hourly.precipitation || []).slice(Math.max(0, nowIndex - 24), nowIndex).map(Number).filter(Number.isFinite);
+    const futureValues = (weather.hourly.precipitation || []).slice(nowIndex, nowIndex + 72).map(Number).filter(Number.isFinite);
+    const futureWinds = (weather.hourly.wind_speed_10m || []).slice(nowIndex, nowIndex + 120).map(Number).filter(Number.isFinite);
+    const pastRain = pastValues.reduce((sum, value) => sum + value, 0);
+    const nextRain = futureValues.reduce((sum, value) => sum + value, 0);
+    const maxWind = futureWinds.length ? Math.max(...futureWinds) : 0;
     // Transparent screening thresholds for the UI only, not official alert thresholds.
     const indicators = [];
     if (pastRain >= 100 || nextRain >= 150 || maxWind >= 90) indicators.push({ level:'red', title:'Elevated environmental indicator', detail:'Rainfall or wind screening threshold crossed.' });
@@ -204,7 +241,7 @@
     const params = new URLSearchParams({
       latitude: lat, longitude: lon,
       current: 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,showers,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m',
-      hourly: 'temperature_2m,precipitation,precipitation_probability,wind_speed_10m,relative_humidity_2m',
+      hourly: 'temperature_2m,precipitation,precipitation_probability,wind_speed_10m,relative_humidity_2m,cloud_cover',
       daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,weather_code,sunrise,sunset',
       past_days: '2', forecast_days: String(state.settings.forecastDays || 7), timezone: 'auto'
     });
@@ -536,12 +573,20 @@
   }
   function weatherPage() {
     const daily = state.weather?.daily;
-    const rows = daily?.time?.map((date,i)=>`<tr><td>${formatDateOnly(date,'en',{weekday:'short',day:'numeric',month:'short'})}</td><td>${weatherDescription(daily.weather_code[i])}</td><td>${num(daily.temperature_2m_min[i])}° / ${num(daily.temperature_2m_max[i])}°</td><td>${num(daily.precipitation_sum[i])} mm</td><td>${num(daily.precipitation_probability_max[i],0)}%</td><td>${num(daily.wind_speed_10m_max[i])} km/h</td></tr>`).join('') || '<tr><td colspan="6" class="empty-cell">Weather data not loaded.</td></tr>';
+    const forecastIndices = dailyForecastIndices(daily, 7);
+    const rows = forecastIndices.map(i => '<tr><td>' + formatDateOnly(daily.time[i], 'en-IN', {weekday:'short',day:'numeric',month:'short'}) + '</td><td>' + weatherDescription(daily.weather_code?.[i]) + '</td><td>' + num(daily.temperature_2m_min?.[i]) + '° / ' + num(daily.temperature_2m_max?.[i]) + '°</td><td>' + num(daily.precipitation_sum?.[i]) + ' mm</td><td>' + num(daily.precipitation_probability_max?.[i],0) + '%</td><td>' + num(daily.wind_speed_10m_max?.[i]) + ' km/h</td></tr>').join('') || '<tr><td colspan="6" class="empty-cell">Forecast data not loaded.</td></tr>';
     const c = currentData();
-    return `${pageHeading('Weather','Current conditions and the seven-day forecast for the selected location')}
-      <div class="metric-grid">${metric('TEMPERATURE',num(c?.temperature_2m),'°C',weatherDescription(c?.weather_code))}${metric('FEELS LIKE',num(c?.apparent_temperature),'°C','Apparent temperature')}${metric('HUMIDITY',num(c?.relative_humidity_2m,0),'%','Relative humidity')}${metric('WIND',num(c?.wind_speed_10m),'km/h','10 m wind')}</div>
-      <div class="two-col">${panel('HOURLY TEMPERATURE','Observed/recent and forecast values',`<div class="chart-box"><canvas id="weatherChart"></canvas></div>`)}${panel('CURRENT CONDITIONS','',`<div class="coverage"><div class="list-row"><span>Condition</span><strong>${weatherDescription(c?.weather_code)}</strong></div><div class="list-row"><span>Pressure</span><strong>${num(c?.pressure_msl,0)} hPa</strong></div><div class="list-row"><span>Cloud cover</span><strong>${num(c?.cloud_cover,0)}%</strong></div><div class="list-row"><span>Precipitation</span><strong>${num(c?.precipitation)} mm</strong></div><div class="list-row"><span>Wind direction</span><strong>${num(c?.wind_direction_10m,0)}°</strong></div></div>`)}</div>
-      <div style="margin-top:14px">${panel('SEVEN-DAY FORECAST OUTLOOK','Daily minimum / maximum temperature · rainfall · precipitation probability',`<div class="forecast-visual-wrap"><div class="forecast-chart-legend"><span><i class="legend-dot legend-low"></i> MIN TEMP</span><span><i class="legend-dot legend-high"></i> MAX TEMP</span><span><i class="legend-dot legend-rain"></i> RAINFALL</span><span><i class="legend-dot legend-prob"></i> RAIN CHANCE</span></div><div class="forecast-visual-chart"><canvas id="forecastOutlookChart" aria-label="Seven day forecast chart showing minimum and maximum temperature, rainfall and rain probability"></canvas></div></div><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>DATE</th><th>CONDITION</th><th>MIN / MAX</th><th>PRECIPITATION</th><th>RAIN CHANCE</th><th>MAX WIND</th></tr></thead><tbody>${rows}</tbody></table></div>`)}</div>`;
+    const forecastGraphs = [
+      panel('TEMPERATURE RANGE', 'Daily minimum and maximum · °C', '<div class="chart-box"><canvas id="forecastOutlookChart" aria-label="Seven-day minimum and maximum temperature forecast"></canvas></div>'),
+      panel('DAILY RAINFALL', 'Forecast accumulation · mm/day', '<div class="chart-box"><canvas id="forecastRainChart" aria-label="Seven-day rainfall forecast"></canvas></div>'),
+      panel('RAIN PROBABILITY', 'Maximum daily chance · percent', '<div class="chart-box"><canvas id="forecastProbabilityChart" aria-label="Seven-day precipitation probability forecast"></canvas></div>'),
+      panel('MAXIMUM WIND', 'Daily maximum wind speed · km/h', '<div class="chart-box"><canvas id="forecastWindChart" aria-label="Seven-day maximum wind forecast"></canvas></div>')
+    ].join('');
+    return `${pageHeading('Weather','Current conditions and a seven-day forecast for the selected location')
+      + '<div class="metric-grid">' + metric('TEMPERATURE',num(c?.temperature_2m),'°C',weatherDescription(c?.weather_code)) + metric('FEELS LIKE',num(c?.apparent_temperature),'°C','Apparent temperature') + metric('HUMIDITY',num(c?.relative_humidity_2m,0),'%','Relative humidity') + metric('WIND',num(c?.wind_speed_10m),'km/h','10 m wind') + '</div>'
+      + '<div class="two-col">' + panel('HOURLY TEMPERATURE & WIND','Separate axes · °C and km/h · recent modelled values and forecast','<div class="chart-box"><canvas id="weatherChart"></canvas></div>') + panel('CURRENT CONDITIONS','Current grid estimate','<div class="coverage"><div class="list-row"><span>Condition</span><strong>' + weatherDescription(c?.weather_code) + '</strong></div><div class="list-row"><span>Pressure</span><strong>' + num(c?.pressure_msl,0) + ' hPa</strong></div><div class="list-row"><span>Cloud cover</span><strong>' + num(c?.cloud_cover,0) + '%</strong></div><div class="list-row"><span>Precipitation</span><strong>' + num(c?.precipitation) + ' mm</strong></div><div class="list-row"><span>Wind direction</span><strong>' + num(c?.wind_direction_10m,0) + '°</strong></div></div>') + '</div>'
+      + '<div class="two-col forecast-graph-grid">' + forecastGraphs + '</div>'
+      + '<div class="content-card" style="margin-top:14px"><h3>SEVEN-DAY FORECAST VALUES</h3><p class="metric-foot">Only today and future forecast dates are shown. Values come from the Open-Meteo forecast grid.</p><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>DATE</th><th>CONDITION</th><th>MIN / MAX</th><th>PRECIPITATION</th><th>RAIN CHANCE</th><th>MAX WIND</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   }
   function rainfallPage() {
     const daily = state.weather?.daily;
@@ -1121,35 +1166,247 @@
     if (state.page === 'Research AI') { renderChatHistory(); checkAIConnection(); loadResearchStationGraph(); }
   }
   function chart(id, type, labels, datasets, options = {}) {
-    const canvas = $(id); if (!canvas || !window.Chart) return;
-    if(state.charts[id]){try{state.charts[id].destroy();}catch{}delete state.charts[id];}
+    const canvas = $(id);
+    if (!canvas || !window.Chart) return null;
+    if (state.charts[id]) {
+      try { state.charts[id].destroy(); } catch (_) {}
+      delete state.charts[id];
+    }
+    const safeLabels = Array.isArray(labels) ? labels.map(value => String(value ?? '')) : [];
+    const safeDatasets = (Array.isArray(datasets) ? datasets : []).map(dataset => {
+      const values = Array.isArray(dataset.data) ? dataset.data : [];
+      return {
+        ...dataset,
+        data: safeLabels.map((_, index) => {
+          const value = values[index];
+          if (value === null || value === undefined || value === '') return null;
+          const numeric = typeof datasetNumber === 'function' ? datasetNumber(value) : Number(value);
+          return Number.isFinite(numeric) ? numeric : null;
+        }),
+        spanGaps: false
+      };
+    });
+    const hasValues = safeDatasets.some(dataset => dataset.data.some(value => Number.isFinite(value)));
+    const container = canvas.parentElement;
+    container?.querySelectorAll('.chart-empty-state').forEach(node => node.remove());
+    if (!safeLabels.length || !hasValues) {
+      canvas.hidden = true;
+      if (container) {
+        const empty = document.createElement('div');
+        empty.className = 'chart-empty-state';
+        empty.textContent = 'No valid values are available for this chart.';
+        container.append(empty);
+      }
+      return null;
+    }
+    canvas.hidden = false;
     const textColor = getComputedStyle(document.body).getPropertyValue('--muted').trim() || '#8799ad';
     const lineColor = getComputedStyle(document.body).getPropertyValue('--line').trim() || '#20354b';
-    const base = { responsive:true, maintainAspectRatio:false, animation:false, interaction:{ intersect:false, mode:'index' }, plugins:{ legend:{ labels:{ color:textColor, boxWidth:10, usePointStyle:true, font:{size:10} } } }, scales:{ x:{ ticks:{ color:textColor, maxTicksLimit:8, font:{size:9} }, grid:{ color:lineColor } }, y:{ ticks:{ color:textColor, font:{size:9} }, grid:{ color:lineColor } } } };
-    state.charts[id] = new Chart(canvas, { type, data:{ labels, datasets }, options:{ ...base, ...options } });
+    const baseScales = {
+      x: {
+        type:'category',
+        grid:{display:false},
+        ticks:{color:textColor,maxTicksLimit:8,autoSkip:true,maxRotation:0,minRotation:0,font:{size:10}}
+      },
+      y: {
+        type:'linear',
+        grid:{color:lineColor},
+        ticks:{color:textColor,font:{size:10}},
+        title:{display:false}
+      }
+    };
+    const suppliedScales = options.scales || {};
+    const scales = {
+      x:{...baseScales.x,...(suppliedScales.x || {})},
+      y:{...baseScales.y,...(suppliedScales.y || {})}
+    };
+    Object.entries(suppliedScales).forEach(([axis, config]) => {
+      if (axis !== 'x' && axis !== 'y') scales[axis] = {...config,ticks:{color:textColor,...(config.ticks || {})}};
+    });
+    const basePlugins = {
+      legend:{
+        display:safeDatasets.length > 1 || safeDatasets.some(dataset => dataset.label),
+        position:'bottom',
+        labels:{color:textColor,boxWidth:10,usePointStyle:true,padding:14,font:{size:10}}
+      },
+      tooltip:{
+        enabled:true,
+        mode:'index',
+        intersect:false
+      }
+    };
+    const suppliedPlugins = options.plugins || {};
+    const plugins = {
+      ...basePlugins,
+      ...suppliedPlugins,
+      legend:{...basePlugins.legend,...(suppliedPlugins.legend || {}),labels:{...basePlugins.legend.labels,...(suppliedPlugins.legend?.labels || {})}},
+      tooltip:{...basePlugins.tooltip,...(suppliedPlugins.tooltip || {})}
+    };
+    const config = {
+      ...options,
+      responsive:true,
+      maintainAspectRatio:false,
+      animation:false,
+      normalized:true,
+      interaction:{mode:'index',intersect:false,...(options.interaction || {})},
+      plugins,
+      scales,
+      data:undefined
+    };
+    const ctx = canvas.getContext('2d');
+    state.charts[id] = new Chart(ctx, {
+      type:type || 'line',
+      data:{labels:safeLabels,datasets:safeDatasets},
+      options:config
+    });
+    return state.charts[id];
   }
   function renderChartsForPage() {
-    const weather = state.weather; if (!weather) return;
-    const currentIndex = Math.max(0, weather.hourly.time.findIndex(t => t >= weather.current.time));
-    const hourlyTimes = weather.hourly.time.slice(Math.max(0,currentIndex-12),currentIndex+48);
-    const hourStart = Math.max(0,currentIndex-12), hourEnd = Math.min(weather.hourly.time.length,currentIndex+48);
-    const hourlyLabels = hourlyTimes.map(t=>t.slice(5,16).replace('T',' '));
+    const weather = state.weather;
+    if (!weather) return;
+    const hourly = weather.hourly || {};
+    const daily = weather.daily || {};
+    const nowIndex = currentHourlyIndex(weather);
+    const hourStart = Math.max(0, nowIndex - 12);
+    const hourEnd = Math.min((hourly.time || []).length, nowIndex + 48);
+    const hourTimes = (hourly.time || []).slice(hourStart, hourEnd);
+    const hourLabels = hourlyAxisLabels(hourTimes);
+    const futureIndices = dailyForecastIndices(daily, 7);
+    const futureLabels = dailyAxisLabels(daily, futureIndices);
+    const valueAt = (key, index) => daily[key]?.[index] ?? null;
+
     if (state.page === 'Overview') {
-      chart('overviewChart','line',hourlyLabels,[{label:'Temperature °C',data:weather.hourly.temperature_2m.slice(hourStart,hourEnd),borderColor:'#d6edf4',backgroundColor:'rgba(146,207,222,.10)',fill:true,tension:.34,pointRadius:0,borderWidth:2}],{plugins:{legend:{display:false},tooltip:{enabled:true}},scales:{x:{grid:{display:false},ticks:{color:'#90a9b8',maxTicksLimit:6,font:{size:8}}},y:{grid:{color:'rgba(173,206,219,.13)'},ticks:{color:'#90a9b8',font:{size:8}}}}});
-      chart('overviewWindChart','line',hourlyLabels,[{label:'Wind speed km/h',data:weather.hourly.wind_speed_10m.slice(hourStart,hourEnd).map((value)=>Number(value)),borderColor:'rgba(255,255,255,.9)',backgroundColor:'rgba(255,255,255,.08)',fill:true,tension:.38,pointRadius:0,borderWidth:2}],{plugins:{legend:{display:false},tooltip:{enabled:true}},scales:{x:{display:false,grid:{display:false}},y:{display:false,grid:{display:false}}},elements:{point:{radius:0,hitRadius:5},line:{borderWidth:2}}});
+      chart('overviewChart','line',hourLabels,[{
+        label:'Temperature (°C)',
+        data:(hourly.temperature_2m || []).slice(hourStart,hourEnd),
+        borderColor:'#d6edf4',
+        backgroundColor:'rgba(146,207,222,.12)',
+        fill:true,
+        tension:.18,
+        pointRadius:0,
+        borderWidth:2
+      }],{
+        plugins:{legend:{display:false}},
+        scales:{y:{title:{display:true,text:'Temperature (°C)'}}}
+      });
+      chart('overviewWindChart','line',hourLabels,[{
+        label:'Wind speed (km/h)',
+        data:(hourly.wind_speed_10m || []).slice(hourStart,hourEnd),
+        borderColor:'#ffffff',
+        backgroundColor:'rgba(255,255,255,.08)',
+        fill:true,
+        tension:.18,
+        pointRadius:0,
+        borderWidth:2
+      }],{
+        plugins:{legend:{display:false}},
+        scales:{x:{display:false},y:{display:false}}
+      });
     }
-    if (state.page === 'Weather') chart('weatherChart','line',hourlyLabels,[{label:'Temperature °C',data:weather.hourly.temperature_2m.slice(hourStart,hourEnd),borderColor:'#2bc8e8',tension:.3,pointRadius:0},{label:'Wind km/h',data:weather.hourly.wind_speed_10m.slice(hourStart,hourEnd),borderColor:'#f4ab43',tension:.3,pointRadius:0,yAxisID:'y1'}],{scales:{y:{ticks:{color:'#90a4b8'},grid:{color:'#20354b'}},y1:{position:'right',ticks:{color:'#90a4b8'},grid:{drawOnChartArea:false}},x:{ticks:{color:'#90a4b8',maxTicksLimit:8},grid:{color:'#20354b'}}}});
-      chart('forecastOutlookChart','bar',weather.daily.time.map(t=>formatDateOnly(t,'en-IN',{weekday:'short',day:'numeric'})),[{type:'bar',label:'Rainfall mm',data:weather.daily.precipitation_sum||[],yAxisID:'yRain',backgroundColor:'rgba(48,169,213,.32)',borderColor:'#38b9df',borderWidth:1,borderRadius:6,barPercentage:.48,order:3},{type:'line',label:'Minimum °C',data:weather.daily.temperature_2m_min||[],yAxisID:'yTemp',borderColor:'#65c7ef',backgroundColor:'rgba(101,199,239,.08)',pointBackgroundColor:'#65c7ef',pointRadius:3,pointHoverRadius:5,borderWidth:2,tension:.34,fill:false,order:1},{type:'line',label:'Maximum °C',data:weather.daily.temperature_2m_max||[],yAxisID:'yTemp',borderColor:'#f4ad62',backgroundColor:'rgba(244,173,98,.08)',pointBackgroundColor:'#f4ad62',pointRadius:3,pointHoverRadius:5,borderWidth:2,tension:.34,fill:'-1',order:2},{type:'line',label:'Rain probability %',data:weather.daily.precipitation_probability_max||[],yAxisID:'yProb',borderColor:'#70d6b1',pointBackgroundColor:'#70d6b1',pointRadius:2,borderWidth:1.7,borderDash:[5,4],tension:.3,order:0}],{plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+(ctx.parsed.y??'—')+(ctx.dataset.yAxisID==='yTemp'?' °C':ctx.dataset.yAxisID==='yRain'?' mm':' %')}}},scales:{x:{grid:{display:false},ticks:{color:'#a8bdcc',font:{size:10}}},yTemp:{position:'left',title:{display:true,text:'Temperature °C',color:'#a8bdcc'},ticks:{color:'#a8bdcc'},grid:{color:'rgba(132,163,184,.13)'}},yRain:{position:'right',beginAtZero:true,title:{display:true,text:'Rainfall mm',color:'#70c6e3'},ticks:{color:'#70c6e3'},grid:{drawOnChartArea:false}},yProb:{display:false,min:0,max:100}}});
+
+    if (state.page === 'Weather') {
+      chart('weatherChart','line',hourLabels,[
+        {label:'Temperature (°C)',data:(hourly.temperature_2m || []).slice(hourStart,hourEnd),borderColor:'#35c8e5',tension:.18,pointRadius:0,borderWidth:2,yAxisID:'yTemp'},
+        {label:'Wind speed (km/h)',data:(hourly.wind_speed_10m || []).slice(hourStart,hourEnd),borderColor:'#e5a13b',tension:.18,pointRadius:0,borderWidth:2,yAxisID:'yWind'}
+      ],{
+        scales:{
+          yTemp:{type:'linear',position:'left',title:{display:true,text:'Temperature (°C)'},grid:{color:lineColorOrDefault()},ticks:{color:'#90a4b8'}},
+          yWind:{type:'linear',position:'right',beginAtZero:true,title:{display:true,text:'Wind speed (km/h)'},grid:{drawOnChartArea:false},ticks:{color:'#e5a13b'}}
+        }
+      });
+      chart('forecastOutlookChart','line',futureLabels,[
+        {label:'Minimum temperature (°C)',data:futureIndices.map(i=>valueAt('temperature_2m_min',i)),borderColor:'#35c8e5',backgroundColor:'rgba(53,200,229,.08)',fill:false,tension:.15,pointRadius:3,borderWidth:2},
+        {label:'Maximum temperature (°C)',data:futureIndices.map(i=>valueAt('temperature_2m_max',i)),borderColor:'#f4ad62',backgroundColor:'rgba(244,173,98,.08)',fill:'-1',tension:.15,pointRadius:3,borderWidth:2}
+      ],{scales:{y:{title:{display:true,text:'Temperature (°C)'}}}});
+      chart('forecastRainChart','bar',futureLabels,[{
+        label:'Daily precipitation (mm)',
+        data:futureIndices.map(i=>valueAt('precipitation_sum',i)),
+        backgroundColor:'rgba(53,169,213,.58)',
+        borderColor:'#35a9d5',
+        borderWidth:1,
+        borderRadius:4
+      }],{scales:{y:{beginAtZero:true,title:{display:true,text:'Rainfall (mm)'}}}});
+      chart('forecastProbabilityChart','line',futureLabels,[{
+        label:'Maximum precipitation probability (%)',
+        data:futureIndices.map(i=>valueAt('precipitation_probability_max',i)),
+        borderColor:'#70d6b1',
+        backgroundColor:'rgba(112,214,177,.12)',
+        fill:true,
+        tension:.15,
+        pointRadius:3,
+        borderWidth:2
+      }],{scales:{y:{beginAtZero:true,min:0,max:100,title:{display:true,text:'Probability (%)'}}}});
+      chart('forecastWindChart','line',futureLabels,[{
+        label:'Maximum wind speed (km/h)',
+        data:futureIndices.map(i=>valueAt('wind_speed_10m_max',i)),
+        borderColor:'#e5a13b',
+        backgroundColor:'rgba(229,161,59,.10)',
+        fill:true,
+        tension:.15,
+        pointRadius:3,
+        borderWidth:2
+      }],{scales:{y:{beginAtZero:true,title:{display:true,text:'Wind speed (km/h)'}}}});
+    }
+
     if (state.page === 'Rainfall') {
-      chart('rainHourChart','bar',hourlyLabels,[{label:'Precipitation mm',data:weather.hourly.precipitation.slice(hourStart,hourEnd),backgroundColor:'#28bde0'}]);
-      chart('rainDayChart','bar',weather.daily.time.map(t=>t.slice(5)),[{label:'Daily precipitation mm',data:weather.daily.precipitation_sum,backgroundColor:'#e5a13b'}]);
+      chart('rainHourChart','bar',hourLabels,[{
+        label:'Hourly precipitation (mm)',
+        data:(hourly.precipitation || []).slice(hourStart,hourEnd),
+        backgroundColor:'rgba(40,189,224,.62)',
+        borderColor:'#28bde0',
+        borderWidth:1
+      }],{scales:{y:{beginAtZero:true,title:{display:true,text:'Precipitation (mm)'}}}});
+      chart('rainDayChart','bar',futureLabels,[{
+        label:'Daily precipitation total (mm)',
+        data:futureIndices.map(i=>valueAt('precipitation_sum',i)),
+        backgroundColor:'rgba(229,161,59,.62)',
+        borderColor:'#e5a13b',
+        borderWidth:1
+      }],{scales:{y:{beginAtZero:true,title:{display:true,text:'Daily precipitation (mm)'}}}});
     }
-    if (state.page === 'Ocean & Tsunami' && state.ocean?.hourly) { const h=state.ocean.hourly, times=(h.time||[]).slice(0,48); chart('oceanWaveChart','line',times.map(t=>t.slice(5,16).replace('T',' ')),[{label:'Significant wave (m)',data:(h.wave_height||[]).slice(0,48),borderColor:'#35c6e5',pointRadius:0},{label:'Wind wave (m)',data:(h.wind_wave_height||[]).slice(0,48),borderColor:'#e6a64b',pointRadius:0},{label:'Primary swell (m)',data:(h.swell_wave_height||[]).slice(0,48),borderColor:'#65d5b2',pointRadius:0},{label:'Secondary swell (m)',data:(h.secondary_swell_wave_height||[]).slice(0,48),borderColor:'#ad91e8',pointRadius:0}]); chart('oceanTideChart','line',times.map(t=>t.slice(5,16).replace('T',' ')),[{label:'Sea level incl. tide (m MSL)',data:(h.sea_level_height_msl||[]).slice(0,48),borderColor:'#65d5b2',pointRadius:0},{label:'Inverted-barometer contribution (m)',data:(h.invert_barometer_height||[]).slice(0,48),borderColor:'#e6a64b',pointRadius:0}]); }
-    if (state.page === 'Flood Intelligence') chart('floodChart','bar',['Past 24h','Next 72h forecast'],[{label:'Rainfall mm',data:[state.alertMetrics.pastRain||0,state.alertMetrics.nextRain||0],backgroundColor:['#27b6d8','#e5a13b']}]);
+
+    if (state.page === 'Ocean & Tsunami' && state.ocean?.hourly) {
+      const marine = state.ocean.hourly;
+      const marineTimes = (marine.time || []).slice(0,48);
+      const marineLabels = hourlyAxisLabels(marineTimes);
+      chart('oceanWaveChart','line',marineLabels,[
+        {label:'Significant wave height (m)',data:(marine.wave_height || []).slice(0,48),borderColor:'#35c6e5',tension:.16,pointRadius:0,borderWidth:2},
+        {label:'Wind-wave height (m)',data:(marine.wind_wave_height || []).slice(0,48),borderColor:'#e6a64b',tension:.16,pointRadius:0,borderWidth:2},
+        {label:'Primary swell height (m)',data:(marine.swell_wave_height || []).slice(0,48),borderColor:'#65d5b2',tension:.16,pointRadius:0,borderWidth:2},
+        {label:'Secondary swell height (m)',data:(marine.secondary_swell_wave_height || []).slice(0,48),borderColor:'#ad91e8',tension:.16,pointRadius:0,borderWidth:2}
+      ],{scales:{y:{beginAtZero:true,title:{display:true,text:'Wave height (m)'}}}});
+      chart('oceanTideChart','line',marineLabels,[
+        {label:'Sea level incl. tide (m MSL)',data:(marine.sea_level_height_msl || []).slice(0,48),borderColor:'#65d5b2',tension:.16,pointRadius:0,borderWidth:2},
+        {label:'Inverted-barometer contribution (m)',data:(marine.invert_barometer_height || []).slice(0,48),borderColor:'#e6a64b',tension:.16,pointRadius:0,borderWidth:2}
+      ],{scales:{y:{title:{display:true,text:'Height (m)'}}}});
+    }
+
+    if (state.page === 'Flood Intelligence') {
+      chart('floodChart','bar',['Previous 24 hours','Next 72-hour forecast'],[{
+        label:'Accumulated precipitation (mm)',
+        data:[state.alertMetrics.pastRain ?? 0,state.alertMetrics.nextRain ?? 0],
+        backgroundColor:['rgba(39,182,216,.65)','rgba(229,161,59,.65)'],
+        borderColor:['#27b6d8','#e5a13b'],
+        borderWidth:1
+      }],{scales:{y:{beginAtZero:true,title:{display:true,text:'Accumulated precipitation (mm)'}}}});
+    }
+
     if (state.page === 'Climate Analytics') {
-      chart('climateTempChart','line',weather.daily.time.map(t=>t.slice(5)),[{label:'Minimum °C',data:weather.daily.temperature_2m_min,borderColor:'#2bb9e0',pointRadius:2},{label:'Maximum °C',data:weather.daily.temperature_2m_max,borderColor:'#f1a342',pointRadius:2}]);
-      chart('climateRainChart','bar',weather.daily.time.map(t=>t.slice(5)),[{label:'Precipitation mm',data:weather.daily.precipitation_sum,backgroundColor:'#239ec4'}]);
+      chart('climateTempChart','line',futureLabels,[
+        {label:'Minimum temperature (°C)',data:futureIndices.map(i=>valueAt('temperature_2m_min',i)),borderColor:'#2bb9e0',tension:.16,pointRadius:3,borderWidth:2},
+        {label:'Maximum temperature (°C)',data:futureIndices.map(i=>valueAt('temperature_2m_max',i)),borderColor:'#f1a342',tension:.16,pointRadius:3,borderWidth:2}
+      ],{scales:{y:{title:{display:true,text:'Temperature (°C)'}}}});
+      chart('climateRainChart','bar',futureLabels,[{
+        label:'Daily precipitation (mm)',
+        data:futureIndices.map(i=>valueAt('precipitation_sum',i)),
+        backgroundColor:'rgba(35,158,196,.58)',
+        borderColor:'#239ec4',
+        borderWidth:1
+      }],{scales:{y:{beginAtZero:true,title:{display:true,text:'Precipitation (mm)'}}}});
     }
+  }
+  function lineColorOrDefault() {
+    return getComputedStyle(document.body).getPropertyValue('--line').trim() || '#20354b';
   }
   function bindPageEvents() {
     $('refreshGlobal')?.addEventListener('click',()=>refreshLocationData(false));
