@@ -944,3 +944,34 @@ body[data-sky-weather="storm"] .weather-hero:before{background:radial-gradient(c
 @media(max-width:650px){.forecast-visual-wrap{padding:10px 8px 6px}.forecast-chart-legend{gap:9px 13px;font-size:8px}.forecast-visual-chart{height:245px}}
 .light .forecast-visual-wrap{background:linear-gradient(145deg,#f3f9fc,#eaf3f8);border-color:#d4e5ed}
 .light .forecast-chart-legend{color:#34536a}
+
+/* FORECASTRA Research AI — immersive full-page chat */
+.research-ai-active .main-content{padding:0!important;overflow:hidden!important;display:flex;flex-direction:column;min-height:0}
+.research-ai-active .page-heading{display:none!important}
+.research-ai-active .chat-layout-full{display:flex;flex:1;min-height:0;width:100%;height:100%;margin:0}
+.research-ai-active .chat-shell-full{display:flex;flex:1;min-width:0;min-height:0;height:100%;border:0;border-radius:0;background:var(--bg)}
+.research-ai-active .chat-head-prominent{min-height:86px;padding:17px 30px;gap:17px;background:var(--panel);border-bottom:1px solid var(--line)}
+.research-brand-icon{width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 0 14px #17b8dc38)}
+.research-ai-active .chat-head-copy strong{font-size:21px;letter-spacing:.15px}
+.research-ai-active .chat-head-copy div{font-size:12px;margin-top:6px}
+.research-ai-active .chat-stream{width:100%;max-width:1120px;margin:0 auto;padding:34px clamp(18px,5vw,64px);gap:23px}
+.research-ai-active .chat-welcome{max-width:820px;margin:auto}
+.research-welcome-icon{width:104px;height:104px;object-fit:contain;margin:0 auto 23px;filter:drop-shadow(0 0 24px #17b8dc40)}
+.research-ai-active .chat-welcome h2{font-size:30px;letter-spacing:-.6px}
+.research-ai-active .chat-welcome p{font-size:15px;max-width:640px}
+.research-ai-active .suggestions{gap:10px;margin-top:24px}
+.research-ai-active .suggestion{font-size:12px;padding:10px 15px}
+.research-ai-active .chat-message{max-width:94%;gap:13px}
+.research-ai-active .chat-avatar{width:38px;height:38px;font-size:10px}
+.chat-avatar-logo{width:100%;height:100%;object-fit:contain;padding:3px}
+.research-ai-active .chat-bubble{font-size:14px;line-height:1.8;padding:16px 19px;border-radius:13px}
+.research-ai-active .chat-compose-full{width:100%;max-width:1120px;margin:0 auto;padding:15px clamp(18px,5vw,64px) 17px;background:transparent;border-top:1px solid var(--line)}
+.research-ai-active .composer-box{padding:13px 15px 10px;border-radius:15px}
+.research-ai-active .composer-box textarea{font-size:15px;min-height:42px}
+.research-ai-active .composer-disclaimer{font-size:10px;margin-top:9px}
+.chat-inline-chart{margin-top:18px;padding:15px;background:#0b1a2a;border:1px solid #29445d;border-radius:12px;width:min(100%,850px)}
+.chat-inline-chart-heading{font-size:13px;font-weight:750;color:#dceaf5;margin-bottom:12px}
+.chat-inline-chart-frame{position:relative;width:100%;height:320px}
+.chat-inline-chart-frame canvas{width:100%!important;height:100%!important}
+.chat-inline-chart-source{font-size:10px!important;color:#8da4b9!important;margin:10px 0 0!important}
+@media(max-width:760px){.research-ai-active .chat-head-prominent{min-height:70px;padding:11px 14px}.research-brand-icon{width:43px;height:43px}.research-ai-active .chat-head-copy strong{font-size:16px}.research-ai-active .chat-head-copy div{font-size:10px}.research-welcome-icon{width:78px;height:78px}.research-ai-active .chat-welcome h2{font-size:23px}.research-ai-active .chat-stream{padding:22px 13px}.research-ai-active .chat-compose-full{padding:12px 12px 14px}.research-ai-active .chat-message{max-width:100%}.chat-inline-chart-frame{height:250px}.research-ai-active .status-pill{font-size:8px;padding:3px 6px}}
