@@ -242,7 +242,7 @@
       latitude: lat, longitude: lon,
       current: 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,showers,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m',
       hourly: 'temperature_2m,precipitation,precipitation_probability,wind_speed_10m,relative_humidity_2m,cloud_cover',
-      daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,weather_code,sunrise,sunset',
+      daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,relative_humidity_2m_mean,cloud_cover_mean,weather_code,sunrise,sunset',
       past_days: '2', forecast_days: String(state.settings.forecastDays || 7), timezone: 'auto'
     });
     const weather = await getJSON(`https://api.open-meteo.com/v1/forecast?${params}`);
@@ -1935,15 +1935,15 @@ ${weatherReportHtml(d)}
     const isHourly=/\b(hourly|by hour|each hour|next 24|next 48|24.?hour|48.?hour)\b/.test(q);
     const sourceForecast='Open-Meteo forecast grid · '+selectedLocation+' · retrieved '+retrievedAt+' · modelled forecast values, not ground-station measurements';
     const variableRules=[
-      {id:'rain',pattern:/\b(rain|rainfall|precipitation|precip)\b/,daily:'precipitation_sum',hourly:'precipitation',label:'Precipitation',unit:'mm',kind:'bar',color:'#35a9d5'},
       {id:'probability',pattern:/\b(rain chance|chance of rain|rain probability|precipitation probability|probability)\b/,daily:'precipitation_probability_max',hourly:'precipitation_probability',label:'Precipitation probability',unit:'%',kind:'line',color:'#70d6b1'},
+      {id:'rain',pattern:/\b(rain|rainfall|precipitation|precip)\b/,daily:'precipitation_sum',hourly:'precipitation',label:'Precipitation',unit:'mm',kind:'bar',color:'#35a9d5'},
       {id:'temperature',pattern:/\b(temperature|temp|hot|cold)\b/,daily:'temperature_2m_max',hourly:'temperature_2m',label:'Temperature',unit:'°C',kind:'line',color:'#35c8e5'},
       {id:'wind',pattern:/\b(wind|gust)\b/,daily:'wind_speed_10m_max',hourly:'wind_speed_10m',label:'Wind speed',unit:'km/h',kind:'line',color:'#e5a13b'},
       {id:'humidity',pattern:/\b(humidity|moisture in air)\b/,daily:'relative_humidity_2m_mean',hourly:'relative_humidity_2m',label:'Relative humidity',unit:'%',kind:'line',color:'#70d6b1'},
       {id:'cloud',pattern:/\b(cloud|cloudiness)\b/,daily:'cloud_cover_mean',hourly:'cloud_cover',label:'Cloud cover',unit:'%',kind:'line',color:'#ad91e8'}
     ];
     let selected=variableRules.find(rule=>rule.pattern.test(q));
-    if(!selected&&/\\b(weather|forecast|conditions)\\b/.test(q))selected=variableRules.find(rule=>rule.id==='temperature');
+    if(!selected&&/\b(weather|forecast|conditions)\b/.test(q))selected=variableRules.find(rule=>rule.id==='temperature');
     const dataset=state.dataset;
     if(dataset&&(/\b(dataset|uploaded file|uploaded data|csv|spreadsheet)\b/.test(q)||dataset.numeric.some(column=>q.includes(column.toLowerCase())))){
       const requested=dataset.numeric.find(column=>q.includes(column.toLowerCase()))||dataset.numeric[0];
