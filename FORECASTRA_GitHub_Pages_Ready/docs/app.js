@@ -854,7 +854,7 @@
       <div class="chat-layout"><section class="chat-shell"><div class="chat-head"><div class="ai-badge">F</div><div class="chat-head-copy"><strong>FORECASTRA Research AI</strong><div>Environmental research assistant · powered by your configured Groq model</div></div><span class="status-pill off" id="aiConnectionStatus">CHECKING…</span></div>
       <div class="chat-stream" id="chatStream"><div class="chat-welcome"><div class="ai-badge">F</div><h2>What would you like to investigate?</h2><p>Ask about weather, rainfall, climate records, flood screening or an uploaded dataset. I will separate observations, forecasts and estimates, and point out data limitations.</p><div class="suggestions"><button class="suggestion" data-prompt="Summarise the current weather at my selected location.">Summarise current weather</button><button class="suggestion" data-prompt="Explain the rainfall signals relevant to flood screening at this location.">Explain flood indicators</button><button class="suggestion" data-prompt="Help me design a fair comparison between baseline flood model A and enhanced model B.">Compare flood models</button><button class="suggestion" data-prompt="Analyse the dataset I uploaded and explain its main trends and limitations.">Analyse uploaded data</button></div></div></div>
       <form class="chat-compose" id="chatForm"><div class="composer-box"><textarea id="chatInput" rows="1" placeholder="Message FORECASTRA…" aria-label="Message FORECASTRA"></textarea><div class="composer-tools"><div class="composer-left"><button type="button" class="tool-btn" id="micButton" title="Dictate your message">🎙 Microphone</button><button type="button" class="tool-btn" id="talkButton" title="Start voice conversation">◉ Talk mode</button><span class="tool-status" id="voiceStatus">Enter to send · Shift + Enter for a new line</span></div><button class="send-btn" id="chatSend" type="submit" aria-label="Send message">↑</button></div></div><div class="composer-disclaimer">AI analysis can be incomplete · Not an official emergency warning</div></form></section>
-      <aside class="chat-context"><div class="context-card research-graphs-card"><h3>LIVE RESEARCH GRAPHS</h3><p>These charts use the selected location's real Open-Meteo forecast-grid values. They are forecasts, not station measurements.</p><div class="chart-box small"><canvas id="researchTempChart"></canvas></div><div class="chart-box small"><canvas id="researchRainChart"></canvas></div><div class="chart-box small"><canvas id="researchWindChart"></canvas></div><div id="researchDatasetGraph"></div><p class="metric-foot">Source: Open-Meteo · selected location · timestamps and units shown on each chart</p></div><div class="context-card"><h3>SELECTED CONTEXT</h3><p><strong style="color:var(--text)">${escapeHTML(state.location.name)}</strong><br>${state.location.lat.toFixed(4)}°, ${state.location.lon.toFixed(4)}°<br>${state.weather?.current ? `${num(state.weather.current.temperature_2m)}°C · ${weatherDescription(state.weather.current.weather_code)}` : 'Weather data unavailable'}</p></div><div class="context-card"><h3>AVAILABLE DATA</h3><ul><li>Current weather and forecast</li><li>Rainfall screening indicators</li><li>Selected elevation grid</li><li>${state.dataset ? `Uploaded dataset: ${escapeHTML(state.dataset.name)}` : 'No user dataset loaded'}</li></ul></div><div class="context-card"><h3>VOICE CONTROLS</h3><p>Talk mode listens for your question and reads Research AI replies aloud. Choose a voice available on this device.</p><div class="field" style="margin:10px 0"><label for="aiVoiceSelect">RESEARCH AI VOICE</label><select id="aiVoiceSelect"><option value="auto-female-en-IN">Female · Indian English (recommended)</option></select></div><div class="report-actions"><button class="secondary-btn" id="testAiVoice" type="button">▶ Test voice</button><button class="primary-btn" data-start-talk>Start talk mode</button></div><small class="muted" id="aiVoiceStatus">Using the closest available female English (India) voice.</small></div></aside></div>`;
+      <aside class="chat-context"><div class="context-card research-graphs-card"><h3>LIVE RESEARCH GRAPHS</h3><p>These charts use the selected location's real Open-Meteo forecast-grid values. They are forecasts, not station measurements.</p><div class="chart-box small"><canvas id="researchTempChart"></canvas></div><div class="chart-box small"><canvas id="researchRainChart"></canvas></div><div class="chart-box small"><canvas id="researchWindChart"></canvas></div><h3>GROUND-STATION OBSERVATIONS</h3><p>Recorded river water levels from the nearest available Tamil Nadu station. These are historical station observations, not live weather readings.</p><div id="researchStationStatus" class="metric-foot">Checking available station records…</div><div class="chart-box small"><canvas id="researchStationChart"></canvas></div><div id="researchDatasetGraph"></div><p class="metric-foot">Source: Open-Meteo · selected location · timestamps and units shown on each chart</p></div><div class="context-card"><h3>SELECTED CONTEXT</h3><p><strong style="color:var(--text)">${escapeHTML(state.location.name)}</strong><br>${state.location.lat.toFixed(4)}°, ${state.location.lon.toFixed(4)}°<br>${state.weather?.current ? `${num(state.weather.current.temperature_2m)}°C · ${weatherDescription(state.weather.current.weather_code)}` : 'Weather data unavailable'}</p></div><div class="context-card"><h3>AVAILABLE DATA</h3><ul><li>Current weather and forecast</li><li>Rainfall screening indicators</li><li>Selected elevation grid</li><li>${state.dataset ? `Uploaded dataset: ${escapeHTML(state.dataset.name)}` : 'No user dataset loaded'}</li></ul></div><div class="context-card"><h3>VOICE CONTROLS</h3><p>Talk mode listens for your question and reads Research AI replies aloud. Choose a voice available on this device.</p><div class="field" style="margin:10px 0"><label for="aiVoiceSelect">RESEARCH AI VOICE</label><select id="aiVoiceSelect"><option value="auto-female-en-IN">Female · Indian English (recommended)</option></select></div><div class="report-actions"><button class="secondary-btn" id="testAiVoice" type="button">▶ Test voice</button><button class="primary-btn" data-start-talk>Start talk mode</button></div><small class="muted" id="aiVoiceStatus">Using the closest available female English (India) voice.</small></div></aside></div>`;
   }
   function dataLabPage() {
     return `${pageHeading('Data Laboratory','Upload datasets, explore environmental data and compare flood-model performance')}
@@ -1116,7 +1116,7 @@
     if (state.page === 'Global Intelligence') { createGlobe('globalGlobe'); }
     if (state.page === '3D Earth' || state.page === 'Cyclone Tracking') { createGlobe(state.page==='3D Earth'?'earthGlobe':'cycloneGlobe', true); }
     renderChartsForPage();
-    if (state.page === 'Research AI') { renderChatHistory(); checkAIConnection(); }
+    if (state.page === 'Research AI') { renderChatHistory(); checkAIConnection(); loadResearchStationGraph(); }
   }
   function chart(id, type, labels, datasets, options = {}) {
     const canvas = $(id); if (!canvas || !window.Chart) return;
@@ -1611,9 +1611,43 @@ ${weatherReportHtml(d)}
     row.append(avatar,bubble);stream.append(row);stream.scrollTop=stream.scrollHeight;return bubble;
   }
   function renderChatHistory(){if(!state.chat.length)return;const stream=$('chatStream');stream.innerHTML='';state.chat.forEach(item=>addChatMessage(item.role,item.content));}
+  async function loadResearchStationObservations(){
+    if(Array.isArray(state.researchStationRows)) return state.researchStationRows;
+    if(!state.supabase) return [];
+    const {data,error}=await state.supabase.from('river_water_levels_raw')
+      .select('station,agency,state,district,river,latitude,longitude,observed_at_local,water_level_m,quality_review_flags,source_file')
+      .eq('state','Tamil Nadu').not('water_level_m','is',null)
+      .order('observed_at_local',{ascending:false}).limit(3000);
+    if(error) throw error;
+    const rows=data||[],lat=Number(state.location?.lat),lon=Number(state.location?.lon);
+    const rad=x=>x*Math.PI/180;
+    const distance=row=>{const dLat=rad(Number(row.latitude)-lat),dLon=rad(Number(row.longitude)-lon);const h=Math.sin(dLat/2)**2+Math.cos(rad(lat))*Math.cos(rad(Number(row.latitude)))*Math.sin(dLon/2)**2;return 6371*2*Math.asin(Math.sqrt(h));};
+    const groups=new Map();
+    for(const row of rows){const key=row.station||'Unknown station';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);}
+    const nearest=[...groups.entries()].map(([name,items])=>({name,items,distance:items[0].latitude!=null&&items[0].longitude!=null&&Number.isFinite(lat)&&Number.isFinite(lon)?distance(items[0]):Infinity})).sort((a,b)=>a.distance-b.distance)[0];
+    state.researchNearestStation=nearest?{name:nearest.name,district:nearest.items[0].district,distanceKm:nearest.distance}:null;
+    const unique=new Map();
+    for(const row of (nearest?.items||[])){const key=row.observed_at_local;if(!unique.has(key))unique.set(key,row);}
+    state.researchStationRows=[...unique.values()].slice(0,72).reverse();
+    return state.researchStationRows;
+  }
+  async function loadResearchStationGraph(){
+    const status=$('researchStationStatus');
+    if(status)status.textContent='Loading stored Tamil Nadu station observations…';
+    try{
+      const rows=await loadResearchStationObservations(),nearest=state.researchNearestStation;
+      if(!rows.length||!nearest||nearest.distanceKm>150){if(status)status.textContent='No suitably nearby Tamil Nadu river station was found for this selected location. No station graph is shown.';return;}
+      if(status)status.textContent=nearest.name+' · '+(nearest.district||'Tamil Nadu')+' · '+nearest.distanceKm.toFixed(1)+' km from selected location · '+rows.length+' stored observations · most recent: '+(rows[rows.length-1]?.observed_at_local||'');
+      chart('researchStationChart','line',rows.map(r=>r.observed_at_local||''),[{label:'Observed river water level (m)',data:rows.map(r=>Number(r.water_level_m)),borderColor:'#70d6b1',backgroundColor:'rgba(112,214,177,.10)',fill:true,tension:.18,pointRadius:1}]);
+    }catch(error){if(status)status.textContent='Station observations could not be loaded: '+error.message;}
+  }
   async function aiContext(){
     let databaseContext={riverObservations:[],officialAlerts:state.officialAlerts||[]};
     if(state.supabase){
+      try{
+        const stationRows=await loadResearchStationObservations();
+        databaseContext.riverObservations=stationRows.slice(-24).map(row=>({station:row.station,agency:row.agency,district:row.district,river:row.river,observedAtLocal:row.observed_at_local,waterLevelM:row.water_level_m,qualityFlags:row.quality_review_flags,sourceFile:row.source_file,distanceFromSelectedLocationKm:state.researchNearestStation?.distanceKm}));
+      }catch(error){console.warn('Could not load station observations for Research AI:',error.message);}
       try{
         // Keep AI context retrieval quick and reliable. The large raw river table can time out
         // when sorted by observation time; river analytics pages query it separately.
