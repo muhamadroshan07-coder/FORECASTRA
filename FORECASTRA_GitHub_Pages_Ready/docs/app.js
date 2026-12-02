@@ -1942,7 +1942,8 @@ ${weatherReportHtml(d)}
       {id:'humidity',pattern:/\b(humidity|moisture in air)\b/,daily:'relative_humidity_2m_mean',hourly:'relative_humidity_2m',label:'Relative humidity',unit:'%',kind:'line',color:'#70d6b1'},
       {id:'cloud',pattern:/\b(cloud|cloudiness)\b/,daily:'cloud_cover_mean',hourly:'cloud_cover',label:'Cloud cover',unit:'%',kind:'line',color:'#ad91e8'}
     ];
-    const selected=variableRules.find(rule=>rule.pattern.test(q));
+    let selected=variableRules.find(rule=>rule.pattern.test(q));
+    if(!selected&&/\\b(weather|forecast|conditions)\\b/.test(q))selected=variableRules.find(rule=>rule.id==='temperature');
     const dataset=state.dataset;
     if(dataset&&(/\b(dataset|uploaded file|uploaded data|csv|spreadsheet)\b/.test(q)||dataset.numeric.some(column=>q.includes(column.toLowerCase())))){
       const requested=dataset.numeric.find(column=>q.includes(column.toLowerCase()))||dataset.numeric[0];
