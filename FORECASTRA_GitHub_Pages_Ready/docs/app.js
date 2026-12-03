@@ -7,7 +7,7 @@
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
     config: {}, activeAIProvider: 'unknown', weather: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [], thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalRequestToken: 0,
+    notifications: [], chat: [], recognition: null, officialAlerts: [], thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_L3_Land_Surface_Temp_Daily_Day', thermalRequestToken: 0,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false,
@@ -1099,33 +1099,21 @@
 
   function thermalSatellitePage() {
     const selectedDate = '';
-    return pageHeading('Thermal Satellite','A scientific viewer for satellite-derived surface and cloud-top temperatures') +
+    return pageHeading('Thermal Satellite','Explore all eight Terra / Aqua thermal products directly from the map layer panel') +
       '<section class="thermal-workspace thermal-workspace-enhanced">' +
         '<div class="thermal-workspace-head">' +
-          '<div><div class="eyebrow">NASA EARTH OBSERVATION · GLOBAL DATA</div><h2>THERMAL IMAGERY EXPLORER</h2><p>NASA EOSDIS GIBS · Terra / Aqua MODIS · Select a product, date and map context</p></div>' +
+          '<div><div class="eyebrow">NASA EARTH OBSERVATION · GLOBAL DATA</div><h2>THERMAL IMAGERY EXPLORER</h2><p>Choose any of the eight thermal datasets from the layer panel inside the map.</p></div>' +
           '<div class="thermal-workspace-actions"><button class="secondary-btn" type="button" id="centerThermalIndia">⌖ India</button><button class="secondary-btn" type="button" id="centerThermalSelected">◎ Selected location</button><button class="primary-btn" type="button" id="refreshThermalViewer">↻ Refresh</button></div>' +
         '</div>' +
         '<div class="thermal-source-strip"><span class="thermal-live-dot"></span><strong>NASA GIBS imagery service</strong><span id="thermalServiceState">Waiting for map request</span><span class="thermal-source-separator">·</span><span id="thermalRequestCheckedAt">Not checked yet</span></div>' +
         '<div class="thermal-toolbar">' +
-          '<label class="thermal-control"><span>THERMAL PRODUCT</span><select id="thermalProduct">' +
-            '<optgroup label="LAND-SURFACE TEMPERATURE · DAILY GRIDDED">' +
-              '<option value="MODIS_Terra_L3_Land_Surface_Temp_Daily_Day" selected>Terra · Land surface · Day</option>' +
-              '<option value="MODIS_Terra_L3_Land_Surface_Temp_Daily_Night">Terra · Land surface · Night</option>' +
-              '<option value="MODIS_Aqua_L3_Land_Surface_Temp_Daily_Day">Aqua · Land surface · Day</option>' +
-              '<option value="MODIS_Aqua_L3_Land_Surface_Temp_Daily_Night">Aqua · Land surface · Night</option>' +
-            '</optgroup><optgroup label="CLOUD-TOP TEMPERATURE · ATMOSPHERIC SWATH">' +
-              '<option value="MODIS_Terra_Cloud_Top_Temp_Day">Terra · Cloud top · Day</option>' +
-              '<option value="MODIS_Terra_Cloud_Top_Temp_Night">Terra · Cloud top · Night</option>' +
-              '<option value="MODIS_Aqua_Cloud_Top_Temp_Day">Aqua · Cloud top · Day</option>' +
-              '<option value="MODIS_Aqua_Cloud_Top_Temp_Night">Aqua · Cloud top · Night</option>' +
-            '</optgroup></select></label>' +
-          '<label class="thermal-control thermal-date-control"><span>OBSERVATION DATE</span><input id="thermalDate" type="date" value="' + escapeHTML(selectedDate) + '" max="' + escapeHTML(isoDate()) + '"><small>Leave blank to request NASA’s latest available date</small></label>' +
+          '<label class="thermal-control thermal-date-control"><span>OBSERVATION DATE</span><input id="thermalDate" type="date" value="' + escapeHTML(selectedDate) + '" max="' + escapeHTML(isoDate()) + '"><small>Leave blank for NASA’s latest available date</small></label>' +
           '<label class="thermal-control"><span>MAP BACKGROUND</span><select id="thermalMapContext"><option value="street" selected>Street map + labels</option><option value="truecolor">NASA satellite true colour</option></select></label>' +
           '<label class="thermal-control thermal-opacity-control"><span>IMAGE OPACITY <strong id="thermalOpacityValue">40%</strong></span><input id="thermalOpacity" type="range" min="15" max="80" step="5" value="40"></label>' +
-          '<button class="secondary-btn thermal-apply-btn" type="button" id="applyThermalLayer">Apply settings</button>' +
+          '<button class="secondary-btn thermal-apply-btn" type="button" id="applyThermalLayer">Apply date / background</button>' +
         '</div>' +
         '<section class="thermal-product-detail content-card">' +
-          '<div class="thermal-product-main"><div class="eyebrow">SELECTED MEASUREMENT</div><h3 id="thermalLayerTitle">Land-surface temperature</h3><p id="thermalLayerDescription">Daytime land-surface temperature from the Terra MODIS daily gridded product.</p><p class="thermal-interpretation" id="thermalInterpretation">A daily gridded land-surface temperature product. Cloudy, water, invalid and unobserved pixels may be blank.</p></div>' +
+          '<div class="thermal-product-main"><div class="eyebrow">CURRENT MAP LAYER</div><h3 id="thermalLayerTitle">Land-surface temperature · Daily · daytime</h3><p id="thermalLayerDescription">Choose a thermal dataset from the map layer panel.</p><p class="thermal-interpretation" id="thermalInterpretation">Use the layer selector in the map’s upper-right corner to switch between land-surface and cloud-top temperature.</p></div>' +
           '<div class="thermal-product-meta">' +
             '<div><span>Satellite / instrument</span><strong id="thermalSatelliteName">Terra / MODIS</strong></div>' +
             '<div><span>Sensor product</span><strong id="thermalSensorProduct">MOD11A1 · Version 6.1</strong></div>' +
@@ -1136,13 +1124,13 @@
           '</div>' +
         '</section>' +
         '<section class="thermal-legend-card content-card">' +
-          '<div class="thermal-legend-copy"><div class="eyebrow">HOW TO READ THE IMAGE</div><h3 id="thermalLegendTitle">NASA thermal colour scale</h3><p id="thermalLegendHelp">Colours represent measured temperature values. Read the numeric labels on NASA’s scale; they are not alert levels.</p></div>' +
-          '<div class="thermal-legend-visual"><img id="thermalLegendImage" alt="Official NASA GIBS colour scale for the selected thermal product" loading="eager"><span id="thermalLegendFallback">Loading the NASA colour scale…</span></div>' +
+          '<div class="thermal-legend-copy"><div class="eyebrow">HOW TO READ THE IMAGE</div><h3 id="thermalLegendTitle">NASA thermal colour scale</h3><p id="thermalLegendHelp">Select a dataset from the map panel to load its matching colour scale and measurement information.</p></div>' +
+          '<div class="thermal-legend-visual"><img id="thermalLegendImage" alt="Official NASA GIBS colour scale for the selected thermal product" loading="eager"><span id="thermalLegendFallback">Choose a thermal layer to show its NASA colour scale.</span></div>' +
         '</section>' +
         '<div class="thermal-map-shell">' +
-          '<div class="thermal-map-toolbar"><span class="eyebrow">INTERACTIVE MAP · ZOOM AND PAN</span><span id="thermalCursorReadout">Click the map to inspect coordinates</span><a id="thermalWorldviewLink" class="text-link" href="https://worldview.earthdata.nasa.gov/?l=Coastlines_15m,MODIS_Terra_L3_Land_Surface_Temp_Daily_Day" target="_blank" rel="noopener noreferrer">Open this layer in NASA Worldview ↗</a></div>' +
-          '<div id="thermalMap" class="thermal-map" role="region" aria-label="Interactive NASA thermal satellite map"></div>' +
-          '<div class="thermal-map-caption"><span id="thermalMapStatus" role="status" aria-live="polite">Preparing NASA GIBS satellite imagery…</span><span id="thermalMapDateLabel">Latest available product date · NASA GIBS default</span></div>' +
+          '<div class="thermal-map-toolbar"><span class="eyebrow">MAP LAYERS · SELECT ONE DATASET IN THE MAP’S UPPER-RIGHT PANEL</span><span id="thermalCursorReadout">Click the map to inspect coordinates</span><a id="thermalWorldviewLink" class="text-link" href="https://worldview.earthdata.nasa.gov/?l=Coastlines_15m,MODIS_Terra_L3_Land_Surface_Temp_Daily_Day" target="_blank" rel="noopener noreferrer">Open selected layer in NASA Worldview ↗</a></div>' +
+          '<div id="thermalMap" class="thermal-map" role="region" aria-label="Interactive NASA thermal satellite map with eight selectable thermal layers"></div>' +
+          '<div class="thermal-map-caption"><span id="thermalMapStatus" role="status" aria-live="polite">Preparing NASA GIBS imagery…</span><span id="thermalMapDateLabel">Latest available product date · NASA GIBS default</span></div>' +
         '</div>' +
         '<div class="thermal-explain-grid">' +
           '<section class="content-card"><div class="eyebrow">LAND-SURFACE TEMPERATURE</div><h3>What is the ground temperature?</h3><p>Land-surface temperature is the radiometric temperature of the land surface retrieved by the satellite. It is different from the air temperature shown in FORECASTRA Weather.</p><p class="data-note">Water, cloud-covered pixels and invalid retrievals may be blank. Blank does not mean zero temperature.</p></section>' +
@@ -1208,15 +1196,16 @@
       state.thermalStreetLayer = null;
     }
     if (context === 'truecolor') {
-      state.thermalBaseLayer = L.tileLayer.wms(THERMAL_WMS_URL, {
+      const options = {
         layers:'MODIS_Terra_CorrectedReflectance_TrueColor',
         styles:'',
         format:'image/jpeg',
         transparent:false,
         version:'1.1.1',
-        time:productDate,
         attribution:'True-colour context © NASA EOSDIS GIBS / MODIS'
-      }).addTo(map);
+      };
+      if (productDate !== 'default') options.time = productDate;
+      state.thermalBaseLayer = L.tileLayer.wms(THERMAL_WMS_URL, options).addTo(map);
     } else {
       state.thermalStreetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom:18,
@@ -1225,9 +1214,60 @@
     }
   }
 
+  function thermalMapLayerLabel(product) {
+    const spacecraft = String(product.satellite || '').split('/')[0].trim();
+    const variable = product.science === 'Land surface' ? 'Land surface' : 'Cloud top';
+    const period = String(product.periodLabel || '').split('·').pop().trim();
+    return spacecraft + ' · ' + variable + ' · ' + period;
+  }
+
+  function buildThermalMapLayerPicker(map) {
+    if (state.thermalLayerControl) {
+      state.thermalLayerControl.remove();
+      state.thermalLayerControl = null;
+    }
+    const control = L.control({position:'topright'});
+    control.onAdd = () => {
+      const container = L.DomUtil.create('section','thermal-map-layer-picker');
+      container.setAttribute('aria-label','Thermal satellite map layers');
+      const entries = Object.entries(THERMAL_PRODUCTS);
+      const land = entries.filter(([, product]) => product.science === 'Land surface');
+      const clouds = entries.filter(([, product]) => product.science === 'Atmosphere');
+      const makeOption = ([id, product]) => {
+        const checked = id === state.thermalSelectedProduct ? ' checked' : '';
+        return '<label class="thermal-map-layer-option"><input type="radio" name="thermalMapLayerChoice" value="' +
+          escapeHTML(id) + '"' + checked + '><span>' + escapeHTML(thermalMapLayerLabel(product)) + '</span></label>';
+      };
+      container.innerHTML =
+        '<div class="thermal-map-layer-heading"><strong>THERMAL MAP LAYERS</strong><span>Choose one</span></div>' +
+        '<div class="thermal-map-layer-group"><div class="thermal-map-layer-group-title">LAND-SURFACE TEMPERATURE</div>' +
+        land.map(makeOption).join('') + '</div>' +
+        '<div class="thermal-map-layer-group"><div class="thermal-map-layer-group-title">CLOUD-TOP TEMPERATURE</div>' +
+        clouds.map(makeOption).join('') + '</div>' +
+        '<div class="thermal-map-layer-footer">Only one thermal product is shown at a time so the measurements remain readable.</div>';
+      L.DomEvent.disableClickPropagation(container);
+      L.DomEvent.disableScrollPropagation(container);
+      container.addEventListener('change', event => {
+        const target = event.target;
+        if (target && target.matches('input[name="thermalMapLayerChoice"]')) {
+          selectThermalMapLayer(target.value);
+        }
+      });
+      return container;
+    };
+    control.addTo(map);
+    state.thermalLayerControl = control;
+  }
+
+  function syncThermalMapLayerPicker() {
+    document.querySelectorAll('input[name="thermalMapLayerChoice"]').forEach(input => {
+      input.checked = input.value === state.thermalSelectedProduct;
+    });
+  }
+
   function updateThermalProductInfo(productId, product, productDate, checkedAt) {
     const setText = (id, value) => { const node = $(id); if (node) node.textContent = value; };
-    setText('thermalLayerTitle', product.title + ' · ' + product.periodLabel);
+    setText('thermalLayerTitle', thermalMapLayerLabel(product) + ' · ' + product.periodLabel);
     setText('thermalLayerDescription', product.description);
     setText('thermalInterpretation', product.interpretation);
     setText('thermalSatelliteName', product.satellite);
@@ -1247,12 +1287,19 @@
     if (worldView) worldView.href = 'https://worldview.earthdata.nasa.gov/?l=Coastlines_15m,' + encodeURIComponent(productId);
   }
 
-  async function applyThermalLayer() {
+  function selectThermalMapLayer(productId) {
+    if (!THERMAL_PRODUCTS[productId]) return;
+    state.thermalSelectedProduct = productId;
+    syncThermalMapLayerPicker();
+    applyThermalLayer();
+  }
+
+  function applyThermalLayer() {
     const map = state.thermalMap;
     if (!map || !window.L) return;
     const requestToken = (state.thermalRequestToken || 0) + 1;
     state.thermalRequestToken = requestToken;
-    const productId = $('thermalProduct')?.value || 'MODIS_Terra_L3_Land_Surface_Temp_Daily_Day';
+    const productId = state.thermalSelectedProduct || 'MODIS_Terra_L3_Land_Surface_Temp_Daily_Day';
     const product = THERMAL_PRODUCTS[productId];
     if (!product) {
       setThermalMapStatus('The selected thermal product is not recognised.', true);
@@ -1272,36 +1319,32 @@
 
     const checkedAt = new Date().toLocaleString('en-IN', {timeZone:'Asia/Kolkata', dateStyle:'medium', timeStyle:'medium'});
     setThermalMapStatus('Requesting ' + product.title.toLowerCase() + ' imagery from NASA GIBS…');
-    const dateForLayer = productDate;
-    setThermalMapContext(dateForLayer);
+    setThermalMapContext(productDate);
     if (state.thermalOverlay) {
       map.removeLayer(state.thermalOverlay);
       state.thermalOverlay = null;
     }
     const opacity = Number($('thermalOpacity')?.value || 40) / 100;
-    const overlay = L.tileLayer.wms(THERMAL_WMS_URL, {
+    const wmsOptions = {
       layers:productId,
       styles:'',
       format:'image/png',
       transparent:true,
       version:'1.1.1',
-      time:dateForLayer,
       attribution:'Thermal imagery © NASA EOSDIS GIBS / MODIS',
       opacity:opacity,
       updateWhenIdle:true,
       keepBuffer:2
-    });
+    };
+    if (productDate !== 'default') wmsOptions.time = productDate;
+    const overlay = L.tileLayer.wms(THERMAL_WMS_URL, wmsOptions);
     let successfulTiles = 0;
     let failedTiles = 0;
     overlay.on('loading', () => setThermalMapStatus(productDate === 'default'
       ? 'Loading NASA GIBS’s latest available ' + product.title.toLowerCase() + '…'
       : 'Loading ' + product.title.toLowerCase() + ' for ' + productDate + '…'));
-    overlay.on('tileload', () => {
-      successfulTiles += 1;
-    });
-    overlay.on('tileerror', () => {
-      failedTiles += 1;
-    });
+    overlay.on('tileload', () => { successfulTiles += 1; });
+    overlay.on('tileerror', () => { failedTiles += 1; });
     overlay.on('load', () => {
       if (requestToken !== state.thermalRequestToken) return;
       if (successfulTiles > 0 && failedTiles === 0) {
@@ -1314,11 +1357,11 @@
     });
     overlay.addTo(map);
     state.thermalOverlay = overlay;
-
     updateThermalProductInfo(productId, product, productDate, checkedAt);
     const opacityValue = $('thermalOpacityValue');
     if (opacityValue) opacityValue.textContent = Math.round(opacity * 100) + '%';
     updateThermalLegend(productId, product);
+    syncThermalMapLayerPicker();
   }
 
   function initThermalMap() {
@@ -1335,6 +1378,7 @@
       state.thermalBaseLayer = null;
       state.thermalStreetLayer = null;
       state.thermalLocationMarker = null;
+      state.thermalLayerControl = null;
     }
     const initialLat = Number.isFinite(state.location?.lat) ? state.location.lat : 20.5937;
     const initialLon = Number.isFinite(state.location?.lon) ? state.location.lon : 78.9629;
@@ -1350,6 +1394,8 @@
       const readout = $('thermalCursorReadout');
       if (readout) readout.textContent = 'Map point: ' + lat + '°, ' + lon + '°';
     });
+    setThermalMapContext('default');
+    buildThermalMapLayerPicker(map);
     map.whenReady(() => {
       map.invalidateSize();
       applyThermalLayer();
@@ -1476,7 +1522,7 @@ ction>
     if(!state.oceanOfficial)statusToast('INCOIS status could not be verified. Check the official bulletin.',true);
   }
   function renderPage() {
-    if (state.thermalMap) { state.thermalMap.remove(); state.thermalMap = null; state.thermalOverlay = null; state.thermalBaseLayer = null; state.thermalStreetLayer = null; state.thermalLocationMarker = null; state.thermalRequestToken = (state.thermalRequestToken || 0) + 1; }
+    if (state.thermalMap) { state.thermalMap.remove(); state.thermalMap = null; state.thermalOverlay = null; state.thermalBaseLayer = null; state.thermalStreetLayer = null; state.thermalLocationMarker = null; state.thermalLayerControl = null; state.thermalRequestToken = (state.thermalRequestToken || 0) + 1; }
     destroyCharts(); destroyGlobe();
     const view = $('pageView');
     const templates = {
@@ -1779,11 +1825,6 @@ ction>
     if (state.page === 'Thermal Satellite') {
       initThermalMap();
       $('applyThermalLayer')?.addEventListener('click', applyThermalLayer);
-      $('thermalProduct')?.addEventListener('change', () => {
-        const date = $('thermalDate');
-        if (date) date.value = '';
-        applyThermalLayer();
-      });
       $('thermalDate')?.addEventListener('change', applyThermalLayer);
       $('thermalMapContext')?.addEventListener('change', applyThermalLayer);
       $('thermalOpacity')?.addEventListener('input', event => {
