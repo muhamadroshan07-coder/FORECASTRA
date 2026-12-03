@@ -5,7 +5,7 @@
   const state = {
     page: 'Overview',
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
-    config: {}, weather: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
+    config: {}, activeAIProvider: 'unknown', weather: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
     notifications: [], chat: [], recognition: null, officialAlerts: [], thermalViewerRefreshTimer: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
@@ -563,7 +563,7 @@
       </section>`;
   }
   function apiStatusCompact() {
-    const items = [['Open-Meteo','Connected'],['Groq AI',state.config.groqConfigured?'Configured':'Not configured'],['Supabase',state.config.supabaseUrl?'Configured':'Not configured']];
+    const items = [['Open-Meteo','Connected'],['AI routing',state.activeAIProvider==='groq'?'Groq active':state.activeAIProvider==='openrouter'?'OpenRouter fallback active':'Groq → OpenRouter automatic fallback'],['Supabase',state.config.supabaseUrl?'Configured':'Not configured']];
     return items.map(([name,status])=>`<div class="hazard-row"><span>${name}</span><strong>${status}</strong></div>`).join('');
   }
   function globePage() {
@@ -2170,8 +2170,15 @@ ${weatherReportHtml(d)}
       setThinkingStage('Sending your question to the configured AI service…',2);
       const data=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:aiQuestion,context,history:state.chat.slice(-9,-1).map(item=>({role:item.role,content:item.content.slice(0,2500)}))})});
       pending.classList.remove('thinking-bubble');
-      state.config.groqConfigured=true;
-      const connectionStatus=$('aiConnectionStatus');if(connectionStatus){connectionStatus.textContent='GROQ CONNECTED';connectionStatus.classList.remove('off');}
+      state.activeAIProvider=data.provider||'groq';
+      state.config.groqConfigured=state.activeAIProvider==='groq';
+      const connectionStatus=$('aiConnectionStatus');
+      if(connectionStatus){
+        connectionStatus.textContent=state.activeAIProvider==='openrouter'?'OPENROUTER FALLBACK ACTIVE':'GROQ ACTIVE';
+        connectionStatus.classList.remove('off');
+        connectionStatus.classList.toggle('warn',state.activeAIProvider==='openrouter');
+        connectionStatus.title=state.activeAIProvider==='openrouter'?'Groq was unavailable; OpenRouter answered this request.':'Answered by Groq.';
+      }
       const finalAnswer=wantsGraph&&!graphSpec?data.answer+'\\n\\nI could not find enough suitable data to draw that graph. Try asking for a weather, rainfall, temperature, wind, river-level or uploaded-dataset graph.':data.answer;
       pending.innerHTML=formatAssistantText(finalAnswer);
       if(graphSpec)attachInlineResearchChart(pending,graphSpec);
@@ -2179,8 +2186,9 @@ ${weatherReportHtml(d)}
       persistSupabaseResearchMessage('assistant',finalAnswer).catch(error=>console.warn('Research reply was not saved:',error.message));
       if(state.talkMode&&state.settings.autoSpeak) speakAnswer(finalAnswer);
     }catch(error){
+      state.activeAIProvider='none';
       state.config.groqConfigured=false;
-      const connectionStatus=$('aiConnectionStatus');if(connectionStatus){connectionStatus.textContent=/limit reached|429/i.test(error.message)?'RATE LIMITED':'NOT CONNECTED';connectionStatus.classList.add('off');}
+      const connectionStatus=$('aiConnectionStatus');if(connectionStatus){connectionStatus.textContent='AI PROVIDERS UNAVAILABLE';connectionStatus.classList.add('off');connectionStatus.classList.remove('warn');}
       pending.textContent=`I could not complete that request: ${error.message}`;state.chat.push({role:'assistant',content:pending.textContent});localStorage.setItem('forecastraResearchChat',JSON.stringify(state.chat.slice(-60)));statusToast(error.message,true);
     }
     finally{state.aiBusy=false;if($('chatSend'))$('chatSend').disabled=false;if(state.talkMode&&!window.speechSynthesis?.speaking)startListening(true);}
