@@ -7,7 +7,7 @@
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
     config: {}, weather: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [],
+    notifications: [], chat: [], recognition: null, officialAlerts: [], thermalViewerRefreshTimer: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false,
@@ -1038,14 +1038,18 @@
   }
   function oceanIntelligencePage() {
     const o=state.ocean,cur=o?.current||{},hour=o?.hourly||{};
-    const idx=Math.max(0,(hour.time||[]).findIndex(t=>t>=new Date().toISOString().slice(0,13)));
+    const marineCurrentTime=cur.time||'';
+    const localMarineHour=new Intl.DateTimeFormat('en-CA',{timeZone:state.weather?.timezone||'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).format(new Date()).replace(', ','T');
+    const idxFound=(hour.time||[]).findIndex(t=>t>=(marineCurrentTime||localMarineHour));
+    const idx=idxFound>=0?idxFound:0;
     const tide=hour.sea_level_height_msl?.[idx]??hour.sea_level_height_msl?.[0];
     const warning=state.tsunamiCheck, official=state.oceanOfficial, daily=o?.daily||{};
     const tideGauge=official?.tideGauge||{};
     const tideStationRows=tideGauge.rows||[];
-    const tideGaugeRows=tideStationRows.slice(0,24).map((row,i)=>{
-      const cells=Array.isArray(row)?row:[];
-      return '<tr><td>'+escapeHTML(cells[2]||cells[1]||('Station '+(i+1)))+'</td><td>'+escapeHTML(cells[5]||'Not reported')+'</td></tr>';
+    const tideGaugeRows=tideStationRows.slice(0,24).map((item,i)=>{
+      const row=Array.isArray(item)?item:(item?.row||[]);
+      const cells=row.map(cell=>escapeHTML(cell)).join(' · ');
+      return '<tr><td>'+escapeHTML('Directory record '+(i+1))+'</td><td>'+cells+'</td></tr>';
     }).join('');
     const tideAge=tideGauge.newestReportAgeMinutes;
     const tideFreshnessLabel=tideGauge.freshness==='recent'?'LATEST REPORT ≤ 1 HOUR':tideGauge.freshness==='delayed'?'LATEST REPORT 1–6 HOURS OLD':tideGauge.freshness==='stale'?'LATEST REPORT > 6 HOURS OLD':'FRESHNESS NOT VERIFIED';
@@ -1080,7 +1084,7 @@
         <p class="data-note"><strong>Acquisition cadence:</strong> MOSDAC lists the INSAT-3DR Level-1C imager product at half-hourly intervals. FORECASTRA can refresh/check the viewer more often, but it cannot create a new satellite observation every minute. This TIR1 image is thermal infrared brightness imagery—not a direct sea-surface temperature measurement, and cloud tops can obscure the ocean surface.</p>
       </section>
       <div class="two-col ocean-observation-grid">
-        ${panel('INCOIS TIDE-GAUGE NETWORK · STATION FRESHNESS','Official station directory and last-reported times · not a sea-level time series',`<div class="ocean-freshness-summary"><strong>${escapeHTML(tideFreshnessLabel)}</strong><span>${Number.isFinite(Number(tideAge))?'Newest report '+Math.round(Number(tideAge))+' minutes old':'No verified station timestamp'}</span><span>${Number(tideGauge.stationCount)||0} stations with readable report timestamps</span></div><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>STATION</th><th>LAST REPORTED (UTC)</th></tr></thead><tbody>${tideGaugeRows||'<tr><td colspan="2">The INCOIS tide-gauge directory could not be read.</td></tr>'}</tbody></table></div><p class="data-note">${escapeHTML(tideGauge.note||'The INCOIS station directory is not a live sea-level measurement series.')}</p><a class="text-link" href="https://tsunami.incois.gov.in/TEWS/Link.do?function=tgStationList" target="_blank" rel="noopener noreferrer">Open official tide-gauge list ↗</a>`)}
+        ${panel('INCOIS TIDE-GAUGE DIRECTORY · REPORT TIMESTAMP CHECK','Official directory response · parsed report timestamps where available · not a sea-level time series',`<div class="ocean-freshness-summary"><strong>${escapeHTML(tideFreshnessLabel)}</strong><span>${Number.isFinite(Number(tideAge))?'Newest report '+Math.round(Number(tideAge))+' minutes old':'No verified station timestamp'}</span><span>${Number(tideGauge.stationCount)||0} stations with readable report timestamps</span></div><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>DIRECTORY RECORD</th><th>REPORTED FIELDS AS PUBLISHED</th></tr></thead><tbody>${tideGaugeRows||'<tr><td colspan="2">The INCOIS tide-gauge directory could not be read.</td></tr>'}</tbody></table></div><p class="data-note">${escapeHTML(tideGauge.note||'The INCOIS station directory is not a live sea-level measurement series.')}</p><a class="text-link" href="https://tsunami.incois.gov.in/TEWS/Link.do?function=tgStationList" target="_blank" rel="noopener noreferrer">Open official tide-gauge list ↗</a>`)}
         ${panel('INCOIS / NOAA DAILY SEA-SURFACE TEMPERATURE DATA','Daily gridded product · 0.25° spatial grid · not minute-by-minute',`<p class="data-note">INCOIS ERDDAP hosts the Daily-OI-V2 sea-surface temperature and anomaly dataset (ship, buoy and satellite inputs including AVHRR/AMSR). Its time step is daily, so it complements—not replaces—the INSAT thermal viewer.</p><div class="list-row"><span>Variable</span><strong>Daily SST (°C)</strong></div><div class="list-row"><span>Second variable</span><strong>SST anomaly (°C)</strong></div><div class="list-row"><span>Grid spacing</span><strong>0.25°</strong></div><a class="text-link" href="https://erddap.incois.gov.in/erddap/griddap/NOAA_AVHRR_AMSR_datasets.html" target="_blank" rel="noopener noreferrer">Open INCOIS ERDDAP data access ↗</a>`)}
       </div>
       <div class="metric-grid">
@@ -1099,6 +1103,7 @@
         ${panel('WAVE, WIND-WAVE & SWELL FORECAST','Next 48 hours · numerical marine model output','<div class="chart-box"><canvas id="oceanWaveChart"></canvas></div>')}
         ${panel('SEA-LEVEL / TIDE ESTIMATE','Hourly model output · not a local tide-gauge observation','<div class="chart-box"><canvas id="oceanTideChart"></canvas></div>')}
       </div>
+      ${panel('SEA-SURFACE TEMPERATURE · MARINE MODEL','Hourly gridded model estimate · separate from INSAT thermal imagery and in-situ buoy measurements','<div class="chart-box"><canvas id="oceanSstChart"></canvas></div>')}
       ${panel('7-DAY DAILY SEA-STATE OUTLOOK','Daily maxima from the selected marine model · not an official warning', '<div class="table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Wave max</th><th>Wind-wave max</th><th>Swell max</th><th>Wave period max</th></tr></thead><tbody>'+(dailyRows||'<tr><td colspan="5">Daily marine outlook unavailable.</td></tr>')+'</tbody></table></div>')}
       <div class="two-col">
         ${panel('OCEAN CURRENTS & WAVE DIRECTIONS','Directions use degrees clockwise from north',`<div class="coverage"><div class="hazard-row"><span>Current speed</span><strong>${num(cur.ocean_current_velocity)} km/h</strong></div><div class="hazard-row"><span>Current direction</span><strong>${num(cur.ocean_current_direction,0)}°</strong></div><div class="hazard-row"><span>Wave direction (from)</span><strong>${num(cur.wave_direction,0)}°</strong></div><div class="hazard-row"><span>Wind-wave direction (from)</span><strong>${num(cur.wind_wave_direction,0)}°</strong></div><div class="hazard-row"><span>Swell direction (from)</span><strong>${num(cur.swell_wave_direction,0)}°</strong></div><div class="hazard-row"><span>Swell period</span><strong>${num(cur.swell_wave_period)} s</strong></div><div class="hazard-row"><span>Swell peak period</span><strong>${num(cur.swell_wave_peak_period)} s</strong></div><div class="hazard-row"><span>Wind-wave period</span><strong>${num(cur.wind_wave_period)} s</strong></div><div class="hazard-row"><span>Wave peak period</span><strong>${num(cur.wave_peak_period)} s</strong></div><div class="hazard-row"><span>Secondary swell</span><strong>${num(hour.secondary_swell_wave_height?.[idx])} m</strong></div></div>`)}
@@ -1396,18 +1401,34 @@
 
     if (state.page === 'Ocean & Tsunami' && state.ocean?.hourly) {
       const marine = state.ocean.hourly;
-      const marineTimes = (marine.time || []).slice(0,48);
+      const marineCurrentTime=state.ocean.current?.time||'';
+      const localMarineHour=new Intl.DateTimeFormat('en-CA',{timeZone:state.ocean.timezone||state.weather?.timezone||'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).format(new Date()).replace(', ','T');
+      const marineStartFound=(marine.time||[]).findIndex(time=>time>=(marineCurrentTime||localMarineHour));
+      const marineStart=marineStartFound>=0?marineStartFound:0;
+      const marineTimes = (marine.time || []).slice(marineStart,marineStart+48);
+      const marineEnd=marineStart+marineTimes.length;
       const marineLabels = hourlyAxisLabels(marineTimes);
+      const marineSlice=key=>(marine[key]||[]).slice(marineStart,marineEnd);
       chart('oceanWaveChart','line',marineLabels,[
-        {label:'Significant wave height (m)',data:(marine.wave_height || []).slice(0,48),borderColor:'#35c6e5',tension:.16,pointRadius:0,borderWidth:2},
-        {label:'Wind-wave height (m)',data:(marine.wind_wave_height || []).slice(0,48),borderColor:'#e6a64b',tension:.16,pointRadius:0,borderWidth:2},
-        {label:'Primary swell height (m)',data:(marine.swell_wave_height || []).slice(0,48),borderColor:'#65d5b2',tension:.16,pointRadius:0,borderWidth:2},
-        {label:'Secondary swell height (m)',data:(marine.secondary_swell_wave_height || []).slice(0,48),borderColor:'#ad91e8',tension:.16,pointRadius:0,borderWidth:2}
+        {label:'Significant wave height (m)',data:marineSlice('wave_height'),borderColor:'#35c6e5',tension:.16,pointRadius:0,borderWidth:2},
+        {label:'Wind-wave height (m)',data:marineSlice('wind_wave_height'),borderColor:'#e6a64b',tension:.16,pointRadius:0,borderWidth:2},
+        {label:'Primary swell height (m)',data:marineSlice('swell_wave_height'),borderColor:'#65d5b2',tension:.16,pointRadius:0,borderWidth:2},
+        {label:'Secondary swell height (m)',data:marineSlice('secondary_swell_wave_height'),borderColor:'#ad91e8',tension:.16,pointRadius:0,borderWidth:2}
       ],{scales:{y:{beginAtZero:true,title:{display:true,text:'Wave height (m)'}}}});
       chart('oceanTideChart','line',marineLabels,[
-        {label:'Sea level incl. tide (m MSL)',data:(marine.sea_level_height_msl || []).slice(0,48),borderColor:'#65d5b2',tension:.16,pointRadius:0,borderWidth:2},
-        {label:'Inverted-barometer contribution (m)',data:(marine.invert_barometer_height || []).slice(0,48),borderColor:'#e6a64b',tension:.16,pointRadius:0,borderWidth:2}
+        {label:'Sea level incl. tide (m MSL)',data:marineSlice('sea_level_height_msl'),borderColor:'#65d5b2',tension:.16,pointRadius:0,borderWidth:2},
+        {label:'Inverted-barometer contribution (m)',data:marineSlice('invert_barometer_height'),borderColor:'#e6a64b',tension:.16,pointRadius:0,borderWidth:2}
       ],{scales:{y:{title:{display:true,text:'Height (m)'}}}});
+      chart('oceanSstChart','line',marineLabels,[{
+        label:'Sea-surface temperature (°C)',
+        data:marineSlice('sea_surface_temperature'),
+        borderColor:'#f4ad62',
+        backgroundColor:'rgba(244,173,98,.12)',
+        fill:true,
+        tension:0,
+        pointRadius:0,
+        borderWidth:2
+      }],{scales:{y:{title:{display:true,text:'Sea-surface temperature (°C)'}}}});
     }
 
     if (state.page === 'Flood Intelligence') {
@@ -1438,6 +1459,16 @@
     return getComputedStyle(document.body).getPropertyValue('--line').trim() || '#20354b';
   }
   function bindPageEvents() {
+    if(state.thermalViewerRefreshTimer){clearInterval(state.thermalViewerRefreshTimer);state.thermalViewerRefreshTimer=null;}
+    if(state.page==='Ocean & Tsunami'){
+      state.thermalViewerRefreshTimer=setInterval(()=>{
+        const viewer=$('mosdacThermalViewer'),label=$('thermalViewerCheckedAt');
+        if(viewer){
+          viewer.src='https://www.mosdac.gov.in/live/lite/index.html?forecastra_refresh='+Date.now();
+          if(label)label.textContent='Viewer page auto-refreshed '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+' IST · the provider publishes new scans on its own schedule';
+        }
+      },60000);
+    }
     $('refreshGlobal')?.addEventListener('click',()=>refreshLocationData(false));
     $('refreshOverview')?.addEventListener('click',()=>refreshLocationData(false));
     $('refreshProviders')?.addEventListener('click',refreshAdditionalWeatherProviders);
@@ -1445,7 +1476,7 @@
     $('refreshThermalViewer')?.addEventListener('click',()=>{
       const viewer=$('mosdacThermalViewer'),label=$('thermalViewerCheckedAt');
       if(viewer){viewer.src='https://www.mosdac.gov.in/live/lite/index.html?forecastra_refresh='+Date.now();}
-      if(label)label.textContent='Viewer reloaded at '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+' IST · newest scan timestamp is supplied by MOSDAC';
+      if(label)label.textContent='Viewer page reloaded at '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+' IST · the viewer can continue showing the same scan until MOSDAC publishes a new product';
     });
     $('openEarthBtn')?.addEventListener('click',()=>navigate('3D Earth'));
     $('layersBtn')?.addEventListener('click',()=>statusToast('Base layer: satellite imagery when available, with OpenStreetMap fallback. RainViewer radar can be toggled separately.'));
