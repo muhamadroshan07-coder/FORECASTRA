@@ -7,7 +7,7 @@
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
     config: {}, activeAIProvider: 'unknown', weather: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [], thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_L3_Land_Surface_Temp_Daily_Day', thermalRequestToken: 0,
+    notifications: [], chat: [], recognition: null, officialAlerts: [], thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false,
@@ -1039,28 +1039,28 @@
   function coastalSafetyNotice() { return "<section class=\"content-card warning-strip coastal-safety-notice\" role=\"note\" aria-label=\"Important coastal safety limitation\"><div class=\"eyebrow\">COASTAL SAFETY · IMPORTANT</div><h3>FORECASTRA IS NOT AN OFFICIAL WARNING SERVICE</h3><p><strong>A missing, delayed, stale or unverified feed is not evidence that a tsunami is absent or that the coast is safe.</strong> Modelled waves, tides, currents and earthquake data must never be used to decide whether to evacuate, remain in place, enter the sea or navigate.</p><ul><li>For tsunami status and technical bulletins, check <a class=\"text-link\" href=\"https://tsunami.incois.gov.in/TEWS/\" target=\"_blank\" rel=\"noopener noreferrer\">INCOIS Tsunami Early Warning Centre ↗</a>.</li><li>For official public alerts, check <a class=\"text-link\" href=\"https://sachet.ndma.gov.in/\" target=\"_blank\" rel=\"noopener noreferrer\">NDMA SACHET ↗</a> and local administration / disaster-management authorities.</li><li>If an official evacuation or protective instruction is issued, follow it immediately. Do not wait for FORECASTRA to refresh or agree.</li></ul><p class=\"data-note\">FORECASTRA provides environmental information for learning and situational awareness only. It does not issue, verify, replace or cancel emergency instructions.</p></section>"; }
   const THERMAL_WMS_URL = 'https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi';
   const THERMAL_PRODUCTS = {
-    MODIS_Terra_L3_Land_Surface_Temp_Daily_Day: {
+    MODIS_Terra_Land_Surface_Temp_Day: {
       title:'Land-surface temperature', periodLabel:'Daily · daytime', satellite:'Terra / MODIS',
       resolution:'1 km gridded product', unit:'Kelvin (K)', science:'Land surface',
       legendFile:'MODIS_Land_Surface_Temp_H.png', sensor:'MOD11A1 · Version 6.1',
       description:'Daytime land-surface temperature from the Terra MODIS daily gridded product. The value represents the radiometric temperature of the land surface in clear-sky retrievals. It is not 2-metre air temperature and does not measure the ocean.',
       interpretation:'A daily gridded land-surface temperature product. Cloudy, water, invalid and unobserved pixels may be blank.'
     },
-    MODIS_Terra_L3_Land_Surface_Temp_Daily_Night: {
+    MODIS_Terra_Land_Surface_Temp_Night: {
       title:'Land-surface temperature', periodLabel:'Daily · nighttime', satellite:'Terra / MODIS',
       resolution:'1 km gridded product', unit:'Kelvin (K)', science:'Land surface',
       legendFile:'MODIS_Land_Surface_Temp_H.png', sensor:'MOD11A1 · Version 6.1',
       description:'Nighttime land-surface temperature from the Terra MODIS daily gridded product, reported in kelvin. This is surface temperature, not air temperature.',
       interpretation:'A daily gridded nighttime land-surface temperature product. Cloudy, water, invalid and unobserved pixels may be blank.'
     },
-    MODIS_Aqua_L3_Land_Surface_Temp_Daily_Day: {
+    MODIS_Aqua_Land_Surface_Temp_Day: {
       title:'Land-surface temperature', periodLabel:'Daily · daytime', satellite:'Aqua / MODIS',
       resolution:'1 km gridded product', unit:'Kelvin (K)', science:'Land surface',
       legendFile:'MODIS_Land_Surface_Temp_H.png', sensor:'MYD11A1 · Version 6.1',
       description:'Daytime land-surface temperature from the Aqua MODIS daily gridded product. The value represents the radiometric temperature of the land surface in clear-sky retrievals. It is not 2-metre air temperature and does not measure the ocean.',
       interpretation:'A daily gridded land-surface temperature product. Cloudy, water, invalid and unobserved pixels may be blank.'
     },
-    MODIS_Aqua_L3_Land_Surface_Temp_Daily_Night: {
+    MODIS_Aqua_Land_Surface_Temp_Night: {
       title:'Land-surface temperature', periodLabel:'Daily · nighttime', satellite:'Aqua / MODIS',
       resolution:'1 km gridded product', unit:'Kelvin (K)', science:'Land surface',
       legendFile:'MODIS_Land_Surface_Temp_H.png', sensor:'MYD11A1 · Version 6.1',
@@ -1128,7 +1128,7 @@
           '<div class="thermal-legend-visual"><img id="thermalLegendImage" alt="Official NASA GIBS colour scale for the selected thermal product" loading="eager"><span id="thermalLegendFallback">Choose a thermal layer to show its NASA colour scale.</span></div>' +
         '</section>' +
         '<div class="thermal-map-shell">' +
-          '<div class="thermal-map-toolbar"><span class="eyebrow">MAP LAYERS · SELECT ONE DATASET IN THE MAP’S UPPER-RIGHT PANEL</span><span id="thermalCursorReadout">Click the map to inspect coordinates</span><a id="thermalWorldviewLink" class="text-link" href="https://worldview.earthdata.nasa.gov/?l=Coastlines_15m,MODIS_Terra_L3_Land_Surface_Temp_Daily_Day" target="_blank" rel="noopener noreferrer">Open selected layer in NASA Worldview ↗</a></div>' +
+          '<div class="thermal-map-toolbar"><span class="eyebrow">MAP LAYERS · SELECT ONE DATASET IN THE MAP’S UPPER-RIGHT PANEL</span><span id="thermalCursorReadout">Click the map to inspect coordinates</span><a id="thermalWorldviewLink" class="text-link" href="https://worldview.earthdata.nasa.gov/?l=Coastlines_15m,MODIS_Terra_Land_Surface_Temp_Day" target="_blank" rel="noopener noreferrer">Open selected layer in NASA Worldview ↗</a></div>' +
           '<div id="thermalMap" class="thermal-map" role="region" aria-label="Interactive NASA thermal satellite map with eight selectable thermal layers"></div>' +
           '<div class="thermal-map-caption"><span id="thermalMapStatus" role="status" aria-live="polite">Preparing NASA GIBS imagery…</span><span id="thermalMapDateLabel">Latest available product date · NASA GIBS default</span></div>' +
         '</div>' +
@@ -1183,6 +1183,13 @@
     }
   }
 
+  function thermalWmtsUrl(layerId, productDate, format = 'png') {
+    const time = productDate && productDate !== 'default' ? productDate : 'default';
+    return 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/' +
+      encodeURIComponent(layerId) + '/default/' + encodeURIComponent(time) +
+      '/GoogleMapsCompatible_Level/{z}/{y}/{x}.' + format;
+  }
+
   function setThermalMapContext(productDate) {
     const map = state.thermalMap;
     if (!map || !window.L) return;
@@ -1196,16 +1203,10 @@
       state.thermalStreetLayer = null;
     }
     if (context === 'truecolor') {
-      const options = {
-        layers:'MODIS_Terra_CorrectedReflectance_TrueColor',
-        styles:'',
-        format:'image/jpeg',
-        transparent:false,
-        version:'1.1.1',
-        attribution:'True-colour context © NASA EOSDIS GIBS / MODIS'
-      };
-      if (productDate !== 'default') options.time = productDate;
-      state.thermalBaseLayer = L.tileLayer.wms(THERMAL_WMS_URL, options).addTo(map);
+      state.thermalBaseLayer = L.tileLayer(
+        thermalWmtsUrl('MODIS_Terra_CorrectedReflectance_TrueColor', productDate, 'jpg'),
+        {maxZoom:9, attribution:'True-colour imagery © NASA EOSDIS GIBS / MODIS'}
+      ).addTo(map);
     } else {
       state.thermalStreetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom:18,
@@ -1299,7 +1300,7 @@
     if (!map || !window.L) return;
     const requestToken = (state.thermalRequestToken || 0) + 1;
     state.thermalRequestToken = requestToken;
-    const productId = state.thermalSelectedProduct || 'MODIS_Terra_L3_Land_Surface_Temp_Daily_Day';
+    const productId = state.thermalSelectedProduct || 'MODIS_Terra_Land_Surface_Temp_Day';
     const product = THERMAL_PRODUCTS[productId];
     if (!product) {
       setThermalMapStatus('The selected thermal product is not recognised.', true);
@@ -1325,19 +1326,17 @@
       state.thermalOverlay = null;
     }
     const opacity = Number($('thermalOpacity')?.value || 40) / 100;
-    const wmsOptions = {
-      layers:productId,
-      styles:'',
-      format:'image/png',
-      transparent:true,
-      version:'1.1.1',
-      attribution:'Thermal imagery © NASA EOSDIS GIBS / MODIS',
-      opacity:opacity,
-      updateWhenIdle:true,
-      keepBuffer:2
-    };
-    if (productDate !== 'default') wmsOptions.time = productDate;
-    const overlay = L.tileLayer.wms(THERMAL_WMS_URL, wmsOptions);
+    const overlay = L.tileLayer(
+      thermalWmtsUrl(productId, productDate, 'png'),
+      {
+        maxZoom:9,
+        opacity:opacity,
+        updateWhenIdle:true,
+        keepBuffer:2,
+        crossOrigin:true,
+        attribution:'Thermal imagery © NASA EOSDIS GIBS / MODIS'
+      }
+    );
     let successfulTiles = 0;
     let failedTiles = 0;
     overlay.on('loading', () => setThermalMapStatus(productDate === 'default'
@@ -1348,11 +1347,11 @@
     overlay.on('load', () => {
       if (requestToken !== state.thermalRequestToken) return;
       if (successfulTiles > 0 && failedTiles === 0) {
-        setThermalMapStatus('NASA returned ' + successfulTiles + ' imagery tile(s). Blank patches may indicate no swath, cloud masking or no valid retrieval.');
+        setThermalMapStatus('NASA WMTS returned ' + successfulTiles + ' tiles for ' + productId + '. Blank patches can mean no swath, cloud masking or no valid retrieval.');
       } else if (successfulTiles > 0) {
-        setThermalMapStatus('NASA returned some imagery tiles; ' + failedTiles + ' tile(s) failed. Blank patches may also indicate no valid retrieval.', true);
+        setThermalMapStatus('NASA WMTS returned ' + successfulTiles + ' tiles but ' + failedTiles + ' failed. Check the date, zoom level or NASA layer availability.', true);
       } else {
-        setThermalMapStatus('No imagery tiles were returned for this view. Try another date or product, zoom out, or open NASA Worldview.', true);
+        setThermalMapStatus('NASA WMTS returned no image tiles for ' + productId + '. This layer/date may be unavailable; try another date or open NASA Worldview.', true);
       }
     });
     overlay.addTo(map);
