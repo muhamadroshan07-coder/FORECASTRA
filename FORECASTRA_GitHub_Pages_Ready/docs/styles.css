@@ -1137,3 +1137,32 @@ body.research-ai-active html{height:auto!important;min-height:100%!important;ove
   .thermal-legend-card { grid-template-columns:1fr; gap:12px; }
   .thermal-legend-visual { min-height:70px; }
 }
+
+
+/* Keep thermal information visible before the map, not hidden below it. */
+.thermal-product-detail {
+  display:grid;
+  grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);
+  align-items:center;
+  gap:18px;
+  margin:0;
+  border-left:3px solid var(--cyan,#2bc7dc);
+}
+.thermal-product-detail .eyebrow { color:var(--cyan,#2bc7dc); }
+.thermal-product-detail h3 { font-size:15px; margin:6px 0 7px; }
+.thermal-product-detail p { font-size:12px; line-height:1.65; }
+.thermal-legend-card { margin:0; }
+.thermal-legend-visual img { min-height:34px; }
+.thermal-legend-visual span { color:var(--muted); font-size:11px; line-height:1.6; text-align:center; }
+.thermal-control > span small {
+  color:var(--cyan,#2bc7dc);
+  font-size:9px;
+  letter-spacing:0;
+  text-transform:none;
+  font-family:"DM Sans",sans-serif;
+}
+.thermal-map-caption { min-height:44px; }
+@media(max-width:900px) {
+  .thermal-product-detail { grid-template-columns:1fr; }
+  .thermal-product-meta { min-width:0; width:100%; }
+}
