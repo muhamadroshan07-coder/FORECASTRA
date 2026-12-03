@@ -7,7 +7,7 @@
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
     config: {}, activeAIProvider: 'unknown', weather: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [], thermalMap: null, thermalOverlay: null,
+    notifications: [], chat: [], recognition: null, officialAlerts: [], thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false,
@@ -1038,44 +1038,104 @@
   }
   function coastalSafetyNotice() { return "<section class=\"content-card warning-strip coastal-safety-notice\" role=\"note\" aria-label=\"Important coastal safety limitation\"><div class=\"eyebrow\">COASTAL SAFETY · IMPORTANT</div><h3>FORECASTRA IS NOT AN OFFICIAL WARNING SERVICE</h3><p><strong>A missing, delayed, stale or unverified feed is not evidence that a tsunami is absent or that the coast is safe.</strong> Modelled waves, tides, currents and earthquake data must never be used to decide whether to evacuate, remain in place, enter the sea or navigate.</p><ul><li>For tsunami status and technical bulletins, check <a class=\"text-link\" href=\"https://tsunami.incois.gov.in/TEWS/\" target=\"_blank\" rel=\"noopener noreferrer\">INCOIS Tsunami Early Warning Centre ↗</a>.</li><li>For official public alerts, check <a class=\"text-link\" href=\"https://sachet.ndma.gov.in/\" target=\"_blank\" rel=\"noopener noreferrer\">NDMA SACHET ↗</a> and local administration / disaster-management authorities.</li><li>If an official evacuation or protective instruction is issued, follow it immediately. Do not wait for FORECASTRA to refresh or agree.</li></ul><p class=\"data-note\">FORECASTRA provides environmental information for learning and situational awareness only. It does not issue, verify, replace or cancel emergency instructions.</p></section>"; }
   const THERMAL_PRODUCTS = {
-    MODIS_Terra_Cloud_Top_Temp_Day: { title:'Cloud-top temperature · daytime', satellite:'Terra / MODIS', resolution:'2 km browse imagery', description:'Temperature at the top of detected clouds, represented in kelvin (K). This is an atmospheric measurement, not sea-surface temperature.' },
-    MODIS_Aqua_Cloud_Top_Temp_Day: { title:'Cloud-top temperature · daytime', satellite:'Aqua / MODIS', resolution:'2 km browse imagery', description:'Temperature at the top of detected clouds, represented in kelvin (K). This is an atmospheric measurement, not sea-surface temperature.' },
-    MODIS_Terra_Cloud_Top_Temp_Night: { title:'Cloud-top temperature · nighttime', satellite:'Terra / MODIS', resolution:'2 km browse imagery', description:'Temperature at the top of detected clouds during the night overpass, represented in kelvin (K).' },
-    MODIS_Aqua_Cloud_Top_Temp_Night: { title:'Cloud-top temperature · nighttime', satellite:'Aqua / MODIS', resolution:'2 km browse imagery', description:'Temperature at the top of detected clouds during the night overpass, represented in kelvin (K).' },
-    MODIS_Terra_Land_Surface_Temp_Day: { title:'Land-surface temperature · daytime', satellite:'Terra / MODIS', resolution:'1 km browse imagery', description:'Retrieved land-surface temperature for valid clear-sky land pixels, represented in kelvin (K). This is not air temperature and does not measure the ocean.' },
-    MODIS_Aqua_Land_Surface_Temp_Day: { title:'Land-surface temperature · daytime', satellite:'Aqua / MODIS', resolution:'1 km browse imagery', description:'Retrieved land-surface temperature for valid clear-sky land pixels, represented in kelvin (K). This is not air temperature and does not measure the ocean.' },
-    MODIS_Terra_Land_Surface_Temp_Night: { title:'Land-surface temperature · nighttime', satellite:'Terra / MODIS', resolution:'1 km browse imagery', description:'Retrieved nighttime land-surface temperature for valid clear-sky land pixels, represented in kelvin (K).' },
-    MODIS_Aqua_Land_Surface_Temp_Night: { title:'Land-surface temperature · nighttime', satellite:'Aqua / MODIS', resolution:'1 km browse imagery', description:'Retrieved nighttime land-surface temperature for valid clear-sky land pixels, represented in kelvin (K).' }
+    MODIS_Terra_L3_Land_Surface_Temp_Daily_Day: {
+      title:'Land-surface temperature · daytime daily composite',
+      satellite:'Terra / MODIS',
+      resolution:'1 km gridded product',
+      description:'Daytime land-surface temperature from the daily MODIS Terra L3 product. Values are in kelvin (K). Valid clear-sky land pixels only; this is not 2-metre air temperature and does not measure the ocean.',
+      science:'Land surface',
+      period:'Daily gridded composite'
+    },
+    MODIS_Terra_L3_Land_Surface_Temp_Daily_Night: {
+      title:'Land-surface temperature · nighttime daily composite',
+      satellite:'Terra / MODIS',
+      resolution:'1 km gridded product',
+      description:'Nighttime land-surface temperature from the daily MODIS Terra L3 product. Values are in kelvin (K). Valid clear-sky land pixels only.',
+      science:'Land surface',
+      period:'Daily gridded composite'
+    },
+    MODIS_Aqua_L3_Land_Surface_Temp_Daily_Day: {
+      title:'Land-surface temperature · daytime daily composite',
+      satellite:'Aqua / MODIS',
+      resolution:'1 km gridded product',
+      description:'Daytime land-surface temperature from the daily MODIS Aqua L3 product. Values are in kelvin (K). Valid clear-sky land pixels only; this is not 2-metre air temperature and does not measure the ocean.',
+      science:'Land surface',
+      period:'Daily gridded composite'
+    },
+    MODIS_Aqua_L3_Land_Surface_Temp_Daily_Night: {
+      title:'Land-surface temperature · nighttime daily composite',
+      satellite:'Aqua / MODIS',
+      resolution:'1 km gridded product',
+      description:'Nighttime land-surface temperature from the daily MODIS Aqua L3 product. Values are in kelvin (K). Valid clear-sky land pixels only.',
+      science:'Land surface',
+      period:'Daily gridded composite'
+    },
+    MODIS_Terra_Cloud_Top_Temp_Day: {
+      title:'Cloud-top temperature · daytime',
+      satellite:'Terra / MODIS',
+      resolution:'5 km sensor · 2 km browse image',
+      description:'Atmospheric temperature at detected cloud tops, shown in kelvin (K). This is not land temperature, ocean temperature, or a direct rainfall measurement.',
+      science:'Atmosphere',
+      period:'Daily swath-based browse'
+    },
+    MODIS_Aqua_Cloud_Top_Temp_Day: {
+      title:'Cloud-top temperature · daytime',
+      satellite:'Aqua / MODIS',
+      resolution:'5 km sensor · 2 km browse image',
+      description:'Atmospheric temperature at detected cloud tops, shown in kelvin (K). This is not land temperature, ocean temperature, or a direct rainfall measurement.',
+      science:'Atmosphere',
+      period:'Daily swath-based browse'
+    },
+    MODIS_Terra_Cloud_Top_Temp_Night: {
+      title:'Cloud-top temperature · nighttime',
+      satellite:'Terra / MODIS',
+      resolution:'5 km sensor · 2 km browse image',
+      description:'Atmospheric temperature at detected cloud tops during the night overpass, shown in kelvin (K).',
+      science:'Atmosphere',
+      period:'Daily swath-based browse'
+    },
+    MODIS_Aqua_Cloud_Top_Temp_Night: {
+      title:'Cloud-top temperature · nighttime',
+      satellite:'Aqua / MODIS',
+      resolution:'5 km sensor · 2 km browse image',
+      description:'Atmospheric temperature at detected cloud tops during the night overpass, shown in kelvin (K).',
+      science:'Atmosphere',
+      period:'Daily swath-based browse'
+    }
   };
 
   function thermalSatellitePage() {
     const selectedDate = dateAgo(2);
-    return pageHeading('Thermal Satellite','NASA MODIS thermal imagery for cloud-top and land-surface monitoring') +
+    return pageHeading('Thermal Satellite','Satellite thermal imagery with a readable scientific scale and map controls') +
       '<section class="thermal-workspace">' +
-        '<div class="thermal-workspace-head"><div><div class="eyebrow">SATELLITE IMAGERY · GLOBAL COVERAGE · INDIA VIEW</div><h2>THERMAL IMAGERY EXPLORER</h2><p>NASA EOSDIS GIBS · Terra / Aqua MODIS · Interactive satellite image layers</p></div>' +
+        '<div class="thermal-workspace-head"><div><div class="eyebrow">NASA EARTH OBSERVATION · INDIA VIEW</div><h2>THERMAL IMAGERY EXPLORER</h2><p>NASA EOSDIS GIBS · Terra / Aqua MODIS · Daily science imagery</p></div>' +
         '<div class="thermal-workspace-actions"><button class="secondary-btn" type="button" id="centerThermalIndia">⌖ India view</button><button class="secondary-btn" type="button" id="centerThermalSelected">◎ Selected location</button><button class="primary-btn" type="button" id="refreshThermalViewer">↻ Refresh imagery</button></div></div>' +
         '<div class="thermal-toolbar">' +
-          '<label class="thermal-control"><span>SATELLITE PRODUCT</span><select id="thermalProduct">' +
-            '<optgroup label="Cloud-top temperature · atmosphere">' +
-              '<option value="MODIS_Terra_Cloud_Top_Temp_Day">Terra · Cloud-top temperature · Day</option>' +
-              '<option value="MODIS_Aqua_Cloud_Top_Temp_Day">Aqua · Cloud-top temperature · Day</option>' +
-              '<option value="MODIS_Terra_Cloud_Top_Temp_Night">Terra · Cloud-top temperature · Night</option>' +
-              '<option value="MODIS_Aqua_Cloud_Top_Temp_Night">Aqua · Cloud-top temperature · Night</option>' +
-            '</optgroup><optgroup label="Land-surface temperature · land only">' +
-              '<option value="MODIS_Terra_Land_Surface_Temp_Day">Terra · Land-surface temperature · Day</option>' +
-              '<option value="MODIS_Aqua_Land_Surface_Temp_Day">Aqua · Land-surface temperature · Day</option>' +
-              '<option value="MODIS_Terra_Land_Surface_Temp_Night">Terra · Land-surface temperature · Night</option>' +
-              '<option value="MODIS_Aqua_Land_Surface_Temp_Night">Aqua · Land-surface temperature · Night</option>' +
+          '<label class="thermal-control"><span>THERMAL PRODUCT</span><select id="thermalProduct">' +
+            '<optgroup label="Land-surface temperature · daily gridded · recommended">' +
+              '<option value="MODIS_Terra_L3_Land_Surface_Temp_Daily_Day" selected>Terra · Land surface · Day</option>' +
+              '<option value="MODIS_Aqua_L3_Land_Surface_Temp_Daily_Day">Aqua · Land surface · Day</option>' +
+              '<option value="MODIS_Terra_L3_Land_Surface_Temp_Daily_Night">Terra · Land surface · Night</option>' +
+              '<option value="MODIS_Aqua_L3_Land_Surface_Temp_Daily_Night">Aqua · Land surface · Night</option>' +
+            '</optgroup><optgroup label="Cloud-top temperature · atmospheric swath">' +
+              '<option value="MODIS_Terra_Cloud_Top_Temp_Day">Terra · Cloud top · Day</option>' +
+              '<option value="MODIS_Aqua_Cloud_Top_Temp_Day">Aqua · Cloud top · Day</option>' +
+              '<option value="MODIS_Terra_Cloud_Top_Temp_Night">Terra · Cloud top · Night</option>' +
+              '<option value="MODIS_Aqua_Cloud_Top_Temp_Night">Aqua · Cloud top · Night</option>' +
             '</optgroup></select></label>' +
           '<label class="thermal-control thermal-date-control"><span>PRODUCT DATE</span><input id="thermalDate" type="date" value="' + escapeHTML(selectedDate) + '" max="' + escapeHTML(isoDate()) + '"></label>' +
-          '<button class="secondary-btn thermal-apply-btn" type="button" id="applyThermalLayer">Apply layer</button></div>' +
+          '<label class="thermal-control"><span>MAP BACKGROUND</span><select id="thermalMapContext"><option value="street" selected>Street map + place labels</option><option value="truecolor">Satellite true-colour context</option></select></label>' +
+          '<label class="thermal-control thermal-opacity-control"><span>THERMAL LAYER OPACITY <strong id="thermalOpacityValue">55%</strong></span><input id="thermalOpacity" type="range" min="20" max="85" step="5" value="55"></label>' +
+          '<button class="secondary-btn thermal-apply-btn" type="button" id="applyThermalLayer">Apply</button></div>' +
         '<div class="thermal-map-shell"><div id="thermalMap" class="thermal-map" role="region" aria-label="Interactive NASA thermal satellite map"></div>' +
-          '<div class="thermal-map-caption"><span id="thermalMapStatus" role="status" aria-live="polite">Preparing NASA GIBS satellite imagery…</span><span id="thermalMapDateLabel">Product date: ' + escapeHTML(selectedDate) + '</span></div></div>' +
-        '<section class="thermal-product-detail content-card"><div><div class="eyebrow">SELECTED SCIENCE PRODUCT</div><h3 id="thermalLayerTitle">Cloud-top temperature · daytime</h3><p id="thermalLayerDescription">Temperature at the top of detected clouds.</p></div>' +
-          '<div class="thermal-product-meta"><div><span>Satellite / instrument</span><strong id="thermalSatelliteName">Terra / MODIS</strong></div><div><span>Browse resolution</span><strong id="thermalResolution">2 km browse imagery</strong></div><div><span>Measurement unit</span><strong>Kelvin (K)</strong></div></div></section>' +
-        '<div class="two-col thermal-info-grid"><section class="content-card"><h3>HOW TO READ THESE IMAGES</h3><p><strong>Cloud-top temperature</strong> describes the temperature of detected cloud tops. Colder cloud tops can be associated with high, deep convective clouds, but this layer alone is not a rainfall or storm-warning product.</p><p><strong>Land-surface temperature</strong> describes the radiometric temperature of valid land pixels. It is not the same as 2-metre air temperature and does not measure the sea surface.</p></section>' +
-          '<section class="content-card"><h3>OBSERVATION TIMING & COVERAGE</h3><p>These are polar-orbiting Terra/Aqua MODIS products, not a continuous geostationary feed. Each selected date is a product-date filter; the exact local overpass time is not supplied by this map view.</p><p class="data-note">A refresh requests the same product again. It does not create a new satellite observation. Blank areas can mean the satellite swath did not cover that place, the retrieval was masked, or data are not available for that date.</p></section></div>' +
-        '<section class="content-card thermal-source-note"><h3>DATA SOURCES</h3><p><a class="text-link" href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener noreferrer">NASA GIBS imagery services ↗</a> · <a class="text-link" href="https://worldview.earthdata.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA Worldview ↗</a> · <a class="text-link" href="https://www.mosdac.gov.in/gallery/" target="_blank" rel="noopener noreferrer">ISRO / MOSDAC satellite gallery ↗</a></p><p class="data-note">The integrated map uses public NASA MODIS imagery served by GIBS. The official MOSDAC gallery is linked separately for INSAT-3D/3DR imagery; it is not embedded in FORECASTRA because MOSDAC blocks external frames.</p></section>' +
+          '<div class="thermal-map-caption"><span id="thermalMapStatus" role="status" aria-live="polite">Preparing NASA GIBS imagery…</span><span id="thermalMapDateLabel">Product date: ' + escapeHTML(selectedDate) + '</span></div></div>' +
+        '<section class="thermal-legend-card content-card"><div class="thermal-legend-copy"><div class="eyebrow">NASA COLOUR SCALE</div><h3 id="thermalLegendTitle">How to read the colours</h3><p id="thermalLegendHelp">The colours encode measured temperature values. Use NASA’s scale below to interpret them; the colours are not warning levels.</p></div>' +
+          '<div class="thermal-legend-visual"><img id="thermalLegendImage" alt="NASA GIBS colour legend for the selected thermal product" loading="lazy"><span id="thermalLegendFallback">Loading the official NASA colour scale…</span></div></section>' +
+        '<section class="thermal-product-detail content-card"><div><div class="eyebrow">WHAT THIS LAYER MEASURES</div><h3 id="thermalLayerTitle">Land-surface temperature · daytime daily composite</h3><p id="thermalLayerDescription">Daytime land-surface temperature from the daily MODIS Terra L3 product.</p></div>' +
+          '<div class="thermal-product-meta"><div><span>Satellite / instrument</span><strong id="thermalSatelliteName">Terra / MODIS</strong></div><div><span>Browse resolution</span><strong id="thermalResolution">1 km gridded product</strong></div><div><span>Unit</span><strong>Kelvin (K)</strong></div><div><span>Product type</span><strong id="thermalPeriod">Daily composite</strong></div></div></section>' +
+        '<div class="two-col thermal-info-grid"><section class="content-card"><h3>WHY THE IMAGE MAY LOOK PATCHY</h3><p>MODIS observes Earth in satellite swaths. Land-surface temperature is retrieved only where the algorithm has a valid clear-sky land observation. Cloud-covered, invalid, water, or unobserved pixels may appear blank or show no thermal value.</p><p class="data-note">Zoom in for more detail. At country scale, many 1 km or 2 km pixels are compressed into a small screen area.</p></section>' +
+          '<section class="content-card"><h3>IMPORTANT INTERPRETATION</h3><p><strong>Land-surface temperature</strong> is the radiometric temperature of the land surface; it is not the air temperature reported in a weather forecast.</p><p><strong>Cloud-top temperature</strong> refers to the top of detected clouds in the atmosphere. It does not measure the ground or sea surface.</p><p class="data-note">Terra and Aqua are polar-orbiting satellites, not a continuous image feed. The selected date is a product date, not a promise of a fresh scan every minute.</p></section></div>' +
+        '<section class="content-card thermal-source-note"><h3>DATA SOURCES</h3><p><a class="text-link" href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener noreferrer">NASA GIBS imagery and colour-scale documentation ↗</a> · <a class="text-link" href="https://worldview.earthdata.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA Worldview ↗</a> · <a class="text-link" href="https://www.mosdac.gov.in/gallery/" target="_blank" rel="noopener noreferrer">ISRO / MOSDAC satellite gallery ↗</a></p><p class="data-note">The integrated map uses NASA MODIS browse imagery supplied by GIBS. The satellite true-colour background is context only; the selected thermal overlay is the science measurement.</p></section>' +
       '</section>';
   }
 
@@ -1086,10 +1146,69 @@
     node.classList.toggle('is-error', Boolean(isError));
   }
 
+  function updateThermalLegend(productId, product) {
+    const image = $('thermalLegendImage');
+    const fallback = $('thermalLegendFallback');
+    const title = $('thermalLegendTitle');
+    const help = $('thermalLegendHelp');
+    if (title) title.textContent = product.science + ' · ' + product.title;
+    if (help) {
+      help.textContent = product.science === 'Land surface'
+        ? 'Colours show land-surface temperature in kelvin (K). Read the numeric ranges from NASA’s official colour scale; blank areas are not zero degrees.'
+        : 'Colours show cloud-top temperature in kelvin (K). Read the numeric ranges from NASA’s official colour scale; blank areas mean no valid cloud-top retrieval or no coverage.';
+    }
+    if (fallback) {
+      fallback.hidden = false;
+      fallback.textContent = 'Loading the official NASA colour scale…';
+    }
+    if (image) {
+      image.hidden = true;
+      image.onload = () => {
+        image.hidden = false;
+        if (fallback) fallback.hidden = true;
+      };
+      image.onerror = () => {
+        image.hidden = true;
+        if (fallback) fallback.textContent = 'NASA’s colour-scale graphic is not available for this layer. Open the product in NASA Worldview to inspect its legend.';
+      };
+      image.src = 'https://gibs.earthdata.nasa.gov/legends/' + encodeURIComponent(productId) + '_H.png';
+    }
+  }
+
+  function setThermalMapContext(productDate) {
+    const map = state.thermalMap;
+    if (!map || !window.L) return;
+    const context = $('thermalMapContext')?.value || 'street';
+    if (state.thermalBaseLayer) {
+      map.removeLayer(state.thermalBaseLayer);
+      state.thermalBaseLayer = null;
+    }
+    if (state.thermalStreetLayer) {
+      map.removeLayer(state.thermalStreetLayer);
+      state.thermalStreetLayer = null;
+    }
+    if (context === 'truecolor') {
+      state.thermalBaseLayer = L.tileLayer.wms('https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi', {
+        layers: 'MODIS_Terra_CorrectedReflectance_TrueColor',
+        styles: '',
+        format: 'image/jpeg',
+        transparent: false,
+        version: '1.1.1',
+        time: productDate,
+        attribution: 'True-colour context © NASA EOSDIS GIBS / MODIS'
+      }).addTo(map);
+    } else {
+      state.thermalStreetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '© OpenStreetMap contributors'
+      }).addTo(map);
+    }
+  }
+
   function applyThermalLayer() {
     const map = state.thermalMap;
     if (!map || !window.L) return;
-    const productId = $('thermalProduct')?.value || 'MODIS_Terra_Cloud_Top_Temp_Day';
+    const productId = $('thermalProduct')?.value || 'MODIS_Terra_L3_Land_Surface_Temp_Daily_Day';
     const product = THERMAL_PRODUCTS[productId];
     if (!product) {
       setThermalMapStatus('The selected satellite product is not recognised.', true);
@@ -1106,10 +1225,13 @@
       setThermalMapStatus('Choose a valid product date.', true);
       return;
     }
+
+    setThermalMapContext(productDate);
     if (state.thermalOverlay) {
       map.removeLayer(state.thermalOverlay);
       state.thermalOverlay = null;
     }
+    const opacity = Number($('thermalOpacity')?.value || 55) / 100;
     const overlay = L.tileLayer.wms('https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi', {
       layers: productId,
       styles: '',
@@ -1117,21 +1239,22 @@
       transparent: true,
       version: '1.1.1',
       time: productDate,
-      attribution: 'Imagery © NASA EOSDIS GIBS / MODIS'
+      attribution: 'Thermal imagery © NASA EOSDIS GIBS / MODIS',
+      opacity: opacity
     });
     let successfulTiles = 0;
     let failedTiles = 0;
-    overlay.on('loading', () => setThermalMapStatus('Requesting ' + product.satellite + ' imagery for ' + productDate + '…'));
+    overlay.on('loading', () => setThermalMapStatus('Loading ' + product.title + ' from ' + product.satellite + ' for ' + productDate + '…'));
     overlay.on('tileload', () => {
       successfulTiles += 1;
-      if (successfulTiles === 1) setThermalMapStatus('NASA GIBS imagery tiles received. Empty patches may indicate no swath or masked retrievals.');
+      if (successfulTiles === 1) setThermalMapStatus('Thermal image tiles loaded. Use the NASA colour scale below to interpret the colours.');
     });
     overlay.on('tileerror', () => {
       failedTiles += 1;
       if (failedTiles >= 3 && successfulTiles === 0) {
-        setThermalMapStatus('NASA GIBS could not return these tiles. Try another date or product, or open NASA Worldview.', true);
+        setThermalMapStatus('NASA GIBS could not return this product/date. Try another date or layer, or open NASA Worldview.', true);
       } else if (failedTiles >= 3) {
-        setThermalMapStatus('Some imagery tiles failed to load. Check the selected date and product coverage.', true);
+        setThermalMapStatus('Some image tiles are unavailable. Blank regions can be outside the satellite swath or contain no valid retrieval.', true);
       }
     });
     overlay.addTo(map);
@@ -1141,12 +1264,18 @@
     const description = $('thermalLayerDescription');
     const satellite = $('thermalSatelliteName');
     const resolution = $('thermalResolution');
+    const period = $('thermalPeriod');
     const dateLabel = $('thermalMapDateLabel');
     if (title) title.textContent = product.title;
     if (description) description.textContent = product.description;
     if (satellite) satellite.textContent = product.satellite;
     if (resolution) resolution.textContent = product.resolution;
-    if (dateLabel) dateLabel.textContent = 'Product date: ' + productDate + ' · daily browse layer';
+    if (period) period.textContent = product.period;
+    if (dateLabel) dateLabel.textContent = 'Product date: ' + productDate + ' · ' + product.period;
+    const opacityInput = $('thermalOpacity');
+    const opacityValue = $('thermalOpacityValue');
+    if (opacityValue) opacityValue.textContent = (opacityInput?.value || '55') + '%';
+    updateThermalLegend(productId, product);
   }
 
   function initThermalMap() {
@@ -1160,13 +1289,11 @@
       state.thermalMap.remove();
       state.thermalMap = null;
       state.thermalOverlay = null;
+      state.thermalBaseLayer = null;
+      state.thermalStreetLayer = null;
     }
     const map = L.map(element, { scrollWheelZoom: true, zoomControl: true }).setView([20.5937, 78.9629], 4);
     state.thermalMap = map;
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 18,
-      attribution: '© OpenStreetMap contributors'
-    }).addTo(map);
     map.whenReady(() => {
       map.invalidateSize();
       applyThermalLayer();
@@ -1293,7 +1420,7 @@ ction>
     if(!state.oceanOfficial)statusToast('INCOIS status could not be verified. Check the official bulletin.',true);
   }
   function renderPage() {
-    if (state.thermalMap) { state.thermalMap.remove(); state.thermalMap = null; state.thermalOverlay = null; }
+    if (state.thermalMap) { state.thermalMap.remove(); state.thermalMap = null; state.thermalOverlay = null; state.thermalBaseLayer = null; state.thermalStreetLayer = null; }
     destroyCharts(); destroyGlobe();
     const view = $('pageView');
     const templates = {
@@ -1598,12 +1725,14 @@ ction>
       $('applyThermalLayer')?.addEventListener('click', applyThermalLayer);
       $('thermalProduct')?.addEventListener('change', applyThermalLayer);
       $('thermalDate')?.addEventListener('change', applyThermalLayer);
-      $('refreshThermalViewer')?.addEventListener('click', () => {
-        if (state.thermalOverlay) {
-          setThermalMapStatus('Refreshing available NASA GIBS tiles for the selected product date…');
-          state.thermalOverlay.redraw();
-        } else applyThermalLayer();
+      $('thermalMapContext')?.addEventListener('change', applyThermalLayer);
+      $('thermalOpacity')?.addEventListener('input', event => {
+        const value = Number(event.target.value || 55);
+        const label = $('thermalOpacityValue');
+        if (label) label.textContent = value + '%';
+        state.thermalOverlay?.setOpacity(value / 100);
       });
+      $('refreshThermalViewer')?.addEventListener('click', applyThermalLayer);
       $('centerThermalIndia')?.addEventListener('click', () => state.thermalMap?.setView([20.5937,78.9629],4));
       $('centerThermalSelected')?.addEventListener('click', () => state.thermalMap?.setView([state.location.lat,state.location.lon],7));
     }
