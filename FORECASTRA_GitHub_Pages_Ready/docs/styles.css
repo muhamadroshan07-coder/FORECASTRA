@@ -1249,3 +1249,98 @@ body.research-ai-active html{height:auto!important;min-height:100%!important;ove
   .thermal-map { height:56vh; min-height:400px; }
   .thermal-map-toolbar a { margin-left:0; }
 }
+
+
+/* Always-visible satellite product selector inside the map */
+.thermal-workspace-enhanced .thermal-toolbar {
+  grid-template-columns:minmax(190px,.85fr) minmax(190px,.9fr) minmax(180px,.75fr) auto;
+}
+.thermal-map-layer-picker {
+  width:286px;
+  max-width:min(286px,calc(100vw - 88px));
+  max-height:min(420px,calc(100% - 28px));
+  overflow:auto;
+  padding:0;
+  color:#e8f1f8;
+  background:rgba(7,20,33,.96);
+  border:1px solid rgba(97,149,177,.62);
+  border-radius:9px;
+  box-shadow:0 8px 28px rgba(0,0,0,.34);
+  backdrop-filter:blur(10px);
+}
+.thermal-map-layer-heading {
+  position:sticky;
+  top:0;
+  z-index:2;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  padding:11px 12px;
+  background:#10283b;
+  border-bottom:1px solid rgba(112,163,188,.28);
+}
+.thermal-map-layer-heading strong {
+  color:#f0f7fb;
+  font:700 10px "IBM Plex Mono",monospace;
+  letter-spacing:.8px;
+}
+.thermal-map-layer-heading span {
+  color:#60d4e4;
+  font:500 9px "IBM Plex Mono",monospace;
+}
+.thermal-map-layer-group { padding:8px 8px 5px; }
+.thermal-map-layer-group + .thermal-map-layer-group {
+  border-top:1px solid rgba(112,163,188,.22);
+}
+.thermal-map-layer-group-title {
+  padding:4px 5px 7px;
+  color:#79b7cc;
+  font:700 9px "IBM Plex Mono",monospace;
+  letter-spacing:.55px;
+}
+.thermal-map-layer-option {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-height:31px;
+  padding:5px 7px;
+  border-radius:5px;
+  color:#dce8ef;
+  cursor:pointer;
+  font:500 11px "DM Sans",sans-serif;
+  line-height:1.35;
+}
+.thermal-map-layer-option:hover { background:rgba(61,154,184,.18); }
+.thermal-map-layer-option:has(input:checked) {
+  color:#ffffff;
+  background:rgba(26,150,183,.26);
+  outline:1px solid rgba(62,197,219,.4);
+}
+.thermal-map-layer-option input {
+  flex:0 0 auto;
+  width:14px;
+  height:14px;
+  margin:0;
+  accent-color:#26c4dc;
+}
+.thermal-map-layer-option span { min-width:0; }
+.thermal-map-layer-footer {
+  padding:8px 11px 10px;
+  color:#9bb0bd;
+  background:rgba(5,14,24,.68);
+  border-top:1px solid rgba(112,163,188,.22);
+  font-size:9px;
+  line-height:1.5;
+}
+.thermal-map .leaflet-top.leaflet-right { right:10px; top:10px; }
+.thermal-map .leaflet-control { border:0; box-shadow:none; }
+.thermal-map .leaflet-control-scale { margin-bottom:12px; margin-left:12px; }
+@media(max-width:900px) {
+  .thermal-workspace-enhanced .thermal-toolbar { grid-template-columns:1fr 1fr; }
+}
+@media(max-width:600px) {
+  .thermal-workspace-enhanced .thermal-toolbar { grid-template-columns:1fr; }
+  .thermal-map-layer-picker { width:250px; max-height:min(360px,calc(100% - 20px)); }
+  .thermal-map-layer-option { min-height:34px; font-size:10px; }
+}
