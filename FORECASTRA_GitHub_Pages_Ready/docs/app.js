@@ -1036,6 +1036,8 @@
         <div class="list-row"><span>Official warnings</span><strong>Source-linked</strong></div>
       </div><div class="content-card"><h3>WORKSPACE INFORMATION</h3><div class="list-row"><span>Application</span><strong>FORECASTRA 2.0</strong></div><div class="list-row"><span>Project</span><strong>Quantum Minds</strong></div><div class="list-row"><span>Default location</span><strong>Chennai, India</strong></div><div class="list-row"><span>Map engine</span><strong>CesiumJS</strong></div><div class="list-row"><span>Weather source</span><strong>Open-Meteo</strong></div><div class="list-row"><span>AI provider</span><strong>${state.config.groqConfigured?'Groq':'Not configured'}</strong></div></div></div>`;
   }
+  function coastalSafetyNotice() { return "<section class=\"content-card warning-strip coastal-safety-notice\" role=\"note\" aria-label=\"Important coastal safety limitation\"><div class=\"eyebrow\">COASTAL SAFETY · IMPORTANT</div><h3>FORECASTRA IS NOT AN OFFICIAL WARNING SERVICE</h3><p><strong>A missing, delayed, stale or unverified feed is not evidence that a tsunami is absent or that the coast is safe.</strong> Modelled waves, tides, currents and earthquake data must never be used to decide whether to evacuate, remain in place, enter the sea or navigate.</p><ul><li>For tsunami status and technical bulletins, check <a class=\"text-link\" href=\"https://tsunami.incois.gov.in/TEWS/\" target=\"_blank\" rel=\"noopener noreferrer\">INCOIS Tsunami Early Warning Centre ↗</a>.</li><li>For official public alerts, check <a class=\"text-link\" href=\"https://sachet.ndma.gov.in/\" target=\"_blank\" rel=\"noopener noreferrer\">NDMA SACHET ↗</a> and local administration / disaster-management authorities.</li><li>If an official evacuation or protective instruction is issued, follow it immediately. Do not wait for FORECASTRA to refresh or agree.</li></ul><p class=\"data-note\">FORECASTRA provides environmental information for learning and situational awareness only. It does not issue, verify, replace or cancel emergency instructions.</p></section>"; }
+  function thermalSatellitePage() { return pageHeading('Thermal Satellite','INSAT thermal-infrared imagery for cloud and atmospheric monitoring') + "<section class=\"thermal-workspace\">  <div class=\"thermal-workspace-head\">    <div><div class=\"eyebrow\">SATELLITE IMAGERY · INDIA REGION</div><h2>THERMAL INFRARED VIEWER</h2><p>MOSDAC / ISRO · INSAT-3D and INSAT-3DR · TIR1 / TIR2</p></div>    <div class=\"thermal-workspace-actions\"><button class=\"secondary-btn\" type=\"button\" id=\"refreshThermalViewer\">↻ Refresh viewer</button><a class=\"primary-btn\" href=\"https://www.mosdac.gov.in/live/lite/index.html\" target=\"_blank\" rel=\"noopener noreferrer\">Open MOSDAC ↗</a></div>  </div>  <div class=\"thermal-viewer-frame\"><iframe id=\"mosdacThermalViewer\" title=\"MOSDAC INSAT thermal infrared satellite imagery viewer\" src=\"https://www.mosdac.gov.in/live/lite/index.html\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen></iframe></div>  <div class=\"thermal-viewer-meta\"><span><strong>Data source:</strong> MOSDAC · Space Applications Centre / ISRO</span><span id=\"thermalViewerCheckedAt\">Viewer has not been refreshed in this session</span></div></section><div class=\"two-col thermal-info-grid\">  <section class=\"content-card\"><h3>WHAT THIS IMAGE SHOWS</h3><p>Thermal-infrared channels measure radiation emitted by the observed scene. They help reveal cloud-top temperatures and atmospheric systems. A cloudy pixel usually represents the cloud top, not the ocean surface below it; this image is not automatically a sea-surface-temperature measurement.</p><p class=\"data-note\">INSAT-3D/3DR TIR-1 and TIR-2 bands have nominal 4 km resolution at the sub-satellite point.</p></section>  <section class=\"content-card\"><h3>IMAGE UPDATE FREQUENCY</h3><p>IMD describes staggered INSAT-3D and INSAT-3DR imaging passes that make new image products available about every 15 minutes. The MOSDAC 3RIMG Level-1C product catalogue lists a half-hourly interval for that specific product.</p><p class=\"data-note\">FORECASTRA may reload this viewer every minute, but it cannot create a new satellite scan. Check the timestamp inside the official viewer to see when the image was actually acquired.</p></section></div><section class=\"content-card thermal-source-note\"><h3>OFFICIAL DATA SOURCES</h3><p><a class=\"text-link\" href=\"https://www.mosdac.gov.in/\" target=\"_blank\" rel=\"noopener noreferrer\">MOSDAC satellite data portal ↗</a> · <a class=\"text-link\" href=\"https://mausam.imd.gov.in/imd_latest/contents/satmet.php\" target=\"_blank\" rel=\"noopener noreferrer\">IMD satellite meteorology ↗</a> · <a class=\"text-link\" href=\"https://www.mosdac.gov.in/insat-3d-payloads?language=en\" target=\"_blank\" rel=\"noopener noreferrer\">INSAT-3D payload specifications ↗</a></p><p class=\"data-note\">The MOSDAC viewer is provided by its operator. If it blocks embedding in this page, use the Open MOSDAC button above. This is an atmospheric thermal image viewer, not a tsunami-detection system.</p></section>"; }
   function oceanIntelligencePage() {
     const o=state.ocean,cur=o?.current||{},hour=o?.hourly||{};
     const marineCurrentTime=cur.time||'';
@@ -1058,7 +1060,7 @@
     const officialChecked=official?.checkedAt?new Date(official.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'No successful check recorded';
     const officialReason=official?.tsunami?.excerpt?escapeHTML(official.tsunami.excerpt):'The INCOIS page could not be retrieved or its current status could not be reliably identified.';
     const tsunamiCard=officialStatus==='no_tsunami'
-      ? '<div class="info-strip warning-strip"><strong>INCOIS PORTAL SNAPSHOT · “NO TSUNAMI” TEXT DETECTED</strong><br>Last checked: '+escapeHTML(officialChecked)+' IST. This is only text detected on the portal at that check time. It is not a live, location-specific safety clearance and may become outdated. Recheck INCOIS directly for current bulletins and instructions.</div>'
+      ? '<div class="info-strip warning-strip"><strong>INCOIS PAGE SNAPSHOT · NO TSUNAMI-RELATED TEXT DETECTED IN THIS FETCH</strong><br>Last checked: '+escapeHTML(officialChecked)+' IST. This describes only the fetched page text, not the current hazard state. It is not proof that no tsunami exists, not a location-specific assessment and never a safety clearance. Recheck INCOIS directly for current bulletins and instructions.</div>'
       : officialStatus==='bulletin_present'
         ? '<div class="info-strip warning-strip"><strong>TSUNAMI-RELATED BULLETIN TEXT DETECTED · VERIFY NOW</strong><br>FORECASTRA has not independently interpreted this text as a confirmed warning for your location. Open the official INCOIS bulletin immediately and follow its instructions and local-authority directions.</div>'
         : '<div class="info-strip warning-strip"><strong>STATUS UNKNOWN · NOT A SAFETY CLEARANCE</strong><br>FORECASTRA could not retrieve and validate a current INCOIS tsunami bulletin. We cannot confirm whether an alert is active. Unknown does not mean “No Tsunami”, and it does not mean the coast is safe. Check the official INCOIS bulletin directly.</div>';
@@ -1073,16 +1075,12 @@
       : '<p class="data-note">No nearby events were returned in the current 24-hour USGS feed, or the feed could not be read. This does not establish tsunami safety.</p>';
     return `${pageHeading('Ocean & Tsunami Intelligence','Ocean observations, marine forecasts, tide estimates, seismic context and official tsunami-status checks', '<button class="primary-btn" id="refreshOcean">↻ Refresh all ocean data</button>')}
       <div class="cyclone-hero"><div><div class="eyebrow">FORECASTRA · INDIAN OCEAN OBSERVATION</div><h2>OCEAN & TSUNAMI MONITOR</h2><p>Selected point: ${escapeHTML(state.location.name)} · ${state.location.lat.toFixed(3)}, ${state.location.lon.toFixed(3)} · All feeds shown with source and observation type.</p></div><div class="cyclone-updated"><span class="status-pill ${o?'on':'off'}">${status}</span><small>Last marine update</small><strong>${state.oceanFetchedAt?escapeHTML(new Date(state.oceanFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not available'}</strong></div></div>
+      ${coastalSafetyNotice()}
       <section class="content-card"><div class="cyclone-section-head"><h3>OFFICIAL TSUNAMI WARNING STATUS · INCOIS</h3><a class="text-link" href="https://tsunami.incois.gov.in/TEWS/" target="_blank" rel="noopener noreferrer">Open official INCOIS bulletin ↗</a></div>${tsunamiCard}
         <p class="data-note"><strong>Portal response:</strong> ${officialReason}</p>
         <p class="data-note"><strong>Last server check:</strong> ${escapeHTML(officialChecked)} IST. A successful page fetch does not guarantee that a fresh warning feed or location-specific bulletin was received.</p>
         <p class="data-note">Tsunami alerts must be interpreted from authorised warning-centre bulletins. Marine forecasts, ordinary waves, tides, sea temperature, currents and earthquake feeds cannot confirm or rule out a tsunami.</p></section>
-      <section class="content-card ocean-satellite-card">
-        <div class="cyclone-section-head"><div><h3>LIVE THERMAL INFRARED SATELLITE VIEW · INSAT-3D / INSAT-3DR</h3><p class="data-note">MOSDAC / ISRO · IMG TIR1 · thermal infrared imagery for cloud and atmospheric monitoring</p></div><a class="text-link" href="https://www.mosdac.gov.in/live/lite/index.html" target="_blank" rel="noopener noreferrer">Open MOSDAC viewer ↗</a></div>
-        <div class="ocean-satellite-frame"><iframe id="mosdacThermalViewer" title="MOSDAC INSAT thermal infrared imagery viewer" src="https://www.mosdac.gov.in/live/lite/index.html" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
-        <div class="ocean-satellite-toolbar"><span class="satellite-source-status"><strong>Source:</strong> MOSDAC · INSAT-3D/3DR · IMG TIR1</span><button class="secondary-btn" type="button" id="refreshThermalViewer">↻ Refresh viewer</button><span class="satellite-viewer-updated" id="thermalViewerCheckedAt">Viewer not refreshed yet</span></div>
-        <p class="data-note"><strong>Acquisition cadence:</strong> MOSDAC lists the INSAT-3DR Level-1C imager product at half-hourly intervals. FORECASTRA can refresh/check the viewer more often, but it cannot create a new satellite observation every minute. This TIR1 image is thermal infrared brightness imagery—not a direct sea-surface temperature measurement, and cloud tops can obscure the ocean surface.</p>
-      </section>
+ction>
       <div class="two-col ocean-observation-grid">
         ${panel('INCOIS TIDE-GAUGE DIRECTORY · REPORT TIMESTAMP CHECK','Official directory response · parsed report timestamps where available · not a sea-level time series',`<div class="ocean-freshness-summary"><strong>${escapeHTML(tideFreshnessLabel)}</strong><span>${Number.isFinite(Number(tideAge))?'Newest report '+Math.round(Number(tideAge))+' minutes old':'No verified station timestamp'}</span><span>${Number(tideGauge.stationCount)||0} stations with readable report timestamps</span></div><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>DIRECTORY RECORD</th><th>REPORTED FIELDS AS PUBLISHED</th></tr></thead><tbody>${tideGaugeRows||'<tr><td colspan="2">The INCOIS tide-gauge directory could not be read.</td></tr>'}</tbody></table></div><p class="data-note">${escapeHTML(tideGauge.note||'The INCOIS station directory is not a live sea-level measurement series.')}</p><a class="text-link" href="https://tsunami.incois.gov.in/TEWS/Link.do?function=tgStationList" target="_blank" rel="noopener noreferrer">Open official tide-gauge list ↗</a>`)}
         ${panel('INCOIS / NOAA DAILY SEA-SURFACE TEMPERATURE DATA','Daily gridded product · 0.25° spatial grid · not minute-by-minute',`<p class="data-note">INCOIS ERDDAP hosts the Daily-OI-V2 sea-surface temperature and anomaly dataset (ship, buoy and satellite inputs including AVHRR/AMSR). Its time step is daily, so it complements—not replaces—the INSAT thermal viewer.</p><div class="list-row"><span>Variable</span><strong>Daily SST (°C)</strong></div><div class="list-row"><span>Second variable</span><strong>SST anomaly (°C)</strong></div><div class="list-row"><span>Grid spacing</span><strong>0.25°</strong></div><a class="text-link" href="https://erddap.incois.gov.in/erddap/griddap/NOAA_AVHRR_AMSR_datasets.html" target="_blank" rel="noopener noreferrer">Open INCOIS ERDDAP data access ↗</a>`)}
@@ -1115,7 +1113,7 @@
       </div>
       <section class="content-card"><div class="cyclone-section-head"><h3>DATA SOURCES, SATELLITES & LIMITATIONS</h3><span>Live connection state</span></div>
         <div class="list-row"><span>Marine waves, swell, currents, sea temperature</span><strong class="${o?'':'cyclone-source-error'}">${o?'OPEN-METEO MARINE · CONNECTED':'UNAVAILABLE'}</strong></div>
-        <div class="list-row"><span>Official tsunami portal</span><strong>${officialStatus==='no_tsunami'?'PORTAL TEXT REPORTS NO TSUNAMI':officialStatus==='bulletin_present'?'BULLETIN TEXT DETECTED':'STATUS NOT VERIFIED'}</strong></div>
+        <div class="list-row"><span>Official tsunami portal</span><strong>${officialStatus==='no_tsunami'?'PAGE SNAPSHOT ONLY · NO TSUNAMI TEXT FOUND':officialStatus==='bulletin_present'?'BULLETIN TEXT DETECTED':'STATUS NOT VERIFIED'}</strong></div>
         <div class="list-row"><span>USGS earthquake catalogue</span><strong>${state.oceanQuakesFetchedAt?'CONNECTED · 24-HOUR FEED':'NOT VERIFIED'}</strong></div>
         <div class="list-row"><span>INSAT-3D/3DR thermal imagery</span><strong>MOSDAC VIEWER LINKED · HALF-HOURLY PRODUCT</strong></div>
         <div class="list-row"><span>INCOIS tide-gauge station directory</span><strong>${tideGauge.pageReachable?'DIRECTORY CONNECTED · '+(Number(tideGauge.stationCount)||0)+' TIMESTAMPED STATIONS':'NOT VERIFIED'}</strong></div>
@@ -1124,13 +1122,7 @@
         <p class="data-note">The MOSDAC viewer supplies thermal infrared imagery; imagery is not itself a tsunami sensor. INCOIS tide-gauge information displayed here is station-directory metadata with last-reported times, not the measured sea-level values. The ERDDAP SST dataset is daily gridded data. A verified local tide-gauge time series and live BPR measurements are still not ingested. Model sea level is not a certified local tide prediction.</p>
         <p><a class="text-link" href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener noreferrer">Marine API documentation ↗</a> · <a class="text-link" href="https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson" target="_blank" rel="noopener noreferrer">USGS earthquake feed ↗</a> · <a class="text-link" href="https://worldview.earthdata.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA Worldview ↗</a> · <a class="text-link" href="https://tsunami.incois.gov.in/TEWS/" target="_blank" rel="noopener noreferrer">INCOIS tsunami warning ↗</a></p>
       </section>
-      <section class="content-card warning-strip" style="border:1px solid var(--danger,#d97757);border-left:5px solid var(--danger,#d97757);padding:18px 20px;margin-top:18px">
-        <div class="eyebrow">COASTAL SAFETY · READ BEFORE USING THIS PAGE</div>
-        <h3 style="margin:6px 0 10px">FORECASTRA IS NOT AN OFFICIAL WARNING SERVICE</h3>
-        <p><strong>A missing, delayed, stale or unverified feed is not evidence that a tsunami is absent or that the coast is safe.</strong> Modelled waves, tides, currents and earthquake data must never be used to decide whether to evacuate, remain in place, enter the sea or navigate.</p>
-        <ul><li>For tsunami status and technical bulletins, check <a class="text-link" href="https://tsunami.incois.gov.in/TEWS/" target="_blank" rel="noopener noreferrer">INCOIS Tsunami Early Warning Centre ↗</a>.</li><li>For official public alerts, check <a class="text-link" href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener noreferrer">NDMA SACHET ↗</a> and local administration / disaster-management authorities.</li><li>If an official evacuation or protective instruction is issued, follow it immediately. Do not wait for FORECASTRA to refresh or agree.</li></ul>
-        <p class="data-note">FORECASTRA provides environmental information for learning and situational awareness only. It does not issue, verify, replace or cancel emergency instructions.</p>
-      </section>`;
+`;
   }
   async function loadOceanData() {
     if(!state.supabase){state.oceanError='Supabase is not configured';statusToast('Supabase is required for the official-source check. Marine data may still load.',true);}
@@ -1160,7 +1152,7 @@
         .map(q=>({...q,distanceKm:Math.round(distance(state.location.lat,state.location.lon,q.lat,q.lon))}));
       state.oceanQuakesFetchedAt=new Date().toISOString();
     }else{state.oceanQuakes=[];state.oceanQuakesFetchedAt=null;}
-    if(state.page==='Ocean & Tsunami'){renderPage();}
+    if(state.page==='Thermal Satellite'){renderPage();}
     if(!state.ocean&&state.oceanError)statusToast('Marine data unavailable: '+state.oceanError,true);
     if(!state.oceanOfficial)statusToast('INCOIS status could not be verified. Check the official bulletin.',true);
   }
@@ -1176,6 +1168,7 @@
       'Flood Intelligence': floodPage,
       'Cyclone Tracking': cyclonePage,
       'Ocean & Tsunami': oceanIntelligencePage,
+      'Thermal Satellite': thermalSatellitePage,
       'Climate Analytics': climatePage,
       'Disaster Monitoring': disasterPage,
       'Historical Explorer': historicalPage,
@@ -1189,7 +1182,7 @@
     view.innerHTML = (templates[state.page] || globalIntelligencePage)();
     document.body.classList.toggle('research-ai-active',state.page==='Research AI');
     $('topTitle').textContent = state.page;
-    $('topKicker').textContent = ({'Global Intelligence':'WORLDWIDE SITUATIONAL PICTURE','3D Earth':'GLOBAL OBSERVATION','Research AI':'ENVIRONMENTAL RESEARCH ASSISTANT','Data Laboratory':'DATA ANALYSIS WORKSPACE','API Management':'CONNECTED SERVICES','Settings':'WORKSPACE CONFIGURATION'}[state.page] || 'ENVIRONMENTAL INTELLIGENCE WORKSPACE');
+    $('topKicker').textContent = ({'Global Intelligence':'WORLDWIDE SITUATIONAL PICTURE','3D Earth':'GLOBAL OBSERVATION','Thermal Satellite':'SATELLITE IMAGERY WORKSPACE','Research AI':'ENVIRONMENTAL RESEARCH ASSISTANT','Data Laboratory':'DATA ANALYSIS WORKSPACE','API Management':'CONNECTED SERVICES','Settings':'WORKSPACE CONFIGURATION'}[state.page] || 'ENVIRONMENTAL INTELLIGENCE WORKSPACE');
     document.querySelectorAll('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.page === state.page));
     bindPageEvents();
     if (state.page === 'Overview') refreshAdditionalWeatherProviders();
@@ -1465,7 +1458,7 @@
         const viewer=$('mosdacThermalViewer'),label=$('thermalViewerCheckedAt');
         if(viewer){
           viewer.src='https://www.mosdac.gov.in/live/lite/index.html?forecastra_refresh='+Date.now();
-          if(label)label.textContent='Viewer page auto-refreshed '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+' IST · the provider publishes new scans on its own schedule';
+          if(label)label.textContent='Viewer page reloaded '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+' IST · this does not mean a new satellite scan was acquired';
         }
       },60000);
     }
@@ -1476,7 +1469,7 @@
     $('refreshThermalViewer')?.addEventListener('click',()=>{
       const viewer=$('mosdacThermalViewer'),label=$('thermalViewerCheckedAt');
       if(viewer){viewer.src='https://www.mosdac.gov.in/live/lite/index.html?forecastra_refresh='+Date.now();}
-      if(label)label.textContent='Viewer page reloaded at '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+' IST · the viewer can continue showing the same scan until MOSDAC publishes a new product';
+      if(label)label.textContent='Viewer page reloaded at '+new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+' IST · this does not mean a new satellite scan was acquired';
     });
     $('openEarthBtn')?.addEventListener('click',()=>navigate('3D Earth'));
     $('layersBtn')?.addEventListener('click',()=>statusToast('Base layer: satellite imagery when available, with OpenStreetMap fallback. RainViewer radar can be toggled separately.'));
@@ -1545,7 +1538,7 @@
     document.querySelector('[data-start-talk]')?.addEventListener('click',toggleTalkMode);
   }
   function navigate(page) {
-    if (!['Overview','Global Intelligence','3D Earth','Weather','Rainfall','Flood Intelligence','Cyclone Tracking','Ocean & Tsunami','Climate Analytics','Disaster Monitoring','Historical Explorer','Research AI','Data Laboratory','Reports','Notification','API Management','Settings'].includes(page)) return;
+    if (!['Overview','Global Intelligence','3D Earth','Weather','Rainfall','Flood Intelligence','Cyclone Tracking','Ocean & Tsunami','Thermal Satellite','Climate Analytics','Disaster Monitoring','Historical Explorer','Research AI','Data Laboratory','Reports','Notification','API Management','Settings'].includes(page)) return;
     state.page=page; renderPage();
     $('sidebar').classList.remove('open'); $('mobileScrim').classList.remove('show');
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
