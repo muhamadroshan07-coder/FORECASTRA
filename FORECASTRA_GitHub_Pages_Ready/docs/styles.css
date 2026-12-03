@@ -1054,3 +1054,48 @@ body.research-ai-active html{height:auto!important;min-height:100%!important;ove
 .coastal-safety-notice p,.coastal-safety-notice li{font-size:12px;line-height:1.75}
 .coastal-safety-notice ul{margin:10px 0;padding-left:20px;color:var(--muted)}
 @media(max-width:760px){.thermal-workspace{padding:10px;min-height:calc(100vh - 150px)}.thermal-viewer-frame{min-height:480px}.thermal-workspace-head h2{font-size:16px}}
+
+
+/* NASA GIBS thermal satellite image viewer */
+.thermal-toolbar {
+  display:grid; grid-template-columns:minmax(260px,1.7fr) minmax(180px,.8fr) auto;
+  align-items:end; gap:12px; padding:14px; background:var(--panel-2,#0c1b2b);
+  border:1px solid var(--line); border-radius:8px;
+}
+.thermal-control { display:flex; flex-direction:column; gap:7px; min-width:0; }
+.thermal-control > span { color:var(--muted); font:600 10px "IBM Plex Mono",monospace; letter-spacing:1px; }
+.thermal-control select,.thermal-control input {
+  width:100%; min-height:42px; padding:9px 11px; color:var(--text); background:var(--panel);
+  border:1px solid var(--line); border-radius:6px; font:500 12px "DM Sans",sans-serif;
+}
+.thermal-apply-btn { min-height:42px; white-space:nowrap; }
+.thermal-map-shell { overflow:hidden; border:1px solid var(--line); border-radius:8px; background:#07111d; }
+.thermal-map { width:100%; height:clamp(480px,66vh,760px); min-height:480px; background:#07111d; }
+.thermal-map .leaflet-container { width:100%; height:100%; background:#091827; }
+.thermal-map .leaflet-control-attribution { font-size:10px; }
+.thermal-map-caption {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px;
+  min-height:38px; padding:9px 12px; color:var(--muted); background:var(--panel);
+  border-top:1px solid var(--line); font:11px "IBM Plex Mono",monospace;
+}
+.thermal-map-caption .is-error { color:#ff9c8d; }
+.thermal-product-detail { display:flex; align-items:flex-start; justify-content:space-between; gap:22px; margin-top:14px; }
+.thermal-product-detail h3 { margin:6px 0; }
+.thermal-product-detail p { margin:0; max-width:700px; color:var(--muted); font-size:12px; line-height:1.7; }
+.thermal-product-meta { display:grid; grid-template-columns:repeat(3,minmax(115px,1fr)); gap:12px; min-width:min(52%,520px); }
+.thermal-product-meta div { display:flex; flex-direction:column; gap:5px; }
+.thermal-product-meta span { color:var(--muted); font-size:10px; }
+.thermal-product-meta strong { color:var(--text); font:600 11px "IBM Plex Mono",monospace; }
+@media(max-width:900px) {
+  .thermal-toolbar { grid-template-columns:1fr 1fr; }
+  .thermal-apply-btn { grid-column:1/-1; }
+  .thermal-product-detail { flex-direction:column; }
+  .thermal-product-meta { width:100%; min-width:0; }
+}
+@media(max-width:600px) {
+  .thermal-toolbar { grid-template-columns:1fr; }
+  .thermal-apply-btn { grid-column:auto; }
+  .thermal-map { height:58vh; min-height:420px; }
+  .thermal-product-meta { grid-template-columns:1fr 1fr; }
+  .thermal-map-caption { font-size:10px; }
+}
