@@ -892,7 +892,7 @@
     const rows=records.map(r=>`<tr><td><strong>${escapeHTML(r.title)}</strong><div class="cyclone-row-sub">${escapeHTML(r.source)} · ${escapeHTML(r.hazard)}</div></td><td>${escapeHTML(r.severity||'Not specified')}</td><td>${escapeHTML(r.area||'Not specified')}</td><td>${r.issuedAt?escapeHTML(new Date(r.issuedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not supplied'}</td><td><a class="text-link" href="${escapeHTML(r.url)}" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>`).join('');
     const links=[['NDMA SACHET · National multi-hazard alerts','https://sachet.ndma.gov.in/'],['IMD · Weather, cyclone, heat and cold warnings','https://mausam.imd.gov.in/'],['CWC · River and flood forecasts','https://cwc.gov.in/'],['INCOIS · Tsunami and ocean alerts','https://incois.gov.in/'],['GSI · Landslide information','https://www.gsi.gov.in/'],['Forest Survey of India · Fire alerts','https://fsi.nic.in/'],['National Centre for Seismology · Earthquakes','https://seismo.gov.in/']];
     return `${pageHeading('Disaster Monitoring','Multi-hazard alerts · earthquakes · floods · fires · ocean hazards · droughts',`<button class="primary-btn" id="refreshHazards">↻ Refresh all hazards</button>`)}
-      ${officialWarningStatusNotice()}<div class="info-strip warning-strip">Global event records from monitoring feeds are not the same as official local government warning notifications or evacuation instructions. A missing alert does not mean there is no danger.</div>
+      ${officialWarningStatusNotice()}<section class="content-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h2>OFFICIAL WARNING MESSAGES · ORIGINAL TEXT</h2><p>NDMA SACHET CAP messages are shown as issued, with validity and source details.</p></div><button class="secondary-btn" id="refreshOfficialHazards">↻ Refresh official messages</button></div><div id="officialHazardMessages">${officialHazardMessagesMarkup()}</div></section><div class="info-strip warning-strip">Global event records from monitoring feeds are not the same as official local government warning notifications or evacuation instructions. A missing alert does not mean there is no danger.</div>
       <div class="cyclone-hero"><div><div class="eyebrow">FORECASTRA · MULTI-HAZARD INTELLIGENCE</div><h2>ALL-HAZARD SITUATIONAL AWARENESS</h2><p>Current event records, source status and last-known offline cache.</p></div><div class="cyclone-updated"><span class="status-pill ${state.hazardOffline?'off':'warn'}" id="hazardStatus">${state.hazardOffline?'OFFLINE CACHE':state.hazardFetchedAt?'DATA CACHED':'AWAITING REFRESH'}</span><small>Last successful refresh</small><strong>${state.hazardFetchedAt?escapeHTML(new Date(state.hazardFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not available'}</strong></div></div>
       <div class="metric-grid cyclone-metrics">${metric('ALL EVENTS',records.length,'','Selected date range')}${metric('EARTHQUAKES',counts.Earthquake||0,'','USGS observed events')}${metric('FLOOD EVENTS',counts.Flood||0,'','GDACS records')}${metric('WILDFIRES',counts.Wildfire||0,'','GDACS records')}</div>
       <div class="content-card cyclone-toolbar"><div class="cyclone-dates"><label>From <input type="date" id="hazardFrom" value="${state.hazardFrom||dateAgo(30)}"></label><label>To <input type="date" id="hazardTo" value="${state.hazardTo||isoDate(new Date())}"></label><button class="secondary-btn" id="loadHazardHistory">Load date range</button></div><span class="text-muted">Up to 10 years per query</span></div>
@@ -1504,7 +1504,19 @@
     } catch(error) {
       state.officialAlertFeedStatus='Could not refresh official warning records: '+error.message;
     }
-    if (state.page==='Notification') renderPage();
+    if (state.page==='Notification' || state.page==='Disaster Monitoring') renderPage();
+  }
+
+  function officialHazardMessagesMarkup() {
+    const items=state.officialAlerts||[];
+    const time=value=>value?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'Not supplied';
+    if(!items.length)return '<div class="coverage">No saved CAP messages are available. This does not mean no official warning exists. Check the issuing authority directly.</div>';
+    return items.map(item=>{
+      const status=item.status==='active'?'ACTIVE · EXPIRY VERIFIED':item.status==='expired'?'EXPIRED · HISTORICAL':item.status==='cancelled'?'CANCELLED BY ISSUER':'VALIDITY UNKNOWN';
+      const message=item.original_message||item.headline||'Original warning text unavailable';
+      const link=item.source_url&&/^https:\/\/sachet\.ndma\.gov\.in\//.test(item.source_url)?item.source_url:'https://sachet.ndma.gov.in/';
+      return '<article class="content-card official-alert-card"><span class="status-pill '+(item.status==='active'?'good':'warn')+'">'+status+'</span><div class="eyebrow" style="margin-top:10px">ORIGINAL ISSUER MESSAGE · VERBATIM</div><p class="official-original-copy">'+escapeHTML(message)+'</p><div class="coverage"><div class="list-row"><span>ISSUER</span><strong>'+escapeHTML(item.source_sender||item.source_agency||'Not supplied')+'</strong></div><div class="list-row"><span>AREA</span><strong>'+escapeHTML(item.affected_area||'Not supplied')+'</strong></div><div class="list-row"><span>SEVERITY · URGENCY · CERTAINTY</span><strong>'+escapeHTML([item.severity,item.urgency,item.certainty].filter(Boolean).join(' · ')||'Not supplied')+'</strong></div><div class="list-row"><span>ISSUED</span><strong>'+escapeHTML(time(item.source_sent_at||item.issued_at))+'</strong></div><div class="list-row"><span>EXPIRES</span><strong>'+escapeHTML(time(item.expires_at))+'</strong></div></div>'+(item.original_description?'<p>'+escapeHTML(item.original_description)+'</p>':'')+(item.original_instruction?'<p><strong>Issuer instruction:</strong> '+escapeHTML(item.original_instruction)+'</p>':'')+'<a class="text-link" href="'+escapeHTML(link)+'" target="_blank" rel="noopener noreferrer">Open original SACHET bulletin ↗</a></article>';
+    }).join('');
   }
 
   function notificationsPage() {
@@ -2482,7 +2494,12 @@ ction>
       loadOfficialWarningsForNotifications().finally(()=>{state.officialWarningsLoading=false;});
     }
     if(state.page==='Disaster Monitoring'){
+      $('refreshOfficialHazards')?.addEventListener('click',loadOfficialWarningsForNotifications);
       $('refreshHazards')?.addEventListener('click',loadMultiHazards);
+      if(!state.officialWarningsLoading){
+        state.officialWarningsLoading=true;
+        loadOfficialWarningsForNotifications().finally(()=>{state.officialWarningsLoading=false;});
+      }
       $('loadHazardHistory')?.addEventListener('click',()=>{state.hazardFrom=$('hazardFrom')?.value;state.hazardTo=$('hazardTo')?.value;loadMultiHazards();});
       if(!state.hazardFetchedAt)loadMultiHazards();
     }
