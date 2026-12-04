@@ -669,7 +669,7 @@
       // The Edge Function refreshes/upserts CAP-enriched records. Always render
       // the database rows afterwards; never promote raw RSS items to active alerts.
       const {data:official,error:alertError}=await state.supabase.from('official_alerts')
-        .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,source_url')
+        .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,source_url,original_message,original_description,original_instruction,original_note,source_sender,source_language,source_category,event_name,urgency,certainty,response_type,cap_msg_type,cap_status,source_identifier,onset_at,source_sent_at')
         .eq('source_agency','NDMA SACHET')
         .order('issued_at',{ascending:false}).limit(50);
       if(alertError)throw alertError;
@@ -700,15 +700,41 @@
         :feed.cached?'NDMA feed checked · cached RSS snapshot; CAP records read from Supabase.'
         :'NDMA feed checked · saved CAP records read from Supabase.';
       const capCount=Number(feed.capEnriched)||0;
-      const meta='<div class="info-strip">'+escapeHTML(refreshNote)+' '+classified.length+' saved alert record(s) · '+capCount+' CAP document(s) enriched in this refresh. All displayed timestamps use IST.</div>';
+      const feedTime=feed.fetchedAt||null;
+      const feedAgeHours=feedTime?Math.max(0,Math.round((Date.now()-Date.parse(feedTime))/3600000)):null;
+      const freshnessLabel=feedAgeHours===null?'Feed timestamp unavailable':feedAgeHours>6?'STALE FEED · last fetched '+formatIST(feedTime):'Feed checked '+formatIST(feedTime);
+      const meta='<div class="info-strip">'+escapeHTML(refreshNote)+' '+escapeHTML(freshnessLabel)+' · '+classified.length+' saved alert record(s) · '+capCount+' CAP document(s) enriched in this refresh. All displayed timestamps use IST. Only issuer-verified, unexpired records appear as active.</div>';
 
       const card=item=>{
         const statusLabel=item.status==='active'?'ACTIVE · EXPIRY VERIFIED'
           :item.status==='expired'?'EXPIRED · HISTORICAL'
           :item.status==='cancelled'?'CANCELLED BY ISSUER':'VALIDITY UNKNOWN';
         const severity=String(item.severity||'Not specified');
-        const description=item.description?'<p>'+escapeHTML(item.description)+'</p>':'';
-        return '<article class="content-card" style="margin-top:10px"><div class="api-diagnostics-head"><div><span class="status-pill '+(item.status==='active'?'good':item.status==='expired'?'':'warn')+'">'+statusLabel+'</span><span class="status-pill">'+escapeHTML(severity.toUpperCase())+'</span><h3 style="margin-top:10px">'+escapeHTML(item.headline||'Official disaster alert')+'</h3></div><span class="metric-foot">'+escapeHTML(item.hazard_type||'Official alert')+'</span></div><div class="coverage"><div class="list-row"><span>ISSUING AGENCY</span><strong>'+escapeHTML(item.source_agency||'NDMA SACHET')+'</strong></div><div class="list-row"><span>AFFECTED DISTRICTS / AREA</span><strong>'+escapeHTML(item.affected_area||'Not specified in CAP document')+'</strong></div><div class="list-row"><span>ISSUED</span><strong>'+escapeHTML(formatIST(item.issued_at))+'</strong></div><div class="list-row"><span>EXPIRES</span><strong>'+escapeHTML(formatIST(item.expires_at))+'</strong></div>'+description+'<a class="text-link" href="'+escapeHTML(item.source_url)+'" target="_blank" rel="noopener noreferrer">Open original NDMA bulletin ↗</a></div></article>';
+        const originalMessage=item.original_message||item.headline||'Original message not supplied by the source';
+        const originalDescription=item.original_description||item.description||'';
+        const originalInstruction=item.original_instruction||'';
+        const originalNote=item.original_note||'';
+        const sourceDetails=[
+          ['ISSUING AGENCY',item.source_agency||'NDMA SACHET'],
+          ['SENDER',item.source_sender||'Not supplied'],
+          ['EVENT',item.event_name||item.hazard_type||'Not specified'],
+          ['CATEGORY',item.source_category||'Not supplied'],
+          ['LANGUAGE',item.source_language||'Not supplied'],
+          ['SEVERITY',severity],
+          ['URGENCY',item.urgency||'Not supplied'],
+          ['CERTAINTY',item.certainty||'Not supplied'],
+          ['AFFECTED AREA',item.affected_area||'Not specified in CAP document'],
+          ['ISSUED / SENT',formatIST(item.source_sent_at||item.issued_at)],
+          ['ONSET',formatIST(item.onset_at)],
+          ['EXPIRES',formatIST(item.expires_at)]
+        ].map(([label,value])=>'<div class="list-row"><span>'+escapeHTML(label)+'</span><strong>'+escapeHTML(value)+'</strong></div>').join('');
+        const originalText='<section class="official-original-message"><div class="eyebrow">ORIGINAL ISSUER MESSAGE · VERBATIM</div><p class="official-original-copy">'+escapeHTML(originalMessage)+'</p></section>';
+        const extraText=(label,value)=>value?'<section class="official-original-extra"><strong>'+label+'</strong><p>'+escapeHTML(value)+'</p></section>':'';
+        const description=extraText('ORIGINAL DESCRIPTION',originalDescription);
+        const instruction=extraText('ISSUER INSTRUCTION',originalInstruction);
+        const note=extraText('ISSUER NOTE',originalNote);
+        const sourceId=item.source_identifier?'<div class="metric-foot">CAP identifier: '+escapeHTML(item.source_identifier)+'</div>':'';
+        return '<article class="content-card official-alert-card" style="margin-top:10px"><div class="api-diagnostics-head"><div><span class="status-pill '+(item.status==='active'?'good':item.status==='expired'?'':'warn')+'">'+statusLabel+'</span><span class="status-pill">'+escapeHTML(severity.toUpperCase())+'</span><h3 style="margin-top:10px">'+escapeHTML(item.hazard_type||'Official alert')+'</h3></div><span class="metric-foot">'+escapeHTML(item.cap_msg_type||'CAP MESSAGE')+'</span></div>'+originalText+'<div class="coverage">'+sourceDetails+'</div>'+description+instruction+note+sourceId+'<a class="text-link" href="'+escapeHTML(item.source_url)+'" target="_blank" rel="noopener noreferrer">Open original issuing-authority bulletin ↗</a></article>';
       };
       const section=(heading,description,items,empty)=>{
         return '<section style="margin-top:14px"><div class="api-diagnostics-head"><div><h3>'+heading+' ('+items.length+')</h3><p>'+description+'</p></div></div>'+(items.length?items.map(card).join(''):'<div class="info-strip">'+empty+'</div>')+'</section>';
