@@ -662,6 +662,7 @@
       }catch{return 'https://sachet.ndma.gov.in/';}
     };
     try{
+      await refreshIndiaOfficialWarnings(false);
       const [riverResult,alertResult]=await Promise.all([
         state.supabase.from('river_water_levels_raw')
           .select('state,agency,station,river,district,observed_at_local,water_level_m,quality_review_flags')
@@ -1492,10 +1493,33 @@
       <div class="two-col"><div class="content-card"><h3>REPORT CONTENT</h3><p>Current selected location, available weather observations and forecast values, screening indicators, data-source status and optional uploaded-dataset summary.</p><div class="report-actions" style="margin-top:16px"><button class="primary-btn" id="exportJson">Export JSON report</button><button class="secondary-btn" id="exportCsv">Export forecast CSV</button><button class="secondary-btn" id="printReport">Print / Save as PDF</button></div></div><div class="content-card"><h3>REPORT LIMITATIONS</h3><p>Hazard indicators are not official alerts or validated probabilities. Forecast-grid values are not station observations. AI summaries may contain errors and should be checked against source data.</p></div></div>`;
   }
   function officialWarningStatusNotice() {
-    return '<div class="info-strip warning-strip official-warning-notice" role="note"><strong>OFFICIAL WARNING COVERAGE · INDIA ONLY · PARTIAL INTEGRATION</strong><br>FORECASTRA currently displays official NDMA SACHET CAP warnings for Tamil Nadu only. IMD, Central Water Commission (CWC) and INCOIS are provided as official India-wide reference portals; their independent warning feeds are not connected in this build. Nationwide live warning coverage is not available or claimed. A missing, delayed or unverified feed does not mean that no hazard exists. Always check the issuing authority for current instructions.<br><span class="official-warning-links">INDIA OFFICIAL SOURCES: <a class="text-link" href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener noreferrer">NDMA SACHET ↗</a> · <a class="text-link" href="https://mausam.imd.gov.in/" target="_blank" rel="noopener noreferrer">IMD ↗</a> · <a class="text-link" href="https://ffs.india-water.gov.in/" target="_blank" rel="noopener noreferrer">CWC Flood Forecasts ↗</a> · <a class="text-link" href="https://incois.gov.in/" target="_blank" rel="noopener noreferrer">INCOIS ↗</a></span></div>';
+    const meta=state.indiaWarningMeta||{};
+    const checked=meta.checkedAt?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(meta.checkedAt)):'Not checked in this session';
+    const feedState=meta.error?'NATIONAL FEED CHECK FAILED · '+meta.error:meta.stale?'NATIONAL FEED STALE · showing last saved official records':meta.ok?'NATIONAL CAP FEED CHECKED · '+checked:'NATIONAL FEED CONNECTED · FIRST LIVE CHECK PENDING';
+    return '<div class="info-strip warning-strip official-warning-notice" role="note"><strong>OFFICIAL WARNING COVERAGE · INDIA · NATIONAL CAP PROTOTYPE</strong><br>FORECASTRA is configured to retrieve the NDMA SACHET All-India CAP/RSS feed. The national feed aggregates warnings published through participating central and State/UT agencies. Each bulletin retains its original issuing sender, area, timestamps and validity. Coverage depends on what the source publishes; a missing, delayed, stale or unverified feed does not mean that no hazard exists. Earthquake catalogues report detected events and do not predict earthquakes. Always follow current instructions from the issuing authority.<br><strong>'+escapeHTML(feedState)+'</strong><br><span class="official-warning-links">INDIA OFFICIAL SOURCES: <a class="text-link" href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener noreferrer">NDMA SACHET ↗</a> · <a class="text-link" href="https://mausam.imd.gov.in/" target="_blank" rel="noopener noreferrer">IMD ↗</a> · <a class="text-link" href="https://ffs.india-water.gov.in/" target="_blank" rel="noopener noreferrer">CWC Flood Forecasts ↗</a> · <a class="text-link" href="https://tsunami.incois.gov.in/TEWS/" target="_blank" rel="noopener noreferrer">INCOIS Tsunami Centre ↗</a> · <a class="text-link" href="https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml" target="_blank" rel="noopener noreferrer">All-India CAP feed ↗</a></span></div>';
+  }
+  async function refreshIndiaOfficialWarnings(force=false) {
+    if(!state.supabase)return {ok:false,error:'Supabase is not configured.'};
+    const last=state.indiaWarningMeta?.checkedAt?Date.parse(state.indiaWarningMeta.checkedAt):0;
+    if(!force&&state.indiaWarningMeta?.promise)return state.indiaWarningMeta.promise;
+    if(!force&&last&&Date.now()-last<120000)return state.indiaWarningMeta;
+    const promise=(async()=>{
+      try{
+        const {data,error}=await state.supabase.functions.invoke('forecastra-india-warnings',{body:{}});
+        if(error)throw error;
+        if(data?.error)throw new Error(data.error);
+        state.indiaWarningMeta={...(data||{}),ok:true,checkedAt:data?.checkedAt||new Date().toISOString(),promise:null};
+      }catch(error){
+        state.indiaWarningMeta={ok:false,error:error?.message||'National feed request failed',checkedAt:new Date().toISOString(),promise:null};
+      }
+      return state.indiaWarningMeta;
+    })();
+    state.indiaWarningMeta={...(state.indiaWarningMeta||{}),promise};
+    return promise;
   }
   async function loadOfficialWarningsForNotifications() {
     if (!state.supabase) return;
+    await refreshIndiaOfficialWarnings(false);
     try {
       let {data,error} = await state.supabase.from('official_alerts')
         .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,source_url,original_message,original_description,original_instruction,original_note,source_sender,source_language,event_name,urgency,certainty,cap_msg_type,source_identifier,onset_at,source_sent_at')
@@ -1515,7 +1539,8 @@
           :Number.isFinite(expiry)?(expiry<=now?'expired':'active'):'unknown';
         return {...item,status};
       });
-      state.officialAlertFeedStatus='Saved NDMA SACHET CAP records loaded. Live feed refresh is separate and may be delayed.';
+      const meta=state.indiaWarningMeta||{};
+      state.officialAlertFeedStatus=meta.ok?'All-India SACHET feed checked · '+(meta.recordsUpserted??0)+' records processed'+(meta.stale?' · cached feed is stale':'')+'.':'National feed check failed; showing saved official records where available.';
     } catch(error) {
       state.officialAlertFeedStatus='Could not refresh official warning records: '+error.message;
     }
@@ -1547,8 +1572,8 @@
       return '<article class="content-card official-alert-card"><div class="api-diagnostics-head"><div><span class="status-pill '+(item.status==='active'?'good':'warn')+'">'+statusLabel+'</span><h3>'+escapeHTML(item.event_name||item.hazard_type||'Official warning')+'</h3></div><span class="metric-foot">'+escapeHTML(item.source_agency||'Issuing authority')+'</span></div><section class="official-original-message"><div class="eyebrow">ORIGINAL ISSUER MESSAGE · VERBATIM</div><p class="official-original-copy">'+escapeHTML(message)+'</p></section><div class="coverage"><div class="list-row"><span>ISSUING SENDER</span><strong>'+escapeHTML(item.source_sender||'Not supplied')+'</strong></div><div class="list-row"><span>AREA</span><strong>'+escapeHTML(item.affected_area||'Not supplied')+'</strong></div><div class="list-row"><span>SEVERITY / URGENCY / CERTAINTY</span><strong>'+escapeHTML([item.severity,item.urgency,item.certainty].filter(Boolean).join(' · ')||'Not supplied')+'</strong></div><div class="list-row"><span>ISSUED</span><strong>'+escapeHTML(formatTime(item.source_sent_at||item.issued_at))+'</strong></div><div class="list-row"><span>ONSET</span><strong>'+escapeHTML(formatTime(item.onset_at))+'</strong></div><div class="list-row"><span>EXPIRES</span><strong>'+escapeHTML(formatTime(item.expires_at))+'</strong></div></div>'+extra('ORIGINAL DESCRIPTION',item.original_description||item.description)+extra('ISSUER INSTRUCTION',item.original_instruction)+extra('ISSUER NOTE',item.original_note)+'<a class="text-link" href="'+escapeHTML(link)+'" target="_blank" rel="noopener noreferrer">Open original SACHET bulletin ↗</a></article>';
     }).join(''):'<div class="coverage">No official CAP records are currently stored. This is not evidence that no warning exists; check the issuing authority directly.</div>';
     const counts={active:official.filter(x=>x.status==='active').length,expired:official.filter(x=>x.status==='expired').length,cancelled:official.filter(x=>x.status==='cancelled').length,unknown:official.filter(x=>x.status==='unknown').length};
-    const officialPanel=panel('OFFICIAL WARNINGS · ORIGINAL AUTHORITY TEXT',counts.active+' active · '+counts.expired+' expired · '+counts.cancelled+' cancelled · '+counts.unknown+' validity unknown · '+(state.officialAlertFeedStatus||'Official feed has not been checked in this session.'),officialCards);
-    return pageHeading('Notification','Environmental screening indicators and original official warning messages')+panel('LOCAL SCREENING NOTIFICATIONS',a.total+' indicator(s) · generated from current selected-location weather',body)+officialPanel+officialWarningStatusNotice();
+    const officialPanel=panel('OFFICIAL WARNINGS · ORIGINAL AUTHORITY TEXT',counts.active+' active · '+counts.expired+' expired · '+counts.cancelled+' cancelled · '+counts.unknown+' validity unknown · '+(state.officialAlertFeedStatus||'National feed has not been checked in this session.'),'<div class="report-actions"><button class="secondary-btn" id="refreshIndiaWarnings">↻ Check India official warnings</button></div>'+officialCards);
+    return pageHeading('Notification','India-wide official CAP warnings plus local environmental screening indicators')+panel('LOCAL SCREENING NOTIFICATIONS',a.total+' indicator(s) · generated from current selected-location weather',body)+officialPanel+officialWarningStatusNotice();
   }
   function renderSecondaryProvider(targetId, stateText, values = null, error = false) {
     const target = $(targetId); if (!target) return;
@@ -2507,6 +2532,14 @@
     if(state.page==='Notification' && !state.officialWarningsLoading){
       state.officialWarningsLoading=true;
       loadOfficialWarningsForNotifications().finally(()=>{state.officialWarningsLoading=false;});
+    }
+    if(state.page==='Notification'){
+      $('refreshIndiaWarnings')?.addEventListener('click',async()=>{
+        const button=$('refreshIndiaWarnings');if(button){button.disabled=true;button.textContent='Checking official feed…';}
+        await refreshIndiaOfficialWarnings(true);
+        await loadOfficialWarningsForNotifications();
+        if(button){button.disabled=false;button.textContent='↻ Check India official warnings';}
+      });
     }
     if(state.page==='Disaster Monitoring'){
       $('refreshOfficialHazards')?.addEventListener('click',loadOfficialWarningsForNotifications);
