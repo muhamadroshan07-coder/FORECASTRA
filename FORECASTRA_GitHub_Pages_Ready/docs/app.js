@@ -1514,7 +1514,20 @@
           : 'Quality-control limitation: day QC is present for ' + populatedDay + '/' + rows.length + ' displayed rows and night QC for ' + populatedNight + '/' + rows.length + '. Missing QC means these imported values cannot yet be presented as QA-screened MODIS observations.';
       }
       const body = rows.slice(0,24).map(row=>'<tr><td>'+escapeHTML(row.observation_date || '—')+'</td><td>'+escapeHTML(row.satellite || '—')+'</td><td>'+escapeHTML(row.product_id || '—')+'</td><td>'+ (row.lst_day===null || row.lst_day===undefined ? '—' : num(row.lst_day,2)+' '+escapeHTML(row.lst_unit || '')) +'</td><td>'+ (row.lst_night===null || row.lst_night===undefined ? '—' : num(row.lst_night,2)+' '+escapeHTML(row.lst_unit || '')) +'</td><td>'+escapeHTML(row.qc_day ?? 'Not supplied')+'</td><td>'+escapeHTML(row.qc_night ?? 'Not supplied')+'</td></tr>').join('');
-      table.innerHTML = '<table class="forecast-table"><thead><tr><th>OBSERVATION DATE</th><th>SATELLITE</th><th>PRODUCT</th><th>DAY LST</th><th>NIGHT LST</th><th>DAY QC</th><th>NIGHT QC</th></tr></thead><tbody>'+body+'</tbody></table><p class="metric-foot" style="margin-top:8px">Showing up to 24 most recent stored rows. Temperature values are reported in the stored unit (K); no pixel values are inferred from the GIBS map.</p>';
+      const unitSet=[...new Set(rows.map(row=>String(row.lst_unit||'').trim()).filter(Boolean))];
+      const commonUnit=unitSet.length===1?unitSet[0]:null;
+      table.innerHTML = '<table class="forecast-table"><thead><tr><th>OBSERVATION DATE</th><th>SATELLITE</th><th>PRODUCT</th><th>DAY LST</th><th>NIGHT LST</th><th>DAY QC</th><th>NIGHT QC</th></tr></thead><tbody>'+body+'</tbody></table><p class="metric-foot" style="margin-top:8px">Showing up to 24 most recent stored rows. Stored unit: '+escapeHTML(commonUnit||'missing or mixed across records')+'. No pixel values are inferred from the GIBS map.</p>';
+      const chartStatus=$('thermalArchiveChartStatus');
+      if(commonUnit){
+        const chartRows=rows.filter(row=>row.observation_date);
+        chart('thermalArchiveChart','line',chartRows.map(row=>row.observation_date+' '+(row.satellite||'')),[
+          {label:'Day land-surface temperature ('+commonUnit+')',data:chartRows.map(row=>row.lst_day===null||row.lst_day===undefined?null:Number(row.lst_day)),borderColor:'#ffb35b',pointRadius:0,tension:.1},
+          {label:'Night land-surface temperature ('+commonUnit+')',data:chartRows.map(row=>row.lst_night===null||row.lst_night===undefined?null:Number(row.lst_night)),borderColor:'#56b9e9',pointRadius:0,tension:.1}
+        ],{scales:{y:{title:{display:true,text:'Stored land-surface temperature ('+commonUnit+')'}}}});
+        if(chartStatus)chartStatus.textContent='Chronological view of '+chartRows.length+' stored MODIS records. QC flags are displayed in the table; this chart does not apply an undocumented QC filter.';
+      }else if(chartStatus){
+        chartStatus.textContent=unitSet.length?'Chart withheld because stored records contain mixed units.':'Chart withheld because the stored unit is missing. No conversion or assumed unit is applied.';
+      }
     } catch(error) {
       summary.textContent = 'Could not read existing MODIS thermal records: ' + error.message;
       table.innerHTML = '<div class="coverage">Stored archive query failed. Browse imagery remains separate from the stored-data view.</div>';
