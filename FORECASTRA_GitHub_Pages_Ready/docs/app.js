@@ -625,9 +625,21 @@
     const river=$('floodDbRows'), alerts=$('officialAlertRows');
     if(!river||!alerts)return;
     river.textContent='Loading stored river observations…';
-    alerts.textContent='Refreshing NDMA SACHET and loading enriched CAP records…';
+    alerts.textContent='Loading saved NDMA SACHET CAP records…';
     const refresh=$('refreshFloodDb');
-    if(refresh && !refresh.dataset.bound){refresh.dataset.bound='1';refresh.addEventListener('click',loadFloodDatabase);}
+    if(refresh && !refresh.dataset.bound){
+      refresh.dataset.bound='1';
+      refresh.addEventListener('click',async()=>{
+        refresh.disabled=true;refresh.textContent='↻ Refreshing…';
+        try{
+          const result=await state.supabase.functions.invoke('forecastra-sachet-feed',{body:{}});
+          if(result.error)throw result.error;
+          state.officialAlertFeedStatus=result.data?.stale?'Feed returned a stale cached snapshot.':'Feed refresh completed; saved records reloaded.';
+        }catch(error){state.officialAlertFeedStatus='Live feed refresh failed: '+error.message+' Saved records remain available.';}
+        await loadFloodDatabase();
+        refresh.disabled=false;refresh.textContent='↻ Refresh';
+      });
+    }
     if(!state.supabase){
       river.textContent='Supabase is not configured. Check the public project URL and publishable key.';
       alerts.textContent='Official warning records are unavailable. Use the government source links below.';
@@ -650,11 +662,14 @@
       }catch{return 'https://sachet.ndma.gov.in/';}
     };
     try{
-      const [riverResult,feedResult]=await Promise.all([
+      const [riverResult,alertResult]=await Promise.all([
         state.supabase.from('river_water_levels_raw')
           .select('state,agency,station,river,district,observed_at_local,water_level_m,quality_review_flags')
           .eq('state','Tamil Nadu').order('observed_at_local',{ascending:false}).limit(25),
-        state.supabase.functions.invoke('forecastra-sachet-feed',{body:{}})
+        state.supabase.from('official_alerts')
+          .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,source_url,original_message,original_description,original_instruction,original_note,source_sender,source_language,event_name,urgency,certainty,cap_msg_type,source_identifier,onset_at,source_sent_at')
+          .eq('source_agency','NDMA SACHET')
+          .order('issued_at',{ascending:false}).limit(20)
       ]);
       if(riverResult.error)throw riverResult.error;
       const rows=riverResult.data||[];
@@ -666,12 +681,9 @@
         river.innerHTML='<p><strong>'+freshness+escapeHTML(latest||'—')+'</strong> · '+rows.length+' latest records shown</p><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>STATION</th><th>RIVER</th><th>DISTRICT</th><th>LEVEL (m)</th><th>OBSERVED</th></tr></thead><tbody>'+rows.map(row=>'<tr><td>'+escapeHTML(row.station||'—')+'</td><td>'+escapeHTML(row.river||'—')+'</td><td>'+escapeHTML(row.district||'—')+'</td><td>'+num(row.water_level_m,2)+'</td><td>'+escapeHTML(row.observed_at_local||'—')+'</td></tr>').join('')+'</tbody></table></div><p class="metric-foot">Agency in database: '+escapeHTML(rows[0].agency||'Not specified')+' · Stored readings may be delayed; do not treat these as a live flood warning.</p>';
       }
 
-      // The Edge Function refreshes/upserts CAP-enriched records. Always render
-      // the database rows afterwards; never promote raw RSS items to active alerts.
-      const {data:official,error:alertError}=await state.supabase.from('official_alerts')
-        .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,source_url,original_message,original_description,original_instruction,original_note,source_sender,source_language,source_category,event_name,urgency,certainty,response_type,cap_msg_type,cap_status,source_identifier,onset_at,source_sent_at')
-        .eq('source_agency','NDMA SACHET')
-        .order('issued_at',{ascending:false}).limit(50);
+      // Saved official bulletins are always displayed independently of feed refresh.
+      // A slow upstream CAP refresh must not block previously stored records.
+      const {data:official,error:alertError}=alertResult;
       if(alertError)throw alertError;
 
       const now=Date.now();
@@ -693,17 +705,8 @@
       const expired=classified.filter(item=>item.status==='expired');
       const unknown=classified.filter(item=>item.status==='unknown');
       const cancelled=classified.filter(item=>item.status==='cancelled');
-      const feed=feedResult.data||{};
-      const refreshNote=feedResult.error
-        ?'Feed refresh did not complete; showing saved database records.'
-        :feed.stale?'NDMA feed returned a stale cached snapshot.'
-        :feed.cached?'NDMA feed checked · cached RSS snapshot; CAP records read from Supabase.'
-        :'NDMA feed checked · saved CAP records read from Supabase.';
-      const capCount=Number(feed.capEnriched)||0;
-      const feedTime=feed.fetchedAt||null;
-      const feedAgeHours=feedTime?Math.max(0,Math.round((Date.now()-Date.parse(feedTime))/3600000)):null;
-      const freshnessLabel=feedAgeHours===null?'Feed timestamp unavailable':feedAgeHours>6?'STALE FEED · last fetched '+formatIST(feedTime):'Feed checked '+formatIST(feedTime);
-      const meta='<div class="info-strip">'+escapeHTML(refreshNote)+' '+escapeHTML(freshnessLabel)+' · '+classified.length+' saved alert record(s) · '+capCount+' CAP document(s) enriched in this refresh. All displayed timestamps use IST. Only issuer-verified, unexpired records appear as active.</div>';
+      const refreshNote=state.officialAlertFeedStatus||'Saved NDMA SACHET CAP records loaded. Live feed refresh has not been verified in this page session.';
+      const meta='<div class="info-strip">'+escapeHTML(refreshNote)+' · '+classified.length+' saved alert record(s). All displayed timestamps use IST. Only issuer-verified, unexpired records appear as active.</div>';
 
       const card=item=>{
         const statusLabel=item.status==='active'?'ACTIVE · EXPIRY VERIFIED'
@@ -1485,11 +1488,10 @@
   async function loadOfficialWarningsForNotifications() {
     if (!state.supabase) return;
     try {
-      const refresh = await state.supabase.functions.invoke('forecastra-sachet-feed', {body:{}});
       const {data,error} = await state.supabase.from('official_alerts')
-        .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,source_url,original_message,original_description,original_instruction,original_note,source_sender,source_language,source_category,event_name,urgency,certainty,cap_msg_type,source_identifier,onset_at,source_sent_at')
+        .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,source_url,original_message,original_description,original_instruction,original_note,source_sender,source_language,event_name,urgency,certainty,cap_msg_type,source_identifier,onset_at,source_sent_at')
         .eq('source_agency','NDMA SACHET')
-        .order('issued_at',{ascending:false}).limit(30);
+        .order('issued_at',{ascending:false}).limit(20);
       if (error) throw error;
       const now=Date.now();
       state.officialAlerts=(data||[]).map(item=>{
@@ -1498,10 +1500,7 @@
           :Number.isFinite(expiry)?(expiry<=now?'expired':'active'):'unknown';
         return {...item,status};
       });
-      state.officialAlertFeedStatus=refresh.error
-        ? 'Refresh failed; showing saved records only.'
-        : refresh.data?.stale ? 'Official feed returned a stale cached snapshot.'
-        : 'Official feed refresh completed; saved CAP records loaded.';
+      state.officialAlertFeedStatus='Saved NDMA SACHET CAP records loaded. Live feed refresh is separate and may be delayed.';
     } catch(error) {
       state.officialAlertFeedStatus='Could not refresh official warning records: '+error.message;
     }
@@ -2047,7 +2046,7 @@
         <p class="data-note"><strong>Portal response:</strong> ${officialReason}</p>
         <p class="data-note"><strong>Last server check:</strong> ${escapeHTML(officialChecked)} IST. A successful page fetch does not guarantee that a fresh warning feed or location-specific bulletin was received.</p>
         <p class="data-note">Tsunami alerts must be interpreted from authorised warning-centre bulletins. Marine forecasts, ordinary waves, tides, sea temperature, currents and earthquake feeds cannot confirm or rule out a tsunami.</p></section>
-ction>
+      <section class="content-card warning-strip" role="note" aria-label="Ocean data limitations" style="margin-top:14px"><h3>OCEAN DATA LIMITATIONS · READ BEFORE INTERPRETING</h3><ul><li>Wave height, wave period, currents and model sea level are numerical model estimates, not official tsunami warnings or certified local tide predictions.</li><li>The INCOIS tide-gauge directory lists station metadata and reported timestamps; it is not a measured sea-level time series. No station reading is shown unless a timestamped measurement feed is verified.</li><li>The INCOIS / NOAA daily SST product is a daily 0.25° gridded sea-surface temperature analysis, not an hourly local ocean thermometer or a tsunami indicator.</li><li>INSAT thermal imagery shows thermal-infrared surface information; it cannot detect or rule out a tsunami.</li><li>USGS earthquake events are seismic catalogue records. An earthquake feed alone does not establish whether a tsunami was generated or whether a coast is safe.</li><li>Missing, delayed, stale or inaccessible sources must remain UNKNOWN / UNAVAILABLE, never interpreted as zero, no event or all-clear.</li></ul><p><strong>For protective action, use current INCOIS bulletins and instructions from local authorities. Do not wait for FORECASTRA.</strong></p></section>
       <div class="two-col ocean-observation-grid">
         ${panel('INCOIS TIDE-GAUGE DIRECTORY · REPORT TIMESTAMP CHECK','Official directory response · parsed report timestamps where available · not a sea-level time series',`<div class="ocean-freshness-summary"><strong>${escapeHTML(tideFreshnessLabel)}</strong><span>${Number.isFinite(Number(tideAge))?'Newest report '+Math.round(Number(tideAge))+' minutes old':'No verified station timestamp'}</span><span>${Number(tideGauge.stationCount)||0} stations with readable report timestamps</span></div><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>DIRECTORY RECORD</th><th>REPORTED FIELDS AS PUBLISHED</th></tr></thead><tbody>${tideGaugeRows||'<tr><td colspan="2">The INCOIS tide-gauge directory could not be read.</td></tr>'}</tbody></table></div><p class="data-note">${escapeHTML(tideGauge.note||'The INCOIS station directory is not a live sea-level measurement series.')}</p><a class="text-link" href="https://tsunami.incois.gov.in/TEWS/Link.do?function=tgStationList" target="_blank" rel="noopener noreferrer">Open official tide-gauge list ↗</a>`)}
         ${panel('INCOIS / NOAA DAILY SEA-SURFACE TEMPERATURE DATA','Daily gridded product · 0.25° spatial grid · not minute-by-minute',`<p class="data-note">INCOIS ERDDAP hosts the Daily-OI-V2 sea-surface temperature and anomaly dataset (ship, buoy and satellite inputs including AVHRR/AMSR). Its time step is daily, so it complements—not replaces—the INSAT thermal viewer.</p><div class="list-row"><span>Variable</span><strong>Daily SST (°C)</strong></div><div class="list-row"><span>Second variable</span><strong>SST anomaly (°C)</strong></div><div class="list-row"><span>Grid spacing</span><strong>0.25°</strong></div><a class="text-link" href="https://erddap.incois.gov.in/erddap/griddap/NOAA_AVHRR_AMSR_datasets.html" target="_blank" rel="noopener noreferrer">Open INCOIS ERDDAP data access ↗</a>`)}
