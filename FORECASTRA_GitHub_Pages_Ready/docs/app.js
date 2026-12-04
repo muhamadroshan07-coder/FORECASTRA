@@ -1052,61 +1052,226 @@
   const HISTORICAL_TOPIC_CONFIG = {
     'Global Climate': {
       title:'Global Climate Archive',
-      subtitle:'Long-term global climate context, reanalysis and existing local weather history',
-      intro:'Compare global climate indicators with atmospheric reanalysis and the existing Chennai point archive. These data types are different: GISTEMP is a global anomaly series, ERA5 is reanalysis, and NASA POWER is a gridded point estimate.',
-      keys:['nasa-gistemp-v4','era5-hourly-single-levels','nasa-power-chennai-daily']
+      subtitle:'How Earth’s climate changes over decades — with real records and clearly labelled estimates',
+      intro:'Climate is the long-term pattern of temperature, rainfall and other conditions. A single hot day is weather; a multi-decade pattern is climate. This workspace separates the global temperature-anomaly record from local point estimates and model reanalysis.',
+      image:'https://svs.gsfc.nasa.gov/vis/a000000/a005600/a005603/Map_HD_2025.png',
+      imageAlt:'NASA global surface temperature anomaly map for 2025 relative to 1951–1980',
+      imageCaption:'NASA global temperature anomaly visualisation for 2025. Redder areas are warmer than the 1951–1980 reference period; this is an explanatory map, not a live temperature image.',
+      imageCredit:'NASA Scientific Visualization Studio · GISTEMP',
+      imageLink:'https://svs.gsfc.nasa.gov/5603/',
+      keys:['nasa-gistemp-v4','era5-hourly-single-levels','nasa-power-chennai-daily'],
+      explainers:[
+        {title:'What does it measure?',text:'Global temperature anomaly describes how much a period differs from a long-term reference average. It is not the same as the actual air temperature in Chennai or at a single weather station.'},
+        {title:'How is it produced?',text:'GISTEMP combines land-station observations with sea-surface temperature analysis. ERA5 is a reanalysis: observations are combined with a weather model to create a consistent gridded estimate.'},
+        {title:'How should I read it?',text:'Check the baseline, time interval, unit and spatial coverage first. A positive anomaly means warmer than the reference period; it does not mean every place warmed by that exact amount.'},
+        {title:'What are its limits?',text:'Global averages hide regional differences. Recent months can be revised as late station and ocean reports arrive. Short daily records cannot establish a climate trend.'}
+      ],
+      charts:[{id:'topicClimateAnomalyChart',title:'Global monthly temperature anomaly',description:'Only verified GISTEMP observations stored in Supabase will be plotted. No global anomaly rows have been imported yet.',empty:'No GISTEMP monthly observations are stored yet. The NASA map above is a reference visual, not a substitute for the missing time series.'},{id:'topicClimateLocalChart',title:'Existing Chennai weather history',description:'Monthly mean temperature from the existing NASA POWER point series. This is location-specific gridded data, not a global climate average.',empty:'No Chennai historical weather rows are available from Supabase.'}]
     },
     'Global Rainfall': {
       title:'Global Precipitation Archive',
-      subtitle:'Satellite precipitation estimates and atmospheric precipitation reanalysis',
-      intro:'Explore global satellite rainfall estimates and reanalysis products. Satellite retrievals and reanalysis are estimates, not rain-gauge measurements. The Chennai NASA POWER history remains separately labelled as a local point series.',
-      keys:['nasa-gpm-imerg','era5-hourly-single-levels','nasa-power-chennai-daily']
+      subtitle:'Understand where rain is estimated, how satellite rainfall works and what the measurements mean',
+      intro:'Rainfall changes across seasons, continents and ocean regions. Satellites estimate precipitation by observing cloud and precipitation signals; reanalysis combines observations with a model. Neither should be labelled as a direct rain-gauge measurement.',
+      image:'https://gpm.nasa.gov/sites/default/files/data/climatologies/images/March-IMERG-monthly-climatology_v07b.png',
+      imageAlt:'NASA GPM IMERG March average precipitation climatology map',
+      imageCaption:'NASA GPM IMERG V07B March precipitation climatology, calculated from January 2001–December 2022. It is a long-term monthly climatology, not today’s rainfall.',
+      imageCredit:'NASA Global Precipitation Measurement Mission · IMERG',
+      imageLink:'https://gpm.nasa.gov/data/imerg/precipitation-climatology',
+      keys:['nasa-gpm-imerg','era5-hourly-single-levels','nasa-power-chennai-daily'],
+      explainers:[
+        {title:'What is precipitation?',text:'Precipitation includes rain, snow, sleet and other water that falls from the atmosphere. FORECASTRA must identify whether a product measures rain only or total precipitation.'},
+        {title:'How does IMERG work?',text:'IMERG combines measurements from multiple satellite microwave sensors and infrared information to estimate precipitation on a grid. Its half-hourly fields have a nominal 0.1° grid.'},
+        {title:'What do the units mean?',text:'A precipitation rate in mm/hour is a rate. An accumulated depth in mm is the amount over a defined period. Do not compare them without converting over the correct time interval.'},
+        {title:'What can affect it?',text:'Satellite retrievals can be uncertain over snow, ice, complex terrain and light rain. IMERG Early, Late and Final runs have different latency and input data.'}
+      ],
+      charts:[{id:'topicGlobalRainChart',title:'Global IMERG time series',description:'A global or regional IMERG series will appear after the source files have been ingested. The climatology image above is separate from this graph.',empty:'IMERG observations have not yet been imported into Supabase. No global rainfall graph is being fabricated.'},{id:'topicLocalRainChart',title:'Existing Chennai monthly rainfall',description:'Monthly totals calculated from the already stored NASA POWER daily precipitation field at the Chennai reference coordinate.',empty:'No Chennai historical rainfall rows are available from Supabase.'}]
     },
     'Ocean & Sea Level': {
       title:'Ocean & Sea-Level Archive',
-      subtitle:'Global sea-surface temperature, marine products and verified sea-level records',
-      intro:'Keep gridded ocean products separate from tide-gauge measurements. A model or satellite ocean product is not an official tsunami bulletin and must never be used to make evacuation or coastal-safety decisions.',
-      keys:['noaa-oisst-v2-1','copernicus-marine-global','psmsl-sea-level-unverified']
+      subtitle:'Explore sea-surface temperature, changing sea level and the difference between ocean products',
+      intro:'The ocean stores and moves heat, affects weather and responds to long-term climate change. Sea-surface temperature maps, ocean reanalysis and tide-gauge records describe different parts of the system and must not be mixed as if they were the same measurement.',
+      image:'https://www.star.nesdis.noaa.gov/pub/socd/mecb/crw/data/5km/v3.1_op/image_browse/daily/sst/png/2021/coraltemp_v3.1_global_20210219.png',
+      imageAlt:'NOAA Coral Reef Watch global sea surface temperature map from 19 February 2021',
+      imageCaption:'NOAA Coral Reef Watch CoralTemp global SST image, 19 February 2021. This is a separate NOAA product used as a visual example; it is not the OISST record itself.',
+      imageCredit:'NOAA Coral Reef Watch · CoralTemp v3.1',
+      imageLink:'https://www.star.nesdis.noaa.gov/pub/socd/mecb/crw/data/5km/v3.1_op/image_browse/daily/sst/png/2021/',
+      keys:['noaa-oisst-v2-1','copernicus-marine-global','psmsl-sea-level-unverified'],
+      explainers:[
+        {title:'Sea-surface temperature',text:'OISST is a daily 0.25° global analysis that blends satellite, ship, buoy and Argo observations. It fills grid gaps through interpolation, so every grid cell is not an individual thermometer reading.'},
+        {title:'Sea level',text:'Tide gauges measure water level at a coast relative to a local datum. Satellite altimetry estimates sea-surface height over broad ocean areas. Their reference frames and corrections differ.'},
+        {title:'Read the units',text:'SST is usually °C. Sea-level height is usually metres or millimetres relative to a named datum. A value without a station identity or datum is not suitable for a local sea-level conclusion.'},
+        {title:'Safety boundary',text:'Historical ocean datasets and modelled waves are not tsunami warnings. Never use this research page to decide whether a coast is safe or whether to evacuate; follow INCOIS and local authorities.'}
+      ],
+      charts:[{id:'topicOceanSstChart',title:'Global daily sea-surface temperature',description:'A data-driven chart will be added when OISST values are ingested. The illustrative NOAA image above is not plotted as data.',empty:'No OISST observations are stored in FORECASTRA yet. The PSMSL-format import is also excluded from plotting because its station identity and datum are unverified.'},{id:'topicSeaLevelChart',title:'Verified tide-gauge history',description:'Sea-level trends need a confirmed station, vertical datum and quality-controlled time series.',empty:'No verified station-level sea-level series is available. The 12 legacy values have no confirmed station ID and must not be plotted as a local record.'}]
     },
     'Air Quality': {
       title:'Air Quality Archive',
-      subtitle:'Ground and sensor-based pollutant measurements across available monitoring stations',
-      intro:'Air-quality coverage depends on each station, sensor, pollutant and provider. FORECASTRA must preserve the original unit and timestamp for every measurement and must not treat missing stations as clean air.',
-      keys:['openaq-measurements']
+      subtitle:'Learn how ground sensors and satellites observe different parts of the atmosphere',
+      intro:'Air quality is measured using instruments that detect particles and gases. Ground sensors can measure pollutant concentrations near people; satellites often observe atmospheric columns or related properties such as aerosol optical depth. These measurements are related, but they are not interchangeable.',
+      image:'https://svs.gsfc.nasa.gov/vis/a030000/a031100/a031100/australia_fire_smoke_print.jpg',
+      imageAlt:'NASA global aerosol and smoke transport visualisation on 8 January 2020',
+      imageCaption:'NASA global aerosol visualisation associated with Australian wildfire smoke, 8 January 2020. Aerosol optical depth describes particles through an atmospheric column, not street-level PM2.5.',
+      imageCredit:'NASA Scientific Visualization Studio',
+      imageLink:'https://svs.gsfc.nasa.gov/31100/',
+      keys:['openaq-measurements'],
+      explainers:[
+        {title:'What is PM2.5?',text:'PM2.5 refers to airborne particles with an aerodynamic diameter of 2.5 micrometres or less. Ground monitors commonly report their concentration in µg/m³.'},
+        {title:'What about gases?',text:'NO₂, O₃, SO₂ and CO are different gases. Each has its own measurement method and unit. Preserve the unit provided by the original sensor instead of assuming all providers report the same unit.'},
+        {title:'Ground sensors versus satellites',text:'Ground monitors sample air at a particular place. Satellite aerosol products measure how the atmosphere affects light through a vertical column. A satellite AOD value is not a direct surface PM2.5 concentration.'},
+        {title:'Coverage and uncertainty',text:'Station networks have gaps, different instruments and different reporting schedules. Missing measurements do not mean clean air. Check calibration, averaging period, unit and station metadata.'}
+      ],
+      charts:[{id:'topicAirStationsChart',title:'Measured pollutant history',description:'This graph will use original sensor measurements after OpenAQ records are imported, preserving pollutant and sensor units.',empty:'No OpenAQ station measurements are stored in FORECASTRA yet. The NASA aerosol image is explanatory context, not a ground-level pollution chart.'},{id:'topicAirCoverageChart',title:'Monitoring network coverage',description:'A coverage chart will appear after station and sensor metadata have been imported.',empty:'No station coverage summary has been ingested yet.'}]
     },
     'Earth Observation': {
       title:'Earth Observation Archive',
-      subtitle:'Radar, optical, vegetation and thermal satellite records',
-      intro:'Satellite archives contain acquisitions, not continuous observations for every place and time. Clouds, revisit intervals, orbit coverage, processing versions and quality flags affect what can be used.',
-      keys:['sentinel-1-archive','sentinel-2-archive','nasa-modis-lst-local-tile','modis-vegetation-import-review']
+      subtitle:'See how satellites observe land and water with radar, optical and thermal instruments',
+      intro:'Earth observation satellites collect images at particular acquisition times. Radar can observe through many cloud conditions; optical imagery shows reflected light but clouds can hide the surface; thermal sensors estimate surface temperature under valid retrieval conditions. Each product has different limitations.',
+      image:'https://www.eoportal.org/api/cms/documents/163813/5510154/S1-2019_AutoC.jpeg',
+      imageAlt:'Copernicus Sentinel-1 radar composite showing flood recession near Beira, Mozambique, March 2019',
+      imageCaption:'Sentinel-1 radar composite from 13, 19 and 25 March 2019, showing flood recession near Beira, Mozambique. Colours represent radar-change information, not a natural-colour photograph.',
+      imageCredit:'Copernicus Sentinel-1 · eoPortal case study',
+      imageLink:'https://www.eoportal.org/satellite-missions/copernicus-sentinel-1-2019',
+      secondaryImage:'https://remotesensing.vito.be/sites/remotesensing/files/styles/4_3_small/public/media/image%20%284%29.png?itok=yta1zbNM',
+      secondaryAlt:'Sentinel-2 optical satellite image of agricultural fields',
+      secondaryCaption:'Sentinel-2 optical imagery example. Clouds and viewing conditions affect which acquisitions are usable.',
+      secondaryCredit:'VITO Remote Sensing · Copernicus Land Monitoring',
+      secondaryLink:'https://remotesensing.vito.be/services/copernicus-land-monitoring-service-hr-vpp',
+      keys:['sentinel-1-archive','sentinel-2-archive','nasa-modis-lst-local-tile','modis-vegetation-import-review'],
+      explainers:[
+        {title:'Radar: Sentinel-1',text:'Synthetic Aperture Radar sends microwave pulses and measures the returned signal. Changes between acquisitions can reveal flooding or surface changes, including in many cloudy conditions.'},
+        {title:'Optical: Sentinel-2',text:'Optical sensors measure reflected sunlight in different spectral bands. Vegetation indices such as NDVI are calculated from selected bands; clouds, shadows and atmospheric effects matter.'},
+        {title:'Thermal: MODIS',text:'Land-surface temperature is retrieved from thermal infrared measurements. It is not the same as 2-metre air temperature and cloudy or invalid pixels must be excluded using product quality flags.'},
+        {title:'Acquisition timing',text:'A satellite archive is not a continuous video. Revisit intervals, orbit tracks, cloud cover, swath geometry and processing versions create gaps. Always show acquisition date and product ID.'}
+      ],
+      charts:[{id:'topicModisChart',title:'Existing MODIS land-surface temperature records',description:'The graph below uses the 68 MODIS daily summary rows already stored in FORECASTRA. The imported rows have no populated day/night QC flags, so treat them as exploratory, not QA-screened evidence.',empty:'No stored MODIS thermal values were returned.'},{id:'topicSentinelChart',title:'Sentinel acquisition history',description:'A timeline will be added after Sentinel catalogue search results and acquisitions are ingested.',empty:'Sentinel-1 and Sentinel-2 are registered in the catalogue, but no acquisition records have been stored yet.'}]
     }
   };
+
   function historicalTopicPage(page) {
     const config = HISTORICAL_TOPIC_CONFIG[page];
     if (!config) return historicalPage();
-    return `${pageHeading(config.title,config.subtitle)}
-      <section class="content-card" style="margin-bottom:14px">
-        <div class="section-kicker">GLOBAL DATA WORKSPACE</div>
-        <p>${escapeHTML(config.intro)}</p>
-        <div class="report-actions" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-          <button class="primary-btn" type="button" id="refreshTopicArchive">Refresh source status</button>
-          <button class="secondary-btn" type="button" id="openFullHistoricalArchive">Open full archive</button>
-        </div>
-        <div id="topicArchiveStatus" class="coverage" style="margin-top:10px">Loading provider catalogue…</div>
-      </section>
-      <div id="topicDatasetGrid" class="metric-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
-        <article class="content-card"><div class="coverage">Loading source records…</div></article>
-      </div>
-      <section class="content-card" style="margin-top:14px">
-        <div class="section-kicker">DATA QUALITY RULE</div>
-        <p class="metric-foot">A dataset is only marked as loaded after records are actually present in Supabase. A catalogue entry, provider link or working API endpoint is not the same thing as historical data being downloaded and stored.</p>
-      </section>`;
+    const secondaryImage = config.secondaryImage
+      ? '<figure class="archive-gallery-card"><img src="' + escapeHTML(config.secondaryImage) + '" alt="' + escapeHTML(config.secondaryAlt) + '" loading="lazy" onerror="this.style.display=\\'none\\'"><figcaption>' + escapeHTML(config.secondaryCaption) + ' <a href="' + escapeHTML(config.secondaryLink) + '" target="_blank" rel="noopener noreferrer">' + escapeHTML(config.secondaryCredit) + ' ↗</a></figcaption></figure>'
+      : '';
+    const explainers = config.explainers.map((item,index) =>
+      '<article class="archive-explainer"><span class="archive-step">0' + (index+1) + '</span><h3>' + escapeHTML(item.title) + '</h3><p>' + escapeHTML(item.text) + '</p></article>'
+    ).join('');
+    const charts = config.charts.map(item =>
+      '<section class="content-card archive-chart-card"><div class="archive-chart-heading"><div><div class="eyebrow">DATA GRAPH</div><h3>' + escapeHTML(item.title) + '</h3><p>' + escapeHTML(item.description) + '</p></div></div><div class="chart-box"><canvas id="' + escapeHTML(item.id) + '"></canvas></div><div class="archive-chart-status" id="' + escapeHTML(item.id) + 'Status">' + escapeHTML(item.empty) + '</div></section>'
+    ).join('');
+    return pageHeading(config.title,config.subtitle) +
+      '<div class="archive-topic">' +
+        '<section class="archive-hero">' +
+          '<div class="archive-hero-copy"><div class="archive-eyebrow"><span class="archive-eyebrow-dot"></span> FORECASTRA · SCIENTIFIC DATA WORKSPACE</div><h2>' + escapeHTML(config.title) + '</h2><p>' + escapeHTML(config.intro) + '</p><div class="archive-hero-actions"><button class="primary-btn" type="button" id="refreshTopicArchive">Refresh dataset status</button><button class="secondary-btn" type="button" id="openFullHistoricalArchive">Full archive catalogue</button></div><div id="topicArchiveStatus" class="archive-source-status" role="status" aria-live="polite">Checking registered sources…</div></div>' +
+          '<figure class="archive-hero-visual"><img src="' + escapeHTML(config.image) + '" alt="' + escapeHTML(config.imageAlt) + '" loading="eager" onerror="this.style.display=\\'none\\'"><figcaption><span>' + escapeHTML(config.imageCaption) + '</span><a href="' + escapeHTML(config.imageLink) + '" target="_blank" rel="noopener noreferrer">' + escapeHTML(config.imageCredit) + ' ↗</a></figcaption></figure>' +
+        '</section>' +
+        '<section class="archive-section"><div class="archive-section-heading"><div><div class="archive-eyebrow">UNDERSTAND THE SCIENCE</div><h2>What this data actually tells us</h2><p>Explanations for the measurements, collection methods, units and limitations.</p></div></div><div class="archive-explainer-grid">' + explainers + '</div></section>' +
+        '<section class="archive-section"><div class="archive-section-heading"><div><div class="archive-eyebrow">EVIDENCE AND TRENDS</div><h2>Relevant graphs</h2><p>Only actual records stored in FORECASTRA are plotted. Missing datasets are clearly identified.</p></div></div><div class="archive-chart-grid">' + charts + '</div></section>' +
+        '<section class="archive-section"><div class="archive-section-heading"><div><div class="archive-eyebrow">SATELLITE AND SCIENTIFIC IMAGERY</div><h2>See the observations</h2><p>Reference imagery helps explain the instruments and phenomena. Each caption identifies the source, date and whether the visual is illustrative or a live data layer.</p></div></div><div class="archive-gallery-grid">' + secondaryImage + '</div></section>' +
+        '<section class="archive-section"><div class="archive-section-heading"><div><div class="archive-eyebrow">DATA SOURCES</div><h2>Registered providers and datasets</h2><p>Coverage and import state come from the FORECASTRA Supabase catalogue.</p></div></div><div id="topicDatasetGrid" class="archive-dataset-grid"><article class="content-card"><div class="coverage">Loading source records…</div></article></div></section>' +
+        '<section class="archive-note"><strong>Scientific integrity:</strong> a source catalogue entry, provider image or successful API check is not proof that historical measurements have been downloaded. The page will not invent a chart when records are missing.</section>' +
+      '</div>';
   }
+
+  function setArchiveChartMessage(id,message,isWarning=false) {
+    const status = $(id+'Status');
+    if (status) {
+      status.textContent = message;
+      status.classList.toggle('warning-strip',Boolean(isWarning));
+    }
+  }
+
+  async function loadMonthlyWeatherRows() {
+    if (!state.supabase) throw new Error('Supabase is not configured in this browser.');
+    const {data,error} = await state.supabase.from('historical_weather')
+      .select('observation_date,temperature_mean_c,temperature_max_c,temperature_min_c,precipitation_mm_day,source_dataset')
+      .order('observation_date',{ascending:true}).limit(3000);
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  }
+
+  function monthlyAggregate(rows,field,mode) {
+    const groups = new Map();
+    rows.forEach(row => {
+      const value = Number(row[field]);
+      if (!row.observation_date || !Number.isFinite(value)) return;
+      const month = String(row.observation_date).slice(0,7);
+      if (!groups.has(month)) groups.set(month,{sum:0,count:0});
+      const group = groups.get(month);
+      group.sum += value;
+      group.count += 1;
+    });
+    const keys = [...groups.keys()].sort();
+    return {labels:keys,values:keys.map(key => mode==='sum' ? groups.get(key).sum : groups.get(key).sum/groups.get(key).count)};
+  }
+
+  async function loadHistoricalTopicGraphs(page) {
+    if (!state.supabase) {
+      Object.values(HISTORICAL_TOPIC_CONFIG[page].charts).forEach(item=>setArchiveChartMessage(item.id,'Supabase is not configured; no stored records can be plotted.',true));
+      return;
+    }
+    try {
+      if (page === 'Global Climate') {
+        const {data,error} = await state.supabase.from('historical_climate_observations')
+          .select('observed_at,value,unit').eq('dataset_key','nasa-gistemp-v4')
+          .eq('region_key','global').eq('variable','temperature_anomaly')
+          .order('observed_at',{ascending:true}).limit(500);
+        if (error) throw error;
+        if (Array.isArray(data) && data.length) {
+          chart('topicClimateAnomalyChart','line',data.map(row=>String(row.observed_at).slice(0,7)),[{label:'Global temperature anomaly (°C)',data:data.map(row=>Number(row.value)),borderColor:'#ff8b68',pointRadius:0,tension:.18}],{scales:{y:{title:{display:true,text:'Anomaly (°C)'},ticks:{color:'#90a4b8'}}}});
+          setArchiveChartMessage('topicClimateAnomalyChart',data.length+' stored GISTEMP observations · baseline 1951–1980 · '+data[0].observed_at.slice(0,7)+' to '+data[data.length-1].observed_at.slice(0,7)+'.');
+        } else setArchiveChartMessage('topicClimateAnomalyChart','No GISTEMP monthly observations are stored yet. The NASA map is a reference image, not a replacement for the time series.',true);
+        const weather = await loadMonthlyWeatherRows();
+        const monthly = monthlyAggregate(weather,'temperature_mean_c','mean');
+        if (monthly.labels.length) {
+          chart('topicClimateLocalChart','line',monthly.labels,[{label:'Chennai monthly mean temperature (°C) · NASA POWER',data:monthly.values,borderColor:'#43c3e2',pointRadius:0,tension:.2}],{scales:{y:{title:{display:true,text:'Temperature (°C)'},ticks:{color:'#90a4b8'}}}});
+          setArchiveChartMessage('topicClimateLocalChart',weather.length+' existing daily rows grouped into '+monthly.labels.length+' monthly means · Chennai reference coordinate · NASA POWER gridded data, not a station thermometer.');
+        } else setArchiveChartMessage('topicClimateLocalChart','No Chennai historical weather rows were found.',true);
+      }
+      if (page === 'Global Rainfall') {
+        setArchiveChartMessage('topicGlobalRainChart','IMERG observations have not yet been ingested. The image above is a March 2001–2022 climatology, not the latest rainfall.',true);
+        const weather = await loadMonthlyWeatherRows();
+        const monthly = monthlyAggregate(weather,'precipitation_mm_day','sum');
+        if (monthly.labels.length) {
+          chart('topicLocalRainChart','bar',monthly.labels,[{label:'Chennai monthly precipitation total (mm) · NASA POWER',data:monthly.values,backgroundColor:'rgba(50,181,220,.62)',borderColor:'#32b5dc',borderWidth:1}],{scales:{y:{beginAtZero:true,title:{display:true,text:'Monthly precipitation (mm)'},ticks:{color:'#90a4b8'}}}});
+          setArchiveChartMessage('topicLocalRainChart',weather.length+' existing daily rows summed into '+monthly.labels.length+' monthly totals · Chennai reference coordinate · not global IMERG.');
+        } else setArchiveChartMessage('topicLocalRainChart','No Chennai rainfall records were found.',true);
+      }
+      if (page === 'Ocean & Sea Level') {
+        setArchiveChartMessage('topicOceanSstChart','NOAA OISST is catalogued but has not been ingested into Supabase. No SST time series is plotted yet.',true);
+        setArchiveChartMessage('topicSeaLevelChart','The 12 legacy PSMSL-format values lack a verified station ID and datum, so they are deliberately not plotted as a local sea-level record.',true);
+      }
+      if (page === 'Air Quality') {
+        setArchiveChartMessage('topicAirStationsChart','OpenAQ is catalogued, but station measurement records are not stored yet. A ground-level pollutant graph will appear after genuine sensor data is imported.',true);
+        setArchiveChartMessage('topicAirCoverageChart','Station and sensor metadata have not been ingested. Missing monitoring data must not be interpreted as clean air.',true);
+      }
+      if (page === 'Earth Observation') {
+        const {data,error,count} = await state.supabase.from('modis_thermal_daily')
+          .select('observation_date,satellite,product_id,lst_day,lst_night,lst_unit,qc_day,qc_night',{count:'exact'})
+          .order('observation_date',{ascending:true}).limit(200);
+        if (error) throw error;
+        const rows = Array.isArray(data) ? data.filter(r=>r.observation_date) : [];
+        if (rows.length) {
+          const labels = rows.map(r=>r.observation_date+' '+(r.satellite||''));
+          chart('topicModisChart','line',labels,[
+            {label:'Day land-surface temperature (K)',data:rows.map(r=>r.lst_day===null?null:Number(r.lst_day)),borderColor:'#ffb35b',pointRadius:0,tension:.1},
+            {label:'Night land-surface temperature (K)',data:rows.map(r=>r.lst_night===null?null:Number(r.lst_night)),borderColor:'#56b9e9',pointRadius:0,tension:.1}
+          ],{scales:{y:{title:{display:true,text:'Stored temperature value (K)'},ticks:{color:'#90a4b8'}}}});
+          const missingQc=rows.filter(r=>r.qc_day===null||r.qc_night===null).length;
+          setArchiveChartMessage('topicModisChart',(count??rows.length)+' stored MODIS summary rows · '+rows[0].observation_date+' to '+rows[rows.length-1].observation_date+' · '+missingQc+' rows have missing day or night QC flags. Exploratory only; not QA-screened.');
+        } else setArchiveChartMessage('topicModisChart','No MODIS thermal records were returned.',true);
+        setArchiveChartMessage('topicSentinelChart','Sentinel-1 and Sentinel-2 are registered as sources, but acquisition metadata and image assets have not yet been ingested into the database.',true);
+      }
+    } catch(error) {
+      HISTORICAL_TOPIC_CONFIG[page].charts.forEach(item=>setArchiveChartMessage(item.id,'Could not load the real data for this graph: '+error.message,true));
+    }
+  }
+
   async function loadHistoricalTopic(page) {
     const config = HISTORICAL_TOPIC_CONFIG[page];
     if (!config) return;
     const grid = $('topicDatasetGrid'), status = $('topicArchiveStatus');
-    if (status) status.textContent = 'Checking FORECASTRA source catalogue…';
+    if (status) status.textContent = 'Checking FORECASTRA catalogue…';
     try {
       let catalogue = historicalCatalogCache;
       if (!Array.isArray(catalogue) || !catalogue.length) {
@@ -1121,12 +1286,62 @@
       if (grid) grid.innerHTML = datasets.length ? datasets.map(historicalDatasetCard).join('') : '<article class="content-card"><div class="coverage">No registered datasets were returned for this category.</div></article>';
       const loaded = datasets.filter(item => Number(item.metadata?.record_count || 0) > 0);
       const pending = datasets.filter(item => !Number(item.metadata?.record_count || 0));
-      if (status) status.textContent = datasets.length + ' relevant dataset entries · ' + loaded.length + ' with existing imported records · ' + pending.length + ' awaiting retrieval, access or review. Catalogue refreshed ' + new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}) + '.';
+      if (status) status.textContent = datasets.length + ' relevant source records · ' + loaded.length + ' with existing imported data · ' + pending.length + ' awaiting retrieval, access or review. Source coverage and limitations are shown in each card.';
     } catch(error) {
       if (status) status.textContent = 'Could not load this category’s source catalogue: ' + error.message;
       if (grid) grid.innerHTML = '<article class="content-card"><div class="coverage">Source status is unavailable. No data is fabricated.</div></article>';
     }
+    await loadHistoricalTopicGraphs(page);
   }
+
+  async function loadThermalArchiveRecords() {
+    const summary = $('thermalArchiveSummary');
+    const quality = $('thermalArchiveQuality');
+    const table = $('thermalArchiveTable');
+    if (!summary || !table) return;
+    if (!state.supabase) {
+      summary.textContent = 'Supabase is not configured in this browser; existing MODIS records could not be read.';
+      table.innerHTML = '<div class="coverage">No records loaded.</div>';
+      return;
+    }
+    try {
+      const {data,error,count} = await state.supabase.from('modis_thermal_daily')
+        .select('satellite,product_id,collection,observation_date,lst_day,lst_night,lst_unit,qc_day,qc_night,source_file',{count:'exact'})
+        .order('observation_date',{ascending:true}).limit(200);
+      if (error) throw error;
+      const rows = Array.isArray(data) ? data : [];
+      if (!rows.length) {
+        summary.textContent = 'No existing MODIS thermal records were returned by Supabase.';
+        table.innerHTML = '<div class="coverage">No stored rows are available.</div>';
+        return;
+      }
+      const dates = rows.map(row=>row.observation_date).filter(Boolean).sort();
+      const populatedDay = rows.filter(row=>row.qc_day!==null && row.qc_day!==undefined).length;
+      const populatedNight = rows.filter(row=>row.qc_night!==null && row.qc_night!==undefined).length;
+      const satellites = [...new Set(rows.map(row=>row.satellite).filter(Boolean))].join(', ');
+      summary.textContent = (count ?? rows.length).toLocaleString() + ' stored rows · ' + (dates[0] || 'date not supplied') + ' to ' + (dates[dates.length-1] || 'date not supplied') + ' · ' + satellites + ' · Collection ' + [...new Set(rows.map(row=>row.collection).filter(Boolean))].join(', ');
+      if (quality) {
+        const qcPresent = populatedDay + populatedNight;
+        quality.classList.toggle('warning-strip',qcPresent < rows.length * 2);
+        quality.textContent = qcPresent === rows.length * 2
+          ? 'QC flags are present for every displayed record.'
+          : 'Quality-control limitation: day QC is present for ' + populatedDay + '/' + rows.length + ' rows and night QC for ' + populatedNight + '/' + rows.length + '. The imported values are not QA-screened observations.';
+      }
+      const chartRows = rows.filter(row=>row.observation_date);
+      chart('thermalArchiveChart','line',chartRows.map(row=>row.observation_date+' '+(row.satellite||'')),[
+        {label:'Day land-surface temperature (K)',data:chartRows.map(row=>row.lst_day===null?null:Number(row.lst_day)),borderColor:'#ffb35b',pointRadius:0,tension:.1},
+        {label:'Night land-surface temperature (K)',data:chartRows.map(row=>row.lst_night===null?null:Number(row.lst_night)),borderColor:'#56b9e9',pointRadius:0,tension:.1}
+      ],{scales:{y:{title:{display:true,text:'Stored temperature value (K)'},ticks:{color:'#90a4b8'}}}});
+      const body = rows.slice().reverse().slice(0,24).map(row=>'<tr><td>'+escapeHTML(row.observation_date || '—')+'</td><td>'+escapeHTML(row.satellite || '—')+'</td><td>'+escapeHTML(row.product_id || '—')+'</td><td>'+ (row.lst_day===null || row.lst_day===undefined ? '—' : num(row.lst_day,2)+' '+escapeHTML(row.lst_unit || '')) +'</td><td>'+ (row.lst_night===null || row.lst_night===undefined ? '—' : num(row.lst_night,2)+' '+escapeHTML(row.lst_unit || '')) +'</td><td>'+escapeHTML(row.qc_day ?? 'Not supplied')+'</td><td>'+escapeHTML(row.qc_night ?? 'Not supplied')+'</td></tr>').join('');
+      table.innerHTML = '<table class="forecast-table"><thead><tr><th>OBSERVATION DATE</th><th>SATELLITE</th><th>PRODUCT</th><th>DAY LST</th><th>NIGHT LST</th><th>DAY QC</th><th>NIGHT QC</th></tr></thead><tbody>'+body+'</tbody></table><p class="metric-foot" style="margin-top:8px">Showing up to 24 most recent stored rows. Temperature values are in the stored unit (K). The coloured NASA GIBS preview image is not used to calculate these graph values.</p>';
+    } catch(error) {
+      summary.textContent = 'Could not read existing MODIS thermal records: ' + error.message;
+      table.innerHTML = '<div class="coverage">Stored archive query failed. Browse imagery remains separate from the stored-data view.</div>';
+      const chartStatus = $('thermalArchiveChartStatus');
+      if (chartStatus) chartStatus.textContent = 'Stored-data chart unavailable: ' + error.message;
+    }
+  }
+
   async function loadThermalArchiveRecords() {
     const summary = $('thermalArchiveSummary');
     const quality = $('thermalArchiveQuality');
@@ -1395,6 +1610,7 @@
           '<div id="thermalMap" class="thermal-map" role="region" aria-label="Interactive NASA thermal satellite map with eight selectable thermal layers"></div>' +
           '<div class="thermal-map-caption"><span id="thermalMapStatus" role="status" aria-live="polite">Preparing NASA GIBS imagery…</span><span id="thermalMapDateLabel">Latest available product date · NASA GIBS default</span></div>' +
         '</div>' +
+        '<section class="content-card thermal-reference-visual"><div><div class="eyebrow">REAL SATELLITE EXAMPLE · NASA MODIS</div><h3>Land-surface temperature from space</h3><p>This NASA reference image shows a MODIS land-surface temperature observation over India and surrounding regions, 1–24 May 2003. It is a historical example image, not a current thermal measurement.</p><a class="text-link" href="https://science.nasa.gov/earth/earth-observatory/heatwave-in-southern-india-3522/" target="_blank" rel="noopener noreferrer">NASA Earth Observatory source ↗</a></div><img src="https://assets.science.nasa.gov/dynamicimage/assets/science/esd/eo/images/imagerecords/3000/3522/lst_1-24may2003_lrg.jpg?crop=faces%2Cfocalpoint&fit=clip&h=3600&w=7200" alt="NASA MODIS land-surface temperature map over India in May 2003" loading="lazy" onerror="this.style.display=\\'none\\'"></section>' +
         '<div class="thermal-explain-grid">' +
           '<section class="content-card"><div class="eyebrow">LAND-SURFACE TEMPERATURE</div><h3>What is the ground temperature?</h3><p>Land-surface temperature is the radiometric temperature of the land surface retrieved by the satellite. It is different from the air temperature shown in FORECASTRA Weather.</p><p class="data-note">Water, cloud-covered pixels and invalid retrievals may be blank. Blank does not mean zero temperature.</p></section>' +
           '<section class="content-card"><div class="eyebrow">CLOUD-TOP TEMPERATURE</div><h3>What is the atmosphere temperature?</h3><p>Cloud-top temperature describes the temperature at the top of detected clouds. It can help study cloud systems, but it is not a direct rainfall amount or an official storm warning.</p><p class="data-note">Cloud-top and land-surface products measure different things. Do not compare them as though they were the same temperature variable.</p></section>' +
@@ -1407,6 +1623,9 @@
         '<p class="data-note">This panel is separate from the NASA GIBS browse image above. It shows records already imported into FORECASTRA, not values extracted from map pixels.</p>' +
         '<div id="thermalArchiveSummary" class="coverage" role="status" aria-live="polite">Checking existing MODIS records…</div>' +
         '<div id="thermalArchiveQuality" class="info-strip warning-strip" style="margin-top:8px">Quality flags are being checked.</div>' +
+        '<div class="archive-chart-heading" style="margin-top:16px"><div><div class="eyebrow">STORED VALUES</div><h3>Day and night land-surface temperature</h3><p>Exploratory chart of imported summary values in kelvin. Missing QC flags are not silently treated as valid.</p></div></div>' +
+        '<div class="chart-box"><canvas id="thermalArchiveChart"></canvas></div>' +
+        '<div id="thermalArchiveChartStatus" class="archive-chart-status">Waiting for stored MODIS records…</div>' +
         '<div id="thermalArchiveTable" class="station-table-wrap" style="margin-top:10px"><div class="coverage">Loading stored records…</div></div>' +
       '</section>' +
       '</section>';
