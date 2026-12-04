@@ -1344,3 +1344,70 @@ body.research-ai-active html{height:auto!important;min-height:100%!important;ove
   .thermal-map-layer-picker { width:250px; max-height:min(360px,calc(100% - 20px)); }
   .thermal-map-layer-option { min-height:34px; font-size:10px; }
 }
+
+
+/* Rich historical science workspaces */
+.archive-topic { display:flex; flex-direction:column; gap:22px; padding-bottom:18px; }
+.archive-hero {
+  display:grid; grid-template-columns:minmax(0,1.05fr) minmax(360px,.95fr); gap:0;
+  overflow:hidden; border:1px solid #28435a; border-radius:12px;
+  background:linear-gradient(120deg,#0d2032 0%,#102a40 54%,#0b1828 100%);
+  box-shadow:0 18px 50px rgba(0,0,0,.22); min-height:330px;
+}
+.archive-hero-copy { padding:clamp(22px,3vw,38px); display:flex; flex-direction:column; align-items:flex-start; justify-content:center; }
+.archive-eyebrow { color:#67d5e8; font:700 10px "IBM Plex Mono",monospace; letter-spacing:1.65px; text-transform:uppercase; }
+.archive-eyebrow-dot { display:inline-block; width:7px; height:7px; margin-right:8px; border-radius:50%; background:#55d8eb; box-shadow:0 0 13px #55d8eb; }
+.archive-hero-copy h2 { margin:15px 0 12px; color:#f0f7ff; font-size:clamp(24px,3vw,36px); letter-spacing:-.8px; line-height:1.12; }
+.archive-hero-copy p { max-width:660px; color:#afc2d3; font-size:13px; line-height:1.85; }
+.archive-hero-actions { display:flex; gap:9px; flex-wrap:wrap; margin-top:20px; }
+.archive-source-status { margin-top:14px; color:#8fa8bd; font:11px "IBM Plex Mono",monospace; line-height:1.6; }
+.archive-hero-visual { position:relative; min-height:280px; margin:0; overflow:hidden; background:#071522; }
+.archive-hero-visual::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#0d2032 0%,transparent 34%),linear-gradient(0deg,rgba(4,14,24,.82),transparent 42%); pointer-events:none; }
+.archive-hero-visual img { width:100%; height:100%; min-height:330px; object-fit:cover; display:block; opacity:.92; }
+.archive-hero-visual figcaption { position:absolute; z-index:1; left:17px; right:17px; bottom:15px; display:flex; flex-direction:column; gap:5px; color:#e1edf7; font-size:10px; line-height:1.55; text-shadow:0 1px 5px #000; }
+.archive-hero-visual figcaption a,.archive-gallery-card figcaption a { color:#70d7eb; text-decoration:none; }
+.archive-section { display:flex; flex-direction:column; gap:13px; }
+.archive-section-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; }
+.archive-section-heading h2 { margin:5px 0 4px; color:#e8f2fc; font-size:19px; letter-spacing:-.25px; }
+.archive-section-heading p { color:#8ea4b9; font-size:11px; line-height:1.65; }
+.archive-explainer-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:11px; }
+.archive-explainer { min-height:170px; padding:17px; border:1px solid #263d52; border-radius:9px; background:linear-gradient(155deg,#102236,#0b1827); }
+.archive-step { display:inline-flex; width:27px; height:27px; align-items:center; justify-content:center; border:1px solid #326178; border-radius:8px; color:#69d4e9; background:#102f43; font:700 10px "IBM Plex Mono",monospace; }
+.archive-explainer h3 { margin:13px 0 8px; color:#e5f0fa; font-size:12px; letter-spacing:.4px; }
+.archive-explainer p { color:#91a8bd; font-size:11px; line-height:1.75; }
+.archive-chart-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; }
+.archive-chart-card { min-width:0; overflow:hidden; }
+.archive-chart-heading h3 { margin:6px 0; color:#e5f0fa; font-size:13px; letter-spacing:.3px; }
+.archive-chart-heading p { color:#8ea4b9; font-size:11px; line-height:1.6; }
+.archive-chart-card .chart-box { height:290px; margin-top:8px; }
+.archive-chart-status { padding:10px 12px; border:1px solid #2c4258; border-radius:6px; background:#0b1a29; color:#9eb2c6; font-size:10px; line-height:1.65; }
+.archive-chart-status.warning-strip { border-color:#59482b; background:#2a251b; color:#e0c78f; }
+.archive-gallery-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; }
+.archive-gallery-card { margin:0; overflow:hidden; border:1px solid #293e53; border-radius:9px; background:#0b1827; }
+.archive-gallery-card img { display:block; width:100%; height:240px; object-fit:cover; }
+.archive-gallery-card figcaption { padding:12px 14px; color:#9db1c4; font-size:10px; line-height:1.7; }
+.archive-dataset-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.archive-note { padding:14px 16px; border:1px solid #5b4a2c; border-radius:8px; background:#292419; color:#dfc98f; font-size:11px; line-height:1.7; }
+.thermal-reference-visual { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:18px; align-items:center; margin:14px 0; overflow:hidden; }
+.thermal-reference-visual h3 { margin:7px 0; color:#e6f1fb; }
+.thermal-reference-visual p { margin-bottom:12px !important; line-height:1.7; }
+.thermal-reference-visual img { width:100%; max-height:310px; object-fit:cover; border-radius:7px; }
+.nav-symbol { width:25px; height:25px; display:inline-flex; align-items:center; justify-content:center; flex:none; border:1px solid #29445b; border-radius:7px; background:linear-gradient(145deg,#102a40,#0a1928); color:#8eb8cf; transition:all .18s ease; }
+.nav-symbol svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
+.nav-item:hover .nav-symbol { border-color:#3c91a7; background:linear-gradient(145deg,#14394d,#102338); color:#6ed9ed; }
+.nav-item.active .nav-symbol { border-color:#3d91a9; background:linear-gradient(145deg,#17485b,#103448); color:#7ce4f2; box-shadow:0 0 14px rgba(60,197,220,.12); }
+.nav-item { gap:11px; }
+@media(max-width:1180px) {
+  .archive-explainer-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .archive-hero { grid-template-columns:1fr 1fr; }
+}
+@media(max-width:760px) {
+  .archive-hero,.thermal-reference-visual { grid-template-columns:1fr; }
+  .archive-hero-visual img { min-height:220px; max-height:270px; }
+  .archive-hero-visual::after { background:linear-gradient(0deg,rgba(4,14,24,.84),transparent 58%); }
+  .archive-chart-grid,.archive-gallery-grid,.archive-dataset-grid { grid-template-columns:1fr; }
+  .archive-explainer-grid { grid-template-columns:1fr; }
+  .archive-explainer { min-height:0; }
+  .archive-chart-card .chart-box { height:245px; }
+  .thermal-reference-visual img { max-height:230px; }
+}
