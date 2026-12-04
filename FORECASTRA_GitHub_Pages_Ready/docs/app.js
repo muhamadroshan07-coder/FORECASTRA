@@ -1049,6 +1049,125 @@
       if (status) status.textContent = 'Could not read stored GISTEMP observations: ' + error.message;
     }
   }
+  const HISTORICAL_TOPIC_CONFIG = {
+    'Global Climate': {
+      title:'Global Climate Archive',
+      subtitle:'Long-term global climate context, reanalysis and existing local weather history',
+      intro:'Compare global climate indicators with atmospheric reanalysis and the existing Chennai point archive. These data types are different: GISTEMP is a global anomaly series, ERA5 is reanalysis, and NASA POWER is a gridded point estimate.',
+      keys:['nasa-gistemp-v4','era5-hourly-single-levels','nasa-power-chennai-daily']
+    },
+    'Global Rainfall': {
+      title:'Global Precipitation Archive',
+      subtitle:'Satellite precipitation estimates and atmospheric precipitation reanalysis',
+      intro:'Explore global satellite rainfall estimates and reanalysis products. Satellite retrievals and reanalysis are estimates, not rain-gauge measurements. The Chennai NASA POWER history remains separately labelled as a local point series.',
+      keys:['nasa-gpm-imerg','era5-hourly-single-levels','nasa-power-chennai-daily']
+    },
+    'Ocean & Sea Level': {
+      title:'Ocean & Sea-Level Archive',
+      subtitle:'Global sea-surface temperature, marine products and verified sea-level records',
+      intro:'Keep gridded ocean products separate from tide-gauge measurements. A model or satellite ocean product is not an official tsunami bulletin and must never be used to make evacuation or coastal-safety decisions.',
+      keys:['noaa-oisst-v2-1','copernicus-marine-global','psmsl-sea-level-unverified']
+    },
+    'Air Quality': {
+      title:'Air Quality Archive',
+      subtitle:'Ground and sensor-based pollutant measurements across available monitoring stations',
+      intro:'Air-quality coverage depends on each station, sensor, pollutant and provider. FORECASTRA must preserve the original unit and timestamp for every measurement and must not treat missing stations as clean air.',
+      keys:['openaq-measurements']
+    },
+    'Earth Observation': {
+      title:'Earth Observation Archive',
+      subtitle:'Radar, optical, vegetation and thermal satellite records',
+      intro:'Satellite archives contain acquisitions, not continuous observations for every place and time. Clouds, revisit intervals, orbit coverage, processing versions and quality flags affect what can be used.',
+      keys:['sentinel-1-archive','sentinel-2-archive','nasa-modis-lst-local-tile','modis-vegetation-import-review']
+    }
+  };
+  function historicalTopicPage(page) {
+    const config = HISTORICAL_TOPIC_CONFIG[page];
+    if (!config) return historicalPage();
+    return `${pageHeading(config.title,config.subtitle)}
+      <section class="content-card" style="margin-bottom:14px">
+        <div class="section-kicker">GLOBAL DATA WORKSPACE</div>
+        <p>${escapeHTML(config.intro)}</p>
+        <div class="report-actions" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="primary-btn" type="button" id="refreshTopicArchive">Refresh source status</button>
+          <button class="secondary-btn" type="button" id="openFullHistoricalArchive">Open full archive</button>
+        </div>
+        <div id="topicArchiveStatus" class="coverage" style="margin-top:10px">Loading provider catalogue…</div>
+      </section>
+      <div id="topicDatasetGrid" class="metric-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+        <article class="content-card"><div class="coverage">Loading source records…</div></article>
+      </div>
+      <section class="content-card" style="margin-top:14px">
+        <div class="section-kicker">DATA QUALITY RULE</div>
+        <p class="metric-foot">A dataset is only marked as loaded after records are actually present in Supabase. A catalogue entry, provider link or working API endpoint is not the same thing as historical data being downloaded and stored.</p>
+      </section>`;
+  }
+  async function loadHistoricalTopic(page) {
+    const config = HISTORICAL_TOPIC_CONFIG[page];
+    if (!config) return;
+    const grid = $('topicDatasetGrid'), status = $('topicArchiveStatus');
+    if (status) status.textContent = 'Checking FORECASTRA source catalogue…';
+    try {
+      let catalogue = historicalCatalogCache;
+      if (!Array.isArray(catalogue) || !catalogue.length) {
+        const response = await fetch('https://jmwvpdpefpwybmgrywnt.supabase.co/functions/v1/forecastra-historical-data?action=catalog', {headers:{'Accept':'application/json'}});
+        const payload = await response.json();
+        if (!response.ok || !Array.isArray(payload.datasets)) throw new Error(payload.error || 'Catalogue request failed (HTTP ' + response.status + ')');
+        catalogue = payload.datasets;
+        historicalCatalogCache = catalogue;
+      }
+      const wanted = new Set(config.keys);
+      const datasets = catalogue.filter(item => wanted.has(item.dataset_key));
+      if (grid) grid.innerHTML = datasets.length ? datasets.map(historicalDatasetCard).join('') : '<article class="content-card"><div class="coverage">No registered datasets were returned for this category.</div></article>';
+      const loaded = datasets.filter(item => Number(item.metadata?.record_count || 0) > 0);
+      const pending = datasets.filter(item => !Number(item.metadata?.record_count || 0));
+      if (status) status.textContent = datasets.length + ' relevant dataset entries · ' + loaded.length + ' with existing imported records · ' + pending.length + ' awaiting retrieval, access or review. Catalogue refreshed ' + new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}) + '.';
+    } catch(error) {
+      if (status) status.textContent = 'Could not load this category’s source catalogue: ' + error.message;
+      if (grid) grid.innerHTML = '<article class="content-card"><div class="coverage">Source status is unavailable. No data is fabricated.</div></article>';
+    }
+  }
+  async function loadThermalArchiveRecords() {
+    const summary = $('thermalArchiveSummary');
+    const quality = $('thermalArchiveQuality');
+    const table = $('thermalArchiveTable');
+    if (!summary || !table) return;
+    if (!state.supabase) {
+      summary.textContent = 'Supabase is not configured in this browser; existing stored MODIS records could not be read.';
+      table.innerHTML = '<div class="coverage">No records loaded.</div>';
+      return;
+    }
+    try {
+      const {data,error,count} = await state.supabase.from('modis_thermal_daily')
+        .select('satellite,product_id,collection,observation_date,lst_day,lst_night,lst_unit,qc_day,qc_night,source_file',{count:'exact'})
+        .order('observation_date',{ascending:false}).limit(100);
+      if (error) throw error;
+      const rows = Array.isArray(data) ? data : [];
+      if (!rows.length) {
+        summary.textContent = 'No existing MODIS thermal records were returned by Supabase.';
+        table.innerHTML = '<div class="coverage">No stored rows are available.</div>';
+        return;
+      }
+      const dates = rows.map(row=>row.observation_date).filter(Boolean).sort();
+      const populatedDay = rows.filter(row=>row.qc_day!==null && row.qc_day!==undefined).length;
+      const populatedNight = rows.filter(row=>row.qc_night!==null && row.qc_night!==undefined).length;
+      const satellites = [...new Set(rows.map(row=>row.satellite).filter(Boolean))].join(', ');
+      summary.textContent = (count ?? rows.length).toLocaleString() + ' stored rows · ' + (dates[0] || 'date not supplied') + ' to ' + (dates[dates.length-1] || 'date not supplied') + ' · ' + satellites + ' · Collection ' + [...new Set(rows.map(row=>row.collection).filter(Boolean))].join(', ');
+      if (quality) {
+        const qcPresent = populatedDay + populatedNight;
+        quality.classList.toggle('warning-strip',qcPresent < rows.length * 2);
+        quality.textContent = qcPresent === rows.length * 2
+          ? 'QC flags are present for every displayed record.'
+          : 'Quality-control limitation: day QC is present for ' + populatedDay + '/' + rows.length + ' displayed rows and night QC for ' + populatedNight + '/' + rows.length + '. Missing QC means these imported values cannot yet be presented as QA-screened MODIS observations.';
+      }
+      const body = rows.slice(0,24).map(row=>'<tr><td>'+escapeHTML(row.observation_date || '—')+'</td><td>'+escapeHTML(row.satellite || '—')+'</td><td>'+escapeHTML(row.product_id || '—')+'</td><td>'+ (row.lst_day===null || row.lst_day===undefined ? '—' : num(row.lst_day,2)+' '+escapeHTML(row.lst_unit || '')) +'</td><td>'+ (row.lst_night===null || row.lst_night===undefined ? '—' : num(row.lst_night,2)+' '+escapeHTML(row.lst_unit || '')) +'</td><td>'+escapeHTML(row.qc_day ?? 'Not supplied')+'</td><td>'+escapeHTML(row.qc_night ?? 'Not supplied')+'</td></tr>').join('');
+      table.innerHTML = '<table class="forecast-table"><thead><tr><th>OBSERVATION DATE</th><th>SATELLITE</th><th>PRODUCT</th><th>DAY LST</th><th>NIGHT LST</th><th>DAY QC</th><th>NIGHT QC</th></tr></thead><tbody>'+body+'</tbody></table><p class="metric-foot" style="margin-top:8px">Showing up to 24 most recent stored rows. Temperature values are reported in the stored unit (K); no pixel values are inferred from the GIBS map.</p>';
+    } catch(error) {
+      summary.textContent = 'Could not read existing MODIS thermal records: ' + error.message;
+      table.innerHTML = '<div class="coverage">Stored archive query failed. Browse imagery remains separate from the stored-data view.</div>';
+    }
+  }
+
   function chatMarkup() {
     return `${pageHeading('Research AI','Ask questions, explore environmental data and request graphs directly in the conversation')}
     <div class="chat-layout chat-layout-full"><section class="chat-shell chat-shell-full">
@@ -1247,7 +1366,7 @@
       '<section class="thermal-workspace thermal-workspace-enhanced">' +
         '<div class="thermal-workspace-head">' +
           '<div><div class="eyebrow">NASA EARTH OBSERVATION · GLOBAL DATA</div><h2>THERMAL IMAGERY EXPLORER</h2><p>Choose any of the eight thermal datasets from the layer panel inside the map.</p></div>' +
-          '<div class="thermal-workspace-actions"><button class="secondary-btn" type="button" id="centerThermalIndia">⌖ India</button><button class="secondary-btn" type="button" id="centerThermalSelected">◎ Selected location</button><button class="primary-btn" type="button" id="refreshThermalViewer">↻ Refresh</button></div>' +
+          '<div class="thermal-workspace-actions"><button class="secondary-btn" type="button" id="centerThermalWorld">◎ World</button><button class="secondary-btn" type="button" id="centerThermalIndia">⌖ India</button><button class="secondary-btn" type="button" id="centerThermalSelected">◎ Selected location</button><button class="primary-btn" type="button" id="refreshThermalViewer">↻ Refresh</button></div>' +
         '</div>' +
         '<div class="thermal-source-strip"><span class="thermal-live-dot"></span><strong>NASA GIBS imagery service</strong><span id="thermalServiceState">Waiting for map request</span><span class="thermal-source-separator">·</span><span id="thermalRequestCheckedAt">Not checked yet</span></div>' +
         '<div class="thermal-toolbar">' +
@@ -1282,6 +1401,14 @@
           '<section class="content-card"><div class="eyebrow">TIME AND DATA QUALITY</div><h3>When was this observed?</h3><p id="thermalTimeExplanation">The blank date requests NASA GIBS’s latest available layer date. The map refresh time is shown separately and is not the satellite acquisition time.</p><p class="data-note">Terra and Aqua are polar-orbiting satellites. They do not produce a new image of every location every minute.</p></section>' +
         '</div>' +
         '<section class="content-card thermal-source-note"><h3>DATA SOURCES AND METHODS</h3><p><a class="text-link" href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener noreferrer">NASA GIBS service documentation ↗</a> · <a class="text-link" href="https://worldview.earthdata.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA Worldview ↗</a> · <a class="text-link" href="https://www.mosdac.gov.in/gallery/" target="_blank" rel="noopener noreferrer">ISRO / MOSDAC gallery ↗</a></p><p class="data-note">FORECASTRA displays public NASA browse imagery. It does not calculate pixel temperatures from the coloured preview image. Use the linked NASA product documentation for the underlying science dataset and retrieval details.</p></section>' +
+      '<section class="content-card thermal-source-note" style="margin-top:14px">' +
+        '<div class="eyebrow">EXISTING SUPABASE ARCHIVE · MODIS TERRA / AQUA</div>' +
+        '<h3>Stored thermal observations</h3>' +
+        '<p class="data-note">This panel is separate from the NASA GIBS browse image above. It shows records already imported into FORECASTRA, not values extracted from map pixels.</p>' +
+        '<div id="thermalArchiveSummary" class="coverage" role="status" aria-live="polite">Checking existing MODIS records…</div>' +
+        '<div id="thermalArchiveQuality" class="info-strip warning-strip" style="margin-top:8px">Quality flags are being checked.</div>' +
+        '<div id="thermalArchiveTable" class="station-table-wrap" style="margin-top:10px"><div class="coverage">Loading stored records…</div></div>' +
+      '</section>' +
       '</section>';
   }
 
@@ -1681,6 +1808,11 @@ ction>
       'Climate Analytics': climatePage,
       'Disaster Monitoring': disasterPage,
       'Historical Explorer': historicalPage,
+      'Global Climate': () => historicalTopicPage('Global Climate'),
+      'Global Rainfall': () => historicalTopicPage('Global Rainfall'),
+      'Ocean & Sea Level': () => historicalTopicPage('Ocean & Sea Level'),
+      'Air Quality': () => historicalTopicPage('Air Quality'),
+      'Earth Observation': () => historicalTopicPage('Earth Observation'),
       'Research AI': chatMarkup,
       'Data Laboratory': dataLabPage,
       'Reports': reportsPage,
@@ -1691,7 +1823,12 @@ ction>
     view.innerHTML = (templates[state.page] || globalIntelligencePage)();
     document.body.classList.toggle('research-ai-active',state.page==='Research AI');
     $('topTitle').textContent = state.page;
-    $('topKicker').textContent = ({'Global Intelligence':'WORLDWIDE SITUATIONAL PICTURE','3D Earth':'GLOBAL OBSERVATION','Thermal Satellite':'SATELLITE IMAGERY WORKSPACE','Research AI':'ENVIRONMENTAL RESEARCH ASSISTANT','Data Laboratory':'DATA ANALYSIS WORKSPACE','API Management':'CONNECTED SERVICES','Settings':'WORKSPACE CONFIGURATION'}[state.page] || 'ENVIRONMENTAL INTELLIGENCE WORKSPACE');
+    $('topKicker').textContent = ({'Global Intelligence':'WORLDWIDE SITUATIONAL PICTURE','3D Earth':'GLOBAL OBSERVATION','Thermal Satellite':'SATELLITE IMAGERY WORKSPACE','Research AI':'ENVIRONMENTAL RESEARCH ASSISTANT',
+      'Global Climate':'GLOBAL CLIMATE DATA',
+      'Global Rainfall':'GLOBAL PRECIPITATION DATA',
+      'Ocean & Sea Level':'OCEAN AND SEA-LEVEL DATA',
+      'Air Quality':'AIR QUALITY OBSERVATIONS',
+      'Earth Observation':'SATELLITE EARTH OBSERVATIONS','Data Laboratory':'DATA ANALYSIS WORKSPACE','API Management':'CONNECTED SERVICES','Settings':'WORKSPACE CONFIGURATION'}[state.page] || 'ENVIRONMENTAL INTELLIGENCE WORKSPACE');
     document.querySelectorAll('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.page === state.page));
     bindPageEvents();
     if (state.page === 'Overview') refreshAdditionalWeatherProviders();
@@ -1977,7 +2114,8 @@ ction>
         state.thermalOverlay?.setOpacity(value / 100);
       });
       $('refreshThermalViewer')?.addEventListener('click', applyThermalLayer);
-      $('centerThermalIndia')?.addEventListener('click', () => state.thermalMap?.setView([20.5937,78.9629],5));
+      $('centerThermalWorld')?.addEventListener('click', () => state.thermalMap?.setView([18,0],2));
+    $('centerThermalIndia')?.addEventListener('click', () => state.thermalMap?.setView([20.5937,78.9629],5));
       $('centerThermalSelected')?.addEventListener('click', () => {
         if (!state.thermalMap) return;
         state.thermalMap.setView([state.location.lat,state.location.lon],7);
@@ -1993,6 +2131,10 @@ ction>
     $('historyEnd')?.addEventListener('change',()=>{ if($('historyStart')) $('historyStart').max=$('historyEnd').value; });
     $('loadHistory')?.addEventListener('click',loadHistoricalPage);
     $('refreshHistoricalCatalog')?.addEventListener('click',loadHistoricalCatalog);
+    $('refreshTopicArchive')?.addEventListener('click',()=>loadHistoricalTopic(state.page));
+    $('openFullHistoricalArchive')?.addEventListener('click',()=>navigate('Historical Explorer'));
+    if (HISTORICAL_TOPIC_CONFIG[state.page]) loadHistoricalTopic(state.page);
+    if (state.page === 'Thermal Satellite') loadThermalArchiveRecords();
     $('historicalCatalogSearch')?.addEventListener('input',renderHistoricalCatalog);
     $('historicalCatalogFilter')?.addEventListener('change',renderHistoricalCatalog);
     $('verifyGistempAccess')?.addEventListener('click',verifyGistempProvider);
@@ -2058,7 +2200,7 @@ ction>
     document.querySelector('[data-start-talk]')?.addEventListener('click',toggleTalkMode);
   }
   function navigate(page) {
-    if (!['Overview','Global Intelligence','3D Earth','Weather','Rainfall','Flood Intelligence','Cyclone Tracking','Ocean & Tsunami','Thermal Satellite','Climate Analytics','Disaster Monitoring','Historical Explorer','Research AI','Data Laboratory','Reports','Notification','API Management','Settings'].includes(page)) return;
+    if (!['Overview','Global Intelligence','3D Earth','Weather','Rainfall','Flood Intelligence','Cyclone Tracking','Ocean & Tsunami','Thermal Satellite','Global Climate','Global Rainfall','Ocean & Sea Level','Air Quality','Earth Observation','Climate Analytics','Disaster Monitoring','Historical Explorer','Research AI','Data Laboratory','Reports','Notification','API Management','Settings'].includes(page)) return;
     state.page=page; renderPage();
     $('sidebar').classList.remove('open'); $('mobileScrim').classList.remove('show');
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
