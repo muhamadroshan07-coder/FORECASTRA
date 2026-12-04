@@ -697,15 +697,12 @@
         const expiry=item.expires_at?new Date(item.expires_at).getTime():NaN;
         const storedStatus=String(item.alert_status||'unknown').toLowerCase();
         const status=storedStatus==='cancelled'?'cancelled'
-          :Number.isFinite(expiry)?(expiry<=now?'expired':'active')
+          :storedStatus==='expired'||(Number.isFinite(expiry)&&expiry<=now)?'expired'
+          :storedStatus==='active'&&Number.isFinite(expiry)&&expiry>now?'active'
           :'unknown';
         return {...item,status,source_url:safeBulletinUrl(item.source_url)};
       });
-      state.officialAlerts=classified.map(item=>({
-        source:item.source_agency,title:item.headline,area:item.affected_area,
-        severity:item.severity,issuedAt:item.issued_at,expiresAt:item.expires_at,
-        status:item.status,description:item.description,sourceUrl:item.source_url
-      }));
+      state.officialAlerts=classified.map(item=>({...item}));
 
       const active=classified.filter(item=>item.status==='active');
       const expired=classified.filter(item=>item.status==='expired');
@@ -901,7 +898,7 @@
     const rows=records.map(r=>`<tr><td><strong>${escapeHTML(r.title)}</strong><div class="cyclone-row-sub">${escapeHTML(r.source)} · ${escapeHTML(r.hazard)}</div></td><td>${escapeHTML(r.severity||'Not specified')}</td><td>${escapeHTML(r.area||'Not specified')}</td><td>${r.issuedAt?escapeHTML(new Date(r.issuedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not supplied'}</td><td><a class="text-link" href="${escapeHTML(r.url)}" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>`).join('');
     const links=[['NDMA SACHET · National multi-hazard alerts','https://sachet.ndma.gov.in/'],['IMD · Weather, cyclone, heat and cold warnings','https://mausam.imd.gov.in/'],['CWC · River and flood forecasts','https://cwc.gov.in/'],['INCOIS · Tsunami and ocean alerts','https://incois.gov.in/'],['GSI · Landslide information','https://www.gsi.gov.in/'],['Forest Survey of India · Fire alerts','https://fsi.nic.in/'],['National Centre for Seismology · Earthquakes','https://seismo.gov.in/']];
     return `${pageHeading('Disaster Monitoring','Multi-hazard alerts · earthquakes · floods · fires · ocean hazards · droughts',`<button class="primary-btn" id="refreshHazards">↻ Refresh all hazards</button>`)}
-      ${officialWarningStatusNotice()}<section class="content-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h2>OFFICIAL WARNING MESSAGES · ORIGINAL TEXT</h2><p>NDMA SACHET CAP messages are shown as issued, with validity and source details.</p></div><button class="secondary-btn" id="refreshOfficialHazards">↻ Refresh official messages</button></div><div id="officialHazardMessages">${officialHazardMessagesMarkup()}</div></section><div class="info-strip warning-strip">Global event records from monitoring feeds are not the same as official local government warning notifications or evacuation instructions. A missing alert does not mean there is no danger.</div>
+      ${officialWarningStatusNotice()}<section class="content-card" style="margin-top:14px"><h2>INDIA OFFICIAL WARNING NETWORK · SOURCE COVERAGE</h2><p>FORECASTRA relays official bulletins; it is not the issuing authority. The national SACHET CAP system is designed to disseminate multi-hazard alerts from participating government agencies.</p><div class="list-row"><span>NDMA SACHET · ALL-INDIA CAP</span><strong>${state.indiaWarningMeta?.ok?'FEED CHECK SUCCEEDED':state.indiaWarningMeta?.error?'FEED CHECK FAILED':'NOT YET VERIFIED'}</strong></div><div class="list-row"><span>IMD · CYCLONE, SEVERE WEATHER, HEAT / COLD</span><strong>VIA SACHET CAP · DIRECT FEED NOT SEPARATELY VERIFIED</strong></div><div class="list-row"><span>CWC · RIVER FLOOD FORECASTS</span><strong>VIA SACHET CAP · DIRECT FEED NOT SEPARATELY VERIFIED</strong></div><div class="list-row"><span>INCOIS · TSUNAMI / OCEAN WARNINGS</span><strong>VIA SACHET CAP · DIRECT FEED NOT SEPARATELY VERIFIED</strong></div><div class="list-row"><span>DGRE · AVALANCHE / SNOW HAZARDS</span><strong>VIA SACHET CAP · DIRECT FEED NOT SEPARATELY VERIFIED</strong></div><div class="list-row"><span>FSI · FOREST FIRE</span><strong>VIA SACHET CAP · DIRECT FEED NOT SEPARATELY VERIFIED</strong></div><div class="list-row"><span>GSI / NCS · LANDSLIDE / EARTHQUAKE</span><strong>OFFICIAL PORTALS LINKED · LIVE FEEDS NOT CONNECTED</strong></div><p class="metric-foot">An agency listed in SACHET's national system is not proof that its feed is currently returning alerts to FORECASTRA. Each source must pass an independent retrieval and freshness check before being marked connected.</p></section><section class="content-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h2>OFFICIAL WARNING MESSAGES · ORIGINAL TEXT</h2><p>Original CAP messages, source sender, affected area, issue time and validity where supplied.</p></div><button class="secondary-btn" id="refreshOfficialHazards">↻ Refresh official messages</button></div><div id="officialHazardMessages">${officialHazardMessagesMarkup()}</div></section><div class="info-strip warning-strip">Global event records, satellite detections and model forecasts are not official local warning notifications or evacuation instructions. Missing data does not mean there is no danger. Follow the issuing authority.</div>
       <div class="cyclone-hero"><div><div class="eyebrow">FORECASTRA · MULTI-HAZARD INTELLIGENCE</div><h2>ALL-HAZARD SITUATIONAL AWARENESS</h2><p>Current event records, source status and last-known offline cache.</p></div><div class="cyclone-updated"><span class="status-pill ${state.hazardOffline?'off':'warn'}" id="hazardStatus">${state.hazardOffline?'OFFLINE CACHE':state.hazardFetchedAt?'DATA CACHED':'AWAITING REFRESH'}</span><small>Last successful refresh</small><strong>${state.hazardFetchedAt?escapeHTML(new Date(state.hazardFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not available'}</strong></div></div>
       <div class="metric-grid cyclone-metrics">${metric('ALL EVENTS',records.length,'','Selected date range')}${metric('EARTHQUAKES',counts.Earthquake||0,'','USGS observed events')}${metric('FLOOD EVENTS',counts.Flood||0,'','GDACS records')}${metric('WILDFIRES',counts.Wildfire||0,'','GDACS records')}</div>
       <div class="content-card cyclone-toolbar"><div class="cyclone-dates"><label>From <input type="date" id="hazardFrom" value="${state.hazardFrom||dateAgo(30)}"></label><label>To <input type="date" id="hazardTo" value="${state.hazardTo||isoDate(new Date())}"></label><button class="secondary-btn" id="loadHazardHistory">Load date range</button></div><span class="text-muted">Up to 10 years per query</span></div>
@@ -1491,7 +1488,7 @@
   function officialWarningStatusNotice() {
     const meta=state.indiaWarningMeta||{};
     const checked=meta.checkedAt?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(meta.checkedAt)):'Not checked in this session';
-    const feedState=meta.error?'NATIONAL FEED CHECK FAILED · '+meta.error:meta.stale?'NATIONAL FEED STALE · showing last saved official records':meta.ok?'NATIONAL CAP FEED CHECKED · '+checked:'NATIONAL FEED CONNECTED · FIRST LIVE CHECK PENDING';
+    const feedState=meta.error?'NATIONAL FEED CHECK FAILED · '+meta.error:meta.stale?'NATIONAL FEED STALE · showing last saved official records':meta.ok?'NATIONAL CAP FEED CHECKED · '+checked:'NATIONAL FEED NOT YET VERIFIED · awaiting a successful source check';
     return '<div class="info-strip warning-strip official-warning-notice" role="note"><strong>OFFICIAL WARNING COVERAGE · INDIA · NATIONAL CAP PROTOTYPE</strong><br>FORECASTRA is configured to retrieve the NDMA SACHET All-India CAP/RSS feed. The national feed aggregates warnings published through participating central and State/UT agencies. Each bulletin retains its original issuing sender, area, timestamps and validity. Coverage depends on what the source publishes; a missing, delayed, stale or unverified feed does not mean that no hazard exists. Earthquake catalogues report detected events and do not predict earthquakes. Always follow current instructions from the issuing authority.<br><strong>'+escapeHTML(feedState)+'</strong><br><span class="official-warning-links">INDIA OFFICIAL SOURCES: <a class="text-link" href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener noreferrer">NDMA SACHET ↗</a> · <a class="text-link" href="https://mausam.imd.gov.in/" target="_blank" rel="noopener noreferrer">IMD ↗</a> · <a class="text-link" href="https://ffs.india-water.gov.in/" target="_blank" rel="noopener noreferrer">CWC Flood Forecasts ↗</a> · <a class="text-link" href="https://tsunami.incois.gov.in/TEWS/" target="_blank" rel="noopener noreferrer">INCOIS Tsunami Centre ↗</a> · <a class="text-link" href="https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml" target="_blank" rel="noopener noreferrer">All-India CAP feed ↗</a></span></div>';
   }
   async function refreshIndiaOfficialWarnings(force=false) {
@@ -1531,8 +1528,11 @@
       const now=Date.now();
       state.officialAlerts=(data||[]).map(item=>{
         const expiry=item.expires_at?Date.parse(item.expires_at):NaN;
-        const status=String(item.alert_status||'unknown').toLowerCase()==='cancelled'?'cancelled'
-          :Number.isFinite(expiry)?(expiry<=now?'expired':'active'):'unknown';
+        const stored=String(item.alert_status||'unknown').toLowerCase();
+        const status=stored==='cancelled'?'cancelled'
+          :stored==='expired'||(Number.isFinite(expiry)&&expiry<=now)?'expired'
+          :stored==='active'&&Number.isFinite(expiry)&&expiry>now?'active'
+          :'unknown';
         return {...item,status};
       });
       const meta=state.indiaWarningMeta||{};
@@ -2538,7 +2538,12 @@
       });
     }
     if(state.page==='Disaster Monitoring'){
-      $('refreshOfficialHazards')?.addEventListener('click',loadOfficialWarningsForNotifications);
+      $('refreshOfficialHazards')?.addEventListener('click',async()=>{
+        const button=$('refreshOfficialHazards');if(button){button.disabled=true;button.textContent='Checking official source…';}
+        await refreshIndiaOfficialWarnings(true);
+        await loadOfficialWarningsForNotifications();
+        if(button){button.disabled=false;button.textContent='↻ Refresh official messages';}
+      });
       $('refreshHazards')?.addEventListener('click',loadMultiHazards);
       if(!state.officialWarningsLoading){
         state.officialWarningsLoading=true;
