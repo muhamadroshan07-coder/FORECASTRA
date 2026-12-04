@@ -1450,10 +1450,46 @@
   function officialWarningStatusNotice() {
     return '<div class="info-strip warning-strip official-warning-notice" role="note"><strong>OFFICIAL ALERT STATUS · NOT CONNECTED</strong><br>Official warning notifications are not connected in this build. Check your national and local meteorological or disaster-management authority for alerts.<br><span class="official-warning-links">India: <a class="text-link" href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener noreferrer">NDMA SACHET ↗</a> · <a class="text-link" href="https://mausam.imd.gov.in/" target="_blank" rel="noopener noreferrer">IMD ↗</a> · <a class="text-link" href="https://incois.gov.in/" target="_blank" rel="noopener noreferrer">INCOIS ↗</a></span></div>';
   }
+  async function loadOfficialWarningsForNotifications() {
+    if (!state.supabase) return;
+    try {
+      const refresh = await state.supabase.functions.invoke('forecastra-sachet-feed', {body:{}});
+      const {data,error} = await state.supabase.from('official_alerts')
+        .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,source_url,original_message,original_description,original_instruction,original_note,source_sender,source_language,source_category,event_name,urgency,certainty,cap_msg_type,source_identifier,onset_at,source_sent_at')
+        .order('issued_at',{ascending:false}).limit(30);
+      if (error) throw error;
+      const now=Date.now();
+      state.officialAlerts=(data||[]).map(item=>{
+        const expiry=item.expires_at?Date.parse(item.expires_at):NaN;
+        const status=String(item.alert_status||'unknown').toLowerCase()==='cancelled'?'cancelled'
+          :Number.isFinite(expiry)?(expiry<=now?'expired':'active'):'unknown';
+        return {...item,status};
+      });
+      state.officialAlertFeedStatus=refresh.error
+        ? 'Refresh failed; showing saved records only.'
+        : refresh.data?.stale ? 'Official feed returned a stale cached snapshot.'
+        : 'Official feed refresh completed; saved CAP records loaded.';
+    } catch(error) {
+      state.officialAlertFeedStatus='Could not refresh official warning records: '+error.message;
+    }
+    if (state.page==='Notification') renderPage();
+  }
+
   function notificationsPage() {
     const a = state.alertMetrics;
-    const body = state.notifications.length ? state.notifications.map(item=>`<div class="list-row"><span><span class="status-pill ${item.level==='red'?'warn':''}">${item.level.toUpperCase()}</span> &nbsp;${escapeHTML(item.title)}<div class="metric-foot">${escapeHTML(item.detail)}</div></span><strong>${escapeHTML(state.location.name)}</strong></div>`).join('') : '<div class="coverage">No threshold-based screening indicators are currently active for the selected location. This does not mean hazards are impossible, and this page is not an official alert feed.</div>';
-    return `${pageHeading('Notification','Environmental screening notifications and application events')}${panel('LOCAL SCREENING NOTIFICATIONS',`${a.total} indicator(s) · generated from current selected-location weather`,body)}${officialWarningStatusNotice()}`;
+    const body = state.notifications.length ? state.notifications.map(item=>'<div class="list-row"><span><span class="status-pill '+(item.level==='red'?'warn':'')+'">'+escapeHTML(item.level.toUpperCase())+'</span> &nbsp;'+escapeHTML(item.title)+'<div class="metric-foot">'+escapeHTML(item.detail)+'</div></span><strong>'+escapeHTML(state.location.name)+'</strong></div>').join('') : '<div class="coverage">No threshold-based screening indicators are currently active for the selected location. This does not mean hazards are impossible.</div>';
+    const official=state.officialAlerts||[];
+    const formatTime=value=>value?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'Not supplied by issuer';
+    const officialCards=official.length?official.map(item=>{
+      const statusLabel=item.status==='active'?'ACTIVE · EXPIRY VERIFIED':item.status==='expired'?'EXPIRED · HISTORICAL':item.status==='cancelled'?'CANCELLED BY ISSUER':'VALIDITY UNKNOWN';
+      const message=item.original_message||item.headline||'Original message not supplied by the source';
+      const extra=(label,value)=>value?'<div class="official-original-extra"><strong>'+label+'</strong><p>'+escapeHTML(value)+'</p></div>':'';
+      const link=item.source_url&&/^https:\/\/sachet\.ndma\.gov\.in\//.test(item.source_url)?item.source_url:'https://sachet.ndma.gov.in/';
+      return '<article class="content-card official-alert-card"><div class="api-diagnostics-head"><div><span class="status-pill '+(item.status==='active'?'good':'warn')+'">'+statusLabel+'</span><h3>'+escapeHTML(item.event_name||item.hazard_type||'Official warning')+'</h3></div><span class="metric-foot">'+escapeHTML(item.source_agency||'Issuing authority')+'</span></div><section class="official-original-message"><div class="eyebrow">ORIGINAL ISSUER MESSAGE · VERBATIM</div><p class="official-original-copy">'+escapeHTML(message)+'</p></section><div class="coverage"><div class="list-row"><span>ISSUING SENDER</span><strong>'+escapeHTML(item.source_sender||'Not supplied')+'</strong></div><div class="list-row"><span>AREA</span><strong>'+escapeHTML(item.affected_area||'Not supplied')+'</strong></div><div class="list-row"><span>SEVERITY / URGENCY / CERTAINTY</span><strong>'+escapeHTML([item.severity,item.urgency,item.certainty].filter(Boolean).join(' · ')||'Not supplied')+'</strong></div><div class="list-row"><span>ISSUED</span><strong>'+escapeHTML(formatTime(item.source_sent_at||item.issued_at))+'</strong></div><div class="list-row"><span>ONSET</span><strong>'+escapeHTML(formatTime(item.onset_at))+'</strong></div><div class="list-row"><span>EXPIRES</span><strong>'+escapeHTML(formatTime(item.expires_at))+'</strong></div></div>'+extra('ORIGINAL DESCRIPTION',item.original_description||item.description)+extra('ISSUER INSTRUCTION',item.original_instruction)+extra('ISSUER NOTE',item.original_note)+'<a class="text-link" href="'+escapeHTML(link)+'" target="_blank" rel="noopener noreferrer">Open original SACHET bulletin ↗</a></article>';
+    }).join(''):'<div class="coverage">No official CAP records are currently stored. This is not evidence that no warning exists; check the issuing authority directly.</div>';
+    const counts={active:official.filter(x=>x.status==='active').length,expired:official.filter(x=>x.status==='expired').length,cancelled:official.filter(x=>x.status==='cancelled').length,unknown:official.filter(x=>x.status==='unknown').length};
+    const officialPanel=panel('OFFICIAL WARNINGS · ORIGINAL AUTHORITY TEXT',counts.active+' active · '+counts.expired+' expired · '+counts.cancelled+' cancelled · '+counts.unknown+' validity unknown · '+(state.officialAlertFeedStatus||'Official feed has not been checked in this session.'),officialCards);
+    return pageHeading('Notification','Environmental screening indicators and original official warning messages')+panel('LOCAL SCREENING NOTIFICATIONS',a.total+' indicator(s) · generated from current selected-location weather',body)+officialPanel+officialWarningStatusNotice();
   }
   function renderSecondaryProvider(targetId, stateText, values = null, error = false) {
     const target = $(targetId); if (!target) return;
@@ -2408,6 +2444,10 @@ ction>
     $('lightSetting')?.addEventListener('change',event=>document.body.classList.toggle('light',event.target.checked));
     $('saveSettings')?.addEventListener('click',saveSettings);
     if(state.page==='Flood Intelligence') loadFloodDatabase();
+    if(state.page==='Notification' && !state.officialWarningsLoading){
+      state.officialWarningsLoading=true;
+      loadOfficialWarningsForNotifications().finally(()=>{state.officialWarningsLoading=false;});
+    }
     if(state.page==='Disaster Monitoring'){
       $('refreshHazards')?.addEventListener('click',loadMultiHazards);
       $('loadHazardHistory')?.addEventListener('click',()=>{state.hazardFrom=$('hazardFrom')?.value;state.hazardTo=$('hazardTo')?.value;loadMultiHazards();});
