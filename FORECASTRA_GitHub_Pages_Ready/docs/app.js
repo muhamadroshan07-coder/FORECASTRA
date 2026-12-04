@@ -910,10 +910,97 @@
     return getJSON(`https://archive-api.open-meteo.com/v1/archive?${params}`);
   }
   function historicalPage() {
-    return `${pageHeading('Historical Explorer','Query available historical weather records for the selected coordinate')}
-      <div class="content-card" style="margin-bottom:14px"><div class="form-grid"><div class="field"><label for="historyStart">START DATE</label><input id="historyStart" type="date" value="${dateAgo(30)}" max="${dateAgo(6)}"></div><div class="field"><label for="historyEnd">END DATE</label><input id="historyEnd" type="date" value="${dateAgo(6)}" max="${dateAgo(6)}"></div></div><div style="margin-top:12px;display:flex;justify-content:flex-end"><button class="primary-btn" id="loadHistory">Load historical data</button></div></div>
-      <div class="report-actions" style="margin:-2px 0 13px"><button class="secondary-btn" id="loadVisualHistory">Load Visual Crossing last 30 days (optional)</button></div>
-      <div id="historyOutput">${panel('HISTORICAL DATA','',`<div class="coverage">Choose a date range and load archive data. Historical availability depends on the source dataset and location.</div>`)}</div>`;
+    return `${pageHeading('Global Historical Data Archive','Explore the global environmental record, inspect source coverage and verify provider access')}
+      <div class="content-card" style="margin-bottom:14px">
+        <div class="section-kicker">ARCHIVE SCOPE</div>
+        <h3 style="margin:6px 0">Global · 4 Dec 1996 – 4 Dec 2026</h3>
+        <p class="metric-foot">The requested 30-year window is a collection target, not a claim that every provider has continuous data for every place and date. Each source below reports its own actual coverage.</p>
+        <div class="report-actions" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="primary-btn" id="refreshHistoricalCatalog">Refresh provider catalogue</button>
+          <button class="secondary-btn" id="verifyGistempAccess">Verify NASA GISTEMP access</button>
+          <button class="secondary-btn" id="loadGistempSeries">Load stored GISTEMP series</button>
+        </div>
+        <div id="historicalArchiveStatus" class="coverage" style="margin-top:12px">Catalogue is loaded from the FORECASTRA archive service. Stored observations are shown only after a successful ingestion.</div>
+      </div>
+      <div id="historicalCatalogGrid" class="metric-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+        <div class="content-card"><div class="coverage">Loading source catalogue…</div></div>
+      </div>
+      <div class="content-card" style="margin-top:14px">
+        <div class="section-kicker">NASA GISTEMP V4 · MONTHLY GLOBAL SERIES</div>
+        <h3 style="margin:6px 0">Global land–ocean temperature anomaly</h3>
+        <p class="metric-foot">Global aggregate relative to the 1951–1980 baseline. Units are °C. This is not a Chennai temperature series or a local gridded observation.</p>
+        <div id="gistempSeriesStatus" class="coverage">No GISTEMP observations have been ingested into Supabase yet.</div>
+        <div class="chart-box"><canvas id="gistempHistoryChart"></canvas></div>
+        <div class="metric-foot">Source: NASA GISS GISTEMP v4 · <a class="text-link" href="https://data.giss.nasa.gov/gistemp/" target="_blank" rel="noopener noreferrer">Dataset and citation ↗</a> · <a class="text-link" href="https://data.giss.nasa.gov/gistemp/tabledata_v4/GLB.Ts+dSST.csv" target="_blank" rel="noopener noreferrer">Official CSV ↗</a></div>
+      </div>
+      <div class="content-card" style="margin-top:14px">
+        <div class="section-kicker">LOCATION-SPECIFIC HISTORICAL WEATHER</div>
+        <h3 style="margin:6px 0">Open-Meteo Archive API</h3>
+        <p class="metric-foot">This remains a separate location-based historical weather query. Its output is not interchangeable with the global climate datasets above.</p>
+        <div class="form-grid"><div class="field"><label for="historyStart">START DATE</label><input id="historyStart" type="date" value="${dateAgo(30)}" max="${dateAgo(6)}"></div><div class="field"><label for="historyEnd">END DATE</label><input id="historyEnd" type="date" value="${dateAgo(6)}" max="${dateAgo(6)}"></div></div>
+        <div style="margin-top:12px;display:flex;justify-content:flex-end"><button class="primary-btn" id="loadHistory">Load location history</button></div>
+        <div id="historyOutput" style="margin-top:12px">${panel('HISTORICAL DAILY WEATHER','','<div class="coverage">Choose a date range and load the selected coordinate.</div>')}</div>
+      </div>`;
+  }
+  function historicalDatasetCard(dataset) {
+    const status = String(dataset.status || 'catalogued').replace(/_/g,' ').toUpperCase();
+    const range = dataset.temporal_start ? (dataset.temporal_start + ' → ' + (dataset.temporal_end || 'latest available')) : 'Provider range varies / not confirmed';
+    const units = dataset.units && typeof dataset.units === 'object' ? Object.entries(dataset.units).map(([k,v]) => k + ': ' + v).join(' · ') : 'See provider metadata';
+    const auth = dataset.requires_auth ? 'Authentication required' : 'No API key listed';
+    const license = dataset.license_name || 'Check product licence';
+    return `<article class="content-card">
+      <div class="section-kicker">${escapeHTML(dataset.provider || 'Provider')} · ${escapeHTML(dataset.data_type || 'Environmental data')}</div>
+      <h3 style="margin:7px 0">${escapeHTML(dataset.title || dataset.dataset_key)}</h3>
+      <p class="metric-foot">${escapeHTML(dataset.description || '')}</p>
+      <div class="coverage"><strong>Coverage:</strong> ${escapeHTML(range)}<br><strong>Resolution:</strong> ${escapeHTML(dataset.temporal_resolution || 'Product-dependent')}<br><strong>Units:</strong> ${escapeHTML(units)}<br><strong>Access:</strong> ${escapeHTML(auth)}<br><strong>Licence:</strong> ${escapeHTML(license)}<br><strong>Status:</strong> ${escapeHTML(status)}</div>
+      <div class="report-actions" style="margin-top:10px"><a class="text-link" href="${escapeHTML(dataset.source_url || '#')}" target="_blank" rel="noopener noreferrer">Provider page ↗</a> ${dataset.access_url ? `<a class="text-link" href="${escapeHTML(dataset.access_url)}" target="_blank" rel="noopener noreferrer">Data access ↗</a>` : ''}</div>
+      ${dataset.citation ? `<p class="metric-foot" style="margin-top:8px">Citation: ${escapeHTML(dataset.citation)}</p>` : ''}
+    </article>`;
+  }
+  async function loadHistoricalCatalog() {
+    const grid = $('historicalCatalogGrid'), status = $('historicalArchiveStatus');
+    if (status) status.textContent = 'Checking FORECASTRA catalogue service…';
+    try {
+      const response = await fetch('https://jmwvpdpefpwybmgrywnt.supabase.co/functions/v1/forecastra-historical-data?action=catalog', {headers:{'Accept':'application/json'}});
+      const payload = await response.json();
+      if (!response.ok || !Array.isArray(payload.datasets)) throw new Error(payload.error || 'Catalogue request failed (HTTP ' + response.status + ')');
+      if (grid) grid.innerHTML = payload.datasets.map(historicalDatasetCard).join('');
+      if (status) status.textContent = payload.count + ' source records · Catalogue checked ' + new Date(payload.checkedAt).toLocaleString() + '. Provider-specific availability is shown separately.';
+    } catch(error) {
+      if (status) status.textContent = 'Could not load the archive catalogue: ' + error.message + '. Check the Supabase Edge Function and public read access.';
+    }
+  }
+  async function verifyGistempProvider() {
+    const status = $('historicalArchiveStatus');
+    if (status) status.textContent = 'Checking NASA GISS CSV endpoint…';
+    try {
+      const response = await fetch('https://jmwvpdpefpwybmgrywnt.supabase.co/functions/v1/forecastra-historical-data?action=verify-gistemp', {headers:{'Accept':'application/json'}});
+      const payload = await response.json();
+      if (!response.ok || !payload.reachable) throw new Error(payload.error || ('NASA GISS endpoint returned HTTP ' + (payload.httpStatus || response.status)));
+      if (status) status.textContent = 'NASA GISS provider endpoint reachable · HTTP ' + payload.httpStatus + ' · ' + payload.bytesReceived + ' bytes · checked ' + new Date(payload.checkedAt).toLocaleString() + '. This verifies access only; it does not mean the data has been stored.';
+    } catch(error) {
+      if (status) status.textContent = 'NASA GISTEMP live verification failed: ' + error.message;
+    }
+  }
+  async function loadGistempObservations() {
+    const status = $('gistempSeriesStatus');
+    if (status) status.textContent = 'Checking Supabase for ingested monthly observations…';
+    try {
+      if (!state.supabase) throw new Error('Supabase public client is not configured in FORECASTRA.');
+      const {data,error} = await state.supabase.from('historical_climate_observations')
+        .select('observed_at,value,unit').eq('dataset_key','nasa-gistemp-v4')
+        .eq('region_key','global').eq('variable','temperature_anomaly')
+        .order('observed_at',{ascending:true}).limit(500);
+      if (error) throw error;
+      if (!Array.isArray(data) || !data.length) {
+        if (status) status.textContent = 'No GISTEMP monthly observations are stored yet. Provider catalogue is ready, but no graph will be drawn until a real source import succeeds.';
+        return;
+      }
+      if (status) status.textContent = data.length + ' stored monthly observations · NASA GISTEMP v4 · global aggregate · °C relative to 1951–1980. Latest stored month: ' + data[data.length-1].observed_at.slice(0,7);
+      chart('gistempHistoryChart','line',data.map(row=>row.observed_at.slice(0,7)),[{label:'Global temperature anomaly (°C)',data:data.map(row=>row.value),borderColor:'#2abbdc',pointRadius:0,tension:0.15}]);
+    } catch(error) {
+      if (status) status.textContent = 'Could not read stored GISTEMP observations: ' + error.message;
+    }
   }
   function chatMarkup() {
     return `${pageHeading('Research AI','Ask questions, explore environmental data and request graphs directly in the conversation')}
@@ -1858,6 +1945,10 @@ ction>
     $('flySelected')?.addEventListener('click',flyGlobeToLocation);
     $('historyEnd')?.addEventListener('change',()=>{ if($('historyStart')) $('historyStart').max=$('historyEnd').value; });
     $('loadHistory')?.addEventListener('click',loadHistoricalPage);
+    $('refreshHistoricalCatalog')?.addEventListener('click',loadHistoricalCatalog);
+    $('verifyGistempAccess')?.addEventListener('click',verifyGistempProvider);
+    $('loadGistempSeries')?.addEventListener('click',loadGistempObservations);
+    if (state.page === 'Historical Explorer') { loadHistoricalCatalog(); loadGistempObservations(); }
     $('loadVisualHistory')?.addEventListener('click',loadVisualCrossingHistory);
     const datasetInput=$('dataFile'),uploadZone=document.querySelector('.upload-zone');
     datasetInput?.addEventListener('change',handleDatasetUpload);
