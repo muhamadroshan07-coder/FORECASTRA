@@ -1758,7 +1758,7 @@
           '<div id="thermalMap" class="thermal-map" role="region" aria-label="Interactive NASA thermal satellite map with eight selectable thermal layers"></div>' +
           '<div class="thermal-map-caption"><span id="thermalMapStatus" role="status" aria-live="polite">Preparing NASA GIBS imagery…</span><span id="thermalMapDateLabel">Latest available product date · NASA GIBS default</span></div>' +
         '</div>' +
-        '<section class="content-card thermal-reference-visual"><div><div class="eyebrow">REAL SATELLITE EXAMPLE · NASA MODIS</div><h3>Land-surface temperature from space</h3><p>This NASA reference image shows a MODIS land-surface temperature observation over India and surrounding regions, 1–24 May 2003. It is a historical example image, not a current thermal measurement.</p><a class="text-link" href="https://science.nasa.gov/earth/earth-observatory/heatwave-in-southern-india-3522/" target="_blank" rel="noopener noreferrer">NASA Earth Observatory source ↗</a></div><img src="https://assets.science.nasa.gov/dynamicimage/assets/science/esd/eo/images/imagerecords/3000/3522/lst_1-24may2003_lrg.jpg?crop=faces%2Cfocalpoint&fit=clip&h=3600&w=7200" alt="NASA MODIS land-surface temperature map over India in May 2003" loading="lazy" ></section>' +
+        '<section class="content-card thermal-reference-visual"><div><div class="eyebrow">HISTORICAL SATELLITE EXAMPLE · NASA AQUA / MODIS</div><h3>Land-surface temperature during the May 2003 heatwave</h3><p>NASA Earth Observatory describes this map as average land-surface temperatures measured by the MODIS instrument aboard the Aqua satellite from 1–24 May 2003. This is a historical composite, not a current observation or a live thermal image.</p><p class="data-note">NASA published the image on 7 June 2003. Pale yellow areas in the close-up represented average surface temperatures above 50 °C.</p><a class="text-link" href="https://science.nasa.gov/earth/earth-observatory/heatwave-in-southern-india-3522/" target="_blank" rel="noopener noreferrer">NASA Earth Observatory source ↗</a></div><img src="https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/3000/3522/lst_1-24may2003_lrg.jpg" alt="NASA Aqua MODIS average land-surface temperature map over India, 1–24 May 2003" loading="lazy"></section>' +
         '<div class="thermal-explain-grid">' +
           '<section class="content-card"><div class="eyebrow">LAND-SURFACE TEMPERATURE</div><h3>What is the ground temperature?</h3><p>Land-surface temperature is the radiometric temperature of the land surface retrieved by the satellite. It is different from the air temperature shown in FORECASTRA Weather.</p><p class="data-note">Water, cloud-covered pixels and invalid retrievals may be blank. Blank does not mean zero temperature.</p></section>' +
           '<section class="content-card"><div class="eyebrow">CLOUD-TOP TEMPERATURE</div><h3>What is the atmosphere temperature?</h3><p>Cloud-top temperature describes the temperature at the top of detected clouds. It can help study cloud systems, but it is not a direct rainfall amount or an official storm warning.</p><p class="data-note">Cloud-top and land-surface products measure different things. Do not compare them as though they were the same temperature variable.</p></section>' +
@@ -1821,11 +1821,21 @@
     }
   }
 
-  function thermalWmtsUrl(layerId, productDate, format = 'png') {
+  function thermalWmsLayer(layerId, productDate, options = {}) {
     const time = productDate && productDate !== 'default' ? productDate : 'default';
-    return 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/' +
-      encodeURIComponent(layerId) + '/default/' + encodeURIComponent(time) +
-      '/GoogleMapsCompatible_Level/{z}/{y}/{x}.' + format;
+    return L.tileLayer.wms(THERMAL_WMS_URL, Object.assign({
+      layers: layerId,
+      styles: '',
+      format: 'image/png',
+      transparent: true,
+      version: '1.1.1',
+      uppercase: true,
+      time,
+      maxZoom: 9,
+      tileSize: 256,
+      crossOrigin: true,
+      attribution: 'Thermal imagery © NASA EOSDIS GIBS / MODIS'
+    }, options));
   }
 
   function setThermalMapContext(productDate) {
@@ -1841,9 +1851,14 @@
       state.thermalStreetLayer = null;
     }
     if (context === 'truecolor') {
-      state.thermalBaseLayer = L.tileLayer(
-        thermalWmtsUrl('MODIS_Terra_CorrectedReflectance_TrueColor', productDate, 'jpg'),
-        {maxZoom:9, attribution:'True-colour imagery © NASA EOSDIS GIBS / MODIS'}
+      state.thermalBaseLayer = thermalWmsLayer(
+        'MODIS_Terra_CorrectedReflectance_TrueColor',
+        productDate,
+        {
+          format: 'image/jpeg',
+          transparent: false,
+          attribution: 'True-colour imagery © NASA EOSDIS GIBS / MODIS'
+        }
       ).addTo(map);
     } else {
       state.thermalStreetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -1964,17 +1979,14 @@
       state.thermalOverlay = null;
     }
     const opacity = Number($('thermalOpacity')?.value || 40) / 100;
-    const overlay = L.tileLayer(
-      thermalWmtsUrl(productId, productDate, 'png'),
-      {
-        maxZoom:9,
-        opacity:opacity,
-        updateWhenIdle:true,
-        keepBuffer:2,
-        crossOrigin:true,
-        attribution:'Thermal imagery © NASA EOSDIS GIBS / MODIS'
-      }
-    );
+    const overlay = thermalWmsLayer(productId, productDate, {
+      format: 'image/png',
+      transparent: true,
+      opacity,
+      updateWhenIdle: true,
+      keepBuffer: 2,
+      attribution: 'Thermal imagery © NASA EOSDIS GIBS / MODIS'
+    });
     let successfulTiles = 0;
     let failedTiles = 0;
     overlay.on('loading', () => setThermalMapStatus(productDate === 'default'
@@ -1985,11 +1997,11 @@
     overlay.on('load', () => {
       if (requestToken !== state.thermalRequestToken) return;
       if (successfulTiles > 0 && failedTiles === 0) {
-        setThermalMapStatus('NASA WMTS returned ' + successfulTiles + ' tiles for ' + productId + '. Blank patches can mean no swath, cloud masking or no valid retrieval.');
+        setThermalMapStatus('NASA GIBS WMS returned ' + successfulTiles + ' tiles for ' + productId + '. Blank patches can mean no swath, cloud masking or no valid retrieval.');
       } else if (successfulTiles > 0) {
-        setThermalMapStatus('NASA WMTS returned ' + successfulTiles + ' tiles but ' + failedTiles + ' failed. Check the date, zoom level or NASA layer availability.', true);
+        setThermalMapStatus('NASA GIBS WMS returned ' + successfulTiles + ' tiles but ' + failedTiles + ' failed. Check the date, zoom level or NASA layer availability.', true);
       } else {
-        setThermalMapStatus('NASA WMTS returned no image tiles for ' + productId + '. This layer/date may be unavailable; try another date or open NASA Worldview.', true);
+        setThermalMapStatus('NASA GIBS WMS returned no successful image tiles for ' + productId + '. The request may have failed or the selected date/area may have no usable retrievals. Try a nearby date or open NASA Worldview.', true);
       }
     });
     overlay.addTo(map);
