@@ -1430,3 +1430,17 @@ body.research-ai-active html{height:auto!important;min-height:100%!important;ove
   .official-original-message { padding:13px; }
   .official-original-copy { font-size:13px; }
 }
+
+/* Scientific provenance and data-quality panel shared by environmental modules. */
+.data-quality-panel{margin:12px 0 16px;padding:15px 17px;border:1px solid var(--line,#26394c);border-radius:12px;background:linear-gradient(135deg,rgba(17,36,53,.72),rgba(9,21,34,.78));}
+.data-quality-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px;color:var(--muted,#9aafc2);font-size:10px;letter-spacing:1.1px;font-weight:700;}
+.data-quality-heading strong{color:#7dcde0;font-size:10px;}
+.data-quality-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+.data-quality-item{min-width:0;padding:10px 11px;border:1px solid rgba(132,166,190,.15);border-radius:8px;background:rgba(5,17,29,.45);}
+.data-quality-item>span,.data-quality-item>strong,.data-quality-item>small{display:block;overflow-wrap:anywhere;}
+.data-quality-item>span{color:var(--muted,#9aafc2);font-size:10px;letter-spacing:.55px;text-transform:uppercase;}
+.data-quality-item>strong{margin-top:4px;color:var(--text,#e6eef5);font-size:12px;line-height:1.5;}
+.data-quality-item>small{margin-top:4px;color:var(--muted,#9aafc2);font-size:10px;line-height:1.55;}
+.data-quality-panel>p{margin:11px 0 0;color:var(--muted,#9aafc2);font-size:11px;line-height:1.7;}
+.chart-empty-state{padding:15px 12px;border:1px dashed var(--line,#26394c);border-radius:8px;color:var(--muted,#9aafc2);font-size:12px;line-height:1.6;text-align:center;}
+@media(max-width:760px){.data-quality-panel{padding:12px}.data-quality-heading{align-items:flex-start;flex-direction:column;gap:5px}.data-quality-grid{grid-template-columns:1fr}}
