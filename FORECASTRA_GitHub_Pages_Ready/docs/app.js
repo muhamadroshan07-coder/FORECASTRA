@@ -1395,54 +1395,6 @@
     const table = $('thermalArchiveTable');
     if (!summary || !table) return;
     if (!state.supabase) {
-      summary.textContent = 'Supabase is not configured in this browser; existing MODIS records could not be read.';
-      table.innerHTML = '<div class="coverage">No records loaded.</div>';
-      return;
-    }
-    try {
-      const {data,error,count} = await state.supabase.from('modis_thermal_daily')
-        .select('satellite,product_id,collection,observation_date,lst_day,lst_night,lst_unit,qc_day,qc_night,source_file',{count:'exact'})
-        .order('observation_date',{ascending:true}).limit(200);
-      if (error) throw error;
-      const rows = Array.isArray(data) ? data : [];
-      if (!rows.length) {
-        summary.textContent = 'No existing MODIS thermal records were returned by Supabase.';
-        table.innerHTML = '<div class="coverage">No stored rows are available.</div>';
-        return;
-      }
-      const dates = rows.map(row=>row.observation_date).filter(Boolean).sort();
-      const populatedDay = rows.filter(row=>row.qc_day!==null && row.qc_day!==undefined).length;
-      const populatedNight = rows.filter(row=>row.qc_night!==null && row.qc_night!==undefined).length;
-      const satellites = [...new Set(rows.map(row=>row.satellite).filter(Boolean))].join(', ');
-      summary.textContent = (count ?? rows.length).toLocaleString() + ' stored rows · ' + (dates[0] || 'date not supplied') + ' to ' + (dates[dates.length-1] || 'date not supplied') + ' · ' + satellites + ' · Collection ' + [...new Set(rows.map(row=>row.collection).filter(Boolean))].join(', ');
-      if (quality) {
-        const qcPresent = populatedDay + populatedNight;
-        quality.classList.toggle('warning-strip',qcPresent < rows.length * 2);
-        quality.textContent = qcPresent === rows.length * 2
-          ? 'QC flags are present for every displayed record.'
-          : 'Quality-control limitation: day QC is present for ' + populatedDay + '/' + rows.length + ' rows and night QC for ' + populatedNight + '/' + rows.length + '. The imported values are not QA-screened observations.';
-      }
-      const chartRows = rows.filter(row=>row.observation_date);
-      chart('thermalArchiveChart','line',chartRows.map(row=>row.observation_date+' '+(row.satellite||'')),[
-        {label:'Day land-surface temperature (K)',data:chartRows.map(row=>row.lst_day===null?null:Number(row.lst_day)),borderColor:'#ffb35b',pointRadius:0,tension:.1},
-        {label:'Night land-surface temperature (K)',data:chartRows.map(row=>row.lst_night===null?null:Number(row.lst_night)),borderColor:'#56b9e9',pointRadius:0,tension:.1}
-      ],{scales:{y:{title:{display:true,text:'Stored temperature value (K)'},ticks:{color:'#90a4b8'}}}});
-      const body = rows.slice().reverse().slice(0,24).map(row=>'<tr><td>'+escapeHTML(row.observation_date || '—')+'</td><td>'+escapeHTML(row.satellite || '—')+'</td><td>'+escapeHTML(row.product_id || '—')+'</td><td>'+ (row.lst_day===null || row.lst_day===undefined ? '—' : num(row.lst_day,2)+' '+escapeHTML(row.lst_unit || '')) +'</td><td>'+ (row.lst_night===null || row.lst_night===undefined ? '—' : num(row.lst_night,2)+' '+escapeHTML(row.lst_unit || '')) +'</td><td>'+escapeHTML(row.qc_day ?? 'Not supplied')+'</td><td>'+escapeHTML(row.qc_night ?? 'Not supplied')+'</td></tr>').join('');
-      table.innerHTML = '<table class="forecast-table"><thead><tr><th>OBSERVATION DATE</th><th>SATELLITE</th><th>PRODUCT</th><th>DAY LST</th><th>NIGHT LST</th><th>DAY QC</th><th>NIGHT QC</th></tr></thead><tbody>'+body+'</tbody></table><p class="metric-foot" style="margin-top:8px">Showing up to 24 most recent stored rows. Temperature values are in the stored unit (K). The coloured NASA GIBS preview image is not used to calculate these graph values.</p>';
-    } catch(error) {
-      summary.textContent = 'Could not read existing MODIS thermal records: ' + error.message;
-      table.innerHTML = '<div class="coverage">Stored archive query failed. Browse imagery remains separate from the stored-data view.</div>';
-      const chartStatus = $('thermalArchiveChartStatus');
-      if (chartStatus) chartStatus.textContent = 'Stored-data chart unavailable: ' + error.message;
-    }
-  }
-
-  async function loadThermalArchiveRecords() {
-    const summary = $('thermalArchiveSummary');
-    const quality = $('thermalArchiveQuality');
-    const table = $('thermalArchiveTable');
-    if (!summary || !table) return;
-    if (!state.supabase) {
       summary.textContent = 'Supabase is not configured in this browser; existing stored MODIS records could not be read.';
       table.innerHTML = '<div class="coverage">No records loaded.</div>';
       return;
