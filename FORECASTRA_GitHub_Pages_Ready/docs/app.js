@@ -1194,6 +1194,7 @@
         '</section>' +
         '<section class="archive-section"><div class="archive-section-heading"><div><div class="archive-eyebrow">UNDERSTAND THE SCIENCE</div><h2>What this data actually tells us</h2><p>Explanations for the measurements, collection methods, units and limitations.</p></div></div><div class="archive-explainer-grid">' + explainers + '</div></section>' +
         '<section class="archive-section"><div class="archive-section-heading"><div><div class="archive-eyebrow">EVIDENCE AND TRENDS</div><h2>Relevant graphs</h2><p>Only actual records stored in FORECASTRA are plotted. Missing datasets are clearly identified.</p></div></div><div class="archive-chart-grid">' + charts + '</div></section>' +
+        '<section class="archive-section archive-daily-section"><div class="archive-section-heading"><div><div class="archive-eyebrow">DAY-BY-DAY EVIDENCE</div><h2>Daily history and year-on-year comparison</h2><p>Load actual daily historical records for the selected FORECASTRA location and compare them with the same calendar dates one year earlier.</p></div></div><div class="archive-daily-controls"><label>Start date <input type="date" id="topicDailyStart" value="' + dateAgo(13) + '"></label><label>End date <input type="date" id="topicDailyEnd" value="' + dateAgo(7) + '"></label><button class="primary-btn" type="button" id="loadTopicDaily">Load daily comparison</button></div><div class="info-strip" id="topicDailyStatus">Historical archive data loads on request. Recent dates may not yet be published.</div><div class="chart-box"><canvas id="topicDailyCompareChart"></canvas></div><div class="station-table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Mean temp.</th><th>Rain</th><th>Previous-year temp.</th><th>Previous-year rain</th></tr></thead><tbody id="topicDailyRows"><tr><td colspan="5">Choose a date range and load the records.</td></tr></tbody></table></div><p class="muted">Source: Open-Meteo Historical Weather API (ERA5/ERA5-Land reanalysis). Gridded estimates, not direct station observations. Same month/day in the previous year is used for comparison.</p></section>' +
         '<section class="archive-section"><div class="archive-section-heading"><div><div class="archive-eyebrow">SATELLITE AND SCIENTIFIC IMAGERY</div><h2>See the observations</h2><p>Reference imagery helps explain the instruments and phenomena. Each caption identifies the source, date and whether the visual is illustrative or a live data layer.</p></div></div><div class="archive-gallery-grid">' + secondaryImage + '</div></section>' +
         '<section class="archive-section"><div class="archive-section-heading"><div><div class="archive-eyebrow">DATA SOURCES</div><h2>Registered providers and datasets</h2><p>Coverage and import state come from the FORECASTRA Supabase catalogue.</p></div></div><div id="topicDatasetGrid" class="archive-dataset-grid"><article class="content-card"><div class="coverage">Loading source records…</div></article></div></section>' +
         '<section class="archive-note"><strong>Scientific integrity:</strong> a source catalogue entry, provider image or successful API check is not proof that historical measurements have been downloaded. The page will not invent a chart when records are missing.</section>' +
@@ -1292,6 +1293,37 @@
     } catch(error) {
       HISTORICAL_TOPIC_CONFIG[page].charts.forEach(item=>setArchiveChartMessage(item.id,'Could not load the real data for this graph: '+error.message,true));
     }
+  }
+
+  async function loadTopicDailyComparison() {
+    const status=$('topicDailyStatus'), body=$('topicDailyRows'), start=$('topicDailyStart')?.value, end=$('topicDailyEnd')?.value;
+    if(!status||!body||!start||!end)return;
+    if(start>end){status.textContent='Start date must be on or before the end date.';return;}
+    const from=new Date(start+'T12:00:00Z'),to=new Date(end+'T12:00:00Z'),span=Math.round((to-from)/86400000)+1;
+    if(span>62){status.textContent='Choose a range of 62 days or fewer.';return;}
+    const prevFrom=new Date(from),prevTo=new Date(to);prevFrom.setUTCFullYear(prevFrom.getUTCFullYear()-1);prevTo.setUTCFullYear(prevTo.getUTCFullYear()-1);
+    const iso=d=>d.toISOString().slice(0,10);
+    const url=(a,b)=>'https://archive-api.open-meteo.com/v1/archive?latitude='+encodeURIComponent(state.location.lat)+'&longitude='+encodeURIComponent(state.location.lon)+'&start_date='+iso(a)+'&end_date='+iso(b)+'&daily=temperature_2m_mean,precipitation_sum&timezone=auto';
+    status.textContent='Loading daily archive records for '+state.location.name+' and the matching dates one year earlier…';
+    body.innerHTML='<tr><td colspan="5">Loading source records…</td></tr>';
+    try{
+      const responses=await Promise.all([fetch(url(from,to)),fetch(url(prevFrom,prevTo))]);
+      const payloads=await Promise.all(responses.map(response=>response.json()));
+      if(!responses[0].ok)throw new Error(payloads[0].reason||payloads[0].error||'Current-period archive request failed.');
+      if(!responses[1].ok)throw new Error(payloads[1].reason||payloads[1].error||'Previous-year archive request failed.');
+      const a=payloads[0].daily,b=payloads[1].daily;
+      if(!Array.isArray(a?.time)||!Array.isArray(b?.time))throw new Error('The archive returned no daily series.');
+      const previous=new Map(b.time.map((d,i)=>[d.slice(5),{temp:b.temperature_2m_mean?.[i],rain:b.precipitation_sum?.[i]}]));
+      const rows=a.time.map((date,i)=>{const p=previous.get(date.slice(5));return {date,temp:a.temperature_2m_mean?.[i],rain:a.precipitation_sum?.[i],prevTemp:p?.temp,prevRain:p?.rain};});
+      const fmt=(v,u)=>Number.isFinite(Number(v))?Number(v).toFixed(1)+u:'—';
+      body.innerHTML=rows.map(r=>'<tr><td>'+escapeHTML(r.date)+'</td><td>'+fmt(r.temp,' °C')+'</td><td>'+fmt(r.rain,' mm')+'</td><td>'+fmt(r.prevTemp,' °C')+'</td><td>'+fmt(r.prevRain,' mm')+'</td></tr>').join('');
+      chart('topicDailyCompareChart','line',rows.map(r=>r.date.slice(5)),[
+        {label:'Selected-period mean temperature (°C)',data:rows.map(r=>r.temp),borderColor:'#48c8e5',pointRadius:2,tension:.15},
+        {label:'Previous-year mean temperature (°C)',data:rows.map(r=>r.prevTemp),borderColor:'#f2ad68',pointRadius:2,tension:.15}
+      ],{scales:{y:{title:{display:true,text:'Daily mean temperature (°C)'},ticks:{color:'#90a4b8'}}}});
+      const matched=rows.filter(r=>Number.isFinite(Number(r.prevTemp))).length;
+      status.textContent=rows.length+' daily records · '+matched+' previous-year date matches · '+state.location.name+' · Open-Meteo archive · '+(payloads[0].timezone||'provider timezone')+'. Reanalysis estimates, not station readings.';
+    }catch(error){status.textContent='Could not load verified daily records: '+error.message+'. No substitute values were generated.';body.innerHTML='<tr><td colspan="5">No verified daily records available.</td></tr>';}
   }
 
   async function loadHistoricalTopic(page) {
@@ -2419,6 +2451,7 @@ ction>
     $('loadHistory')?.addEventListener('click',loadHistoricalPage);
     $('refreshHistoricalCatalog')?.addEventListener('click',loadHistoricalCatalog);
     $('refreshTopicArchive')?.addEventListener('click',()=>loadHistoricalTopic(state.page));
+    $('loadTopicDaily')?.addEventListener('click',loadTopicDailyComparison);
     $('openFullHistoricalArchive')?.addEventListener('click',()=>navigate('Historical Explorer'));
     if (HISTORICAL_TOPIC_CONFIG[state.page]) loadHistoricalTopic(state.page);
     if (state.page === 'Thermal Satellite') loadThermalArchiveRecords();
