@@ -84,6 +84,18 @@
       if (data?.error) throw new Error(data.error);
       return data;
     }
+    if (url.startsWith('/api/weather-sources?')) {
+      if (!state.supabase) throw new Error('Supabase is not configured. Check docs/config.js.');
+      const parsed = new URL(url, window.location.origin);
+      const body = {
+        lat: Number(parsed.searchParams.get('lat')),
+        lon: Number(parsed.searchParams.get('lon'))
+      };
+      const { data, error } = await state.supabase.functions.invoke('forecastra-weather-sources', { body });
+      if (error) throw new Error(error.message || 'Secondary weather sources request failed.');
+      if (data?.error) throw new Error(data.error);
+      return data;
+    }
     if (url.startsWith('/api/')) throw new Error('This optional provider is not connected in the GitHub + Supabase edition.');
     const response = await fetch(resolveApiUrl(url), options);
     const data = await response.json().catch(() => ({}));
@@ -954,38 +966,34 @@
   async function refreshAdditionalWeatherProviders() {
     const second = $('overviewProvider2'), third = $('overviewProvider3');
     if (!second || !third) return;
-    if (!apiBaseUrl) {
-      renderSecondaryProvider('overviewProvider2','Optional provider is not connected in the GitHub + Supabase edition.');
-      renderSecondaryProvider('overviewProvider3','Optional provider is not connected in the GitHub + Supabase edition.');
-      return;
-    }
-    renderSecondaryProvider('overviewProvider2','Checking Weather API 2…');
-    renderSecondaryProvider('overviewProvider3','Checking Weather API 3…');
+    renderSecondaryProvider('overviewProvider2','Checking WeatherAPI.com…');
+    renderSecondaryProvider('overviewProvider3','Checking OpenWeatherMap…');
     const coordinates = `lat=${encodeURIComponent(state.location.lat)}&lon=${encodeURIComponent(state.location.lon)}`;
-    const tasks = await Promise.allSettled([
-      getJSON(`/api/weather/2?${coordinates}`),
-      getJSON(`/api/weather/3?${coordinates}`)
-    ]);
-    const a = tasks[0];
-    if (a.status === 'fulfilled') {
-      const current = a.value.current || {};
-      renderSecondaryProvider('overviewProvider2','', {
-        temperature: num(current.temp_c,1),
-        condition: current.condition?.text || 'Condition unavailable',
-        humidity: num(current.humidity,0),
-        wind: num(current.wind_kph,1)
-      });
-    } else renderSecondaryProvider('overviewProvider2',a.reason?.message || 'Weather API 2 unavailable.',true,true);
-    const b = tasks[1];
-    if (b.status === 'fulfilled') {
-      const current = b.value.current || {};
-      renderSecondaryProvider('overviewProvider3','', {
-        temperature: num(current.main?.temp,1),
-        condition: current.weather?.[0]?.description || 'Condition unavailable',
-        humidity: num(current.main?.humidity,0),
-        wind: num((Number(current.wind?.speed) || 0) * 3.6,1)
-      });
-    } else renderSecondaryProvider('overviewProvider3',b.reason?.message || 'Weather API 3 unavailable.',true,true);
+    try {
+      const data = await getJSON(`/api/weather-sources?${coordinates}`);
+      const a = data.weatherapi || {};
+      if (a.temperature !== null && a.temperature !== undefined) {
+        renderSecondaryProvider('overviewProvider2','', {
+          temperature: num(a.temperature,1),
+          condition: a.condition || 'Condition unavailable',
+          humidity: num(a.humidity,0),
+          wind: num(a.windKph,1)
+        });
+      } else renderSecondaryProvider('overviewProvider2',a.error || 'WeatherAPI.com is not configured.',true,true);
+      const b = data.openweathermap || {};
+      if (b.temperature !== null && b.temperature !== undefined) {
+        renderSecondaryProvider('overviewProvider3','', {
+          temperature: num(b.temperature,1),
+          condition: b.condition || 'Condition unavailable',
+          humidity: num(b.humidity,0),
+          wind: num(b.windKph,1)
+        });
+      } else renderSecondaryProvider('overviewProvider3',b.error || 'OpenWeatherMap is not configured.',true,true);
+    } catch (error) {
+      const message = error?.message || 'Secondary weather sources are unavailable.';
+      renderSecondaryProvider('overviewProvider2',message,true,true);
+      renderSecondaryProvider('overviewProvider3',message,true,true);
+    }
   }
 
   function apiManagementPage() {
