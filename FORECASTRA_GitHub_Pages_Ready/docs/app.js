@@ -630,12 +630,8 @@
     if(refresh && !refresh.dataset.bound){
       refresh.dataset.bound='1';
       refresh.addEventListener('click',async()=>{
-        refresh.disabled=true;refresh.textContent='↻ Refreshing…';
-        try{
-          const result=await state.supabase.functions.invoke('forecastra-sachet-feed',{body:{}});
-          if(result.error)throw result.error;
-          state.officialAlertFeedStatus=result.data?.stale?'Feed returned a stale cached snapshot.':'Feed refresh completed; saved records reloaded.';
-        }catch(error){state.officialAlertFeedStatus='Live feed refresh failed: '+error.message+' Saved records remain available.';}
+        refresh.disabled=true;refresh.textContent='↻ Checking India feed…';
+        await refreshIndiaOfficialWarnings(true);
         await loadFloodDatabase();
         refresh.disabled=false;refresh.textContent='↻ Refresh';
       });
@@ -670,7 +666,7 @@
         state.supabase.from('official_alerts')
           .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,source_url,original_message,original_description,original_instruction,original_note,source_sender,source_language,event_name,urgency,certainty,cap_msg_type,source_identifier,onset_at,source_sent_at')
           .eq('source_agency','NDMA SACHET')
-          .order('issued_at',{ascending:false}).limit(20)
+          .order('issued_at',{ascending:false}).limit(50)
       ]);
       const rows=riverResult.error?[]:(riverResult.data||[]);
       if(riverResult.error)river.innerHTML='<p>Stored river readings could not be loaded in this request: '+escapeHTML(riverResult.error.message)+'. Official warning records are loaded separately below.</p>';
@@ -1524,7 +1520,7 @@
       let {data,error} = await state.supabase.from('official_alerts')
         .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,source_url,original_message,original_description,original_instruction,original_note,source_sender,source_language,event_name,urgency,certainty,cap_msg_type,source_identifier,onset_at,source_sent_at')
         .eq('source_agency','NDMA SACHET')
-        .order('issued_at',{ascending:false}).limit(10);
+        .order('issued_at',{ascending:false}).limit(50);
       if(error){
         const fallback=await state.supabase.from('official_alerts')
           .select('source_agency,hazard_type,severity,headline,affected_area,issued_at,expires_at,alert_status,source_url,original_message')
