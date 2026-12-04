@@ -3154,7 +3154,7 @@ ${weatherReportHtml(d)}
   }
   async function aiContext(question='') {
     const q=String(question||'').toLowerCase();
-    const needsRiver=/\\b(river|water.?level|gauge|station observation|flood)\\b/.test(q);
+    const needsRiver=/\b(river|water.?level|gauge|station observation|flood)\b/.test(q);
     const databaseContext={
       riverObservations:[],
       riverStatus:needsRiver?'not loaded':'not requested for this question',
@@ -3410,7 +3410,7 @@ ${weatherReportHtml(d)}
     if(state.listening)stopListening();
     try{
       const wantsGraph=userRequestedGraph(question);
-      const needsWeatherRefresh=wantsGraph||/\\b(current|currently|today|now|weather|forecast|rain|rainfall|temperature|wind|humidity|selected location|local conditions)\\b/i.test(question);
+      const needsWeatherRefresh=wantsGraph||/\b(current|currently|today|now|weather|forecast|rain|rainfall|temperature|wind|humidity|selected location|local conditions)\b/i.test(question);
       setThinkingStage(needsWeatherRefresh?'Refreshing relevant weather context…':'Gathering saved environmental research context…',1);
       if(needsWeatherRefresh){
         try { await loadWeather(); }
