@@ -7,11 +7,11 @@
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
     config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [], researchStationLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0,
+    notifications: [], chat: [], recognition: null, officialAlerts: [], researchStationLocationKey: null, weatherLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false,
-    supabase: null, supabaseConversationId: null, researchOwnerToken: null, researchHistoryLoading: false, alertMetrics: { red: 0, orange: 0, total: 0 },
+    supabase: null, supabaseConversationId: null, researchOwnerToken: null, researchHistoryLoading: false, alertMetrics: { available:false, complete:false, red:0, orange:0, total:0, pastRain:null, nextRain:null, maxWind:null },
     settings: { units: 'metric', voice: true, autoSpeak: true, speechVoice: 'auto-female-en-IN', forecastDays: 7 }
   };
   const DAY = 86400000;
@@ -45,7 +45,7 @@
     return new Intl.DateTimeFormat(locale, { timeZone:'UTC', ...options }).format(date);
   }
   const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
-  const num = (value, digits = 1) => Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : '—';
+  const num = (value, digits = 1) => value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? '—' : Number(value).toFixed(digits);
   const statusToast = (message, error = false) => {
     const node = document.createElement('div'); node.className = 'toast' + (error ? ' error' : ''); node.textContent = message;
     $('toastRegion').append(node); setTimeout(() => node.remove(), 4200);
@@ -97,7 +97,9 @@
       return data;
     }
     if (url.startsWith('/api/')) throw new Error('This optional provider is not connected in the GitHub + Supabase edition.');
-    const response = await fetch(resolveApiUrl(url), options);
+    const requestOptions={...options};
+    if(!requestOptions.signal&&typeof AbortSignal!=='undefined'&&AbortSignal.timeout)requestOptions.signal=AbortSignal.timeout(15000);
+    const response=await fetch(resolveApiUrl(url),requestOptions);
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || data.reason || `Request failed (${response.status})`);
     return data;
@@ -142,24 +144,38 @@
     return indices.map(index => formatDateOnly(daily.time[index], 'en-IN', { weekday:'short', day:'numeric', month:'short' }));
   }
   function computeMetrics() {
-    const weather = state.weather;
-    if (!weather?.hourly || !weather?.current) { state.alertMetrics = { red:0, orange:0, total:0 }; return; }
-    const current = weather.current;
-    const nowIndex = currentHourlyIndex(weather);
-    const pastValues = (weather.hourly.precipitation || []).slice(Math.max(0, nowIndex - 24), nowIndex).map(Number).filter(Number.isFinite);
-    const futureValues = (weather.hourly.precipitation || []).slice(nowIndex, nowIndex + 72).map(Number).filter(Number.isFinite);
-    const futureWinds = (weather.hourly.wind_speed_10m || []).slice(nowIndex, nowIndex + 120).map(Number).filter(Number.isFinite);
-    const pastRain = pastValues.reduce((sum, value) => sum + value, 0);
-    const nextRain = futureValues.reduce((sum, value) => sum + value, 0);
-    const maxWind = futureWinds.length ? Math.max(...futureWinds) : 0;
-    // Transparent screening thresholds for the UI only, not official alert thresholds.
-    const indicators = [];
-    if (pastRain >= 100 || nextRain >= 150 || maxWind >= 90) indicators.push({ level:'red', title:'Elevated environmental indicator', detail:'Rainfall or wind screening threshold crossed.' });
-    else if (pastRain >= 50 || nextRain >= 75 || maxWind >= 60) indicators.push({ level:'orange', title:'Watch-level environmental indicator', detail:'Rainfall or wind screening threshold crossed.' });
-    state.alertMetrics = { red: indicators.filter(v => v.level === 'red').length, orange: indicators.filter(v => v.level === 'orange').length, total: indicators.length, pastRain, nextRain, maxWind };
-    state.notifications = indicators;
-    $('navAlertCount') && ($('navAlertCount').textContent = String(indicators.length));
-    $('bellDot')?.parentElement?.classList.toggle('has-alert', indicators.length > 0);
+    const weather=state.weather;
+    if(!weather?.hourly||!weather?.current){
+      state.alertMetrics={available:false,complete:false,red:0,orange:0,total:0,pastRain:null,nextRain:null,maxWind:null};
+      state.notifications=[];
+      if($('navAlertCount'))$('navAlertCount').textContent='—';
+      $('bellDot')?.parentElement?.classList.remove('has-alert');
+      return;
+    }
+    const nowIndex=currentHourlyIndex(weather);
+    const pastValues=(weather.hourly.precipitation||[]).slice(Math.max(0,nowIndex-24),nowIndex).map(Number).filter(Number.isFinite);
+    const futureValues=(weather.hourly.precipitation||[]).slice(nowIndex,nowIndex+72).map(Number).filter(Number.isFinite);
+    const futureWinds=(weather.hourly.wind_speed_10m||[]).slice(nowIndex,nowIndex+120).map(Number).filter(Number.isFinite);
+    const pastRain=pastValues.length?pastValues.reduce((sum,value)=>sum+value,0):null;
+    const nextRain=futureValues.length?futureValues.reduce((sum,value)=>sum+value,0):null;
+    const maxWind=futureWinds.length?Math.max(...futureWinds):null;
+    const complete=[pastRain,nextRain,maxWind].every(value=>value!==null&&Number.isFinite(value));
+    const indicators=[];
+    if((pastRain!==null&&pastRain>=100)||(nextRain!==null&&nextRain>=150)||(maxWind!==null&&maxWind>=90)){
+      indicators.push({level:'red',title:'Elevated environmental indicator',detail:'One or more available rainfall or wind screening thresholds were crossed.'});
+    }else if((pastRain!==null&&pastRain>=50)||(nextRain!==null&&nextRain>=75)||(maxWind!==null&&maxWind>=60)){
+      indicators.push({level:'orange',title:'Watch-level environmental indicator',detail:'One or more available rainfall or wind screening thresholds were crossed.'});
+    }
+    const available=pastRain!==null||nextRain!==null||maxWind!==null;
+    state.alertMetrics={
+      available,complete,
+      missingInputs:[pastRain===null?'recent rainfall':null,nextRain===null?'forecast rainfall':null,maxWind===null?'forecast wind':null].filter(Boolean),
+      red:indicators.filter(v=>v.level==='red').length,orange:indicators.filter(v=>v.level==='orange').length,
+      total:indicators.length,pastRain,nextRain,maxWind
+    };
+    state.notifications=indicators;
+    if($('navAlertCount'))$('navAlertCount').textContent=available?String(indicators.length):'—';
+    $('bellDot')?.parentElement?.classList.toggle('has-alert',indicators.length>0);
   }
   function getResearchOwnerToken() {
     try {
@@ -286,9 +302,13 @@
       past_days: '2', forecast_days: String(state.settings.forecastDays || 7), timezone: 'auto'
     });
     const weather = await getJSON(`https://api.open-meteo.com/v1/forecast?${params}`);
-    state.weather = weather;
-    state.weatherFetchedAt = new Date().toISOString();
-    state.weatherRefreshError = null;
+    if(!weather?.current||!Array.isArray(weather?.hourly?.time)||!Array.isArray(weather?.daily?.time)){
+      throw new Error('Open-Meteo returned an incomplete weather response. The previous successful data has been retained.');
+    }
+    state.weather=weather;
+    state.weatherLocationKey=`${lat.toFixed(4)},${lon.toFixed(4)}`;
+    state.weatherFetchedAt=new Date().toISOString();
+    state.weatherRefreshError=null;
     try {
       const elevation = await getJSON(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`);
       state.elevation = elevation.elevation?.[0] ?? null;
@@ -297,31 +317,40 @@
     return weather;
   }
   async function searchLocation(query) {
-    const value = query.trim(); if (!value) return;
-    try {
+    const value=query.trim();if(!value)return;
+    try{
       let loc;
-      const coordinateMatch = value.match(/^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/);
-      if (coordinateMatch) {
-        const lat = Number(coordinateMatch[1]), lon = Number(coordinateMatch[2]);
-        if (Math.abs(lat) > 90 || Math.abs(lon) > 180) throw new Error('Coordinates are outside valid latitude/longitude ranges.');
-        loc = { name:`${lat.toFixed(4)}°, ${lon.toFixed(4)}°`, lat, lon };
-      } else {
-        const result = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(value)}&count=5&language=en&format=json`);
-        const place = result.results?.[0];
-        if (!place) throw new Error('Location not found. Try a city or coordinates.');
-        loc = { name:[place.name, place.admin1, place.country].filter(Boolean).join(', '), lat:place.latitude, lon:place.longitude };
+      const coordinateMatch=value.match(/^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/);
+      if(coordinateMatch){
+        const lat=Number(coordinateMatch[1]),lon=Number(coordinateMatch[2]);
+        if(Math.abs(lat)>90||Math.abs(lon)>180)throw new Error('Coordinates are outside valid latitude/longitude ranges.');
+        loc={name:`${lat.toFixed(4)}°, ${lon.toFixed(4)}°`,lat,lon};
+      }else{
+        const result=await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(value)}&count=5&language=en&format=json`);
+        const place=result.results?.[0];
+        if(!place)throw new Error('Location not found. Try a city or coordinates.');
+        loc={name:[place.name,place.admin1,place.country].filter(Boolean).join(', '),lat:place.latitude,lon:place.longitude};
       }
-      state.location = loc; await refreshLocationData(true); statusToast(`Location changed to ${loc.name}`);
-    } catch (error) { statusToast(error.message, true); }
+      const updated=await refreshLocationData(true,loc);
+      if(updated)statusToast(`Location changed to ${loc.name}`);
+    }catch(error){statusToast(error.message,true);}
   }
-  async function refreshLocationData(fly = false) {
-    try {
-      await loadWeather(); updateTopLocation(); renderPage();
-      if (state.viewer && fly) flyGlobeToLocation();
-      else if (state.viewer) addLocationMarker();
-    } catch (error) {
-      statusToast(`Weather data could not be loaded: ${error.message}`, true);
+  async function refreshLocationData(fly=false,targetLocation=null) {
+    const previousLocation=state.location;
+    if(targetLocation)state.location=targetLocation;
+    try{
+      await loadWeather();
+      updateTopLocation();
       renderPage();
+      if(state.viewer&&fly)flyGlobeToLocation();
+      else if(state.viewer)addLocationMarker();
+      return true;
+    }catch(error){
+      if(targetLocation){state.location=previousLocation;updateTopLocation();}
+      state.weatherRefreshError=error?.message||'Weather refresh failed';
+      statusToast(`Weather data could not be loaded: ${state.weatherRefreshError}`,true);
+      renderPage();
+      return false;
     }
   }
   function updateTopLocation() {
@@ -472,6 +501,74 @@
   function pageHeading(title, description, action = '') {
     return `<div class="page-heading"><div><h1>${title}</h1><p>${description}</p></div><div class="right">${action}</div></div>`;
   }
+  function pageQualityNoticeMarkup() {
+    const page=state.page;
+    if(['API Management','Settings'].includes(page))return '';
+    const currentKey=state.location?`${state.location.lat.toFixed(4)},${state.location.lon.toFixed(4)}`:'';
+    const weatherMatches=!!state.weather&&!!state.weatherLocationKey&&state.weatherLocationKey===currentKey;
+    const timeLabel=value=>{
+      if(!value)return 'Not recorded in this session';
+      const date=new Date(value);
+      return Number.isFinite(date.getTime())?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(date)+' IST':'Timestamp unavailable';
+    };
+    const entries=[];
+    let note='Use the source notes on this page for the exact variable, unit, date range and spatial coverage.';
+    const add=(source,type,status='not verified',time=null)=>entries.push({source,type,status,time});
+    const addWeather=()=>add('Open-Meteo Forecast API','Forecast-grid output · modelled values, not a ground-station observation',!state.weather?'not loaded':!weatherMatches?'coordinate mismatch':state.weatherRefreshError?'last successful data retained · latest refresh failed':'loaded for selected coordinate',state.weatherFetchedAt);
+    if(['Overview','Global Intelligence','Weather','Rainfall'].includes(page)){
+      addWeather();
+      note='Forecast valid time and retrieval time are different. Weather-grid values describe the selected coordinate and are not direct station measurements.';
+    }else if(page==='Flood Intelligence'){
+      addWeather();
+      add('Supabase river_water_levels_raw','Stored Tamil Nadu river-station water-level records · metres','query performed on page load');
+      add('NDMA SACHET','Official CAP warning records · original issuer messages',state.indiaWarningMeta?.ok?(state.indiaWarningMeta.stale?'cached source snapshot · stale':'last retrieval succeeded'):state.indiaWarningMeta?.error?'latest feed check failed':'not yet checked',state.indiaWarningMeta?.fetchedAt||state.indiaWarningMeta?.checkedAt);
+      note='The baseline index is a transparent heuristic, not a calibrated flood probability. River records can be delayed and are not a substitute for official local flood warnings.';
+    }else if(page==='Ocean & Tsunami'){
+      add('Open-Meteo Marine API','Gridded marine model output · waves, swell, currents and model sea level',state.ocean?'retrieved':state.oceanError?'unavailable':'not loaded',state.oceanFetchedAt);
+      add('INCOIS','Official tsunami portal page/source check · not a location-specific all-clear',state.oceanOfficial?.tsunami?.status||'not verified',state.oceanOfficial?.checkedAt||null);
+      add('USGS earthquake catalogue','Detected earthquake event records · not tsunami confirmation',state.oceanQuakesFetchedAt?'retrieved':'not verified',state.oceanQuakesFetchedAt);
+      note='Modelled marine values, earthquake catalogues and station directories cannot confirm or rule out a tsunami. Follow current INCOIS bulletins and local authorities.';
+    }else if(page==='Thermal Satellite'){
+      add('NASA EOSDIS GIBS','Satellite browse imagery for selected product/date · not pixel-temperature analysis',state.thermalOverlay?'layer requested · tile availability checked by map':'map layer not confirmed');
+      add('Supabase modis_thermal_daily','Previously imported MODIS summary rows · separate from GIBS imagery','archive query shown in the lower panel');
+      note='Map request time is not satellite overpass time. A coloured browse tile is not a calibrated pixel-temperature export; retain acquisition date, satellite, unit and QC flags.';
+    }else if(page==='Cyclone Tracking'){
+      const ok=(state.cycloneSources||[]).filter(item=>item.ok).length,total=(state.cycloneSources||[]).length;
+      add('Cyclone source adapters','Mixture of official bulletins, global event records and historical best tracks',total?(state.cycloneOffline?'cached · last live refresh failed':ok+' of '+total+' source checks succeeded'):'not checked',state.cycloneFetchedAt);
+      note='Observed positions, forecast positions, official bulletins, global event detections and historical best tracks are different evidence types. An event record is not automatically a government warning.';
+    }else if(page==='Disaster Monitoring'){
+      const ok=(state.hazardSources||[]).filter(item=>item.ok).length,total=(state.hazardSources||[]).length;
+      add('GDACS / USGS event feeds','Global event detections · not equivalent to Indian government warnings',total?(state.hazardOffline?'cached · last live refresh failed':ok+' of '+total+' source checks succeeded'):'not checked',state.hazardFetchedAt);
+      add('NDMA SACHET','India official CAP bulletins · participating agencies only',state.indiaWarningMeta?.ok?(state.indiaWarningMeta.stale?'cached feed · stale':'last retrieval succeeded'):state.indiaWarningMeta?.error?'latest feed check failed':'not yet checked',state.indiaWarningMeta?.fetchedAt||state.indiaWarningMeta?.checkedAt);
+      note='Global event catalogues show detected events. Official warnings and protective instructions must be checked with the issuing Indian authority.';
+    }else if(page==='Historical Explorer'||['Global Climate','Global Rainfall','Ocean & Sea Level','Air Quality','Earth Observation'].includes(page)){
+      add('FORECASTRA historical catalogue','Provider catalogue metadata and Supabase import counts',historicalCatalogCache?.length?'catalogue returned source records':'catalogue not loaded');
+      note='A source registered in the catalogue is not proof that observations are downloaded. Reference images are not numerical time series; charts should use imported data with stated units, coverage and quality flags.';
+      if(page==='Global Climate')note='GISTEMP is a global temperature-anomaly record relative to its stated baseline; local gridded weather and global anomalies are not interchangeable.';
+      if(page==='Global Rainfall')note='IMERG satellite precipitation estimates, reanalysis rainfall and local gauge measurements are different products. Rainfall rates and accumulated millimetres must not be mixed.';
+      if(page==='Ocean & Sea Level')note='SST grids, altimetry and coastal tide-gauge observations use different spatial coverage and reference frames. A station identity and datum are required for local sea-level trends.';
+      if(page==='Air Quality')note='Ground pollutant concentrations and satellite aerosol optical depth are different quantities. Missing station measurements do not imply clean air.';
+      if(page==='Earth Observation')note='Optical, radar and thermal products have different acquisition times, units and quality masks. Missing or cloud-covered pixels are not zero observations.';
+    }else if(page==='Research AI'){
+      add('Research AI evidence context','Selected-location forecast, relevant stored observations, CAP records and uploaded data','assembled for each question',state.weatherFetchedAt);
+      note='The AI explains available evidence; it is not an independent sensor, warning authority or source of new measurements. Graphs are generated only when requested and only from a valid supplied series.';
+    }else if(page==='Data Laboratory'){
+      add('User-uploaded file','Values and column metadata from the uploaded file',state.dataset?'loaded':'no file loaded',state.dataset?.loadedAt||null);
+      note='Units, instrument method, time zone and data quality can only be verified when the uploaded file supplies those metadata. A statistical pattern is not automatically a scientific explanation.';
+    }else if(page==='Notification'){
+      add('NDMA SACHET All-India CAP','Original official bulletins · limited to feed contents',state.indiaWarningMeta?.ok?(state.indiaWarningMeta.stale?'cached feed · stale':'last retrieval succeeded'):state.indiaWarningMeta?.error?'latest feed check failed':'not yet checked',state.indiaWarningMeta?.fetchedAt||state.indiaWarningMeta?.checkedAt);
+      note='A missing, expired, delayed or unverified bulletin is not an all-clear. FORECASTRA relays original messages; the issuing authority remains responsible for instructions.';
+    }else if(page==='Reports'){
+      add('FORECASTRA report context','Only records available in the current page/session are included','generated on export',new Date().toISOString());
+      note='An export is a snapshot, not a new observation. Keep source dates, retrieval times, units and missing-data limitations attached to each result.';
+    }else return '';
+    if(weatherMatches&&state.weatherRefreshError&&['Overview','Global Intelligence','Weather','Rainfall','Flood Intelligence','Research AI'].includes(page)){
+      add('Latest weather refresh','Last successful weather values retained for the same selected coordinate','refresh failed · '+state.weatherRefreshError,state.weatherFetchedAt);
+    }
+    const rows=entries.map(item=>'<div class="data-quality-item"><span>'+escapeHTML(item.source)+'</span><strong>'+escapeHTML(item.status)+'</strong><small>'+escapeHTML(item.type)+(item.time?' · Retrieved/check time: '+escapeHTML(timeLabel(item.time)):' · Retrieval time not recorded here')+'</small></div>').join('');
+    return '<section class="data-quality-panel" role="note" aria-label="Data provenance and quality"><div class="data-quality-heading"><span>SCIENTIFIC DATA QUALITY</span><strong>PROVENANCE · FRESHNESS · LIMITATIONS</strong></div><div class="data-quality-grid">'+rows+'</div><p>'+escapeHTML(note)+'</p></section>';
+  }
+
   function currentOrDash(field) { return state.weather?.current?.[field] ?? '—'; }
   function globalIntelligencePage() {
     const weather = state.weather, current = weather?.current, todayMax = weather?.daily?.temperature_2m_max?.[0], todayMin = weather?.daily?.temperature_2m_min?.[0];
@@ -543,7 +640,7 @@
       <section class="weather-overview">
         <header class="overview-heading">
           <div><div class="overview-eyebrow">FORECASTRA / WEATHER INTELLIGENCE</div><h1>Weather overview</h1><p>Atmospheric conditions and the seven-day outlook for your selected location.</p></div>
-          <div class="overview-heading-actions"><span class="overview-live"><i></i> LIVE GRID FEED</span><button class="secondary-btn" id="refreshOverview">↻ &nbsp;Refresh</button></div>
+          <div class="overview-heading-actions"><span class="overview-live"><i></i> LATEST FORECAST GRID</span><button class="secondary-btn" id="refreshOverview">↻ &nbsp;Refresh</button></div>
         </header>
         <section class="weather-hero">
           <div class="sky-effects" aria-hidden="true"><span class="sky-rain"></span><span class="sky-fog"></span><span class="sky-stars"></span><span class="sky-clouds"></span><span class="sky-sunlight"></span></div>
@@ -641,12 +738,14 @@
       + '<div class="info-strip" style="margin-top:13px">Precipitation estimates are forecast-grid values, not a local rain-gauge reading. Rainfall can vary substantially over short distances.</div>';
   }
   function floodPage() {
-    const a = state.alertMetrics, score = Math.min(100, Math.round(((a.pastRain||0)/100*35 + (a.nextRain||0)/150*45 + (a.maxWind||0)/100*20)));
-    const level = score < 25 ? 'LOW SCREENING' : score < 50 ? 'MODERATE SCREENING' : score < 75 ? 'HIGH SCREENING' : 'VERY HIGH SCREENING';
+    const a=state.alertMetrics;
+    const hasBaseline=!!a.complete&&[a.pastRain,a.nextRain,a.maxWind].every(value=>value!==null&&Number.isFinite(Number(value)));
+    const score=hasBaseline?Math.min(100,Math.round((a.pastRain/100*35)+(a.nextRain/150*45)+(a.maxWind/100*20))):null;
+    const level=score===null?'INSUFFICIENT DATA':score<25?'LOW SCREENING':score<50?'MODERATE SCREENING':score<75?'HIGH SCREENING':'VERY HIGH SCREENING';
     return `${pageHeading('Flood Intelligence','Rainfall-led baseline screening · not a validated flood-depth or probability model')}
-      <div class="info-strip warning-strip">This is a research screening view, not an official flood warning. It does not include verified drainage capacity, river stage, land use, road condition, pothole evidence or calibrated historical flood labels.</div>
-      <div class="metric-grid">${metric('BASELINE SCREENING INDEX',score,'/100',level)}${metric('PAST 24 H RAIN',num(a.pastRain),'mm','Recent hourly accumulation')}${metric('NEXT 72 H RAIN',num(a.nextRain),'mm','Forecast accumulation')}${metric('ELEVATION',state.elevation==null?'—':num(state.elevation,0),'m','Open-Meteo elevation grid')}</div>
-      <div class="two-col">${panel('RAINFALL SIGNAL','',`<div class="chart-box"><canvas id="floodChart"></canvas></div>`)}${panel('MODEL A · BASELINE INPUTS','Transparent screening inputs',`<div class="coverage"><div class="list-row"><span>Recent rainfall</span><strong>${num(a.pastRain)} mm / 24 h</strong></div><div class="list-row"><span>Forecast rainfall</span><strong>${num(a.nextRain)} mm / 72 h</strong></div><div class="list-row"><span>Peak forecast wind</span><strong>${num(a.maxWind)} km/h</strong></div><div class="list-row"><span>Elevation</span><strong>${state.elevation==null?'Not available':num(state.elevation,0)+' m'}</strong></div><p style="margin-top:12px">Model B should add validated drainage, terrain, land-cover and road-condition evidence. Its performance must be compared with Model A using held-out historical events before drawing conclusions.</p></div>`)}</div>
+      <div class="info-strip warning-strip">This is a research screening view, not an official flood warning. It does not include verified drainage capacity, calibrated local river-stage thresholds, land use, road condition, pothole evidence or calibrated historical flood labels. A missing input never means low flood risk.</div>
+      <div class="metric-grid">${metric('BASELINE SCREENING INDEX',score===null?'DATA UNAVAILABLE':score,score===null?'':'/100',level)}${metric('PAST 24 H RAIN',num(a.pastRain),'mm','Recent hourly accumulation')}${metric('NEXT 72 H RAIN',num(a.nextRain),'mm','Forecast accumulation')}${metric('ELEVATION',state.elevation==null?'—':num(state.elevation,0),'m','Open-Meteo elevation grid')}</div>
+      <div class="two-col">${panel('RAINFALL SIGNAL','',`<div class="chart-box"><canvas id="floodChart"></canvas></div>`)}${panel('MODEL A · BASELINE INPUTS','Transparent screening inputs',`<div class="coverage"><div class="list-row"><span>Recent rainfall</span><strong>${num(a.pastRain)} mm / 24 h</strong></div><div class="list-row"><span>Forecast rainfall</span><strong>${num(a.nextRain)} mm / 72 h</strong></div><div class="list-row"><span>Peak forecast wind</span><strong>${num(a.maxWind)} km/h</strong></div><div class="list-row"><span>Elevation</span><strong>${state.elevation==null?'Not available':num(state.elevation,0)+' m'}</strong></div><p style="margin-top:12px">${hasBaseline?'All three baseline inputs were present when this screening index was calculated. It remains a transparent heuristic, not a calibrated flood probability.':'The index is withheld because one or more required inputs are missing. Missing data is not a low-risk result.'} Model B should add validated drainage, terrain, land-cover and road-condition evidence. Its performance must be compared with Model A using held-out historical events before drawing conclusions.</p></div>`)}</div>
       <section class="content-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h2>SUPABASE RIVER OBSERVATIONS</h2><p>Stored Tamil Nadu station records · source agency labels retained</p></div><button class="secondary-btn" id="refreshFloodDb">↻ Refresh</button></div><div id="floodDbRows" class="coverage">Loading stored river observations…</div></section>
       <section class="content-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h2>OFFICIAL FLOOD & DISASTER WARNINGS</h2><p>Open issuing-agency bulletins; FORECASTRA does not create official alerts</p></div></div><div id="officialAlertRows" class="coverage">Checking official alert records…</div>
       <div class="report-actions" style="margin-top:12px"><a class="secondary-btn" href="https://sachet.ndma.gov.in/" target="_blank" rel="noreferrer">NDMA SACHET live alerts ↗</a><a class="secondary-btn" href="https://mausam.imd.gov.in/responsive/districtWiseWarningGIS.php" target="_blank" rel="noreferrer">IMD district warnings ↗</a><a class="secondary-btn" href="https://ffs.india-water.gov.in/" target="_blank" rel="noreferrer">CWC flood forecasts ↗</a><a class="secondary-btn" href="https://aff.india-water.gov.in/home.php" target="_blank" rel="noreferrer">CWC 7-day flood advisories ↗</a></div></section>`;
@@ -694,7 +793,7 @@
           .select('state,agency,station,river,district,observed_at_local,water_level_m,quality_review_flags')
           .eq('state','Tamil Nadu').order('observed_at_local',{ascending:false}).limit(25),
         state.supabase.from('official_alerts')
-          .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,source_url,original_message,original_description,original_instruction,original_note,source_sender,source_language,event_name,urgency,certainty,cap_msg_type,source_identifier,onset_at,source_sent_at')
+          .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,cap_status,cap_msg_type,source_url,original_message,original_description,original_instruction,original_note,source_sender,source_language,event_name,urgency,certainty,source_identifier,onset_at,source_sent_at')
           .eq('source_agency','NDMA SACHET')
           .order('issued_at',{ascending:false}).limit(50)
       ]);
@@ -715,23 +814,14 @@
         // Retry a minimal indexed read so a wide CAP-enrichment query timeout
         // cannot hide the saved original issuer messages.
         const fallback=await state.supabase.from('official_alerts')
-          .select('source_agency,hazard_type,severity,headline,affected_area,issued_at,expires_at,alert_status,source_url,original_message')
+          .select('source_agency,hazard_type,severity,headline,affected_area,issued_at,expires_at,alert_status,cap_status,cap_msg_type,source_url,original_message')
           .eq('source_agency','NDMA SACHET')
           .order('issued_at',{ascending:false}).limit(10);
         if(fallback.error)throw new Error('Saved warning records could not be read: '+fallback.error.message);
         official=fallback.data||[];
       }
 
-      const now=Date.now();
-      const classified=(official||[]).map(item=>{
-        const expiry=item.expires_at?new Date(item.expires_at).getTime():NaN;
-        const storedStatus=String(item.alert_status||'unknown').toLowerCase();
-        const status=storedStatus==='cancelled'?'cancelled'
-          :storedStatus==='expired'||(Number.isFinite(expiry)&&expiry<=now)?'expired'
-          :storedStatus==='active'&&Number.isFinite(expiry)&&expiry>now?'active'
-          :'unknown';
-        return {...item,status,source_url:safeBulletinUrl(item.source_url)};
-      });
+      const classified=(official||[]).map(item=>({...item,status:classifyOfficialCapRecord(item),source_url:safeBulletinUrl(item.source_url)}));
       state.officialAlerts=classified.map(item=>({...item}));
 
       const active=classified.filter(item=>item.status==='active');
@@ -775,7 +865,8 @@
       const section=(heading,description,items,empty)=>{
         return '<section style="margin-top:14px"><div class="api-diagnostics-head"><div><h3>'+heading+' ('+items.length+')</h3><p>'+description+'</p></div></div>'+(items.length?items.map(card).join(''):'<div class="info-strip">'+empty+'</div>')+'</section>';
       };
-      alerts.dataset.feedState=feed.stale?'stale':feed.cached?'cached':'checked';
+      const feedMeta=state.indiaWarningMeta||{};
+      alerts.dataset.feedState=feedMeta.error?'error':feedMeta.stale?'stale':feedMeta.cached?'cached':feedMeta.ok?'checked':'not-verified';
       alerts.innerHTML=meta
         +section('ACTIVE OFFICIAL WARNINGS','Only records with a verified future CAP expiry appear here.',active,'No verified unexpired NDMA warnings are currently stored. Check the official NDMA and IMD portals for the latest advisories.')
         +section('EXPIRED WARNINGS','Historical bulletins retained for traceability; these are not live emergencies.',expired,'No expired warning records.')
@@ -1404,7 +1495,7 @@
         .select('satellite,product_id,collection,observation_date,lst_day,lst_night,lst_unit,qc_day,qc_night,source_file',{count:'exact'})
         .order('observation_date',{ascending:false}).limit(100);
       if (error) throw error;
-      const rows = Array.isArray(data) ? data : [];
+      const rows = Array.isArray(data) ? data.slice().sort((a,b)=>String(a.observation_date||'').localeCompare(String(b.observation_date||''))) : [];
       if (!rows.length) {
         summary.textContent = 'No existing MODIS thermal records were returned by Supabase.';
         table.innerHTML = '<div class="coverage">No stored rows are available.</div>';
@@ -1499,6 +1590,7 @@
         const {data,error}=await state.supabase.functions.invoke('forecastra-india-warnings',{body:{}});
         if(error)throw error;
         if(data?.error)throw new Error(data.error);
+        if(data?.ok===false)throw new Error('The warning ingestion function did not confirm a successful retrieval.');
         state.indiaWarningMeta={...(data||{}),ok:true,checkedAt:data?.checkedAt||new Date().toISOString(),promise:null};
       }catch(error){
         state.indiaWarningMeta={ok:false,error:error?.message||'National feed request failed',checkedAt:new Date().toISOString(),promise:null};
@@ -1508,31 +1600,33 @@
     state.indiaWarningMeta={...(state.indiaWarningMeta||{}),promise};
     return promise;
   }
+  function classifyOfficialCapRecord(item,now=Date.now()) {
+    const expiry=item?.expires_at?Date.parse(item.expires_at):NaN;
+    const stored=String(item?.alert_status||'unknown').toLowerCase();
+    const capStatus=String(item?.cap_status||'').toLowerCase();
+    const messageType=String(item?.cap_msg_type||'').toLowerCase();
+    if(stored==='cancelled'||messageType==='cancel')return 'cancelled';
+    if(stored==='expired'||(Number.isFinite(expiry)&&expiry<=now))return 'expired';
+    if(stored==='active'&&capStatus==='actual'&&['alert','update'].includes(messageType)&&Number.isFinite(expiry)&&expiry>now)return 'active';
+    return 'unknown';
+  }
+
   async function loadOfficialWarningsForNotifications() {
     if (!state.supabase) return;
     await refreshIndiaOfficialWarnings(false);
     try {
       let {data,error} = await state.supabase.from('official_alerts')
-        .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,source_url,original_message,original_description,original_instruction,original_note,source_sender,source_language,event_name,urgency,certainty,cap_msg_type,source_identifier,onset_at,source_sent_at')
+        .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,cap_status,cap_msg_type,source_url,original_message,original_description,original_instruction,original_note,source_sender,source_language,event_name,urgency,certainty,source_identifier,onset_at,source_sent_at')
         .eq('source_agency','NDMA SACHET')
         .order('issued_at',{ascending:false}).limit(50);
       if(error){
         const fallback=await state.supabase.from('official_alerts')
-          .select('source_agency,hazard_type,severity,headline,affected_area,issued_at,expires_at,alert_status,source_url,original_message')
+          .select('source_agency,hazard_type,severity,headline,affected_area,issued_at,expires_at,alert_status,cap_status,cap_msg_type,source_url,original_message')
           .eq('source_agency','NDMA SACHET').order('issued_at',{ascending:false}).limit(10);
         data=fallback.data; error=fallback.error;
       }
       if (error) throw error;
-      const now=Date.now();
-      state.officialAlerts=(data||[]).map(item=>{
-        const expiry=item.expires_at?Date.parse(item.expires_at):NaN;
-        const stored=String(item.alert_status||'unknown').toLowerCase();
-        const status=stored==='cancelled'?'cancelled'
-          :stored==='expired'||(Number.isFinite(expiry)&&expiry<=now)?'expired'
-          :stored==='active'&&Number.isFinite(expiry)&&expiry>now?'active'
-          :'unknown';
-        return {...item,status};
-      });
+      state.officialAlerts=(data||[]).map(item=>({...item,status:classifyOfficialCapRecord(item)}));
       const meta=state.indiaWarningMeta||{};
       state.officialAlertFeedStatus=meta.ok?'All-India SACHET feed checked · '+(meta.recordsUpserted??0)+' records processed'+(meta.stale?' · cached feed is stale':'')+'.':'National feed check failed; showing saved official records where available.';
     } catch(error) {
@@ -1555,7 +1649,7 @@
 
   function notificationsPage() {
     const a = state.alertMetrics;
-    const body = state.notifications.length ? state.notifications.map(item=>'<div class="list-row"><span><span class="status-pill '+(item.level==='red'?'warn':'')+'">'+escapeHTML(item.level.toUpperCase())+'</span> &nbsp;'+escapeHTML(item.title)+'<div class="metric-foot">'+escapeHTML(item.detail)+'</div></span><strong>'+escapeHTML(state.location.name)+'</strong></div>').join('') : '<div class="coverage">No threshold-based screening indicators are currently active for the selected location. This does not mean hazards are impossible.</div>';
+    const body = !a.available ? '<div class="coverage">Local screening indicators are unavailable because the required weather inputs were not returned. This is not an all-clear.</div>' : state.notifications.length ? state.notifications.map(item=>'<div class="list-row"><span><span class="status-pill '+(item.level==='red'?'warn':'')+'">'+escapeHTML(item.level.toUpperCase())+'</span> &nbsp;'+escapeHTML(item.title)+'<div class="metric-foot">'+escapeHTML(item.detail)+'</div></span><strong>'+escapeHTML(state.location.name)+'</strong></div>').join('') : '<div class="coverage">No threshold-based screening indicators are currently active for the selected location. This does not mean hazards are impossible.</div>';
     const official=state.officialAlerts||[];
     const formatTime=value=>value?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'Not supplied by issuer';
     const officialCards=official.length?official.map(item=>{
@@ -1611,16 +1705,16 @@
   function apiManagementPage() {
     const supabaseReady = Boolean(state.config.supabaseUrl && state.config.supabaseAnonKey);
     const services = [
-      {name:'GitHub Pages',kind:'Static website hosting',status:'Connected',detail:'FORECASTRA frontend is published from the GitHub repository.',symbol:'⌘'},
+      {name:'GitHub Pages',kind:'Static website hosting',status:'Repository target',detail:'The repository contains the static site. A successful publication must be confirmed separately in GitHub Actions.',symbol:'⌘'},
       {name:'Supabase',kind:'Authentication · Edge Functions · saved data',status:supabaseReady?'Configured':'Needs setup',detail:supabaseReady?'Project URL and publishable key are configured in the public client settings.':'Set the Supabase project URL and publishable key in docs/config.js.',symbol:'▦'},
-      {name:'Groq AI',kind:state.config.groqModel || 'openai/gpt-oss-120b',status:'Public · rate limited',detail:'Research AI is available without an account. Groq credentials remain server-side in Supabase secrets.',symbol:'✳'},
-      {name:'Open-Meteo',kind:'Forecast · Geocoding · Elevation',status:'Connected',detail:'Public endpoints provide current conditions, forecasts and elevation.',symbol:'◉'},
-      {name:'WeatherAPI.com',kind:'Secondary current-weather cross-check',status:'Server-side key required',detail:'Connect WEATHERAPI_KEY in Supabase Edge Function secrets. The key is never exposed in the browser.',symbol:'☁'},
-      {name:'OpenWeatherMap',kind:'Secondary current-weather cross-check',status:'Server-side key required',detail:'Connect OPENWEATHERMAP_API_KEY in Supabase Edge Function secrets. The key is never exposed in the browser.',symbol:'🌦'},
+      {name:'Groq AI',kind:state.config.groqModel || 'openai/gpt-oss-120b',status:'Test on request',detail:'The secure AI function attempts Groq first. Provider health is known only after an actual request succeeds.',symbol:'✳'},
+      {name:'Open-Meteo',kind:'Forecast · Geocoding · Elevation',status:state.weatherFetchedAt?'Fetched this session':'Public endpoint · not tested',detail:'Weather values are forecast-grid output for the selected coordinate, not a station measurement.',symbol:'◉'},
+      {name:'WeatherAPI.com',kind:'Secondary current-weather cross-check',status:'Not configured / tested',detail:'A WEATHERAPI_KEY secret and a successful provider request are required before this source can be used.',symbol:'☁'},
+      {name:'OpenWeatherMap',kind:'Secondary current-weather cross-check',status:'Not configured / tested',detail:'An OPENWEATHERMAP_API_KEY secret and a successful provider request are required before this source can be used.',symbol:'🌦'},
       {name:'RainViewer',kind:'Radar tile overlay',status:'Optional',detail:'Public radar tiles. Availability can vary by provider.',symbol:'⌁'},
       {name:'Cesium ion',kind:'Globe assets · Terrain',status:state.config.cesiumToken?'Configured':'Optional',detail:state.config.cesiumToken?'A browser-visible token is configured; restrict it to this site.':'The globe can use its available fallback without a Cesium token.',symbol:'◎'}
     ];
-    const configuredCount=services.filter(s=>['Connected','Configured','Server-side'].includes(s.status)).length;
+    const configuredCount=services.filter(s=>['Configured','Fetched this session'].includes(s.status)).length;
     const cards=services.map(service=>`
       <article class="api-service-card"><div class="api-service-icon" aria-hidden="true">${service.symbol}</div>
         <div class="api-service-main"><div class="api-service-top"><h3>${service.name}</h3><span class="status-pill">${service.status}</span></div>
@@ -1631,9 +1725,9 @@
           <div class="api-heading-actions"><button class="secondary-btn" id="refreshHealth">↻ &nbsp;Refresh status</button></div></div>
         <section class="api-summary"><div class="api-summary-copy"><span class="api-summary-label">INTEGRATION OVERVIEW</span><strong>${configuredCount}<small> / ${services.length}</small></strong><span>services configured or available</span></div>
           <div class="api-summary-note"><span class="api-summary-dot"></span><span>Private provider credentials stay in Supabase Edge Function secrets.</span></div></section>
-        <div class="api-section-head"><div><h2>CONNECTED SERVICES</h2><p>Cloudflare is not part of this deployment.</p></div><span class="api-section-meta">SERVICE DIRECTORY</span></div>
+        <div class="api-section-head"><div><h2>SERVICE CONFIGURATION</h2><p>Cloudflare is not part of this deployment.</p></div><span class="api-section-meta">SERVICE DIRECTORY</span></div>
         <div class="api-service-grid">${cards}</div>
-        <section class="api-diagnostics"><div class="api-diagnostics-head"><div><h2>CONNECTION DIAGNOSTICS</h2><p>Check the Supabase project connection.</p></div><span class="api-diagnostics-mark">LIVE</span></div>
+        <section class="api-diagnostics"><div class="api-diagnostics-head"><div><h2>CONNECTION DIAGNOSTICS</h2><p>Check the Supabase project connection.</p></div><span class="api-diagnostics-mark">READ-ONLY TEST</span></div>
           <div class="api-endpoint"><span>SUPABASE PROJECT</span><code>${supabaseReady?'Configured':'Not configured'}</code></div>
           <div class="api-endpoint"><span>AI FUNCTION</span><code>forecastra-ai</code></div>
           <div class="api-endpoint"><span>AI MODEL</span><code>${state.config.groqModel || 'openai/gpt-oss-120b'}</code></div>
@@ -2164,7 +2258,7 @@
         .map(q=>({...q,distanceKm:Math.round(distance(state.location.lat,state.location.lon,q.lat,q.lon))}));
       state.oceanQuakesFetchedAt=new Date().toISOString();
     }else{state.oceanQuakes=[];state.oceanQuakesFetchedAt=null;}
-    if(state.page==='Thermal Satellite'){renderPage();}
+    if(state.page==='Ocean & Tsunami'){renderPage();}
     if(!state.ocean&&state.oceanError)statusToast('Marine data unavailable: '+state.oceanError,true);
     if(!state.oceanOfficial)statusToast('INCOIS status could not be verified. Check the official bulletin.',true);
   }
@@ -2198,6 +2292,12 @@
       'Settings': settingsPage
     };
     view.innerHTML = (templates[state.page] || globalIntelligencePage)();
+    const qualityMarkup=pageQualityNoticeMarkup();
+    if(qualityMarkup){
+      const primaryHeading=view.querySelector('.page-heading, .overview-heading, .api-page-heading');
+      if(primaryHeading)primaryHeading.insertAdjacentHTML('afterend',qualityMarkup);
+      else view.insertAdjacentHTML('afterbegin',qualityMarkup);
+    }
     document.body.classList.toggle('research-ai-active',state.page==='Research AI');
     $('topTitle').textContent = state.page;
     $('topKicker').textContent = ({'Global Intelligence':'WORLDWIDE SITUATIONAL PICTURE','3D Earth':'GLOBAL OBSERVATION','Thermal Satellite':'SATELLITE IMAGERY WORKSPACE','Research AI':'ENVIRONMENTAL RESEARCH ASSISTANT',
@@ -2220,8 +2320,19 @@
     }
   }
   function chart(id, type, labels, datasets, options = {}) {
-    const canvas = $(id);
-    if (!canvas || !window.Chart) return null;
+    const canvas=$(id);
+    if(!canvas)return null;
+    if(!window.Chart){
+      const container=canvas.parentElement;
+      if(container&&!container.querySelector('.chart-empty-state')){
+        const empty=document.createElement('div');
+        empty.className='chart-empty-state';
+        empty.setAttribute('role','status');
+        empty.textContent='Chart.js did not load. This chart is unavailable; no substitute values have been drawn.';
+        container.append(empty);
+      }
+      return null;
+    }
     if (state.charts[id]) {
       try { state.charts[id].destroy(); } catch (_) {}
       delete state.charts[id];
@@ -2248,7 +2359,8 @@
       if (container) {
         const empty = document.createElement('div');
         empty.className = 'chart-empty-state';
-        empty.textContent = 'No valid values are available for this chart.';
+        empty.setAttribute('role','status');
+        empty.textContent = 'No valid source values are available for this chart. Missing data is not zero.';
         container.append(empty);
       }
       return null;
@@ -2963,14 +3075,19 @@ ${weatherReportHtml(d)}
   function exportForecastCSV(){const d=state.weather?.daily;if(!d){statusToast('Weather data is not available.',true);return;}const lines=['date,temp_min_c,temp_max_c,precipitation_mm,precipitation_probability_max_pct,wind_speed_max_kmh'];d.time.forEach((date,i)=>lines.push([date,d.temperature_2m_min[i],d.temperature_2m_max[i],d.precipitation_sum[i],d.precipitation_probability_max[i],d.wind_speed_10m_max[i]].join(',')));createDownload(`forecastra-forecast-${isoDate(new Date())}.csv`,lines.join('\n'),'text/csv');}
   async function refreshHealthStatus(){
     const el=$('healthResult');if(!el)return;
-    const {data}=await state.supabase?.auth.getSession() || {};
-    el.textContent = state.supabase
-      ? 'Supabase connected · public read access configured · AI function: forecastra-ai (no login required)'
-      : 'Supabase is not configured. Check the public project URL and publishable key in docs/config.js.';
+    if(!state.supabase){el.textContent='Supabase is not configured. Check the public project URL and publishable key in docs/config.js.';return;}
+    el.textContent='Testing read-only access to the official-alert table…';
+    try{
+      const {error}=await state.supabase.from('official_alerts').select('id',{head:true,count:'exact'}).limit(1);
+      if(error)throw error;
+      el.textContent='Supabase public Data API read succeeded. This verifies table access only; it does not test Groq/OpenRouter or every Edge Function.';
+    }catch(error){
+      el.textContent='Supabase read test failed: '+(error?.message||String(error))+' · Configured keys alone do not prove database connectivity.';
+    }
   }
   async function testGroqModels(){
     const el=$('healthResult');if(!el)return;
-    el.textContent='Groq model access is checked by the secure Supabase AI function when you send a Research AI prompt. Never expose the Groq key in this browser.';
+    el.textContent='AI provider health is tested when Research AI sends a request through forecastra-ai. This panel does not claim Groq or OpenRouter is healthy before a successful response. Provider credentials remain server-side.';
   }
   function saveSettings(){state.settings.autoSpeak=$('autoSpeakSetting')?.checked??true;state.settings.voice=$('voiceSetting')?.checked??true;localStorage.setItem('forecastraSettings',JSON.stringify(state.settings));localStorage.setItem('forecastraTheme',document.body.classList.contains('light')?'light':'dark');statusToast('Preferences saved on this device.');}
   function formatAssistantText(source){
