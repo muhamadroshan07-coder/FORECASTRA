@@ -922,6 +922,24 @@
         </div>
         <div id="historicalArchiveStatus" class="coverage" style="margin-top:12px">Catalogue is loaded from the FORECASTRA archive service. Stored observations are shown only after a successful ingestion.</div>
       </div>
+      <div class="content-card" style="margin-bottom:12px">
+        <div class="section-kicker">COMBINED ARCHIVE · EXISTING + GLOBAL</div>
+        <h3 style="margin:6px 0">Your existing records stay in place</h3>
+        <p class="metric-foot">This catalogue includes data already stored in FORECASTRA as well as new global-source registrations. The counts below are source-table counts, not a claim that all datasets cover every country or every day.</p>
+        <div class="metric-grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">
+          <div class="metric-card"><div class="metric-label">GLOBAL CYCLONE TRACKS</div><div class="metric-value">62,910</div><div class="metric-foot">IBTrACS · 1,861 storms</div></div>
+          <div class="metric-card"><div class="metric-label">LOCAL WEATHER DAYS</div><div class="metric-value">2,508</div><div class="metric-foot">NASA POWER · Chennai point</div></div>
+          <div class="metric-card"><div class="metric-label">RIVER LEVEL RECORDS</div><div class="metric-value">98,196</div><div class="metric-foot">4 Tamil Nadu stations</div></div>
+          <div class="metric-card"><div class="metric-label">INDIA FLOOD EVENTS</div><div class="metric-value">6,876</div><div class="metric-foot">IIT Delhi inventory</div></div>
+          <div class="metric-card"><div class="metric-label">MODIS LST RECORDS</div><div class="metric-value">68</div><div class="metric-foot">Terra + Aqua · short window</div></div>
+        </div>
+      </div>
+      <div class="content-card" style="margin-bottom:12px">
+        <div class="form-grid">
+          <div class="field"><label for="historicalCatalogSearch">SEARCH DATASETS</label><input id="historicalCatalogSearch" type="search" placeholder="Search provider, variable or dataset"></div>
+          <div class="field"><label for="historicalCatalogFilter">SHOW</label><select id="historicalCatalogFilter"><option value="all">All existing and global sources</option><option value="global">Global coverage</option><option value="regional">Regional / location-specific</option><option value="needs-action">Needs access or review</option><option value="loaded">Already loaded into Supabase</option></select></div>
+        </div>
+      </div>
       <div id="historicalCatalogGrid" class="metric-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
         <div class="content-card"><div class="coverage">Loading source catalogue…</div></div>
       </div>
@@ -942,30 +960,59 @@
         <div id="historyOutput" style="margin-top:12px">${panel('HISTORICAL DAILY WEATHER','','<div class="coverage">Choose a date range and load the selected coordinate.</div>')}</div>
       </div>`;
   }
+  let historicalCatalogCache = [];
   function historicalDatasetCard(dataset) {
     const status = String(dataset.status || 'catalogued').replace(/_/g,' ').toUpperCase();
-    const range = dataset.temporal_start ? (dataset.temporal_start + ' → ' + (dataset.temporal_end || 'latest available')) : 'Provider range varies / not confirmed';
+    const range = dataset.temporal_start ? (dataset.temporal_start + ' → ' + (dataset.temporal_end || 'latest available / not yet checked')) : 'Provider range varies / not confirmed';
     const units = dataset.units && typeof dataset.units === 'object' ? Object.entries(dataset.units).map(([k,v]) => k + ': ' + v).join(' · ') : 'See provider metadata';
     const auth = dataset.requires_auth ? 'Authentication required' : 'No API key listed';
     const license = dataset.license_name || 'Check product licence';
+    const meta = dataset.metadata && typeof dataset.metadata === 'object' ? dataset.metadata : {};
+    const count = Number(meta.record_count || 0);
+    const countLabel = count > 0 ? count.toLocaleString() + ' records already in Supabase' : (dataset.dataset_key === 'nasa-gistemp-v4' ? 'Catalogue only · no observations imported yet' : 'No ingested row count recorded');
+    const coverage = String(dataset.spatial_coverage || 'Coverage not specified');
+    const isGlobal = /global/i.test(coverage);
     return `<article class="content-card">
       <div class="section-kicker">${escapeHTML(dataset.provider || 'Provider')} · ${escapeHTML(dataset.data_type || 'Environmental data')}</div>
       <h3 style="margin:7px 0">${escapeHTML(dataset.title || dataset.dataset_key)}</h3>
       <p class="metric-foot">${escapeHTML(dataset.description || '')}</p>
-      <div class="coverage"><strong>Coverage:</strong> ${escapeHTML(range)}<br><strong>Resolution:</strong> ${escapeHTML(dataset.temporal_resolution || 'Product-dependent')}<br><strong>Units:</strong> ${escapeHTML(units)}<br><strong>Access:</strong> ${escapeHTML(auth)}<br><strong>Licence:</strong> ${escapeHTML(license)}<br><strong>Status:</strong> ${escapeHTML(status)}</div>
+      <div class="coverage"><strong>Spatial coverage:</strong> ${escapeHTML(coverage)}<br><strong>Time coverage:</strong> ${escapeHTML(range)}<br><strong>Resolution:</strong> ${escapeHTML(dataset.temporal_resolution || 'Product-dependent')}<br><strong>Units:</strong> ${escapeHTML(units)}<br><strong>Access:</strong> ${escapeHTML(auth)}<br><strong>Licence:</strong> ${escapeHTML(license)}<br><strong>Status:</strong> ${escapeHTML(status)}</div>
+      <div class="metric-foot" style="margin-top:8px"><strong>${escapeHTML(countLabel)}</strong>${meta.event_count ? ' · ' + Number(meta.event_count).toLocaleString() + ' events' : ''}</div>
       <div class="report-actions" style="margin-top:10px"><a class="text-link" href="${escapeHTML(dataset.source_url || '#')}" target="_blank" rel="noopener noreferrer">Provider page ↗</a> ${dataset.access_url ? `<a class="text-link" href="${escapeHTML(dataset.access_url)}" target="_blank" rel="noopener noreferrer">Data access ↗</a>` : ''}</div>
       ${dataset.citation ? `<p class="metric-foot" style="margin-top:8px">Citation: ${escapeHTML(dataset.citation)}</p>` : ''}
     </article>`;
   }
+  function renderHistoricalCatalog() {
+    const grid = $('historicalCatalogGrid');
+    if (!grid) return;
+    const query = String($('historicalCatalogSearch')?.value || '').trim().toLowerCase();
+    const filter = String($('historicalCatalogFilter')?.value || 'all');
+    const filtered = historicalCatalogCache.filter(dataset => {
+      const meta = dataset.metadata && typeof dataset.metadata === 'object' ? dataset.metadata : {};
+      const coverage = String(dataset.spatial_coverage || '');
+      const global = /global/i.test(coverage);
+      const loaded = Number(meta.record_count || 0) > 0;
+      const needsAction = ['auth_required','catalogued','error'].includes(String(dataset.status || ''));
+      const searchable = [dataset.provider,dataset.title,dataset.description,dataset.data_type,dataset.dataset_key,JSON.stringify(dataset.variables || [])].join(' ').toLowerCase();
+      if (query && !searchable.includes(query)) return false;
+      if (filter === 'global' && !global) return false;
+      if (filter === 'regional' && global) return false;
+      if (filter === 'needs-action' && !needsAction) return false;
+      if (filter === 'loaded' && !loaded) return false;
+      return true;
+    });
+    grid.innerHTML = filtered.length ? filtered.map(historicalDatasetCard).join('') : '<div class="content-card"><div class="coverage">No datasets match this filter.</div></div>';
+  }
   async function loadHistoricalCatalog() {
-    const grid = $('historicalCatalogGrid'), status = $('historicalArchiveStatus');
+    const status = $('historicalArchiveStatus');
     if (status) status.textContent = 'Checking FORECASTRA catalogue service…';
     try {
       const response = await fetch('https://jmwvpdpefpwybmgrywnt.supabase.co/functions/v1/forecastra-historical-data?action=catalog', {headers:{'Accept':'application/json'}});
       const payload = await response.json();
       if (!response.ok || !Array.isArray(payload.datasets)) throw new Error(payload.error || 'Catalogue request failed (HTTP ' + response.status + ')');
-      if (grid) grid.innerHTML = payload.datasets.map(historicalDatasetCard).join('');
-      if (status) status.textContent = payload.count + ' source records · Catalogue checked ' + new Date(payload.checkedAt).toLocaleString() + '. Provider-specific availability is shown separately.';
+      historicalCatalogCache = payload.datasets;
+      renderHistoricalCatalog();
+      if (status) status.textContent = payload.count + ' existing and global source records · Catalogue checked ' + new Date(payload.checkedAt).toLocaleString() + '. "Records already in Supabase" is shown only where a real source-table count was recorded.';
     } catch(error) {
       if (status) status.textContent = 'Could not load the archive catalogue: ' + error.message + '. Check the Supabase Edge Function and public read access.';
     }
@@ -1946,6 +1993,8 @@ ction>
     $('historyEnd')?.addEventListener('change',()=>{ if($('historyStart')) $('historyStart').max=$('historyEnd').value; });
     $('loadHistory')?.addEventListener('click',loadHistoricalPage);
     $('refreshHistoricalCatalog')?.addEventListener('click',loadHistoricalCatalog);
+    $('historicalCatalogSearch')?.addEventListener('input',renderHistoricalCatalog);
+    $('historicalCatalogFilter')?.addEventListener('change',renderHistoricalCatalog);
     $('verifyGistempAccess')?.addEventListener('click',verifyGistempProvider);
     $('loadGistempSeries')?.addEventListener('click',loadGistempObservations);
     if (state.page === 'Historical Explorer') { loadHistoricalCatalog(); loadGistempObservations(); }
