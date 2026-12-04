@@ -758,8 +758,8 @@
         +section('CANCELLED WARNINGS','Cancellation status supplied by the issuing authority.',cancelled,'No cancelled warning records.')
         +section('VALIDITY NOT CONFIRMED','Expiry is missing or could not be verified. These are not labelled active.',unknown,'No records with unknown validity.');
     }catch(error){
-      river.textContent='Could not load stored flood data: '+error.message;
-      alerts.innerHTML='<div class="info-strip warning-strip">Could not load enriched official warning records: '+escapeHTML(error.message)+'. Use the official NDMA and IMD portals below to verify current warnings.</div>';
+      if(river.textContent==='Loading stored river observations…')river.textContent='Stored river observations could not be loaded: '+error.message;
+      alerts.innerHTML='<div class="info-strip warning-strip"><strong>SAVED OFFICIAL WARNING RECORDS COULD NOT BE LOADED</strong><br>'+escapeHTML(error.message)+'<br>This is a database retrieval problem, not evidence that no warning exists. Try refreshing the saved records later and verify current instructions directly with NDMA SACHET and IMD.</div>';
     }
   }
   function cyclonePage() {
