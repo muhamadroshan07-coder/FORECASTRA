@@ -7,7 +7,7 @@
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
     config: {}, activeAIProvider: 'unknown', weather: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [], thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0,
+    notifications: [], chat: [], recognition: null, officialAlerts: [], researchStationLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false,
@@ -2377,8 +2377,12 @@ ${weatherReportHtml(d)}
     });
     list.scrollTop=list.scrollHeight;
   }
-  async function loadResearchStationObservations(){
-    if(Array.isArray(state.researchStationRows)) return state.researchStationRows;
+  async function loadResearchStationObservations(force=false){
+    const locationKey=`${Number(state.location?.lat).toFixed(4)},${Number(state.location?.lon).toFixed(4)}`;
+    if(!force&&Array.isArray(state.researchStationRows)&&state.researchStationLocationKey===locationKey) return state.researchStationRows;
+    state.researchStationRows=null;
+    state.researchNearestStation=null;
+    state.researchStationLocationKey=locationKey;
     if(!state.supabase) return [];
     const {data,error}=await state.supabase.from('river_water_levels_raw')
       .select('station,agency,state,district,river,latitude,longitude,observed_at_local,water_level_m,quality_review_flags,source_file')
@@ -2426,7 +2430,35 @@ ${weatherReportHtml(d)}
         }
       }catch(error){console.warn('Could not load official-alert context for Research AI:',error.message);}
     }
-    databaseContext.historicalCyclones=(state.cycloneRecords||[]).filter(r=>r.kind==='historical_track').slice(0,60).map(r=>({title:r.title,season:r.season,source:r.source,start:r.issuedAt,end:r.expiresAt,maxWindKt:r.maxWindKt,minPressureHpa:r.minPressureHpa,description:r.description,trackPoints:(r.track||[]).length,track:(r.track||[]).filter((p,i,a)=>i===0||i===a.length-1||i%Math.max(1,Math.floor(a.length/8))===0).slice(0,10)}));databaseContext.cycloneOfficialAlerts=(state.cycloneRecords||[]).filter(r=>r.kind==='official_alert').slice(0,30);databaseContext.cycloneGlobalEvents=(state.cycloneRecords||[]).filter(r=>r.kind==='global_event').slice(0,30);databaseContext.currentCycloneTracks=(state.cycloneRecords||[]).filter(r=>r.kind==='official_track').map(r=>({title:r.title,source:r.source,severity:r.severity,issuedAt:r.issuedAt,latestWindKmph:r.latestWindKmph,observedTrack:r.track,forecastTrack:r.forecastTrack}));const daily=state.weather?.daily||{};const today=String(state.weather?.current?.time||'').slice(0,10);const todayIndex=Math.max(0,(daily.time||[]).indexOf(today));const graphHourly=state.weather?.hourly||{};const hourlyStart=Math.max(0,(graphHourly.time||[]).findIndex(t=>t>=String(state.weather?.current?.time||'')));const researchGraphData={dailyOutlook:[todayIndex-1,todayIndex,todayIndex+1].filter(i=>i>=0&&(daily.time||[])[i]).map(i=>({date:daily.time[i],maxTempC:daily.temperature_2m_max?.[i],minTempC:daily.temperature_2m_min?.[i],rainMm:daily.precipitation_sum?.[i],rainChancePercent:daily.precipitation_probability_max?.[i],maxWindKmh:daily.wind_speed_10m_max?.[i]})),nextHours:(graphHourly.time||[]).slice(hourlyStart,hourlyStart+12).map((time,j)=>({time,temperatureC:graphHourly.temperature_2m?.[hourlyStart+j],precipitationMm:graphHourly.precipitation?.[hourlyStart+j],rainChancePercent:graphHourly.precipitation_probability?.[hourlyStart+j],windKmh:graphHourly.wind_speed_10m?.[hourlyStart+j]}))};return{location:state.location,retrievedAt:new Date().toISOString(),researchGraphData,current:state.weather?.current||null,daily:state.weather?.daily||null,elevationM:state.elevation,screeningIndicators:state.alertMetrics,databaseContext,uploadedWeatherDocument:state.weatherDocument?{name:state.weatherDocument.name,kind:state.weatherDocument.kind,dates:state.weatherDocument.dates,units:state.weatherDocument.units,findings:state.weatherDocument.findings,extractedText:state.weatherDocument.excerpt}:null,uploadedDataset:state.dataset?{name:state.dataset.name,rowCount:state.dataset.rows.length,columns:state.dataset.columns,columnProfiles:state.dataset.columnProfiles,numericSummary:state.dataset.summary,weatherReport:classifyWeatherDataset(state.dataset),sampleRows:state.dataset.rows.slice(0,20)}:null};
+    databaseContext.historicalCyclones=(state.cycloneRecords||[]).filter(r=>r.kind==='historical_track').slice(0,60).map(r=>({title:r.title,season:r.season,source:r.source,start:r.issuedAt,end:r.expiresAt,maxWindKt:r.maxWindKt,minPressureHpa:r.minPressureHpa,description:r.description,trackPoints:(r.track||[]).length,track:(r.track||[]).filter((p,i,a)=>i===0||i===a.length-1||i%Math.max(1,Math.floor(a.length/8))===0).slice(0,10)}));databaseContext.cycloneOfficialAlerts=(state.cycloneRecords||[]).filter(r=>r.kind==='official_alert').slice(0,30);databaseContext.cycloneGlobalEvents=(state.cycloneRecords||[]).filter(r=>r.kind==='global_event').slice(0,30);databaseContext.currentCycloneTracks=(state.cycloneRecords||[]).filter(r=>r.kind==='official_track').map(r=>({title:r.title,source:r.source,severity:r.severity,issuedAt:r.issuedAt,latestWindKmph:r.latestWindKmph,observedTrack:r.track,forecastTrack:r.forecastTrack}));const daily=state.weather?.daily||{};const today=String(state.weather?.current?.time||'').slice(0,10);const todayIndex=Math.max(0,(daily.time||[]).indexOf(today));const graphHourly=state.weather?.hourly||{};const hourlyStart=Math.max(0,(graphHourly.time||[]).findIndex(t=>t>=String(state.weather?.current?.time||'')));const researchGraphData={dailyOutlook:[todayIndex-1,todayIndex,todayIndex+1].filter(i=>i>=0&&(daily.time||[])[i]).map(i=>({date:daily.time[i],maxTempC:daily.temperature_2m_max?.[i],minTempC:daily.temperature_2m_min?.[i],rainMm:daily.precipitation_sum?.[i],rainChancePercent:daily.precipitation_probability_max?.[i],maxWindKmh:daily.wind_speed_10m_max?.[i]})),nextHours:(graphHourly.time||[]).slice(hourlyStart,hourlyStart+12).map((time,j)=>({time,temperatureC:graphHourly.temperature_2m?.[hourlyStart+j],precipitationMm:graphHourly.precipitation?.[hourlyStart+j],rainChancePercent:graphHourly.precipitation_probability?.[hourlyStart+j],windKmh:graphHourly.wind_speed_10m?.[hourlyStart+j]}))};return{
+      location:state.location,
+      retrievedAt:new Date().toISOString(),
+      timezone:selectedTimeZone(),
+      researchGraphData,
+      current:state.weather?.current||null,
+      daily:state.weather?.daily||null,
+      elevationM:state.elevation,
+      screeningIndicators:state.alertMetrics,
+      databaseContext,
+      researchAssistantGuidelines:[
+        'Speak like a clear, patient scientific research assistant: answer the exact question first, then explain the reason in everyday English.',
+        'Define technical terms briefly and use a concrete example when it helps. Match the depth to the question; do not turn every answer into a long report.',
+        'Use only values present in the supplied context. Never invent measurements, dates, station readings, graph values, sources, citations or alert status.',
+        'For every environmental value, distinguish direct station observations, satellite retrievals, reanalysis, model forecasts and derived indicators. Never describe a forecast-grid value as a ground measurement.',
+        'State the source, location, time period, unit and retrieval time when they matter. If a source timestamp is old or unavailable, say so.',
+        'Explain uncertainty, missing data and quality flags. A missing, stale or failed feed is unknown, not evidence that a hazard is absent.',
+        'Do not claim that correlation proves causation. Explain plausible mechanisms as possibilities unless the supplied evidence establishes them.',
+        'For climate claims, require an appropriate long-term, quality-controlled record and reference period; do not infer climate trends from a short forecast.',
+        'When a graph is requested, interpret only the chart data supplied by the application. Never make up a graph or claim that a graph was plotted if no valid data series exists.',
+        'Keep emergency information educational. Direct users to the responsible official authority for protective instructions; FORECASTRA is not an emergency-warning service.'
+      ],
+      dataCatalog:{
+        weatherForecast:{status:state.weather?'loaded':'not loaded',provider:'Open-Meteo',dataType:'modelled forecast grid',timezone:selectedTimeZone(),variables:['temperature','precipitation','precipitation probability','wind speed','humidity','cloud cover']},
+        riverStationObservations:{status:databaseContext.riverObservations.length?'loaded':'unavailable or not connected',dataType:'stored station observations',station:state.researchNearestStation?.name||null,distanceKm:state.researchNearestStation?.distanceKm??null,latestObservation:databaseContext.riverObservations.at(-1)?.observedAtLocal||null,qualityFlagsIncluded:true},
+        officialAlerts:{status:databaseContext.officialAlerts.length?'records returned':'no current records returned; feed availability must be checked separately',recordCount:databaseContext.officialAlerts.length},
+        uploadedDataset:{status:state.dataset?'loaded':'no dataset loaded',fileName:state.dataset?.name||null,rowCount:state.dataset?.rows?.length||0}
+      },
+      uploadedWeatherDocument:state.weatherDocument?{name:state.weatherDocument.name,kind:state.weatherDocument.kind,dates:state.weatherDocument.dates,units:state.weatherDocument.units,findings:state.weatherDocument.findings,extractedText:state.weatherDocument.excerpt}:null,uploadedDataset:state.dataset?{name:state.dataset.name,rowCount:state.dataset.rows.length,columns:state.dataset.columns,columnProfiles:state.dataset.columnProfiles,numericSummary:state.dataset.summary,weatherReport:classifyWeatherDataset(state.dataset),sampleRows:state.dataset.rows.slice(0,20)}:null};
   }
   function userRequestedGraph(question){
     return /\b(graph|chart|plot|visuali[sz]e|draw|show.*trend|plot.*trend)\b/i.test(String(question||''));
@@ -2473,7 +2505,7 @@ ${weatherReportHtml(d)}
       const rows=[...state.researchStationRows].filter(row=>Number.isFinite(Number(row.water_level_m))&&row.observed_at_local).sort((a,b)=>String(a.observed_at_local).localeCompare(String(b.observed_at_local)));
       if(!rows.length)return null;
       const nearest=state.researchNearestStation;
-      return {title:'Ground-station river water-level observations',source:nearest.name+' · '+(nearest.district||'Tamil Nadu')+' · '+nearest.distanceKm.toFixed(1)+' km away · '+rows.length+' recorded observations · latest stored '+rows[rows.length-1].observed_at_local+' · station measurements, not forecast-grid estimates',type:'line',labels:rows.map(row=>row.observed_at_local),datasets:[{label:'Observed river water level (m)',data:rows.map(row=>Number(row.water_level_m)),borderColor:'#70d6b1',backgroundColor:'rgba(112,214,177,.10)',fill:false,tension:0,pointRadius:2,borderWidth:2}],options:{scales:{y:{title:{display:true,text:'Water level (m)'}}}}};
+      return {title:'Ground-station river water-level observations',source:nearest.name+' · '+(nearest.district||'Tamil Nadu')+' · '+nearest.distanceKm.toFixed(1)+' km away · '+rows.length+' recorded observations · latest stored '+rows[rows.length-1].observed_at_local+' · station measurements, not forecast-grid estimates · quality flags are retained for review',type:'line',labels:rows.map(row=>row.observed_at_local),datasets:[{label:'Observed river water level (m)',data:rows.map(row=>Number(row.water_level_m)),borderColor:'#70d6b1',backgroundColor:'rgba(112,214,177,.10)',fill:false,tension:0,pointRadius:2,borderWidth:2}],options:{scales:{y:{title:{display:true,text:'Water level (m)'}}}}};
     }
     if(!weather?.daily||!weather?.hourly||!selected)return null;
     if(isHourly){
