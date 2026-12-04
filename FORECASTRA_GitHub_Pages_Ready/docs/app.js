@@ -541,6 +541,9 @@
       add('GDACS / USGS event feeds','Global event detections · not equivalent to Indian government warnings',total?(state.hazardOffline?'cached · last live refresh failed':ok+' of '+total+' source checks succeeded'):'not checked',state.hazardFetchedAt);
       add('NDMA SACHET','India official CAP bulletins · participating agencies only',state.indiaWarningMeta?.ok?(state.indiaWarningMeta.stale?'cached feed · stale':'last retrieval succeeded'):state.indiaWarningMeta?.error?'latest feed check failed':'not yet checked',state.indiaWarningMeta?.fetchedAt||state.indiaWarningMeta?.checkedAt);
       note='Global event catalogues show detected events. Official warnings and protective instructions must be checked with the issuing Indian authority.';
+    }else if(page==='Climate Analytics'){
+      add('Climate data products','Long-term historical and gridded products; product-specific baselines and quality checks apply',historicalCatalogCache?.length?'catalogue returned source records':'catalogue not loaded');
+      note='A climate trend requires a sufficiently long, quality-controlled record, a stated reference baseline and consistent spatial coverage. Forecasts and short-term weather anomalies are not climate trends.';
     }else if(page==='Historical Explorer'||['Global Climate','Global Rainfall','Ocean & Sea Level','Air Quality','Earth Observation'].includes(page)){
       add('FORECASTRA historical catalogue','Provider catalogue metadata and Supabase import counts',historicalCatalogCache?.length?'catalogue returned source records':'catalogue not loaded');
       note='A source registered in the catalogue is not proof that observations are downloaded. Reference images are not numerical time series; charts should use imported data with stated units, coverage and quality flags.';
