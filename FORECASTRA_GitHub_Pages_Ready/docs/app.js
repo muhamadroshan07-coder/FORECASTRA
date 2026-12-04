@@ -2820,7 +2820,7 @@
     const target=$('weatherAiExplanation');if(!target||!state.weatherDocument)return;
     target.textContent='Analysing the uploaded report with FORECASTRA Research AI…';
     try{
-      const context=await aiContext();
+      const context=await aiContext(question);
       const question='Analyse the uploaded weather report and explain it to a general reader. Identify report type and issuing organisation only when explicitly stated. Explain purpose, key findings, important variables and units, dates and validity period, affected locations, what values mean and practical meaning. Distinguish measured observations, forecasts, numerical model output, satellite/radar products and official warnings. Point out uncertainty, missing context, possible expiry and anything that cannot be established. Do not invent details or treat the document as a current official warning without evidence.';
       const result=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,context,history:[]})});
       target.textContent=result.answer||'The AI service returned no explanation.';
@@ -3519,7 +3519,11 @@ ${weatherReportHtml(d)}
       pending.innerHTML=formatAssistantText(finalAnswer);
       if(graphSpec)attachInlineResearchChart(pending,graphSpec);
       state.chat.push({role:'assistant',content:finalAnswer,...(graphSpec?{chartSpec:graphSpec}:{})});localStorage.setItem('forecastraResearchChat',JSON.stringify(state.chat.slice(-60)));
-      persistSupabaseResearchMessage('assistant',finalAnswer).catch(error=>console.warn('Research reply was not saved:',error.message));
+      try {
+        await persistSupabaseResearchMessage('assistant',finalAnswer);
+      } catch(error) {
+        console.warn('Research reply remains in this browser only; Supabase save failed:',error.message);
+      }
       if(state.talkMode&&state.settings.autoSpeak) speakAnswer(finalAnswer);
     }catch(error){
       state.activeAIProvider='none';
