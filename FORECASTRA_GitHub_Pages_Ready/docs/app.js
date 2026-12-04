@@ -565,7 +565,7 @@
             <article class="overview-provider-card"><div class="overview-provider-header"><span>WEATHER API 2</span><span class="overview-provider-mark">SECONDARY SOURCE</span></div><div class="overview-provider-provider">WeatherAPI.com adapter</div><div id="overviewProvider2" class="overview-provider-state">Optional provider is not connected in this edition.</div></article>
             <article class="overview-provider-card"><div class="overview-provider-header"><span>WEATHER API 3</span><span class="overview-provider-mark">SECONDARY SOURCE</span></div><div class="overview-provider-provider">OpenWeatherMap adapter</div><div id="overviewProvider3" class="overview-provider-state">Optional provider is not connected in this edition.</div></article>
           </div>
-          <div class="overview-provider-note">Independent source checks are shown only when their provider key is configured. Differences between providers are normal and should be reviewed with source, time and location in mind.</div>
+          <div class="overview-provider-note">Connect WEATHERAPI_KEY and OPENWEATHERMAP_API_KEY as secrets in Supabase Edge Function settings for forecastra-weather-sources. Independent source checks are then fetched for the selected location. Differences between providers are normal and should be reviewed with source, time and location in mind.</div>
         </section>
         <section class="overview-lower-grid">
           <div class="overview-data-card"><div class="overview-data-heading"><div><span class="overview-eyebrow">INTRADAY TREND</span><h2>Temperature movement</h2></div><span class="overview-unit">°C · HOURLY</span></div><div class="overview-temp-chart"><canvas id="overviewChart"></canvas></div></div>
@@ -1003,6 +1003,8 @@
       {name:'Supabase',kind:'Authentication · Edge Functions · saved data',status:supabaseReady?'Configured':'Needs setup',detail:supabaseReady?'Project URL and publishable key are configured in the public client settings.':'Set the Supabase project URL and publishable key in docs/config.js.',symbol:'▦'},
       {name:'Groq AI',kind:state.config.groqModel || 'openai/gpt-oss-120b',status:'Public · rate limited',detail:'Research AI is available without an account. Groq credentials remain server-side in Supabase secrets.',symbol:'✳'},
       {name:'Open-Meteo',kind:'Forecast · Geocoding · Elevation',status:'Connected',detail:'Public endpoints provide current conditions, forecasts and elevation.',symbol:'◉'},
+      {name:'WeatherAPI.com',kind:'Secondary current-weather cross-check',status:'Server-side key required',detail:'Connect WEATHERAPI_KEY in Supabase Edge Function secrets. The key is never exposed in the browser.',symbol:'☁'},
+      {name:'OpenWeatherMap',kind:'Secondary current-weather cross-check',status:'Server-side key required',detail:'Connect OPENWEATHERMAP_API_KEY in Supabase Edge Function secrets. The key is never exposed in the browser.',symbol:'🌦'},
       {name:'RainViewer',kind:'Radar tile overlay',status:'Optional',detail:'Public radar tiles. Availability can vary by provider.',symbol:'⌁'},
       {name:'Cesium ion',kind:'Globe assets · Terrain',status:state.config.cesiumToken?'Configured':'Optional',detail:state.config.cesiumToken?'A browser-visible token is configured; restrict it to this site.':'The globe can use its available fallback without a Cesium token.',symbol:'◎'}
     ];
@@ -1013,7 +1015,7 @@
         <div class="api-service-kind">${service.kind}</div><p>${service.detail}</p></div></article>`).join('');
     return `
       <div class="api-page">
-        <div class="api-page-heading"><div><div class="api-overline">PLATFORM CONFIGURATION / CONNECTIVITY</div><h1>API Management</h1><p>GitHub-hosted interface with a secure Supabase AI backend.</p></div>
+        <div class="api-page-heading"><div><div class="api-overline">PLATFORM CONFIGURATION / CONNECTIVITY</div><h1>API Management</h1><p>GitHub-hosted interface with secure Supabase Edge Functions for AI and weather providers.</p></div>
           <div class="api-heading-actions"><button class="secondary-btn" id="refreshHealth">↻ &nbsp;Refresh status</button></div></div>
         <section class="api-summary"><div class="api-summary-copy"><span class="api-summary-label">INTEGRATION OVERVIEW</span><strong>${configuredCount}<small> / ${services.length}</small></strong><span>services configured or available</span></div>
           <div class="api-summary-note"><span class="api-summary-dot"></span><span>Private provider credentials stay in Supabase Edge Function secrets.</span></div></section>
