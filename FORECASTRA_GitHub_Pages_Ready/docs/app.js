@@ -671,9 +671,9 @@
           .eq('source_agency','NDMA SACHET')
           .order('issued_at',{ascending:false}).limit(20)
       ]);
-      if(riverResult.error)throw riverResult.error;
-      const rows=riverResult.data||[];
-      if(!rows.length)river.innerHTML='<p>No river station records are stored yet.</p>';
+      const rows=riverResult.error?[]:(riverResult.data||[]);
+      if(riverResult.error)river.innerHTML='<p>Stored river readings could not be loaded in this request: '+escapeHTML(riverResult.error.message)+'. Official warning records are loaded separately below.</p>';
+      else if(!rows.length)river.innerHTML='<p>No river station records are stored yet.</p>';
       else{
         const latest=rows[0].observed_at_local;
         const ageHours=latest?Math.round((Date.now()-new Date(latest).getTime())/3600000):null;
@@ -683,8 +683,17 @@
 
       // Saved official bulletins are always displayed independently of feed refresh.
       // A slow upstream CAP refresh must not block previously stored records.
-      const {data:official,error:alertError}=alertResult;
-      if(alertError)throw alertError;
+      let official=alertResult.data||[];
+      if(alertResult.error){
+        // Retry a minimal indexed read so a wide CAP-enrichment query timeout
+        // cannot hide the saved original issuer messages.
+        const fallback=await state.supabase.from('official_alerts')
+          .select('source_agency,hazard_type,severity,headline,affected_area,issued_at,expires_at,alert_status,source_url,original_message')
+          .eq('source_agency','NDMA SACHET')
+          .order('issued_at',{ascending:false}).limit(10);
+        if(fallback.error)throw new Error('Saved warning records could not be read: '+fallback.error.message);
+        official=fallback.data||[];
+      }
 
       const now=Date.now();
       const classified=(official||[]).map(item=>{
@@ -1488,10 +1497,16 @@
   async function loadOfficialWarningsForNotifications() {
     if (!state.supabase) return;
     try {
-      const {data,error} = await state.supabase.from('official_alerts')
+      let {data,error} = await state.supabase.from('official_alerts')
         .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,source_url,original_message,original_description,original_instruction,original_note,source_sender,source_language,event_name,urgency,certainty,cap_msg_type,source_identifier,onset_at,source_sent_at')
         .eq('source_agency','NDMA SACHET')
-        .order('issued_at',{ascending:false}).limit(20);
+        .order('issued_at',{ascending:false}).limit(10);
+      if(error){
+        const fallback=await state.supabase.from('official_alerts')
+          .select('source_agency,hazard_type,severity,headline,affected_area,issued_at,expires_at,alert_status,source_url,original_message')
+          .eq('source_agency','NDMA SACHET').order('issued_at',{ascending:false}).limit(10);
+        data=fallback.data; error=fallback.error;
+      }
       if (error) throw error;
       const now=Date.now();
       state.officialAlerts=(data||[]).map(item=>{
