@@ -813,7 +813,6 @@
       <div class="forecast-archive-caution">Accuracy scores are deliberately withheld until independent, time-matched reference records exist. WeatherAPI current conditions are a cross-provider reference, not a verified station network. Missing observations are not counted as zero error.</div>
     </section>`;
   }
-  }
   function rainfallPage() {
     const daily = state.weather?.daily;
     const todayIndex = currentDailyIndex(daily);
