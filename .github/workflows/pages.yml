@@ -29,6 +29,8 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
+          grep -q "20261205-noaa-station-evidence-v5" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "forecastra-noaa-ghcnh-station" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-forecast-archive/index.ts
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-noaa-ghcnh-station/index.ts
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261205125000_forecast_vintage_archive_and_provider_verification.sql
