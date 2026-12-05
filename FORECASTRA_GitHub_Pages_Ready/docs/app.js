@@ -299,7 +299,7 @@
       current: 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,showers,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m',
       hourly: 'temperature_2m,precipitation,precipitation_probability,wind_speed_10m,relative_humidity_2m,cloud_cover',
       daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,relative_humidity_2m_mean,cloud_cover_mean,weather_code,sunrise,sunset',
-      past_days: '2', forecast_days: String(state.settings.forecastDays || 7), timezone: 'auto'
+      past_days: '2', forecast_days: String([7,14].includes(Number(state.settings.forecastDays)) ? Number(state.settings.forecastDays) : 7), timezone: 'auto'
     });
     const weather = await getJSON(`https://api.open-meteo.com/v1/forecast?${params}`);
     if(!weather?.current||!Array.isArray(weather?.hourly?.time)||!Array.isArray(weather?.daily?.time)){
@@ -619,18 +619,23 @@
     const current = currentData(), daily = state.weather?.daily, weather = state.weather;
     const code = current?.weather_code;
     const headline = ({0:'Clear skies',1:'Mostly sunny',2:'Partly cloudy',3:'Overcast',45:'Foggy conditions',48:'Foggy conditions',51:'Light drizzle',53:'Drizzle',55:'Dense drizzle',61:'Light rain',63:'Rain showers',65:'Heavy rain',71:'Light snow',73:'Snowfall',75:'Heavy snowfall',80:'Rain showers',81:'Rain showers',82:'Heavy showers',95:'Thunderstorms',96:'Thunderstorms',99:'Thunderstorms'})[code] || weatherDescription(code);
+    const todayIndex = Math.max(0,currentDailyIndex(daily));
+    const forecastIndices = dailyForecastIndices(daily,7);
     const dayLabel = date => date ? formatDateOnly(date,'en-IN',{weekday:'long'}) : '—';
-    const shortDay = (date,index) => index===0 ? 'Today' : (date ? formatDateOnly(date,'en-IN',{weekday:'short'}) : '—');
-    const sunrise = daily?.sunrise?.[0] ? daily.sunrise[0].slice(11,16) : '—';
-    const sunset = daily?.sunset?.[0] ? daily.sunset[0].slice(11,16) : '—';
-    const forecast = (daily?.time || []).slice(0,7).map((date,index)=>`
+    const shortDay = date => date===isoDate() ? 'Today' : (date ? formatDateOnly(date,'en-IN',{weekday:'short'}) : '—');
+    const sunrise = daily?.sunrise?.[todayIndex] ? daily.sunrise[todayIndex].slice(11,16) : '—';
+    const sunset = daily?.sunset?.[todayIndex] ? daily.sunset[todayIndex].slice(11,16) : '—';
+    const forecast = forecastIndices.map(dataIndex=>{
+      const date=daily.time[dataIndex];
+      return `
       <article class="overview-day">
-        <span class="overview-day-name">${shortDay(date,index)}</span>
-        <div class="overview-day-icon">${weatherIconMarkup(daily.weather_code?.[index],30)}</div>
-        <strong>${num(daily.temperature_2m_max?.[index],0)}°</strong>
-        <span class="overview-day-low">${num(daily.temperature_2m_min?.[index],0)}°</span>
-        <span class="overview-day-rain">${daily.precipitation_probability_max?.[index] == null ? '—' : Math.round(daily.precipitation_probability_max[index]) + '% rain'}</span>
-      </article>`).join('') || '<div class="overview-no-data">Seven-day forecast is not available yet.</div>';
+        <span class="overview-day-name">${shortDay(date)}</span>
+        <div class="overview-day-icon">${weatherIconMarkup(daily.weather_code?.[dataIndex],30)}</div>
+        <strong>${num(daily.temperature_2m_max?.[dataIndex],0)}°</strong>
+        <span class="overview-day-low">${num(daily.temperature_2m_min?.[dataIndex],0)}°</span>
+        <span class="overview-day-rain">${daily.precipitation_probability_max?.[dataIndex] == null ? '—' : Math.round(daily.precipitation_probability_max[dataIndex]) + '% rain'}</span>
+      </article>`;
+    }).join('') || '<div class="overview-no-data">Seven-day forecast is not available yet.</div>';
     const weatherStamp = current?.time ? `${current.time.replace('T',' ')} · ${weather?.timezone_abbreviation || weather?.timezone || 'local time'}` : 'Waiting for update';
     const location = escapeHTML(state.location.name);
     const temp = num(current?.temperature_2m,0);
@@ -674,7 +679,7 @@
                 <div class="weather-panel-heading"><span>DAYLIGHT WINDOW</span><span class="weather-panel-icon">☼</span></div>
                 <div class="sun-times"><div><span>SUNRISE</span><strong>${sunrise}</strong></div><div><span>SUNSET</span><strong>${sunset}</strong></div></div>
                 <svg class="sun-arc" viewBox="0 0 320 96" role="img" aria-label="Sunrise to sunset arc"><path class="sun-arc-track" d="M18 82 Q160 -45 302 82"/><path class="sun-arc-horizon" d="M18 82H302"/><path class="sun-arc-progress" d="M18 82 Q160 -45 302 82"/><circle cx="160" cy="18" r="5"/></svg>
-                <div class="weather-panel-foot"><span>Local solar times</span><span>${dayLabel(daily?.time?.[0])}</span></div>
+                <div class="weather-panel-foot"><span>Local solar times</span><span>${dayLabel(daily?.time?.[todayIndex])}</span></div>
               </section>
             </div>
           </div>
@@ -682,7 +687,7 @@
             <div><span>PRECIPITATION</span><strong>${rain}<small> mm</small></strong></div>
             <div><span>HUMIDITY</span><strong>${humidity}<small> %</small></strong></div>
             <div><span>WIND</span><strong>${wind}<small> km/h</small></strong></div>
-            <div><span>TODAY'S HIGH / LOW</span><strong>${num(daily?.temperature_2m_max?.[0],0)}° <small>/ ${num(daily?.temperature_2m_min?.[0],0)}°</small></strong></div>
+            <div><span>TODAY'S HIGH / LOW</span><strong>${num(daily?.temperature_2m_max?.[todayIndex],0)}° <small>/ ${num(daily?.temperature_2m_min?.[todayIndex],0)}°</small></strong></div>
           </div>
         </section>
         <section class="overview-forecast-section">
@@ -690,12 +695,12 @@
           <div class="overview-forecast-grid">${forecast}</div>
         </section>
         <section class="overview-provider-section">
-          <div class="overview-section-heading"><div><span class="overview-eyebrow">SOURCE CROSS-CHECK</span><h2>Additional weather sources</h2></div><button class="text-link-btn" id="refreshProviders">Refresh sources ↻</button></div>
+          <div class="overview-section-heading"><div><span class="overview-eyebrow">DATA SOURCE STATUS</span><h2>Forecast provenance and cross-check</h2></div><button class="text-link-btn" id="refreshProviders">Check WeatherAPI ↻</button></div>
           <div class="overview-provider-grid">
-            <article class="overview-provider-card"><div class="overview-provider-header"><span>WEATHER API 2</span><span class="overview-provider-mark">SECONDARY SOURCE</span></div><div class="overview-provider-provider">WeatherAPI.com adapter</div><div id="overviewProvider2" class="overview-provider-state">Optional provider is not connected in this edition.</div></article>
-            <article class="overview-provider-card"><div class="overview-provider-header"><span>WEATHER API 3</span><span class="overview-provider-mark">SECONDARY SOURCE</span></div><div class="overview-provider-provider">OpenWeatherMap adapter</div><div id="overviewProvider3" class="overview-provider-state">Optional provider is not connected in this edition.</div></article>
+            <article class="overview-provider-card"><div class="overview-provider-header"><span>PRIMARY FORECAST</span><span class="overview-provider-mark">MODELLED GRID</span></div><div class="overview-provider-provider">Open-Meteo forecast model</div><div class="overview-provider-state"><strong>Loaded for selected coordinates</strong><div class="overview-provider-meta"><span>Valid time: ${escapeHTML(weather?.current?.time || 'not supplied')}</span><span>Retrieved: ${state.weatherFetchedAt ? escapeHTML(new Intl.DateTimeFormat('en-IN',{timeZone:selectedTimeZone(),dateStyle:'medium',timeStyle:'short'}).format(new Date(state.weatherFetchedAt))) : 'not yet retrieved'}</span></div></div></article>
+            <article class="overview-provider-card"><div class="overview-provider-header"><span>OPTIONAL CROSS-CHECK</span><span class="overview-provider-mark">CURRENT CONDITIONS</span></div><div class="overview-provider-provider">WeatherAPI.com</div><div id="overviewProvider2" class="overview-provider-state">Not checked in this session. This provider is optional.</div></article>
           </div>
-          <div class="overview-provider-note">Connect WEATHERAPI_KEY and OPENWEATHERMAP_API_KEY as secrets in Supabase Edge Function settings for forecastra-weather-sources. Independent source checks are then fetched for the selected location. Differences between providers are normal and should be reviewed with source, time and location in mind.</div>
+          <div class="overview-provider-note">Open-Meteo supplies the primary forecast-grid values. WeatherAPI.com is an optional independent current-weather estimate, not a second forecast. Provider timestamps and locations must be compared before interpreting differences. Configure WEATHERAPI_KEY only as a Supabase Edge Function secret; never add a provider key to browser config.</div>
         </section>
         <section class="overview-lower-grid">
           <div class="overview-data-card"><div class="overview-data-heading"><div><span class="overview-eyebrow">INTRADAY TREND</span><h2>Temperature movement</h2></div><span class="overview-unit">°C · HOURLY</span></div><div class="overview-temp-chart"><canvas id="overviewChart"></canvas></div></div>
@@ -715,20 +720,34 @@
   }
   function weatherPage() {
     const daily = state.weather?.daily;
-    const forecastIndices = dailyForecastIndices(daily, 7);
+    const horizon = [7,14].includes(Number(state.settings.forecastDays)) ? Number(state.settings.forecastDays) : 7;
+    const forecastIndices = dailyForecastIndices(daily,horizon);
     const rows = forecastIndices.map(i => '<tr><td>' + formatDateOnly(daily.time[i], 'en-IN', {weekday:'short',day:'numeric',month:'short'}) + '</td><td>' + weatherDescription(daily.weather_code?.[i]) + '</td><td>' + num(daily.temperature_2m_min?.[i]) + '° / ' + num(daily.temperature_2m_max?.[i]) + '°</td><td>' + num(daily.precipitation_sum?.[i]) + ' mm</td><td>' + num(daily.precipitation_probability_max?.[i],0) + '%</td><td>' + num(daily.wind_speed_10m_max?.[i]) + ' km/h</td></tr>').join('') || '<tr><td colspan="6" class="empty-cell">Forecast data not loaded.</td></tr>';
     const c = currentData();
+    const timezone = state.weather?.timezone_abbreviation || state.weather?.timezone || 'provider timezone unavailable';
+    const retrieved = state.weatherFetchedAt ? new Intl.DateTimeFormat('en-IN',{timeZone:selectedTimeZone(),dateStyle:'medium',timeStyle:'short'}).format(new Date(state.weatherFetchedAt)) : 'Not retrieved';
+    const horizonControl = `<div class="forecast-toolbar"><div class="forecast-horizon-control" role="group" aria-label="Forecast horizon">
+      <button type="button" data-forecast-days="7" class="${horizon===7?'active':''}" aria-pressed="${horizon===7}">7 days</button>
+      <button type="button" data-forecast-days="14" class="${horizon===14?'active':''}" aria-pressed="${horizon===14}">14 days</button>
+    </div><button class="secondary-btn" id="refreshWeatherForecast">↻ Refresh forecast</button></div>`;
     const forecastGraphs = [
-      panel('TEMPERATURE RANGE', 'Daily minimum and maximum · °C', '<div class="chart-box"><canvas id="forecastOutlookChart" aria-label="Seven-day minimum and maximum temperature forecast"></canvas></div>'),
-      panel('DAILY RAINFALL', 'Forecast accumulation · mm/day', '<div class="chart-box"><canvas id="forecastRainChart" aria-label="Seven-day rainfall forecast"></canvas></div>'),
-      panel('RAIN PROBABILITY', 'Maximum daily chance · percent', '<div class="chart-box"><canvas id="forecastProbabilityChart" aria-label="Seven-day precipitation probability forecast"></canvas></div>'),
-      panel('MAXIMUM WIND', 'Daily maximum wind speed · km/h', '<div class="chart-box"><canvas id="forecastWindChart" aria-label="Seven-day maximum wind forecast"></canvas></div>')
+      panel('TEMPERATURE RANGE', `${horizon}-day daily minimum and maximum · °C`, `<div class="chart-box"><canvas id="forecastOutlookChart" aria-label="${horizon}-day minimum and maximum temperature forecast"></canvas></div>`),
+      panel('DAILY RAINFALL', `${horizon}-day forecast accumulation · mm/day`, '<div class="chart-box"><canvas id="forecastRainChart" aria-label="Daily rainfall forecast"></canvas></div>'),
+      panel('RAIN PROBABILITY', 'Maximum daily precipitation probability · percent', '<div class="chart-box"><canvas id="forecastProbabilityChart" aria-label="Daily precipitation probability forecast"></canvas></div>'),
+      panel('MAXIMUM WIND', 'Daily maximum wind speed · km/h', '<div class="chart-box"><canvas id="forecastWindChart" aria-label="Daily maximum wind forecast"></canvas></div>')
     ].join('');
-    return pageHeading('Weather','Current conditions and a seven-day forecast for the selected location')
+    return pageHeading('Weather','Live conditions and a selectable 7- or 14-day Open-Meteo forecast for the selected location.',horizonControl)
+      + `<div class="forecast-context-strip">
+        <div><span>SELECTED LOCATION</span><strong>${escapeHTML(state.location.name)}</strong></div>
+        <div><span>MODEL TIME ZONE</span><strong>${escapeHTML(timezone)}</strong></div>
+        <div><span>DATA RETRIEVED</span><strong>${escapeHTML(retrieved)}</strong></div>
+        <div><span>FORECAST HORIZON</span><strong>${horizon} days · ${forecastIndices.length} dates available</strong></div>
+      </div>`
       + '<div class="metric-grid">' + metric('TEMPERATURE',num(c?.temperature_2m),'°C',weatherDescription(c?.weather_code)) + metric('FEELS LIKE',num(c?.apparent_temperature),'°C','Apparent temperature') + metric('HUMIDITY',num(c?.relative_humidity_2m,0),'%','Relative humidity') + metric('WIND',num(c?.wind_speed_10m),'km/h','10 m wind') + '</div>'
-      + '<div class="two-col">' + panel('HOURLY TEMPERATURE & WIND','Separate axes · °C and km/h · recent modelled values and forecast','<div class="chart-box"><canvas id="weatherChart"></canvas></div>') + panel('CURRENT CONDITIONS','Current grid estimate','<div class="coverage"><div class="list-row"><span>Condition</span><strong>' + weatherDescription(c?.weather_code) + '</strong></div><div class="list-row"><span>Pressure</span><strong>' + num(c?.pressure_msl,0) + ' hPa</strong></div><div class="list-row"><span>Cloud cover</span><strong>' + num(c?.cloud_cover,0) + '%</strong></div><div class="list-row"><span>Precipitation</span><strong>' + num(c?.precipitation) + ' mm</strong></div><div class="list-row"><span>Wind direction</span><strong>' + num(c?.wind_direction_10m,0) + '°</strong></div></div>') + '</div>'
+      + '<div class="two-col">' + panel('HOURLY TEMPERATURE & WIND','Recent model context and near-term forecast · separate °C and km/h axes','<div class="chart-box"><canvas id="weatherChart"></canvas></div>') + panel('CURRENT CONDITIONS','Current model-grid estimate','<div class="coverage"><div class="list-row"><span>Condition</span><strong>' + weatherDescription(c?.weather_code) + '</strong></div><div class="list-row"><span>Model-valid time</span><strong>' + escapeHTML(c?.time || 'Not supplied') + '</strong></div><div class="list-row"><span>Timezone</span><strong>' + escapeHTML(timezone) + '</strong></div><div class="list-row"><span>Pressure</span><strong>' + num(c?.pressure_msl,0) + ' hPa</strong></div><div class="list-row"><span>Cloud cover</span><strong>' + num(c?.cloud_cover,0) + '%</strong></div><div class="list-row"><span>Precipitation</span><strong>' + num(c?.precipitation) + ' mm</strong></div><div class="list-row"><span>Wind direction</span><strong>' + num(c?.wind_direction_10m,0) + '°</strong></div></div>') + '</div>'
       + '<div class="two-col forecast-graph-grid">' + forecastGraphs + '</div>'
-      + '<div class="content-card" style="margin-top:14px"><h3>SEVEN-DAY FORECAST VALUES</h3><p class="metric-foot">Only today and future forecast dates are shown. Values come from the Open-Meteo forecast grid.</p><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>DATE</th><th>CONDITION</th><th>MIN / MAX</th><th>PRECIPITATION</th><th>RAIN CHANCE</th><th>MAX WIND</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+      + `<div class="content-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h3>${horizon}-DAY FORECAST VALUES</h3><p class="metric-foot">Dates are filtered from the provider's local calendar so the two contextual past days are not mislabelled as future forecasts. Values are modelled grid output, not station measurements.</p></div></div><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>DATE</th><th>CONDITION</th><th>MIN / MAX</th><th>PRECIPITATION</th><th>RAIN CHANCE</th><th>MAX WIND</th></tr></thead><tbody>${rows}</tbody></table></div></div>`
+      + '<div class="forecast-lead-note"><strong>INTERPRETING THE OUTLOOK</strong><span>Longer lead times are more uncertain. The 14-day view is an extended model outlook, not a guarantee; local conditions can differ from grid estimates. Check the latest official forecast and warnings before making safety decisions.</span></div>';
   }
   function rainfallPage() {
     const daily = state.weather?.daily;
@@ -1683,13 +1702,13 @@
     const target = $(targetId); if (!target) return;
     if (error) { target.innerHTML = `<span class="overview-provider-error">${escapeHTML(stateText)}</span>`; return; }
     if (!values) { target.textContent = stateText; return; }
-    target.innerHTML = `<div class="overview-provider-reading"><strong>${escapeHTML(values.temperature)}</strong><span>°C</span><em>${escapeHTML(values.condition)}</em></div><div class="overview-provider-meta"><span>Humidity ${escapeHTML(values.humidity)}%</span><span>Wind ${escapeHTML(values.wind)} km/h</span></div>`;
+    target.innerHTML = `<div class="overview-provider-reading"><strong>${escapeHTML(values.temperature)}</strong><span>°C</span><em>${escapeHTML(values.condition)}</em></div><div class="overview-provider-meta"><span>Humidity ${escapeHTML(values.humidity)}%</span><span>Wind ${escapeHTML(values.wind)} km/h</span><span>Observed: ${escapeHTML(values.observedAt || 'time not supplied')}</span><span>Provider location: ${escapeHTML(values.location || 'not supplied')}</span></div>`;
   }
   async function refreshAdditionalWeatherProviders() {
-    const second = $('overviewProvider2'), third = $('overviewProvider3');
-    if (!second || !third) return;
+    if (!$('overviewProvider2')) return;
+    const button=$('refreshProviders');
+    if(button){button.disabled=true;button.textContent='Checking…';}
     renderSecondaryProvider('overviewProvider2','Checking WeatherAPI.com…');
-    renderSecondaryProvider('overviewProvider3','Checking OpenWeatherMap…');
     const coordinates = `lat=${encodeURIComponent(state.location.lat)}&lon=${encodeURIComponent(state.location.lon)}`;
     try {
       const data = await getJSON(`/api/weather-sources?${coordinates}`);
@@ -1699,22 +1718,15 @@
           temperature: num(a.temperature,1),
           condition: a.condition || 'Condition unavailable',
           humidity: num(a.humidity,0),
-          wind: num(a.windKph,1)
+          wind: num(a.windKph,1),
+          observedAt:a.observedAt || null,
+          location:a.location || null
         });
       } else renderSecondaryProvider('overviewProvider2',a.error || 'WeatherAPI.com is not configured.',true,true);
-      const b = data.openweathermap || {};
-      if (b.temperature !== null && b.temperature !== undefined) {
-        renderSecondaryProvider('overviewProvider3','', {
-          temperature: num(b.temperature,1),
-          condition: b.condition || 'Condition unavailable',
-          humidity: num(b.humidity,0),
-          wind: num(b.windKph,1)
-        });
-      } else renderSecondaryProvider('overviewProvider3',b.error || 'OpenWeatherMap is not configured.',true,true);
     } catch (error) {
-      const message = error?.message || 'Secondary weather sources are unavailable.';
-      renderSecondaryProvider('overviewProvider2',message,true,true);
-      renderSecondaryProvider('overviewProvider3',message,true,true);
+      renderSecondaryProvider('overviewProvider2',error?.message || 'WeatherAPI.com is unavailable.',null,true);
+    } finally {
+      if(button){button.disabled=false;button.textContent='Check WeatherAPI ↻';}
     }
   }
 
@@ -1725,8 +1737,7 @@
       {name:'Supabase',kind:'Authentication · Edge Functions · saved data',status:supabaseReady?'Configured':'Needs setup',detail:supabaseReady?'Project URL and publishable key are configured in the public client settings.':'Set the Supabase project URL and publishable key in docs/config.js.',symbol:'▦'},
       {name:'Groq AI',kind:state.config.groqModel || 'openai/gpt-oss-120b',status:'Test on request',detail:'The secure AI function attempts Groq first. Provider health is known only after an actual request succeeds.',symbol:'✳'},
       {name:'Open-Meteo',kind:'Forecast · Geocoding · Elevation',status:state.weatherFetchedAt?'Fetched this session':'Public endpoint · not tested',detail:'Weather values are forecast-grid output for the selected coordinate, not a station measurement.',symbol:'◉'},
-      {name:'WeatherAPI.com',kind:'Secondary current-weather cross-check',status:'Not configured / tested',detail:'A WEATHERAPI_KEY secret and a successful provider request are required before this source can be used.',symbol:'☁'},
-      {name:'OpenWeatherMap',kind:'Secondary current-weather cross-check',status:'Not configured / tested',detail:'An OPENWEATHERMAP_API_KEY secret and a successful provider request are required before this source can be used.',symbol:'🌦'},
+      {name:'WeatherAPI.com',kind:'Optional independent current-weather estimate',status:'Optional · test on request',detail:'Only the server-side WEATHERAPI_KEY is used by the cross-check adapter. The primary forecast continues to use Open-Meteo.',symbol:'☁'},
       {name:'RainViewer',kind:'Radar tile overlay',status:'Optional',detail:'Public radar tiles. Availability can vary by provider.',symbol:'⌁'},
       {name:'Cesium ion',kind:'Globe assets · Terrain',status:state.config.cesiumToken?'Configured':'Optional',detail:state.config.cesiumToken?'A browser-visible token is configured; restrict it to this site.':'The globe can use its available fallback without a Cesium token.',symbol:'◎'}
     ];
@@ -2453,7 +2464,8 @@
     const hourEnd = Math.min((hourly.time || []).length, nowIndex + 48);
     const hourTimes = (hourly.time || []).slice(hourStart, hourEnd);
     const hourLabels = hourlyAxisLabels(hourTimes);
-    const futureIndices = dailyForecastIndices(daily, 7);
+    const forecastHorizon = state.page === 'Weather' && [7,14].includes(Number(state.settings.forecastDays)) ? Number(state.settings.forecastDays) : 7;
+    const futureIndices = dailyForecastIndices(daily, forecastHorizon);
     const futureLabels = dailyAxisLabels(daily, futureIndices);
     const valueAt = (key, index) => daily[key]?.[index] ?? null;
 
@@ -2609,6 +2621,26 @@
   function bindPageEvents() {
     $('refreshGlobal')?.addEventListener('click',()=>refreshLocationData(false));
     $('refreshOverview')?.addEventListener('click',()=>refreshLocationData(false));
+    $('refreshWeatherForecast')?.addEventListener('click',()=>refreshLocationData(false));
+    document.querySelectorAll('[data-forecast-days]').forEach(button=>button.addEventListener('click',async()=>{
+      const requested=Number(button.dataset.forecastDays);
+      if(![7,14].includes(requested)||requested===Number(state.settings.forecastDays))return;
+      const previous=state.settings.forecastDays;
+      state.settings.forecastDays=requested;
+      document.querySelectorAll('[data-forecast-days]').forEach(item=>item.disabled=true);
+      button.textContent='Loading…';
+      try{
+        await loadWeather();
+        localStorage.setItem('forecastraSettings',JSON.stringify(state.settings));
+        renderPage();
+        statusToast(`${requested}-day forecast loaded for ${state.location.name}.`);
+      }catch(error){
+        state.settings.forecastDays=previous;
+        state.weatherRefreshError=error?.message||'Forecast refresh failed';
+        renderPage();
+        statusToast(`Could not load the ${requested}-day forecast: ${state.weatherRefreshError}`,true);
+      }
+    }));
     $('refreshProviders')?.addEventListener('click',refreshAdditionalWeatherProviders);
     $('refreshOcean')?.addEventListener('click',loadOceanData);
     if (state.page === 'Thermal Satellite') {
@@ -3589,7 +3621,7 @@ ${weatherReportHtml(d)}
     $('mobileScrim').addEventListener('click',()=>{$('sidebar').classList.remove('open');$('mobileScrim').classList.remove('show');});
   }
   async function init(){
-    const saved=JSON.parse(localStorage.getItem('forecastraSettings')||'{}');state.settings={...state.settings,...saved};try{const localChat=JSON.parse(localStorage.getItem('forecastraResearchChat')||'[]');if(Array.isArray(localChat))state.chat=localChat.filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string').slice(-60);}catch{state.chat=[];}
+    const saved=JSON.parse(localStorage.getItem('forecastraSettings')||'{}');state.settings={...state.settings,...saved};state.settings.forecastDays=[7,14].includes(Number(state.settings.forecastDays))?Number(state.settings.forecastDays):7;try{const localChat=JSON.parse(localStorage.getItem('forecastraResearchChat')||'[]');if(Array.isArray(localChat))state.chat=localChat.filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string').slice(-60);}catch{state.chat=[];}
     if(localStorage.getItem('forecastraTheme')==='light')document.body.classList.add('light');
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
     bindNavigationAndHeader();clockTick();setInterval(clockTick,1000);updateTopLocation();
