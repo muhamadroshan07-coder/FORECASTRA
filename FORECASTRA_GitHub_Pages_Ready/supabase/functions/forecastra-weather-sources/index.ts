@@ -1,0 +1,139 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const ALLOWED_ORIGIN = "https://muhamadroshan07-coder.github.io";
+const corsHeaders = {
+  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "86400",
+  "Vary": "Origin",
+  "Content-Type": "application/json",
+  "Cache-Control": "no-store",
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: corsHeaders });
+
+async function sha256(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function fetchWeatherApi(lat: number, lon: number, key: string) {
+  const url = new URL("https://api.weatherapi.com/v1/current.json");
+  url.search = new URLSearchParams({
+    key,
+    q: `${lat},${lon}`,
+    aqi: "no",
+  }).toString();
+
+  const response = await fetch(url, {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(12_000),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const detail = String(payload?.error?.message || "").slice(0, 180);
+    throw new Error(
+      "WeatherAPI.com returned HTTP " + response.status +
+      (detail ? ": " + detail : ""),
+    );
+  }
+
+  const current = payload?.current;
+  if (!current || !Number.isFinite(Number(current.temp_c))) {
+    throw new Error("WeatherAPI.com returned an incomplete current-conditions record.");
+  }
+
+  return {
+    configured: true,
+    temperature: Number(current.temp_c),
+    condition: String(current.condition?.text || "Condition unavailable"),
+    humidity: Number.isFinite(Number(current.humidity)) ? Number(current.humidity) : null,
+    windKph: Number.isFinite(Number(current.wind_kph)) ? Number(current.wind_kph) : null,
+    observedAt: current.last_updated || null,
+    location: [payload.location?.name, payload.location?.region, payload.location?.country]
+      .filter(Boolean).join(", ") || null,
+  };
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    if (req.headers.get("origin") !== ALLOWED_ORIGIN) {
+      return new Response("Origin is not allowed.", { status: 403, headers: corsHeaders });
+    }
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
+  if (req.method !== "POST") return json({ error: "Use POST for weather source requests." }, 405);
+  if (req.headers.get("origin") !== ALLOWED_ORIGIN) return json({ error: "Origin is not allowed." }, 403);
+
+  let body: Record<string, unknown>;
+  try {
+    const raw = await req.text();
+    if (new TextEncoder().encode(raw).length > 2_000) {
+      return json({ error: "Request is too large." }, 413);
+    }
+    body = JSON.parse(raw);
+  } catch {
+    return json({ error: "The request body must be valid JSON." }, 400);
+  }
+
+  const lat = Number(body.lat);
+  const lon = Number(body.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) ||
+      lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+    return json({ error: "A valid latitude and longitude are required." }, 400);
+  }
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceRoleKey) {
+    return json({ error: "The server-side request-limit service is not configured." }, 503);
+  }
+
+  const forwardedIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const db = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: allowed, error: limitError } = await db.rpc("consume_forecastra_ai_limit", {
+    p_ip_hash: await sha256("weatherapi:" + forwardedIp),
+    p_limit: 12,
+  });
+  if (limitError) {
+    console.error("Weather cross-check rate limit could not be checked:", limitError.message);
+    return json({ error: "Could not verify the weather cross-check request limit." }, 503);
+  }
+  if (allowed !== true) {
+    return json({ error: "Weather cross-check request limit reached. Try again later." }, 429);
+  }
+
+  const apiKey = Deno.env.get("WEATHERAPI_KEY");
+  if (!apiKey) {
+    return json({
+      weatherapi: {
+        configured: false,
+        error: "WeatherAPI.com is optional and WEATHERAPI_KEY is not configured in Supabase Edge Function secrets.",
+      },
+    });
+  }
+
+  try {
+    const weatherapi = await fetchWeatherApi(lat, lon, apiKey);
+    return json({ weatherapi, source: "WeatherAPI.com", requestedCoordinates: { lat, lon } });
+  } catch (error) {
+    console.warn("WeatherAPI.com cross-check unavailable:", String(error));
+    return json({
+      weatherapi: {
+        configured: true,
+        error: String(error instanceof Error ? error.message : "WeatherAPI.com is unavailable.").slice(0, 240),
+      },
+      source: "WeatherAPI.com",
+      requestedCoordinates: { lat, lon },
+    });
+  }
+});
