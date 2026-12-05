@@ -54,7 +54,7 @@ async function fetchOpenMeteo(lat: number, lon: number) {
     latitude: String(lat),
     longitude: String(lon),
     hourly: "temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,wind_speed_10m",
-    forecast_hours: "48",
+    forecast_hours: "49",
     timezone: "UTC",
     timeformat: "unixtime",
     wind_speed_unit: "kmh",
@@ -392,11 +392,11 @@ Deno.serve(async (req: Request) => {
       const retrievedAt = new Date().toISOString();
       const retrievedMs = new Date(retrievedAt).getTime();
       const times = hourly.time as unknown[];
-      const rows = times.slice(0, 48).map((value, index) => {
+      const rows = times.map((value, index) => {
         const epochSeconds = finite(value);
         if (epochSeconds === null) return null;
         const validAt = new Date(epochSeconds * 1000);
-        if (!Number.isFinite(validAt.getTime())) return null;
+        if (!Number.isFinite(validAt.getTime()) || validAt.getTime() <= retrievedMs) return null;
         const temperature = finite(hourly.temperature_2m?.[index]);
         const humidity = finite(hourly.relative_humidity_2m?.[index]);
         const precipitation = finite(hourly.precipitation?.[index]);
@@ -421,7 +421,7 @@ Deno.serve(async (req: Request) => {
           longitude: lon,
           timezone: "UTC",
           model_name: "provider_default_model_selection",
-          forecast_lead_hours: Math.max(0, Math.round((validAt.getTime() - retrievedMs) / HOURS)),
+          forecast_lead_hours: Math.max(0, Math.ceil((validAt.getTime() - retrievedMs) / HOURS)),
           raw_data: {
             source: "Open-Meteo Forecast API",
             source_valid_time_unix: epochSeconds,
@@ -430,7 +430,7 @@ Deno.serve(async (req: Request) => {
             units: payload?.hourly_units || {},
           },
         };
-      }).filter(Boolean);
+      }).filter(Boolean).slice(0, 48);
 
       if (!rows.length) throw new Error("Open-Meteo returned no valid hourly records to archive.");
 
