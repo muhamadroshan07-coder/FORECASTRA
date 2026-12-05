@@ -29,7 +29,12 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-forecast-archive/index.ts
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261205125000_forecast_vintage_archive_and_provider_verification.sql
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261205125500_schedule_chennai_forecast_archive.sql
           grep -q "forecastra-visual-crossing" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "forecastra-forecast-archive" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "forecast_verification_results" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-forecast-archive/index.ts
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static site
