@@ -2,7 +2,22 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ALLOWED_ORIGIN = "https://muhamadroshan07-coder.github.io";
-const CHENNAI = { lat: 13.0827, lon: 80.2707 };
+const SCHEDULED_REFERENCE_POINTS = [
+  {
+    key: "chennai-city",
+    lat: 13.0827,
+    lon: 80.2707,
+    label: "Chennai, Tamil Nadu, India",
+    tolerance: 0.02,
+  },
+  {
+    key: "chennai-airport-ghcnh",
+    lat: 12.9944,
+    lon: 80.1805,
+    label: "Chennai International Airport, Tamil Nadu, India",
+    tolerance: 0.005,
+  },
+];
 const HOURS = 60 * 60 * 1000;
 const ARCHIVE_BUCKET_MS = 6 * HOURS;
 const CORS_HEADERS = {
@@ -297,17 +312,22 @@ Deno.serve(async (req: Request) => {
   let lon = finite(body.lon);
   let locationLabel = cleanLabel(body.locationName);
 
-  // Requests without a browser Origin are reserved for the fixed Chennai schedule.
-  // The browser cannot use this path to archive arbitrary coordinates.
+  // Requests without a browser Origin are restricted to explicit, fixed reference points.
+  // One point is central Chennai; the other is the co-located NOAA GHCNh airport station.
+  let scheduledPointKey: string | null = null;
   if (!origin) {
-    if (lat === null || lon === null ||
-        Math.abs(lat - CHENNAI.lat) > 0.02 ||
-        Math.abs(lon - CHENNAI.lon) > 0.02) {
-      return json({ error: "Scheduled archive requests are restricted to the Chennai reference location." }, 403);
+    const point = SCHEDULED_REFERENCE_POINTS.find((item) =>
+      lat !== null && lon !== null &&
+      Math.abs(lat - item.lat) <= item.tolerance &&
+      Math.abs(lon - item.lon) <= item.tolerance
+    );
+    if (!point) {
+      return json({ error: "Scheduled archive requests are restricted to approved Chennai reference points." }, 403);
     }
-    lat = CHENNAI.lat;
-    lon = CHENNAI.lon;
-    locationLabel = "Chennai, Tamil Nadu, India";
+    lat = point.lat;
+    lon = point.lon;
+    locationLabel = point.label;
+    scheduledPointKey = point.key;
   }
 
   if (lat === null || lon === null || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
@@ -370,7 +390,8 @@ Deno.serve(async (req: Request) => {
         run_status: "running",
         error_message: null,
         metadata: {
-          request_kind: origin ? "browser_selected_location" : "scheduled_chennai_reference",
+          request_kind: origin ? "browser_selected_location" : "scheduled_reference_point",
+          scheduled_reference_point: scheduledPointKey,
           variables: [
             "temperature_2m",
             "relative_humidity_2m",
