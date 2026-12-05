@@ -7,7 +7,7 @@
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
     config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [], researchStationLocationKey: null, weatherLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0,
+    notifications: [], chat: [], recognition: null, officialAlerts: [], researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false,
@@ -314,7 +314,48 @@
       state.elevation = elevation.elevation?.[0] ?? null;
     } catch { state.elevation = null; }
     computeMetrics();
+    // Archive a server-fetched forecast vintage without blocking the live weather view.
+    captureForecastArchive(lat,lon);
     return weather;
+  }
+  async function captureForecastArchive(lat=state.location.lat,lon=state.location.lon) {
+    if(!state.supabase?.functions?.invoke)return null;
+    const key=`${Number(lat).toFixed(4)},${Number(lon).toFixed(4)}`;
+    if(state.forecastArchiveLoading&&state.forecastArchiveRequestKey===key)return null;
+    state.forecastArchiveLoading=true;
+    state.forecastArchiveRequestKey=key;
+    state.forecastArchiveError=null;
+    try{
+      const {data,error}=await state.supabase.functions.invoke('forecastra-forecast-archive',{
+        body:{lat:Number(lat),lon:Number(lon),locationName:state.location.name}
+      });
+      if(error){
+        let detail='';
+        try{
+          const response=error.context;
+          if(response&&typeof response.clone==='function'){
+            const payload=await response.clone().json();
+            detail=payload?.error||payload?.message||'';
+          }
+        }catch{}
+        throw new Error(detail||error.message||'Forecast archive request failed.');
+      }
+      if(!data?.ok)throw new Error(data?.error||'Forecast archive returned an incomplete response.');
+      if(state.location&&key===`${state.location.lat.toFixed(4)},${state.location.lon.toFixed(4)}`){
+        state.forecastArchive=data;
+        state.forecastArchiveLocationKey=key;
+      }
+      return data;
+    }catch(error){
+      state.forecastArchiveError=error?.message||'Forecast archive is currently unavailable.';
+      console.warn('Forecast archive unavailable; live weather remains available:',state.forecastArchiveError);
+      return null;
+    }finally{
+      if(state.forecastArchiveRequestKey===key)state.forecastArchiveLoading=false;
+      if(state.location&&key===`${state.location.lat.toFixed(4)},${state.location.lon.toFixed(4)}`&&['Weather','Overview'].includes(state.page)){
+        renderPage();
+      }
+    }
   }
   async function searchLocation(query) {
     const value=query.trim();if(!value)return;
@@ -747,7 +788,31 @@
       + '<div class="two-col">' + panel('HOURLY TEMPERATURE & WIND','Recent model context and near-term forecast · separate °C and km/h axes','<div class="chart-box"><canvas id="weatherChart"></canvas></div>') + panel('CURRENT CONDITIONS','Current model-grid estimate','<div class="coverage"><div class="list-row"><span>Condition</span><strong>' + weatherDescription(c?.weather_code) + '</strong></div><div class="list-row"><span>Model-valid time</span><strong>' + escapeHTML(c?.time || 'Not supplied') + '</strong></div><div class="list-row"><span>Timezone</span><strong>' + escapeHTML(timezone) + '</strong></div><div class="list-row"><span>Pressure</span><strong>' + num(c?.pressure_msl,0) + ' hPa</strong></div><div class="list-row"><span>Cloud cover</span><strong>' + num(c?.cloud_cover,0) + '%</strong></div><div class="list-row"><span>Precipitation</span><strong>' + num(c?.precipitation) + ' mm</strong></div><div class="list-row"><span>Wind direction</span><strong>' + num(c?.wind_direction_10m,0) + '°</strong></div></div>') + '</div>'
       + '<div class="two-col forecast-graph-grid">' + forecastGraphs + '</div>'
       + `<div class="content-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h3>${horizon}-DAY FORECAST VALUES</h3><p class="metric-foot">Dates are filtered from the provider's local calendar so the two contextual past days are not mislabelled as future forecasts. Values are modelled grid output, not station measurements.</p></div></div><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>DATE</th><th>CONDITION</th><th>MIN / MAX</th><th>PRECIPITATION</th><th>RAIN CHANCE</th><th>MAX WIND</th></tr></thead><tbody>${rows}</tbody></table></div></div>`
+      + forecastArchivePanel()
       + '<div class="forecast-lead-note"><strong>INTERPRETING THE OUTLOOK</strong><span>Longer lead times are more uncertain. The 14-day view is an extended model outlook, not a guarantee; local conditions can differ from grid estimates. Check the latest official forecast and warnings before making safety decisions.</span></div>';
+  }
+  function forecastArchivePanel(){
+    const a=state.forecastArchive;
+    const loading=state.forecastArchiveLoading;
+    const error=state.forecastArchiveError;
+    const status=a?.archiveStatus==='captured'?'New forecast vintage saved':a?.archiveStatus==='already_captured'?'Current six-hour vintage already stored':loading?'Saving forecast vintage…':error?'Archive unavailable':'Waiting for archive check';
+    const observation=a?.observationStatus==='captured_provider_current_conditions'?'Provider current conditions captured':a?.observationStatus==='recent_observation_reused'?'Recent provider reference reused':a?.observationStatus==='not_configured'?'Independent reference not configured':a?.observationStatus==='unavailable'?'Provider reference unavailable':a?.observationStatus==='rate_limited'?'Provider request rate-limited':'Not checked';
+    const count=a?.recordsWritten??0;
+    const checks=a?.verifiedPairsAdded??0;
+    const refreshed=a?.retrievedAt?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(a.retrievedAt)):'Not yet captured';
+    return `<section class="content-card forecast-archive-card" style="margin-top:14px">
+      <div class="api-diagnostics-head"><div><h3>FORECAST EVIDENCE ARCHIVE</h3><p class="metric-foot">A separate server-side record of hourly forecast vintages for later evaluation.</p></div><button class="secondary-btn" id="refreshForecastArchive" ${loading?'disabled':''}>↻ Check archive</button></div>
+      <div class="forecast-archive-grid">
+        <div><span>ARCHIVE STATUS</span><strong>${escapeHTML(status)}</strong></div>
+        <div><span>HOURLY RECORDS</span><strong>${count?escapeHTML(String(count)):'—'} / 48</strong></div>
+        <div><span>INDEPENDENT REFERENCE</span><strong>${escapeHTML(observation)}</strong></div>
+        <div><span>NEW MATCHED CHECKS</span><strong>${escapeHTML(String(checks))}</strong></div>
+      </div>
+      <p class="metric-foot">Latest archive check: ${escapeHTML(refreshed)}. ${escapeHTML(a?.observationNote||'Forecast snapshots are stored separately from observations.')}</p>
+      ${error?'<div class="info-strip warning-strip">'+escapeHTML(error)+'</div>':''}
+      <div class="forecast-archive-caution">Accuracy scores are deliberately withheld until independent, time-matched reference records exist. WeatherAPI current conditions are a cross-provider reference, not a verified station network. Missing observations are not counted as zero error.</div>
+    </section>`;
+  }
   }
   function rainfallPage() {
     const daily = state.weather?.daily;
@@ -2622,6 +2687,7 @@
     $('refreshGlobal')?.addEventListener('click',()=>refreshLocationData(false));
     $('refreshOverview')?.addEventListener('click',()=>refreshLocationData(false));
     $('refreshWeatherForecast')?.addEventListener('click',()=>refreshLocationData(false));
+    $('refreshForecastArchive')?.addEventListener('click',()=>captureForecastArchive());
     document.querySelectorAll('[data-forecast-days]').forEach(button=>button.addEventListener('click',async()=>{
       const requested=Number(button.dataset.forecastDays);
       if(![7,14].includes(requested)||requested===Number(state.settings.forecastDays))return;
