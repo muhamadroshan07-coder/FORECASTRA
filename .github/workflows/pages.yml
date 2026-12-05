@@ -30,11 +30,16 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-forecast-archive/index.ts
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-noaa-ghcnh-station/index.ts
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261205125000_forecast_vintage_archive_and_provider_verification.sql
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261205130351_register_pg_net_in_extensions_schema.sql
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261205131231_schedule_chennai_station_archive_and_noaa_ingestion.sql
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261205125500_schedule_chennai_forecast_archive.sql
           grep -q "forecastra-visual-crossing" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "forecastra-forecast-archive" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "forecast_verification_results" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-forecast-archive/index.ts
+          grep -q "NOAA GHCNh" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-noaa-ghcnh-station/index.ts
+          grep -q "model_comparison_event_scores" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-noaa-ghcnh-station/index.ts
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static site
