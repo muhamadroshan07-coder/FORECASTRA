@@ -1907,8 +1907,9 @@
       {name:'Supabase',kind:'Authentication · Edge Functions · saved data',status:supabaseReady?'Configured':'Needs setup',detail:supabaseReady?'Project URL and publishable key are configured in the public client settings.':'Set the Supabase project URL and publishable key in docs/config.js.',symbol:'▦'},
       {name:'Groq AI',kind:state.config.groqModel || 'openai/gpt-oss-120b',status:'Test on request',detail:'The secure AI function attempts Groq first. Provider health is known only after an actual request succeeds.',symbol:'✳'},
       {name:'Open-Meteo',kind:'Forecast · Geocoding · Elevation',status:state.weatherFetchedAt?'Fetched this session':'Public endpoint · not tested',detail:'Weather values are forecast-grid output for the selected coordinate, not a station measurement.',symbol:'◉'},
-      {name:'Forecast archive',kind:'48-hour hourly forecast vintages · Supabase',status:state.forecastArchive?'Fetched this session':'Configured',detail:'Server-side archive keeps each six-hour forecast issue separately. Chennai also refreshes automatically every six hours; selected locations are archived when the forecast is loaded.',symbol:'◷'},
-      {name:'WeatherAPI.com',kind:'Optional independent current-weather estimate',status:'Optional · test on request',detail:'Only the server-side WEATHERAPI_KEY is used by the cross-check adapter. The primary forecast continues to use Open-Meteo. An independent key is required before forecast comparisons can be recorded.',symbol:'☁'},
+      {name:'Forecast archive',kind:'48-hour hourly forecast vintages · Supabase',status:state.forecastArchive?'Fetched this session':'Configured',detail:'Server-side archive keeps each six-hour forecast issue separately. Chennai city and the co-located airport reference point are both archived automatically.',symbol:'◷'},
+      {name:'NOAA GHCNh',kind:'Fixed-station hourly observations · Chennai VOMM',status:'Configured · scheduled',detail:'A daily server-side collector retains station source and quality flags. Only source-specific quality-approved values can enter weather verification; the archive is delayed and is not an emergency feed.',symbol:'⌁'},
+      {name:'WeatherAPI.com',kind:'Optional additional provider cross-check',status:'Optional · secret not configured',detail:'WEATHERAPI_KEY is an optional supplementary provider secret for a separate comparison. It is not required for the NOAA station archive or the Open-Meteo forecast archive.',symbol:'☁'},
       {name:'RainViewer',kind:'Radar tile overlay',status:'Optional',detail:'Public radar tiles. Availability can vary by provider.',symbol:'⌁'},
       {name:'Cesium ion',kind:'Globe assets · Terrain',status:state.config.cesiumToken?'Configured':'Optional',detail:state.config.cesiumToken?'A browser-visible token is configured; restrict it to this site.':'The globe can use its available fallback without a Cesium token.',symbol:'◎'}
     ];
@@ -1928,7 +1929,8 @@
         <section class="api-diagnostics"><div class="api-diagnostics-head"><div><h2>CONNECTION DIAGNOSTICS</h2><p>Check the Supabase project connection.</p></div><span class="api-diagnostics-mark">READ-ONLY TEST</span></div>
           <div class="api-endpoint"><span>SUPABASE PROJECT</span><code>${supabaseReady?'Configured':'Not configured'}</code></div>
           <div class="api-endpoint"><span>AI FUNCTION</span><code>forecastra-ai</code></div>
-          <div class="api-endpoint"><span>FORECAST ARCHIVE</span><code>forecastra-forecast-archive · 48 future hourly points · six-hour Chennai schedule</code></div>
+          <div class="api-endpoint"><span>FORECAST ARCHIVE</span><code>forecastra-forecast-archive · 48 future hourly points · city + airport schedules</code></div>
+          <div class="api-endpoint"><span>NOAA STATION ARCHIVE</span><code>forecastra-noaa-ghcnh-station · Chennai VOMM · daily ingestion</code></div>
           <div class="api-endpoint"><span>AI MODEL</span><code>${state.config.groqModel || 'openai/gpt-oss-120b'}</code></div>
           <div class="api-diagnostic-actions"><button class="secondary-btn" id="testGroqModels">AI connection information</button></div>
           <div id="healthResult" class="api-health-result" aria-live="polite">Refresh status to inspect Supabase configuration.</div>
