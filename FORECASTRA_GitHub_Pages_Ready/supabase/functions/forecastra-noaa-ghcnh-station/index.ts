@@ -189,7 +189,7 @@ async function fetchStationRows(year: number, columns: Map<string, number>) {
           temperature,
           dew_point_temperature: dewPoint,
           relative_humidity: humidity,
-          wind_speed,
+          wind_speed: wind,
           wind_direction: windDirection,
           precipitation,
         },
