@@ -11,7 +11,7 @@
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false,
-    supabase: null, supabaseConversationId: null, researchOwnerToken: null, researchHistoryLoading: false, alertMetrics: { available:false, complete:false, red:0, orange:0, total:0, pastRain:null, nextRain:null, maxWind:null },
+    supabase: null, supabaseConversationId: null, researchOwnerToken: null, researchHistoryLoading: false, scienceReadiness: null, scienceReadinessLoading: false, scienceReadinessError: null, alertMetrics: { available:false, complete:false, red:0, orange:0, total:0, pastRain:null, nextRain:null, maxWind:null },
     settings: { units: 'metric', voice: true, autoSpeak: true, speechVoice: 'auto-female-en-IN', forecastDays: 7 }
   };
   const DAY = 86400000;
@@ -357,6 +357,107 @@
       }
     }
   }
+  function renderScienceReadiness(data) {
+    const target = $('scienceReadinessMetrics');
+    if (!target) return;
+    const station = data?.station || {};
+    const flood = data?.floodDataset || {};
+    const comparison = data?.modelComparison || {};
+    const number = value => Number(value || 0).toLocaleString('en-IN');
+    const metrics = [
+      { label: 'NOAA STATION REPORTS', value: number(station.observationsStored), foot: 'Raw fixed-station reports archived' },
+      { label: 'QC-ELIGIBLE REPORTS', value: number(station.qualityEligibleRows), foot: 'Rows allowed into numerical scoring' },
+      { label: 'WEATHER VERIFICATION PAIRS', value: number(station.weatherVerificationMatches), foot: 'Exact-hour station / forecast matches' },
+      { label: 'AIRPORT FORECAST VINTAGES', value: number(station.forecastVintageRows), foot: 'Hourly forecast records at station coordinates' },
+      { label: 'DATED FLOOD EVENTS', value: number(flood.dateParseableEvents) + ' / ' + number(flood.totalEvents), foot: 'Inventory rows with readable event dates' },
+      { label: 'GEOCODED FLOOD EVENTS', value: number(flood.geocodedEvents) + ' / ' + number(flood.totalEvents), foot: 'Events with usable latitude and longitude' },
+      { label: 'MODEL COMPARISON SCORES', value: number(comparison.eventScores), foot: number(comparison.runs) + ' experiment runs recorded' }
+    ];
+    target.innerHTML = '<div class="metric-grid">' + metrics.map(item =>
+      '<div class="metric-card"><div class="metric-label">' + escapeHTML(item.label) +
+      '</div><div class="metric-value">' + escapeHTML(item.value) +
+      '</div><div class="metric-foot">' + escapeHTML(item.foot) + '</div></div>'
+    ).join('') + '</div>';
+
+    const notes = [];
+    if (Number(station.qualityEligibleRows || 0) === 0) {
+      notes.push('The ' + number(station.observationsStored) +
+        ' NOAA reports are archived with their original flags, but none currently passes the configured source-specific QC rule. No observation has been promoted into a numerical verification score.');
+    } else {
+      notes.push(number(station.qualityEligibleRows) +
+        ' station reports currently contain at least one variable accepted by the configured source-specific QC rule. Check per-variable flags before interpreting aggregate performance.');
+    }
+    if (Number(flood.geocodedEvents || 0) === 0) {
+      notes.push('The flood inventory contains ' + number(flood.dateParseableEvents) +
+        ' date-parseable events, but no event rows have coordinates. A district / event spatial crosswalk is required before location-matched flood scoring.');
+    }
+    if (Number(comparison.runs || 0) === 0 || Number(comparison.eventScores || 0) === 0) {
+      notes.push('Model A vs Model B remains NOT EVALUATED. No flood-model accuracy, detection, false-alarm or lead-time score is being displayed until both models are tested on the same independently labelled held-out events.');
+    }
+    notes.push('NOAA GHCNh is a delayed historical station archive, not a real-time warning feed. Weather-station forecast verification is separate from flood-event model validation.');
+    const notice = $('scienceReadinessNotice');
+    if (notice) notice.innerHTML = notes.map(note => '<p>' + escapeHTML(note) + '</p>').join('');
+    const badge = $('scienceReadinessStatus');
+    if (badge) {
+      badge.textContent = 'DATABASE STATUS LOADED';
+      badge.classList.remove('off');
+      badge.classList.add('warn');
+      badge.title = 'Counts are read from the server-side science-readiness endpoint; they do not represent a completed Model A / Model B evaluation.';
+    }
+    const modelBadge = $('modelComparisonStatus');
+    if (modelBadge) {
+      modelBadge.textContent = Number(comparison.runs || 0) > 0 && Number(comparison.eventScores || 0) > 0
+        ? 'REVIEW REQUIRED' : 'NOT EVALUATED';
+      modelBadge.classList.add('warn');
+      modelBadge.title = comparison.explanation || 'No model evaluation scores exist yet.';
+    }
+  }
+
+  async function loadScienceReadiness() {
+    const target = $('scienceReadinessMetrics');
+    if (!target) return;
+    const button = $('refreshScienceReadiness');
+    const badge = $('scienceReadinessStatus');
+    if (!state.supabase?.functions?.invoke) {
+      state.scienceReadinessError = 'Supabase is not connected in this browser.';
+      if (badge) { badge.textContent = 'NOT CONNECTED'; badge.classList.add('off'); }
+      target.innerHTML = '<div class="info-strip warning-strip">Science readiness could not be loaded because Supabase is not connected.</div>';
+      return;
+    }
+    state.scienceReadinessLoading = true;
+    state.scienceReadinessError = null;
+    if (button) { button.disabled = true; button.textContent = 'Checking…'; }
+    if (badge) { badge.textContent = 'CHECKING DATABASE'; badge.classList.add('off'); badge.classList.remove('warn'); }
+    target.innerHTML = '<div class="info-strip">Loading station, archive, flood-inventory and model-evaluation counts…</div>';
+    try {
+      const { data, error } = await state.supabase.functions.invoke('forecastra-noaa-ghcnh-station', {
+        body: { action: 'status' }
+      });
+      if (error) {
+        let detail = '';
+        try {
+          const response = error.context;
+          if (response && typeof response.clone === 'function') {
+            const payload = await response.clone().json();
+            detail = payload?.error || payload?.message || '';
+          }
+        } catch (_) {}
+        throw new Error(detail || error.message || 'Science-readiness request failed.');
+      }
+      if (data?.error) throw new Error(data.error);
+      state.scienceReadiness = data;
+      renderScienceReadiness(data);
+    } catch (error) {
+      state.scienceReadinessError = error?.message || 'Science readiness is unavailable.';
+      if (badge) { badge.textContent = 'CHECK FAILED'; badge.classList.add('off'); }
+      target.innerHTML = '<div class="info-strip warning-strip">Could not load scientific readiness counts: ' +
+        escapeHTML(state.scienceReadinessError) + '</div>';
+    } finally {
+      state.scienceReadinessLoading = false;
+      if (button) { button.disabled = false; button.textContent = '↻ Refresh evidence status'; }
+    }
+  }
+
   async function searchLocation(query) {
     const value=query.trim();if(!value)return;
     try{
@@ -1648,8 +1749,13 @@
     return `${pageHeading('Data Laboratory','Upload datasets, explore environmental data and compare flood-model performance')}
       <div class="upload-zone"><strong>Drop a dataset here or choose a file</strong><p>Upload weather bulletins and reports (PDF, TXT) or datasets (CSV, XLSX, XLS, JSON). Files are analysed in this browser session.</p><input id="dataFile" type="file" aria-label="Choose a dataset or report file" accept=".pdf,.txt,.csv,.xlsx,.xls,.json,application/pdf,text/plain,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"><button class="primary-btn" id="chooseDatasetFile" type="button" style="margin-top:10px">Choose a file</button><p class="metric-foot">Supported: CSV, XLSX, XLS, JSON, PDF and TXT · Maximum 25 MB</p></div>
       <div id="datasetOutput" style="margin-top:14px">${panel('DATASET WORKSPACE','',`<div class="coverage">No dataset loaded. Upload a table to calculate count, mean, minimum, maximum, standard deviation and simple outlier flags for numeric columns. Avoid uploading private or sensitive personal information.</div>`)}</div>
+      <section class="content-card" style="margin-top:16px" aria-labelledby="scienceReadinessTitle">
+        <div class="section-heading"><div><div class="eyebrow">INDEPENDENT EVIDENCE PIPELINE</div><h2 id="scienceReadinessTitle">Station & Flood-Event Readiness</h2><p class="muted">NOAA GHCNh station archive · co-located forecast vintages · event inventory</p></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="status-pill off" id="scienceReadinessStatus">CHECKING…</span><button class="secondary-btn" id="refreshScienceReadiness" type="button">↻ Refresh evidence status</button></div></div>
+        <div id="scienceReadinessMetrics"><div class="info-strip">Loading scientific evidence counts…</div></div>
+        <div class="info-strip warning-strip" id="scienceReadinessNotice" role="note">Counts will be loaded from the server. Archived weather observations are not automatically treated as ground truth, and station checks are not flood-event validation.</div>
+      </section>
       <section class="content-card" style="margin-top:16px" aria-labelledby="modelComparisonTitle">
-        <div class="section-heading"><div><div class="eyebrow">MODEL EVALUATION</div><h2 id="modelComparisonTitle">Fair Flood-Model Comparison</h2><p class="muted">Baseline Model A vs Enhanced Model B · Chennai and Tamil Nadu</p></div><span class="status-pill">PROTOCOL READY</span></div>
+        <div class="section-heading"><div><div class="eyebrow">MODEL EVALUATION</div><h2 id="modelComparisonTitle">Fair Flood-Model Comparison</h2><p class="muted">Baseline Model A vs Enhanced Model B · Chennai and Tamil Nadu</p></div><span class="status-pill warn" id="modelComparisonStatus">NOT EVALUATED</span></div>
         <p>Purpose: check whether Model B predicts floods more accurately and earlier than Model A, without creating more false warnings.</p>
         <div class="two-col" style="margin-top:12px">
           <div class="context-card"><h3>1 · USE REAL REFERENCE DATA</h3><p>Use validated river-gauge readings and independent satellite flood maps. Keep official alerts as a separate warning reference; a rain alert alone does not prove that flooding occurred.</p></div>
@@ -1664,7 +1770,7 @@
           <tr><td>Warning lead time</td><td>How much advance notice is provided</td><td>Earlier, while still accurate</td></tr>
           <tr><td>Runtime</td><td>Time needed to produce a forecast</td><td>Lower, if accuracy is maintained</td></tr>
         </tbody></table></div></div>
-        <div class="info-strip warning-strip" style="margin-top:12px"><strong>Results not yet calculated.</strong> The comparison tables are ready to store experiments, but no Model A or Model B scores are shown until both models have been run against the same independent, verified test events.</div>
+        <div class="info-strip warning-strip" style="margin-top:12px"><strong>No performance result is claimed.</strong> The evaluation tables are storage structures only. Do not compare Model A and Model B until both have prediction rows for the same spatially resolved, independently verified events and the same held-out test window.</div>
         <p class="metric-foot" style="margin-top:10px">Records are structured in Supabase tables: model_comparison_runs and model_comparison_event_scores. These tables have Row Level Security enabled and are not exposed to public browser roles.</p>
       </section>`;
   }
@@ -2757,6 +2863,10 @@
       ['dragenter','dragover'].forEach(type=>uploadZone.addEventListener(type,event=>{event.preventDefault();uploadZone.classList.add('is-dragging');}));
       ['dragleave','dragend'].forEach(type=>uploadZone.addEventListener(type,event=>{event.preventDefault();uploadZone.classList.remove('is-dragging');}));
       uploadZone.addEventListener('drop',event=>{event.preventDefault();uploadZone.classList.remove('is-dragging');const file=event.dataTransfer?.files?.[0];if(!file)return;try{const transfer=new DataTransfer();transfer.items.add(file);datasetInput.files=transfer.files;datasetInput.dispatchEvent(new Event('change',{bubbles:true}));}catch(error){statusToast('Could not read the dropped file. Use Choose a file instead.',true);}});
+    }
+    if(state.page==='Data Laboratory'){
+      $('refreshScienceReadiness')?.addEventListener('click',loadScienceReadiness);
+      loadScienceReadiness();
     }
     $('exportJson')?.addEventListener('click',exportJSONReport);
     $('exportCsv')?.addEventListener('click',exportForecastCSV);
