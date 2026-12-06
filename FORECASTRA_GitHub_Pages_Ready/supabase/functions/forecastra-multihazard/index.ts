@@ -130,47 +130,37 @@ Deno.serve(async (request: Request) => {
   const fromISO = from + "T00:00:00";
   const toISO = to + "T23:59:59";
 
-  const jobs = await Promise.allSettled([
-    ...types.map(async (type) => {
-      const url = new URL(
-        "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH"
-      );
+  const tasks = [
+    ...types.map((type) => async () => {
+      const url = new URL("https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH");
       url.search = new URLSearchParams({
-        eventlist: type,
-        fromdate: fromISO,
-        todate: toISO,
-        alertlevel: "red;orange;green"
+        eventlist: type, fromdate: fromISO, todate: toISO, alertlevel: "red;orange;green"
       }).toString();
-
       const data = await fetchJSON(url.href);
       return (data.features || []).map(gdacs);
     }),
-
-    fetchJSON(
-      "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_month.geojson"
-    ).then((data) =>
-      (data.features || []).map((feature: any) => {
+    async () => {
+      const data = await fetchJSON("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_month.geojson");
+      return (data.features || []).map((feature: any) => {
         const properties = feature.properties || {};
         const coordinates = feature.geometry?.coordinates || [];
-
         return {
-          id: "USGS-" + feature.id,
-          source: "USGS",
-          hazard: "Earthquake",
+          id: "USGS-" + feature.id, source: "USGS", hazard: "Earthquake",
           title: properties.title || "Earthquake",
           severity: "Magnitude " + (properties.mag ?? "unknown"),
           area: properties.place || "Not specified",
-          issuedAt: properties.time
-            ? new Date(properties.time).toISOString()
-            : null,
+          issuedAt: properties.time ? new Date(properties.time).toISOString() : null,
           status: "observed event",
           url: properties.url || "https://earthquake.usgs.gov/earthquakes/map/",
-          geometry: { lon: coordinates[0], lat: coordinates[1] },
-          kind: "observed_event"
+          geometry: { lon: coordinates[0], lat: coordinates[1] }, kind: "observed_event"
         };
-      })
-    )
-  ]);
+      });
+    }
+  ];
+  const jobs: PromiseSettledResult<any[]>[] = [];
+  for (let index = 0; index < tasks.length; index += 3) {
+    jobs.push(...await Promise.allSettled(tasks.slice(index, index + 3).map(task => task())));
+  }
 
   const sourceNames = [
     ...types.map((type) => "GDACS " + names[type]),
@@ -231,17 +221,19 @@ Deno.serve(async (request: Request) => {
         .upsert(rows, { onConflict: "source_name,source_event_id" });
       if (error) throw new Error("Event archive write failed: " + error.message);
     }
-    const checks = sources.map((source: any) => ({
+    const checks = sources.map((source: any, index: number) => ({
       source_name: source.name,
       mode,
       from_date: from,
       to_date: to,
       checked_at: fetchedAt,
       ok: Boolean(source.ok),
-      records_received: records.filter((record: any) =>
-        record.source === source.name ||
-        (source.name === "USGS earthquakes" && record.source === "USGS")
-      ).length,
+      records_received: source.name === "USGS earthquakes"
+        ? records.filter((record: any) => record.source === "USGS").length
+        : records.filter((record: any) =>
+            record.source === "GDACS · European Commission / UN" &&
+            record.hazard === names[types[index]]
+          ).length,
       error_message: source.error || null,
       metadata: { source_status: source.ok ? "retrieved" : "unavailable" }
     }));
