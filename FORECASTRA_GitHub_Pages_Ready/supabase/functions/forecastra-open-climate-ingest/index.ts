@@ -301,6 +301,107 @@ async function ingestGistemp(db: ReturnType<typeof createClient>) {
   };
 }
 
+function parseErddapPointCsv(csv: string) {
+  const rows: { date: string; value: number | null }[] = [];
+  for (const line of csv.split(/\\r?\\n/)) {
+    const trimmed = line.trim();
+    if (!/^"?\\d{4}-\\d{2}-\\d{2}T/.test(trimmed)) continue;
+    const fields = trimmed.split(",").map((field) => field.trim().replace(/^"|"$/g, ""));
+    if (fields.length < 4) continue;
+    const date = fields[0].slice(0, 10);
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) continue;
+    rows.push({ date, value: safeNumber(fields[fields.length - 1]) });
+  }
+  return rows;
+}
+
+async function ingestNoaaOisst(db: ReturnType<typeof createClient>) {
+  const datasetKey = "noaa-oisst-v2-1";
+  if (await shouldSkipRecent(db, datasetKey, 7)) {
+    return { dataset: datasetKey, status: "skipped_recently_ingested", inserted_or_updated: 0 };
+  }
+  // A four-day lag avoids requesting the newest partially published analysis day.
+  const latestAvailableDay = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000);
+  const endDate = latestAvailableDay.toISOString().slice(0, 10);
+  const startDate = "1981-09-01";
+  // Nearest documented OISST 0.25-degree ocean grid cell east of Chennai.
+  const cellLatitude = 13.125;
+  const cellLongitude = 80.375;
+  const constraint =
+    "sst[(" + startDate + "T00:00:00Z):1:(" + endDate +
+    "T00:00:00Z)][(" + cellLatitude + ")][(" + cellLongitude + ")]";
+  const url = "https://upwell.pfeg.noaa.gov/erddap/griddap/oisst_rclone.csv?" +
+    encodeURIComponent(constraint);
+  const csv = await fetchText(url, 8_000_000, "text/csv,text/plain");
+  const points = parseErddapPointCsv(csv);
+  if (!points.length) {
+    throw new Error("NOAA ERDDAP returned no parsable OISST point records for the selected Chennai grid cell.");
+  }
+  const rows = points.map((point) => ({
+    dataset_key: datasetKey,
+    region_key: "chennai_nearshore_cell_13.125_80.375",
+    variable: "sea_surface_temperature",
+    observed_at: point.date + "T00:00:00.000Z",
+    value: point.value,
+    unit: "°C",
+    data_kind: "NOAA OISST v2.1 daily 0.25-degree gridded sea-surface temperature analysis",
+    source_version: "NOAA/NCEI OISST v2.1",
+    source_record_id: point.date,
+    raw_row: {
+      source_dataset_id: "oisst_rclone",
+      source_endpoint: "NOAA ERDDAP griddap",
+      latitude: cellLatitude,
+      longitude: cellLongitude,
+      reference_location: "Chennai",
+      requested_start: startDate,
+      requested_end: endDate,
+      value_is_missing: point.value === null,
+    },
+  }));
+  const written = await upsertBatches(
+    db,
+    "historical_climate_observations",
+    rows,
+    "dataset_key,region_key,variable,observed_at",
+  );
+  const numericDays = points.filter((point) => point.value !== null).length;
+  const firstDate = points[0].date;
+  const lastDate = points[points.length - 1].date;
+  await updateCatalog(db, datasetKey, {
+    status: "available",
+    temporal_start: firstDate,
+    temporal_end: lastDate,
+    spatial_coverage: "Nearest 0.25-degree ocean analysis cell east of Chennai (13.125 N, 80.375 E)",
+    metadata: {
+      record_count: written,
+      numeric_days: numericDays,
+      missing_days: points.length - numericDays,
+      time_start: firstDate,
+      time_end: lastDate,
+      version: "v2.1",
+      source_dataset_id: "oisst_rclone",
+      source_endpoint: url,
+      cell_latitude: cellLatitude,
+      cell_longitude: cellLongitude,
+      spatial_resolution: "0.25 degree",
+      variable: "daily sea surface temperature",
+      unit: "degree_C",
+      source_product: "NOAA/NCEI Optimum Interpolation Sea Surface Temperature v2.1, final daily analysis",
+      note: "Interpolated daily ocean analysis blending satellite, ship, buoy and Argo observations. This is a gridded ocean cell, not a coastal tide gauge or a direct thermometer at the selected user coordinate. It is not a tsunami indicator.",
+    },
+  });
+  return {
+    dataset: datasetKey,
+    status: "ingested",
+    inserted_or_updated: written,
+    numeric_days: numericDays,
+    missing_days: points.length - numericDays,
+    start: firstDate,
+    end: lastDate,
+    grid_cell: { latitude: cellLatitude, longitude: cellLongitude },
+  };
+}
+
 function monthFromDecimalYear(decimal: number) {
   const year = Math.floor(decimal);
   const month = Math.round((decimal - year) * 12 + 0.5);
@@ -422,6 +523,7 @@ Deno.serve(async (req: Request) => {
       async () => await ingestNasaPower(db),
       async () => await ingestGistemp(db),
       async () => await ingestPsmslChennai(db),
+      async () => await ingestNoaaOisst(db),
     ];
     for (const job of jobs) {
       try {
