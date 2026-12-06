@@ -134,7 +134,12 @@ async function flood(db: ReturnType<typeof createClient>) {
   try {
     const response = await fetch("https://overpass-api.de/api/interpreter", {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", Accept: "application/json" },
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+        "Accept": "application/json",
+        "User-Agent": "FORECASTRA/1.0 (+https://muhamadroshan07-coder.github.io/FORECASTRA/)",
+        "Referer": "https://muhamadroshan07-coder.github.io/FORECASTRA/"
+      },
       body: new URLSearchParams({ data: query }).toString(),
       signal: AbortSignal.timeout(15_000)
     });
