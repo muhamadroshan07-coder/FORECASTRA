@@ -555,7 +555,8 @@ function renderNoaaRawReportCharts(station) {
     const part = type => localParts.find(item => item.type === type)?.value || '00';
     const hour = Number(part('hour')), minute = Number(part('minute')), nowMinutes = hour * 60 + minute;
     const toMinutes = value => value && /^\\d{2}:\\d{2}$/.test(value.slice(11,16)) ? Number(value.slice(11,13))*60 + Number(value.slice(14,16)) : null;
-    const sunrise = toMinutes(daily?.sunrise?.[0]), sunset = toMinutes(daily?.sunset?.[0]);
+    const solarDayIndex=Math.max(0,currentDailyIndex(daily));
+    const sunrise = toMinutes(daily?.sunrise?.[solarDayIndex]), sunset = toMinutes(daily?.sunset?.[solarDayIndex]);
     let phase = hour >= 6 && hour < 17 ? 'day' : 'night';
     if (sunrise != null && sunset != null) {
       if (nowMinutes >= sunrise - 50 && nowMinutes < sunrise + 65) phase = 'dawn';
@@ -574,6 +575,23 @@ function renderNoaaRawReportCharts(station) {
     if (date) date.textContent = new Intl.DateTimeFormat('en-IN', { timeZone:zone, weekday:'long', day:'2-digit', month:'short' }).format(new Date()).toUpperCase();
     const label = document.getElementById('skyPhaseLabel');
     if (label) label.textContent = ({day:'DAYLIGHT',dawn:'SUNRISE',dusk:'SUNSET',night:'AFTER DARK'})[phase];
+    const solarArc=document.querySelector('.sun-arc-progress');
+    const solarMarker=document.querySelector('.sun-arc circle');
+    if(solarArc&&solarMarker){
+      try{
+        const length=solarArc.getTotalLength();
+        const progress=sunrise!=null&&sunset!=null&&sunset>sunrise
+          ?Math.max(0,Math.min(1,(nowMinutes-sunrise)/(sunset-sunrise))):0.5;
+        const point=solarArc.getPointAtLength(length*progress);
+        solarArc.style.stroke='rgba(255,244,214,.92)';
+        solarArc.style.strokeWidth='2.8';
+        solarArc.style.strokeDasharray=length+' '+length;
+        solarArc.style.strokeDashoffset=String(length*(1-progress));
+        solarMarker.setAttribute('cx',String(point.x));
+        solarMarker.setAttribute('cy',String(point.y));
+        solarMarker.style.opacity=sunrise!=null&&sunset!=null?'1':'0.35';
+      }catch(error){console.debug('Solar arc animation unavailable:',error?.message||error);}
+    }
   }
   function clockTick() {
     const now = new Date();
@@ -1027,7 +1045,10 @@ function renderNoaaRawReportCharts(station) {
         <span class="overview-day-rain">${daily.precipitation_probability_max?.[dataIndex] == null ? '—' : Math.round(daily.precipitation_probability_max[dataIndex]) + '% rain'}</span>
       </article>`;
     }).join('') || '<div class="overview-no-data">Seven-day forecast is not available yet.</div>';
-    const weatherStamp = current?.time ? `${current.time.replace('T',' ')} · ${weather?.timezone_abbreviation || weather?.timezone || 'local time'}` : 'Waiting for update';
+    const weatherStamp = current?.time ? current.time.replace('T',' ')+' · '+(weather?.timezone_abbreviation || weather?.timezone || 'local time') : 'Waiting for update';
+    const retrievedAtLabel=state.weatherFetchedAt?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(state.weatherFetchedAt))+' IST':'TIME NOT RECORDED';
+    const retrievedAtFull=state.weatherFetchedAt?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(state.weatherFetchedAt))+' IST':'Retrieval time not recorded';
+    const overviewFreshness='<span class="overview-live'+(state.weatherRefreshError?' is-stale':'')+'" title="Last successful retrieval: '+escapeHTML(retrievedAtFull)+(state.weatherRefreshError?' · latest refresh failed':'')+'"><i></i> '+(state.weatherRefreshError?'LAST GOOD UPDATE · REFRESH FAILED':'UPDATED '+retrievedAtLabel)+'</span>';
     const location = escapeHTML(state.location.name);
     const temp = num(current?.temperature_2m,0);
     const feels = num(current?.apparent_temperature,0);
@@ -1039,7 +1060,7 @@ function renderNoaaRawReportCharts(station) {
       <section class="weather-overview">
         <header class="overview-heading">
           <div><div class="overview-eyebrow">FORECASTRA / WEATHER INTELLIGENCE</div><h1>Weather overview</h1><p>Atmospheric conditions and the seven-day outlook for your selected location.</p></div>
-          <div class="overview-heading-actions"><span class="overview-live"><i></i> LATEST FORECAST GRID</span><button class="secondary-btn" id="refreshOverview">↻ &nbsp;Refresh</button></div>
+          <div class="overview-heading-actions">${overviewFreshness}<button class="secondary-btn" id="refreshOverview">↻ &nbsp;Refresh</button></div>
         </header>
         <section class="weather-hero">
           <div class="sky-effects" aria-hidden="true"><span class="sky-rain"></span><span class="sky-fog"></span><span class="sky-stars"></span><span class="sky-clouds"></span><span class="sky-sunlight"></span></div>
@@ -2895,10 +2916,13 @@ function renderNoaaRawReportCharts(station) {
   }
   function clearDisplayedOfficialNotifications(){
     const keys=dismissedNotificationKeys();
-    (state.officialAlerts||[]).forEach(item=>keys.add(notificationRecordKey(item)));
-    try{localStorage.setItem(DISMISSED_NOTIFICATION_KEY,JSON.stringify([...keys]));}catch(error){statusToast('Could not save the cleared-notification list in this browser.',true);return;}
+    const visible=(state.officialAlerts||[]).filter(item=>!keys.has(notificationRecordKey(item)));
+    visible.forEach(item=>keys.add(notificationRecordKey(item)));
+    try{localStorage.setItem(DISMISSED_NOTIFICATION_KEY,JSON.stringify([...keys].slice(-1000)));}
+    catch(error){statusToast('Could not save the cleared-notification list in this browser.',true);return;}
+    state.notifications=[];
     renderPage();
-    statusToast('Displayed official notification records cleared. New official records will still arrive.');
+    statusToast('Cleared '+visible.length+' displayed official record(s) in FORECASTRA. New records may appear after the next feed refresh.');
   }
   function notificationsPage() {
     const body='<div class="coverage">FORECASTRA keeps original source labels and distinguishes official bulletins, global event feeds and model-based forecast watches. This app is an information and research aid, not an emergency warning authority.</div>';
@@ -2918,8 +2942,8 @@ function renderNoaaRawReportCharts(station) {
     const radiusOptions=[25,50,100,250,500].map(value=>'<option value="'+value+'" '+(Number(preferences.radiusKm||100)===value?'selected':'')+'>'+value+' km</option>').join('');
     const forecastOn=preferences.forecastWatches!==false;
     const phonePanel=panel('PHONE PUSH NOTIFICATIONS','Opt in on this device to receive new hazards even when FORECASTRA is closed','<div class="content-card"><div class="report-actions"><button class="primary-btn" id="toggleBrowserNotifications">Enable + test this phone</button><button class="secondary-btn" id="testPushNotification" disabled>Send test notification</button></div><p class="metric-foot" id="browserNotificationStatus" role="status" aria-live="polite">Tap Enable + test, then allow notifications when your browser asks.</p><div class="form-grid" style="margin-top:14px"><div class="field"><label for="pushRadius">ALERT RADIUS FROM SELECTED LOCATION</label><select id="pushRadius">'+radiusOptions+'</select></div><div class="field"><label for="pushForecastWatches">MODEL-BASED WEATHER WATCHES</label><select id="pushForecastWatches"><option value="on" '+(forecastOn?'selected':'')+'>Enabled · clearly labelled forecast watch</option><option value="off" '+(!forecastOn?'selected':'')+'>Disabled · source alerts only</option></select></div></div><div class="report-actions" style="margin-top:14px"><button class="secondary-btn" id="savePushPreferences" disabled>Update location and alert preferences</button><button class="secondary-btn" id="refreshPushStatus">Refresh device status</button></div><p class="metric-foot">Selected location: '+escapeHTML(state.location.name)+' · '+num(state.location.lat,4)+', '+num(state.location.lon,4)+'. The area and radius are stored to match alerts; coordinates are rounded before storage.</p><p class="metric-foot">Forecast watches use simple rainfall / wind thresholds and are not official warnings or validated impact predictions. Delivery depends on device, browser and network availability.</p></div>');
-    const officialPanel=panel('OFFICIAL WARNING RECORDS',counts.active+' active · '+counts.expired+' expired · '+counts.cancelled+' cancelled · '+counts.unknown+' validity unknown · '+(state.officialAlertFeedStatus||'National feed has not been checked in this session.'),'<div class="report-actions"><button class="secondary-btn" id="refreshIndiaWarnings">↻ Refresh official records</button><button class="secondary-btn" id="clearOfficialNotifications" '+(official.length?'':'disabled')+'>Clear displayed notifications</button></div>'+officialCards);
-    return pageHeading('Notification','Phone push preferences · nearby hazard events · source-separated records')+phonePanel+panel('HOW DELIVERY WORKS','Server-side checks run every 10 minutes. New, matched events are deduplicated before one push is sent to each subscribed device.','<div class="list-row"><span>Hazard event feeds</span><strong>IMD cyclone tracks · GDACS · USGS · SACHET</strong></div><div class="list-row"><span>Forecast watches</span><strong>Open-Meteo rainfall / wind thresholds</strong></div><div class="list-row"><span>Duplicate control</span><strong>Event and device delivery ledger</strong></div><div class="list-row"><span>Device control</span><strong>Enable, update preferences, test and disable</strong></div>')+officialPanel+panel('SAFETY AND SOURCE LIMITATIONS','FORECASTRA notifications are informational and may be delayed, incomplete or incorrect. A missing notification never means an area is safe.','<p class="coverage">For urgent decisions, follow the relevant official authority and local emergency services. Model-based weather watches are labelled separately from official messages. Do not use this app as the sole basis for evacuation or safety decisions.</p>');
+    const officialPanel=panel('OFFICIAL WARNING RECORDS',counts.active+' active · '+counts.expired+' expired · '+counts.cancelled+' cancelled · '+counts.unknown+' validity unknown · '+(state.officialAlertFeedStatus||'National feed has not been checked in this session.'),'<div class="report-actions"><button class="secondary-btn" id="refreshIndiaWarnings">↻ Refresh official records</button></div>'+officialCards+'<p class="metric-foot">Clear all only dismisses records from this FORECASTRA page in this browser. It does not delete source records or clear notifications already delivered to your browser or device.</p>');
+    return pageHeading('Notification','Phone push preferences · nearby hazard events · source-separated records','<button class="secondary-btn" id="clearAllNotifications">Clear all notifications</button>')+phonePanel+panel('HOW DELIVERY WORKS','Server-side checks run every 10 minutes. New, matched events are deduplicated before one push is sent to each subscribed device.','<div class="list-row"><span>Hazard event feeds</span><strong>IMD cyclone tracks · GDACS · USGS · SACHET</strong></div><div class="list-row"><span>Forecast watches</span><strong>Open-Meteo rainfall / wind thresholds</strong></div><div class="list-row"><span>Duplicate control</span><strong>Event and device delivery ledger</strong></div><div class="list-row"><span>Device control</span><strong>Enable, update preferences, test and disable</strong></div>')+officialPanel+panel('SAFETY AND SOURCE LIMITATIONS','FORECASTRA notifications are informational and may be delayed, incomplete or incorrect. A missing notification never means an area is safe.','<p class="coverage">For urgent decisions, follow the relevant official authority and local emergency services. Model-based weather watches are labelled separately from official messages. Do not use this app as the sole basis for evacuation or safety decisions.</p>');
   }
     function renderSecondaryProvider(targetId, stateText, values = null, error = false) {
     const target = $(targetId); if (!target) return;
@@ -3790,81 +3814,115 @@ function renderNoaaRawReportCharts(station) {
 
   async function loadWeatherRadar(){
     const status=$('weatherRadarStatus'),select=$('radarFrameSelect'),time=$('radarFrameTime');
+    const refresh=$('refreshWeatherRadar');
     if(!status||!select)return;
-    status.textContent='Retrieving RainViewer radar frame index…';
+    if(refresh){refresh.disabled=true;refresh.textContent='Checking radar…';}
+    status.textContent='Retrieving the latest past radar frames…';
+    const validHost=value=>{
+      const candidate=String(value||'').replace(/\/+$/,'');
+      try{
+        const parsed=new URL(candidate);
+        return parsed.protocol==='https:'&&/(^|\.)rainviewer\.com$/i.test(parsed.hostname)?candidate:null;
+      }catch{return null;}
+    };
+    const normalizeFrames=items=>(Array.isArray(items)?items:[]).map(frame=>{
+      const timestamp=Number(frame?.time);
+      const path=String(frame?.path||'').trim().replace(/\/+$/,'');
+      return Number.isFinite(timestamp)&&timestamp>0&&/^\/v\d+\/radar\/[a-z0-9_-]{4,80}$/i.test(path)
+        ?{...frame,time:timestamp,path}:null;
+    }).filter(Boolean).sort((a,b)=>a.time-b.time).slice(-48);
     try{
-      if(!state.supabase?.functions?.invoke)throw new Error('Supabase is not connected; radar frame metadata cannot be archived.');
-      const {data:payload,error:archiveError}=await state.supabase.functions.invoke('forecastra-research-cache',{body:{action:'radar'}});
-      if(archiveError)throw new Error(archiveError.message||'Radar archive request failed.');
-      if(payload?.error)throw new Error(payload.error);
-      const host=String(payload?.host||'').replace(/\/+$/,'');
-      let hostUrl;
-      try{hostUrl=new URL(host);}catch{throw new Error('Radar service returned an invalid tile host.');}
-      if(hostUrl.protocol!=='https:'||!/(^|\.)rainviewer\.com$/i.test(hostUrl.hostname)){
-        throw new Error('Radar service returned an untrusted tile host.');
+      if(!state.supabase?.functions?.invoke)throw new Error('Supabase is not connected.');
+      let payload=null,liveError=null,host=null,usableFrames=[];
+      try{
+        const response=await state.supabase.functions.invoke('forecastra-research-cache',{body:{action:'radar'}});
+        if(response.error)throw new Error(response.error.message||'Radar service request failed.');
+        if(response.data?.error)throw new Error(response.data.error);
+        payload=response.data||{};
+        host=validHost(payload.host);
+        usableFrames=normalizeFrames(payload?.radar?.past);
+      }catch(error){
+        liveError=error?.message||'Live RainViewer request failed.';
       }
-      const frames=Array.isArray(payload?.radar?.past)?payload.radar.past:[];
-      const usableFrames=frames.filter(frame=>
-        Number.isFinite(Number(frame?.time))&&
-        /^\/v\d+\/radar\/[a-z0-9_-]+$/.test(String(frame?.path||''))
-      );
-      if(!usableFrames.length)throw new Error('No valid past radar frames are currently available.');
+      let usedArchive=false;
+      if(!usableFrames.length||!host){
+        try{
+          const cutoff=new Date(Date.now()-110*60*1000).toISOString();
+          const {data:rows,error}=await state.supabase.from('weather_radar_frames')
+            .select('frame_time,tile_host,tile_path,fetched_at')
+            .eq('provider','RainViewer').eq('frame_kind','past')
+            .gte('fetched_at',cutoff)
+            .order('frame_time',{ascending:true}).limit(48);
+          if(error)throw error;
+          const archivedHost=validHost(rows?.[rows.length-1]?.tile_host||rows?.[0]?.tile_host);
+          const archivedFrames=normalizeFrames((rows||[]).map(row=>({
+            time:Math.floor(new Date(row.frame_time).getTime()/1000),
+            path:row.tile_path,
+            fetchedAt:row.fetched_at
+          })));
+          if(!archivedHost||!archivedFrames.length)throw new Error('No recent usable radar frames exist in the Supabase archive.');
+          if(!host)host=archivedHost;
+          if(!usableFrames.length)usableFrames=archivedFrames;
+          usedArchive=true;
+        }catch(archiveError){
+          const detail=archiveError?.message||'Archive fallback failed.';
+          throw new Error((liveError?'Live feed: '+liveError+'. ':'')+'Archive fallback: '+detail);
+        }
+      }
+      if(!host||!usableFrames.length)throw new Error('RainViewer returned no usable past radar frames.');
       state.radarFrames=usableFrames;
       const newest=usableFrames.length-1;
-      select.innerHTML=usableFrames.map((frame,i)=>
-        '<option value="'+i+'" '+(i===newest?'selected':'')+'>'+
-        escapeHTML(new Date(Number(frame.time)*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+
-        ' IST</option>'
+      select.innerHTML=usableFrames.map((frame,index)=>
+        '<option value="'+index+'" '+(index===newest?'selected':'')+'>'+
+        escapeHTML(new Date(frame.time*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+' IST</option>'
       ).join('');
+      if(state.radarOverlay){try{state.radarOverlay.remove();}catch(_){}state.radarOverlay=null;}
       const map=intelMapCreate('weatherRadarMap',[state.location.lat,state.location.lon],6);
-      if(!map)throw new Error('Map could not be created.');
+      if(!map)throw new Error('The radar map could not be created because the map library is unavailable.');
       const apply=()=>{
         const frame=state.radarFrames[Number(select.value)];
         if(!frame)return;
-        if(state.radarOverlay){map.removeLayer(state.radarOverlay);state.radarOverlay=null;}
+        if(state.radarOverlay){try{map.removeLayer(state.radarOverlay);}catch(_){}state.radarOverlay=null;}
         let tilesLoaded=0,tilesFailed=0;
         const overlay=L.tileLayer(host+frame.path+'/256/{z}/{x}/{y}/2/1_1.png',{
-          opacity:.78,
-          minZoom:0,
-          maxZoom:7,
-          updateWhenIdle:true,
-          keepBuffer:2,
-          attribution:'Weather data by <a href="https://www.rainviewer.com/">RainViewer</a>'
+          tileSize:256,opacity:.84,minZoom:0,maxNativeZoom:7,maxZoom:10,
+          updateWhenIdle:true,keepBuffer:2,
+          attribution:'Weather data by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer</a>'
         });
         overlay.on('tileload',()=>{
+          if(state.radarOverlay!==overlay)return;
           tilesLoaded++;
-          if(status&&tilesLoaded===1){
-            status.textContent='Radar imagery is arriving… loading map tiles for the selected frame.';
-          }
+          if(status&&tilesLoaded===1)status.textContent='Radar image tiles are loading over the street map…';
         });
         overlay.on('tileerror',()=>{
+          if(state.radarOverlay!==overlay)return;
           tilesFailed++;
-          if(status&&tilesLoaded===0){
-            status.textContent='Some radar image tiles failed to load; checking remaining tiles…';
-          }
         });
         overlay.on('load',()=>{
           if(state.radarOverlay!==overlay)return;
           if(tilesLoaded>0&&tilesFailed===0){
-            status.textContent='Radar imagery loaded · '+tilesLoaded+' map tiles · frame metadata archived in Supabase · '+new Date(Number(frame.time)*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST.';
+            status.textContent=(usedArchive?'Archived radar imagery loaded':'Live radar imagery loaded')+' · '+tilesLoaded+' map tiles · '+new Date(frame.time*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST.';
           }else if(tilesLoaded>0){
-            status.textContent='Partial radar imagery · '+tilesLoaded+' tiles loaded · '+tilesFailed+' tiles failed. Some areas may not have radar coverage.';
+            status.textContent='Partial radar image · '+tilesLoaded+' tiles loaded and '+tilesFailed+' failed. Coverage may be incomplete.';
           }else if(tilesFailed>0){
-            status.textContent='RainViewer returned a frame index, but '+tilesFailed+' radar image tiles failed. Check network access or provider availability.';
+            status.textContent='The frame exists, but RainViewer did not return usable image tiles for this map view. This is not evidence of clear weather.';
           }else{
-            status.textContent='No radar image tiles were returned at this zoom/location. This is not evidence of clear weather or no rainfall.';
+            status.textContent='No radar tiles were returned for this map view. Radar coverage may be unavailable here; this is not an all-clear.';
           }
         });
         overlay.addTo(map);
         state.radarOverlay=overlay;
-        if(time)time.textContent=new Date(Number(frame.time)*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST';
-        if(status)status.textContent='Frame selected · waiting for RainViewer radar image tiles…';
+        window.requestAnimationFrame(()=>map.invalidateSize({pan:false,debounceMoveend:true}));
+        if(time)time.textContent=new Date(frame.time*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST';
+        status.textContent=(usedArchive?'Using the recent Supabase radar-frame archive':'Frame selected')+' · requesting image tiles…';
       };
       select.addEventListener('change',apply);
       apply();
     }catch(error){
       if(state.radarOverlay){try{state.radarOverlay.remove();}catch(_){}state.radarOverlay=null;}
       status.innerHTML='<span class="warning-text">Radar imagery unavailable: '+escapeHTML(error?.message||String(error))+'</span>';
+    }finally{
+      if(refresh){refresh.disabled=false;refresh.textContent='↻ Refresh radar frames';}
     }
   }
   async function loadEnsembleModels(){
@@ -4824,8 +4882,8 @@ function renderNoaaRawReportCharts(station) {
       $('testPushNotification')?.addEventListener('click',sendPushTest);
       $('savePushPreferences')?.addEventListener('click',updatePushPreferences);
       $('refreshPushStatus')?.addEventListener('click',refreshPushStatus);
-      $('clearOfficialNotifications')?.addEventListener('click',()=>{
-        if(!confirm('Clear all currently displayed official notification records from this browser? This will not delete source records or affect future alerts.'))return;
+      $('clearAllNotifications')?.addEventListener('click',()=>{
+        if(!confirm('Clear all notifications currently displayed in FORECASTRA on this browser? Source records and browser/device notification history will not be deleted.'))return;
         clearDisplayedOfficialNotifications();
       });
       $('refreshIndiaWarnings')?.addEventListener('click',async()=>{
