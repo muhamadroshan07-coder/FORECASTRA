@@ -108,6 +108,23 @@ jobs:
           grep -q "SIM card" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           ! grep -q "functions.invoke('forecastra-google-traffic'" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "speed_kmph_typical" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "TRAFFIC_INDIA_CITIES" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "Fit all traffic locations" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "fitTrafficIndiaCoverage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "traffic/v1/" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "hasAlerts:false" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "loadTrafficLocationDetails" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "eventPoints.length>1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "x-forecastra-session-token" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/index.ts
+          grep -q "x-forecastra-session-token" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-visual-crossing/index.ts
+          grep -q "x-forecastra-session-token" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-forecast-archive/index.ts
+          grep -q "x-forecastra-session-token" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-noaa-ghcnh-station/index.ts
+          grep -q "x-forecastra-session-token" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-cyclone-intel/index.ts
+          grep -q "x-forecastra-session-token" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-weather-sources/index.ts
+          grep -q "x-forecastra-session-token" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ocean-intel/index.ts
+          grep -q "x-forecastra-session-token" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-live-metar/index.ts
+          grep -q "x-forecastra-session-token" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-intelligence-hub/index.ts
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261206145045_traffic_location_query_indexes.sql
           node <<'NODE'
           const fs = require('node:fs');
           const source = fs.readFileSync('FORECASTRA_GitHub_Pages_Ready/docs/app.js', 'utf8');
