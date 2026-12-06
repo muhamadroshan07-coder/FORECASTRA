@@ -1534,3 +1534,30 @@ body.research-ai-active html{height:auto!important;min-height:100%!important;ove
 .warning-text{color:#e7b96c}
 @media(max-width:980px){.intel-intro-grid,.intel-tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.intel-evidence-grid{grid-template-columns:1fr}}
 @media(max-width:760px){.intel-intro-grid,.intel-tool-grid,.scenario-lab{grid-template-columns:1fr}.intel-map-tall{height:380px}.intel-list>div{display:block}.intel-list span{display:block;max-width:none;text-align:left;margin-top:4px}.intel-intro-card p{min-height:0}}
+
+
+/* Multi-layer controls for the 3D globe */
+.globe-layer-menu{position:relative;display:inline-flex;align-items:flex-start}
+.globe-layer-menu>.map-chip{cursor:pointer}
+.globe-layer-panel{position:absolute;top:calc(100% + 9px);left:0;z-index:30;width:310px;max-width:min(310px,calc(100vw - 42px));max-height:min(68vh,520px);overflow:auto;padding:0;color:#e7f1f7;background:rgba(7,20,33,.97);border:1px solid rgba(97,149,177,.62);border-radius:9px;box-shadow:0 12px 34px rgba(0,0,0,.4);backdrop-filter:blur(12px)}
+.globe-layer-panel[hidden]{display:none!important}
+.globe-layer-panel-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:#10283b;border-bottom:1px solid rgba(112,163,188,.3)}
+.globe-layer-panel-head strong{font:700 10px "IBM Plex Mono",monospace;letter-spacing:1px;color:#f0f7fb}
+.globe-layer-panel-head button{width:25px;height:25px;border:1px solid #35536a;border-radius:5px;background:#10243a;color:#c8dbe6;font-size:18px;line-height:1}
+.globe-layer-group{padding:8px 9px 6px;border-bottom:1px solid rgba(112,163,188,.2)}
+.globe-layer-group-title{padding:3px 4px 7px;color:#79b7cc;font:700 9px "IBM Plex Mono",monospace;letter-spacing:.8px}
+.globe-layer-group label{display:flex;align-items:flex-start;gap:9px;padding:7px 6px;border-radius:5px;color:#dce8ef;font-size:11px;line-height:1.35;cursor:pointer}
+.globe-layer-group label:hover{background:rgba(61,154,184,.17)}
+.globe-layer-group label:has(input:checked){background:rgba(26,150,183,.2);color:#fff}
+.globe-layer-group input{flex:0 0 auto;width:14px;height:14px;margin:2px 0 0;accent-color:#26c4dc}
+.globe-layer-group label span{display:block;min-width:0}
+.globe-layer-group label strong{display:block;font-size:11px;font-weight:650}
+.globe-layer-group label small{display:block;margin-top:3px;color:#91a9b8;font-size:9px;line-height:1.4}
+.globe-layer-status{padding:9px 11px;color:#9db4c1;background:rgba(5,14,24,.75);font-size:9px;line-height:1.5}
+.globe-layer-status.is-error{color:#ffac9f}
+.thermal-map-layer-option span small{display:block;margin-top:3px;color:#93adba;font-size:9px;line-height:1.4}
+.thermal-map-layer-option span small[id]{color:#60cdb0}
+@media(max-width:600px){
+  .globe-layer-panel{width:285px;max-width:calc(100vw - 34px);max-height:min(62vh,440px)}
+  .globe-layer-group label{padding:8px 6px}
+}
