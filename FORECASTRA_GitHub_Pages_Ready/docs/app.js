@@ -7,7 +7,7 @@
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
     config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [], researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0,
+    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false,
@@ -1908,9 +1908,23 @@
     });
   }
 
+  async function refreshTamilNaduOfficialWarnings(force=false) {
+    if(!state.supabase)return {ok:false,error:'Supabase is not configured.'};
+    const last=state.tamilWarningMeta?.checkedAt?Date.parse(state.tamilWarningMeta.checkedAt):0;
+    if(!force&&last&&Date.now()-last<5*60*1000)return state.tamilWarningMeta;
+    try{
+      const result=await state.supabase.functions.invoke('forecastra-sachet-feed',{body:{}});
+      if(result.error)throw result.error;
+      if(result.data?.error)throw new Error(result.data.error);
+      state.tamilWarningMeta={...(result.data||{}),ok:true,checkedAt:result.data?.fetchedAt||new Date().toISOString()};
+    }catch(error){
+      state.tamilWarningMeta={ok:false,error:error?.message||'Tamil Nadu SACHET feed request failed',checkedAt:new Date().toISOString()};
+    }
+    return state.tamilWarningMeta;
+  }
   async function loadOfficialWarningsForNotifications() {
     if (!state.supabase) return;
-    await refreshIndiaOfficialWarnings(false);
+    await Promise.all([refreshIndiaOfficialWarnings(false),refreshTamilNaduOfficialWarnings(false)]);
     try {
       let {data,error} = await state.supabase.from('official_alerts')
         .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,cap_status,cap_msg_type,source_url,original_message,original_description,original_instruction,original_note,source_sender,source_language,event_name,urgency,certainty,source_identifier,onset_at,source_sent_at')
@@ -1927,7 +1941,8 @@
       computeMetrics();
       notifyNewOfficialAlerts();
       const meta=state.indiaWarningMeta||{};
-      state.officialAlertFeedStatus=meta.ok?'All-India SACHET feed checked · '+(meta.recordsUpserted??0)+' records processed'+(meta.stale?' · cached feed is stale':'')+'.':'National feed check failed; showing saved official records where available.';
+      const tamil=state.tamilWarningMeta||{};
+      state.officialAlertFeedStatus=(meta.ok?'All-India SACHET feed checked · '+(meta.recordsUpserted??0)+' records processed'+(meta.stale?' · cached feed is stale':''):'All-India SACHET feed not verified')+' · '+(tamil.ok?'Tamil Nadu SACHET feed checked':'Tamil Nadu SACHET feed not verified')+'.';
     } catch(error) {
       state.officialAlertFeedStatus='Could not refresh official warning records: '+error.message;
     }
