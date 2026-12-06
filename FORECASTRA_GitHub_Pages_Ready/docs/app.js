@@ -3323,16 +3323,203 @@ function renderNoaaRawReportCharts(station) {
     }catch(error){status.innerHTML='<span class="warning-text">River data unavailable: '+escapeHTML(error?.message||String(error))+'</span>';}
   }
   async function loadInfrastructureIntel(mapId='infrastructureMap',statusId='infrastructureStatus',metricsId='infrastructureMetrics',tableId='infrastructureFeatureTable'){
-    const status=$(statusId);if(!status)return;status.textContent='Retrieving mapped water features and infrastructure inventory…';
+    const status=$(statusId);if(!status)return;
+    status.textContent='Retrieving OpenStreetMap roads/bridges and imported hydrographic context…';
     try{
-      const data=await callIntelligenceHub('infrastructure',{lat:state.location.lat,lon:state.location.lon});state.infrastructureIntelData=data;const ways=data.waterways||[],bodies=data.waterBodies||[];
+      const data=await callIntelligenceHub('infrastructure',{lat:state.location.lat,lon:state.location.lon});
+      state.infrastructureIntelData=data;
+      const ways=data.waterways||[],bodies=data.waterBodies||[],osm=data.osmFeatures||[];
+      const roads=osm.filter(item=>!item.bridge||String(item.bridge).toLowerCase()==='no');
+      const bridges=osm.filter(item=>item.bridge&&String(item.bridge).toLowerCase()!=='no');
       const map=intelMapCreate(mapId,[state.location.lat,state.location.lon],12);
-      if(map){L.marker([state.location.lat,state.location.lon]).addTo(map).bindPopup('Selected FORECASTRA location');ways.forEach(p=>{const lat=Number(p.latitude),lon=Number(p.longitude);if(Number.isFinite(lat)&&Number.isFinite(lon))L.circleMarker([lat,lon],{radius:4,color:'#31b9dc',fillOpacity:.8}).addTo(map).bindPopup(escapeHTML(p.name||p.waterway_type||'Waterway source vertex'));});bodies.forEach(p=>{const lat=Number(p.latitude),lon=Number(p.longitude);if(Number.isFinite(lat)&&Number.isFinite(lon))L.circleMarker([lat,lon],{radius:5,color:'#40c79a',fillOpacity:.7}).addTo(map).bindPopup(escapeHTML(p.name||p.water||p.natural||'Water body vertex'));});}
-      const metrics=$(metricsId);if(metrics)metrics.innerHTML='<div class="metric-grid">'+metric('WATERWAY VERTICES',ways.length,'','Within ±0.20° query window')+metric('WATER-BODY VERTICES',bodies.length,'','Within ±0.20° query window')+metric('DRAINAGE INVENTORY',data.drainageRecords||0,'','Imported records · not mapped')+'</div>';
-      const table=$(tableId);if(table)table.innerHTML='<section class="content-card"><h3>NEARBY SOURCE GEOMETRY VERTICES</h3><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>FEATURE TYPE</th><th>NAME / CLASS</th><th>LATITUDE</th><th>LONGITUDE</th><th>SOURCE ROW</th></tr></thead><tbody>'+ways.slice(0,20).map(p=>'<tr><td>Waterway</td><td>'+escapeHTML(p.name||p.waterway_type||'Unspecified')+'</td><td>'+escapeHTML(p.latitude)+'</td><td>'+escapeHTML(p.longitude)+'</td><td>'+escapeHTML(p.source_row_number)+'</td></tr>').concat(bodies.slice(0,20).map(p=>'<tr><td>Water feature</td><td>'+escapeHTML(p.name||p.water||p.natural||'Unspecified')+'</td><td>'+escapeHTML(p.latitude)+'</td><td>'+escapeHTML(p.longitude)+'</td><td>'+escapeHTML(p.source_row_number)+'</td></tr>')).join('')+'</tbody></table></div></section>';
-      status.textContent=data.note||'Spatial context loaded.';
-    }catch(error){status.innerHTML='<span class="warning-text">Spatial data unavailable: '+escapeHTML(error?.message||String(error))+'</span>';}
+      if(map){
+        L.marker([state.location.lat,state.location.lon]).addTo(map).bindPopup('Selected FORECASTRA location');
+        const waterwayLayer=L.featureGroup();
+        const waterBodyLayer=L.featureGroup();
+        const roadLayer=L.featureGroup();
+        const bridgeLayer=L.featureGroup();
+        ways.forEach(point=>{
+          const lat=Number(point.latitude),lon=Number(point.longitude);
+          if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+          L.circleMarker([lat,lon],{radius:4,color:'#31b9dc',weight:1,fillOpacity:.82})
+            .bindPopup(escapeHTML(point.name||point.waterway_type||'Waterway source vertex')).addTo(waterwayLayer);
+        });
+        bodies.forEach(point=>{
+          const lat=Number(point.latitude),lon=Number(point.longitude);
+          if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+          L.circleMarker([lat,lon],{radius:5,color:'#40c79a',weight:1,fillOpacity:.78})
+            .bindPopup(escapeHTML(point.name||point.water||point.natural||'Water-body source vertex')).addTo(waterBodyLayer);
+        });
+        roads.forEach(feature=>{
+          const lat=Number(feature.latitude),lon=Number(feature.longitude);
+          if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+          L.circleMarker([lat,lon],{radius:4,color:'#b78be8',weight:1,fillOpacity:.8})
+            .bindPopup('<strong>'+escapeHTML(feature.name||feature.highway||'Road feature')+'</strong><br>OSM way '+escapeHTML(feature.osmId)+'<br>Surface: '+escapeHTML(feature.surface||'not tagged')+' · Lanes: '+escapeHTML(feature.lanes||'not tagged'))
+            .addTo(roadLayer);
+        });
+        bridges.forEach(feature=>{
+          const lat=Number(feature.latitude),lon=Number(feature.longitude);
+          if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+          L.circleMarker([lat,lon],{radius:6,color:'#e6a44d',weight:2,fillOpacity:.82})
+            .bindPopup('<strong>'+escapeHTML(feature.name||'Bridge feature')+'</strong><br>OSM way '+escapeHTML(feature.osmId)+'<br>Bridge tag: '+escapeHTML(feature.bridge||'yes')+' · road class: '+escapeHTML(feature.highway||'not tagged'))
+            .addTo(bridgeLayer);
+        });
+        [waterwayLayer,waterBodyLayer,roadLayer,bridgeLayer].forEach(layer=>layer.addTo(map));
+        L.control.layers(null,{
+          'Waterway vertices':waterwayLayer,
+          'Water-body vertices':waterBodyLayer,
+          'OSM road features':roadLayer,
+          'OSM bridge-tagged features':bridgeLayer
+        },{collapsed:false,position:'topright'}).addTo(map);
+      }
+      const metrics=$(metricsId);
+      if(metrics)metrics.innerHTML='<div class="metric-grid">'+
+        metric('WATERWAY VERTICES',ways.length,'','Imported source geometry')+
+        metric('WATER-BODY VERTICES',bodies.length,'','Imported source geometry')+
+        metric('OSM ROAD FEATURES',roads.length,'','Tagged road-way centroids')+
+        metric('OSM BRIDGE FEATURES',bridges.length,'','Bridge-tagged way centroids')+
+        metric('DRAINAGE INVENTORY',data.drainageRecords||0,'','Imported count · not mapped')+
+        '</div>';
+      const wayRows=ways.slice(0,15).map(point=>'<tr><td>Waterway vertex</td><td>'+escapeHTML(point.name||point.waterway_type||'Unspecified')+'</td><td>'+escapeHTML(point.latitude)+'</td><td>'+escapeHTML(point.longitude)+'</td><td>'+escapeHTML(point.source_row_number)+'</td></tr>');
+      const bodyRows=bodies.slice(0,15).map(point=>'<tr><td>Water-body vertex</td><td>'+escapeHTML(point.name||point.water||point.natural||'Unspecified')+'</td><td>'+escapeHTML(point.latitude)+'</td><td>'+escapeHTML(point.longitude)+'</td><td>'+escapeHTML(point.source_row_number)+'</td></tr>');
+      const osmRows=osm.slice(0,50).map(feature=>'<tr><td>'+(feature.bridge&&String(feature.bridge).toLowerCase()!=='no'?'OSM bridge-tagged feature':'OSM road feature')+'</td><td>'+escapeHTML(feature.name||feature.highway||'Unspecified')+'</td><td>'+escapeHTML(feature.latitude)+'</td><td>'+escapeHTML(feature.longitude)+'</td><td>'+escapeHTML(feature.osmId)+' · '+escapeHTML(feature.surface||'surface not tagged')+'</td></tr>');
+      const table=$(tableId);
+      if(table)table.innerHTML='<section class="content-card"><h3>NEARBY MAPPED FEATURE RECORDS</h3><p class="metric-foot">Layer groups can be switched independently in the map control. OSM rows are tagged feature centroids, not full road geometries or structural inspections.</p><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>FEATURE TYPE</th><th>NAME / CLASS</th><th>LATITUDE</th><th>LONGITUDE</th><th>SOURCE / TAGS</th></tr></thead><tbody>'+wayRows.concat(bodyRows,osmRows).join('')+'</tbody></table></div></section>';
+      status.textContent=(data.note||'Spatial context loaded.')+' · OSM request: '+(data.osmStatus||'not reported')+(data.osmError?' · '+data.osmError:'')+'.';
+    }catch(error){
+      status.innerHTML='<span class="warning-text">Spatial data unavailable: '+escapeHTML(error?.message||String(error))+'</span>';
+    }
   }
+  async function loadMultiHazardWorkspace(){
+    const status=$('multiHazardStatus'),metrics=$('multiHazardMetrics'),evidence=$('multiHazardEvidence');
+    if(!status||!metrics||!evidence)return;
+    status.textContent='Reading stored environmental evidence and current global event feeds…';
+    const requests=await Promise.allSettled([
+      callIntelligenceHub('status'),
+      state.supabase?.functions?.invoke
+        ? state.supabase.functions.invoke('forecastra-multihazard',{body:{mode:'current'}})
+        : Promise.reject(new Error('Supabase is not connected'))
+    ]);
+    const summary=requests[0].status==='fulfilled'?(requests[0].value.summary||{}):{};
+    const eventResponse=requests[1].status==='fulfilled'?requests[1].value:null;
+    const eventData=eventResponse?.data||null;
+    const events=Array.isArray(eventData?.records)?eventData.records:[];
+    const eventSources=Array.isArray(eventData?.sources)?eventData.sources:[];
+    const count=(value)=>Number(value||0).toLocaleString('en-IN');
+    metrics.innerHTML='<div class="metric-grid">'+
+      metric('HISTORICAL WEATHER',count(summary.historicalWeatherRows),'rows','NASA POWER · Chennai reference point')+
+      metric('RIVER LEVEL RECORDS',count(summary.riverLevelRows),'rows','Imported raw source reports')+
+      metric('FLOOD INVENTORY',count(summary.floodInventoryRows),'rows','Historical events, not live inundation')+
+      metric('DRAINAGE INVENTORY',count(summary.drainageRecords),'rows','Inventory count · capacity not checked')+
+      metric('FORECAST VINTAGES',count(summary.archivedForecastRows),'rows','Stored Open-Meteo forecast snapshots')+
+      metric('VERIFIED FORECAST PAIRS',count(summary.verifiedForecastPairs),'pairs','Accepted time-matched references')+
+      metric('CURRENT GLOBAL EVENTS',count(events.length),'events','GDACS / USGS current window')+
+      '</div>';
+    const feedRows=eventSources.map(source=>'<div><strong>'+escapeHTML(source.name)+'</strong><span>'+(source.ok?'Retrieved':'Unavailable')+(source.error?' · '+escapeHTML(source.error):'')+'</span></div>').join('');
+    const dbError=requests[0].status==='rejected'?String(requests[0].reason?.message||requests[0].reason):'';
+    const eventError=requests[1].status==='rejected'?String(requests[1].reason?.message||requests[1].reason):'';
+    const ready=[
+      ['Forecast and historical weather',Number(summary.archivedForecastRows||0)>0?'Records available':'No archive rows'],
+      ['Observation verification',Number(summary.verifiedForecastPairs||0)>0?'Reference pairs exist · review quality':'Not evaluated · no accepted pairs'],
+      ['River and flood evidence',Number(summary.riverLevelRows||0)>0&&Number(summary.floodInventoryRows||0)>0?'Historical/raw records available':'Incomplete'],
+      ['Infrastructure context',Number(summary.drainageRecords||0)>0?'Inventory available · OSM queried separately':'No drainage inventory'],
+      ['Calibrated compound-hazard model','Not active']
+    ];
+    evidence.innerHTML='<h3>DATA READINESS BY COMPONENT</h3><div class="intel-list">'+ready.map(item=>'<div><strong>'+escapeHTML(item[0])+'</strong><span>'+escapeHTML(item[1])+'</span></div>').join('')+'</div><h3 style="margin-top:16px">GLOBAL FEED CONNECTIVITY</h3><div class="intel-list">'+feedRows+'</div>'+(dbError?'<p class="metric-foot">Database request failed: '+escapeHTML(dbError)+'</p>':'')+(eventError?'<p class="metric-foot">Event request failed: '+escapeHTML(eventError)+'</p>':'')+'<p class="metric-foot">No calibrated multi-hazard model is active. Evidence coverage is not a probability, impact score or all-clear.</p>';
+    state.multiHazardEvidence={checkedAt:new Date().toISOString(),summary,events:events.length,sources:eventSources};
+    status.textContent='Evidence assembly finished '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST. Source-level failures and missing verification are shown separately.';
+  }
+
+  async function loadLandslideTerrainContext(){
+    const status=$('landslideTerrainStatus'),metrics=$('landslideTerrainMetrics');
+    if(!status||!metrics)return;
+    status.textContent='Requesting a 3 × 3 elevation sample around '+state.location.name+'…';
+    try{
+      const offset=0.001;
+      const latitudes=[],longitudes=[];
+      for(const dLat of [-offset,0,offset]){
+        for(const dLon of [-offset,0,offset]){
+          latitudes.push(state.location.lat+dLat);
+          longitudes.push(state.location.lon+dLon);
+        }
+      }
+      const query=new URLSearchParams({latitude:latitudes.join(','),longitude:longitudes.join(',')});
+      const response=await fetch('https://api.open-meteo.com/v1/elevation?'+query.toString(),{
+        cache:'no-store',
+        signal:AbortSignal.timeout(12000)
+      });
+      const payload=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(payload.reason||payload.message||'Elevation API HTTP '+response.status);
+      const values=Array.isArray(payload.elevation)?payload.elevation.map(value=>value===null?null:Number(value)):[];
+      if(values.length!==9||values.some(value=>!Number.isFinite(value))){
+        throw new Error('The elevation service did not return nine complete sample values.');
+      }
+      const dx=2*offset*111320*Math.cos(state.location.lat*Math.PI/180);
+      const dy=2*offset*110574;
+      const slopeEast=(values[5]-values[3])/dx;
+      const slopeNorth=(values[7]-values[1])/dy;
+      const slopeDegrees=Math.atan(Math.hypot(slopeEast,slopeNorth))*180/Math.PI;
+      const relief=Math.max(...values)-Math.min(...values);
+      state.landslideTerrain={
+        location:{name:state.location.name,lat:state.location.lat,lon:state.location.lon},
+        centreElevationM:values[4],
+        localSlopeApproxDegrees:slopeDegrees,
+        localReliefM:relief,
+        gridSamples:9,
+        approximateSpacingM:Math.round((dx+dy)/2),
+        provider:'Open-Meteo elevation API',
+        checkedAt:new Date().toISOString()
+      };
+      metrics.innerHTML='<div class="metric-grid">'+
+        metric('CENTRE ELEVATION',num(values[4],1),'m','Open-Meteo elevation sample')+
+        metric('LOCAL SLOPE APPROXIMATION',num(slopeDegrees,2),'°','3 × 3 central-gradient estimate')+
+        metric('LOCAL GRID RELIEF',num(relief,1),'m','Maximum minus minimum sample')+
+        metric('GRID SPACING',Math.round((dx+dy)/2),'m','Approximate sample spacing')+
+        '</div>';
+      status.textContent='Elevation sample received '+new Date(state.landslideTerrain.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST. This is terrain context, not a susceptibility classification.';
+    }catch(error){
+      state.landslideTerrain={error:error?.message||String(error),checkedAt:new Date().toISOString()};
+      status.innerHTML='<span class="warning-text">Local terrain sample unavailable: '+escapeHTML(error?.message||String(error))+'</span>';
+      metrics.innerHTML='';
+    }
+  }
+
+  async function loadScientificReportEvidence(){
+    const status=$('scientificReportStatus'),metrics=$('scientificReportMetrics');
+    if(!status||!metrics)return;
+    status.textContent='Reading current dataset and validation counts…';
+    try{
+      const payload=await callIntelligenceHub('status');
+      const summary=payload.summary||{};
+      state.intelHubData=payload;
+      state.intelHubFetchedAt=payload.checkedAt;
+      state.reportEvidence={
+        checkedAt:payload.checkedAt,
+        summary,
+        datasets:(payload.datasets||[]).map(item=>({
+          dataset_key:item.dataset_key,
+          provider:item.provider,
+          title:item.title,
+          status:item.status,
+          last_verified_at:item.last_verified_at,
+          last_ingested_at:item.last_ingested_at
+        }))
+      };
+      metrics.innerHTML='<div class="metric-grid">'+
+        metric('FORECAST VINTAGES',Number(summary.archivedForecastRows||0).toLocaleString('en-IN'),'rows','Stored model forecast snapshots')+
+        metric('VERIFIED PAIRS',Number(summary.verifiedForecastPairs||0).toLocaleString('en-IN'),'pairs','Time-matched independent references')+
+        metric('RIVER RECORDS',Number(summary.riverLevelRows||0).toLocaleString('en-IN'),'rows','Imported raw station records')+
+        metric('FLOOD INVENTORY',Number(summary.floodInventoryRows||0).toLocaleString('en-IN'),'rows','Historical event inventory')+
+        metric('DRAINAGE INVENTORY',Number(summary.drainageRecords||0).toLocaleString('en-IN'),'rows','Not a capacity or condition score')+
+        metric('CYCLONE TRACK POINTS',Number(summary.cycloneTrackPoints||0).toLocaleString('en-IN'),'points','IBTrACS archive rows')+
+        '</div>';
+      status.textContent='Report evidence counts verified '+new Date(payload.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST. Use Export JSON for the structured snapshot or Print / Save as PDF for the current report page.';
+    }catch(error){
+      status.innerHTML='<span class="warning-text">Report evidence could not be loaded: '+escapeHTML(error?.message||String(error))+'</span>';
+      metrics.innerHTML='';
+    }
+  }
+
   async function loadTimelineData(){
     const status=$('intelTimelineStatus');if(!status)return;status.textContent='Loading stored NASA POWER daily rows…';
     try{const rows=await loadMonthlyWeatherRows(),temp=monthlyAggregate(rows,'temperature_mean_c','mean'),rain=monthlyAggregate(rows,'precipitation_mm_day','sum');
@@ -3342,9 +3529,41 @@ function renderNoaaRawReportCharts(station) {
     }catch(error){status.innerHTML='<span class="warning-text">Timeline unavailable: '+escapeHTML(error?.message||String(error))+'</span>';}
   }
   function calculateRainScenario(){
-    const base=Number($('scenarioRainBase')?.value),change=Number($('scenarioRainChange')?.value),result=$('scenarioResult');if(!result)return;
-    if(!Number.isFinite(base)||base<0||base>1000||!Number.isFinite(change)||change< -100||change>500){result.innerHTML='<span>INPUT CHECK</span><strong>Invalid values</strong><p>Use rainfall from 0–1,000 mm and change from −100% to +500%.</p>';return;}
-    const total=base*(1+change/100),label=String($('scenarioLabel')?.value||'Illustrative scenario').slice(0,80);result.innerHTML='<span>'+escapeHTML(label.toUpperCase())+'</span><strong>'+total.toFixed(1)+' mm</strong><p>'+base.toFixed(1)+' mm × (1 + '+change.toFixed(1)+' / 100). Change: '+(total-base>=0?'+':'')+(total-base).toFixed(1)+' mm.</p>';
+    const base=Number($('scenarioRainBase')?.value);
+    const change=Number($('scenarioRainChange')?.value);
+    const duration=Number($('scenarioDurationHours')?.value);
+    const area=Number($('scenarioAreaHa')?.value);
+    const coefficient=Number($('scenarioRunoffC')?.value);
+    const result=$('scenarioResult');
+    if(!result)return;
+    if(!Number.isFinite(base)||base<0||base>1000||
+       !Number.isFinite(change)||change< -100||change>500||
+       !Number.isFinite(duration)||duration<=0||duration>168||
+       !Number.isFinite(area)||area<=0||area>100000||
+       !Number.isFinite(coefficient)||coefficient<0.05||coefficient>1){
+      result.innerHTML='<span>INPUT CHECK</span><strong>Invalid values</strong><p>Check event rainfall, change, duration, catchment area and runoff coefficient bounds.</p>';
+      return;
+    }
+    const adjustedRain=base*(1+change/100);
+    const intensity=adjustedRain/duration;
+    const runoff=0.00278*coefficient*intensity*area;
+    const label=String($('scenarioLabel')?.value||'Illustrative scenario').slice(0,80);
+    result.innerHTML='<span>'+escapeHTML(label.toUpperCase())+'</span><strong>'+adjustedRain.toFixed(1)+' mm</strong>'+
+      '<p>Adjusted rainfall depth: '+adjustedRain.toFixed(1)+' mm · average intensity: '+intensity.toFixed(2)+' mm/hour · illustrative peak runoff estimate: '+runoff.toFixed(3)+' m³/s.</p>'+
+      '<p class="metric-foot">Q = 0.00278 × '+coefficient.toFixed(2)+' × '+intensity.toFixed(2)+' × '+area.toFixed(1)+' ha. Runoff coefficient and catchment area are user-supplied assumptions.</p>';
+    state.whatIfScenario={
+      label,
+      baselineRainfallMm:base,
+      rainfallChangePercent:change,
+      adjustedRainfallMm:adjustedRain,
+      durationHours:duration,
+      averageIntensityMmPerHour:intensity,
+      catchmentAreaHectares:area,
+      runoffCoefficient:coefficient,
+      rationalMethodPeakRunoffM3s:runoff,
+      method:'Rational Method screening calculation; not a calibrated catchment model',
+      calculatedAt:new Date().toISOString()
+    };
   }
   function bindIntelligencePageEvents(){
     $('refreshValidation')?.addEventListener('click',loadValidationCentre);
@@ -4292,7 +4511,36 @@ ${weatherReportHtml(d)}
     const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function reportPayload() {
-    return { platform:'FORECASTRA · Quantum Minds',version:'2.0.0',generatedAt:new Date().toISOString(),location:state.location,weather:state.weather?{retrievedAt:state.weather.current?.time,timezone:state.weather.timezone,current:state.weather.current,daily:state.weather.daily}:null,elevationM:state.elevation,screeningIndicators:state.alertMetrics,limitations:['Forecast-grid data are not station observations.','Screening indicators are not official warnings or validated probabilities.','No flood depth, drainage-network or cyclone-track model is included unless separately configured.'],uploadedDataset:state.dataset?{name:state.dataset.name,rows:state.dataset.rows.length,summary:state.dataset.summary}:null};
+    return {
+      platform:'FORECASTRA · Quantum Minds',
+      version:'2.1.0-research-workspaces',
+      generatedAt:new Date().toISOString(),
+      location:state.location,
+      weather:state.weather?{provider:'Open-Meteo',retrievedAt:state.weatherFetchedAt,validAt:state.weather.current?.time,timezone:state.weather.timezone,current:state.weather.current,daily:state.weather.daily}:null,
+      secondaryWeatherSources:state.weatherSources||null,
+      ensembleModels:(state.ensembleData||[]).map(model=>({id:model.id,name:model.name,members:model.members})),
+      liveStationReport:state.liveMetar||null,
+      eventIntelligence:state.eventIntelData?{checkedAt:state.eventIntelData.fetchedAt,sourceStatus:state.eventIntelData.sources,recordCount:(state.eventIntelData.records||[]).length,records:(state.eventIntelData.records||[]).slice(0,100)}:null,
+      floodEvidence:state.floodIntelData?{inventoryCount:state.floodIntelData.inventoryCount,geocodedCount:state.floodIntelData.geocodedCount,ungeocodedCount:state.floodIntelData.ungeocodedCount,districtAreaRows:(state.floodIntelData.districtArea||[]).length,districtImpactRows:(state.floodIntelData.districtImpact||[]).length}:null,
+      riverEvidence:state.riverIntelData?{returnedRows:(state.riverIntelData.records||[]).length,note:state.riverIntelData.note}:null,
+      infrastructureEvidence:state.infrastructureIntelData?{waterwayVertices:(state.infrastructureIntelData.waterways||[]).length,waterBodyVertices:(state.infrastructureIntelData.waterBodies||[]).length,osmFeatures:(state.infrastructureIntelData.osmFeatures||[]).length,osmStatus:state.infrastructureIntelData.osmStatus,drainageInventory:state.infrastructureIntelData.drainageRecords,note:state.infrastructureIntelData.note}:null,
+      landslideTerrain:state.landslideTerrain||null,
+      whatIfScenario:state.whatIfScenario||null,
+      scientificEvidence:state.reportEvidence||state.intelHubData||null,
+      elevationM:state.elevation,
+      screeningIndicators:state.alertMetrics,
+      methodsAndCaveats:[
+        'Forecast-grid data are not fixed-station observations.',
+        'Secondary provider conditions are cross-provider estimates, not certified ground truth.',
+        'Forecast verification metrics require accepted time-matched independent observations.',
+        'Historical flood inventory rows are not live flood boundaries or current inundation.',
+        'OSM road/bridge tags are map context, not engineering condition inspections.',
+        'The local terrain gradient is not a validated landslide susceptibility raster.',
+        'The Rational Method what-if output uses user-supplied assumptions and is not a calibrated catchment model.',
+        'Official public warnings must be checked directly with the relevant issuing authority.'
+      ],
+      uploadedDataset:state.dataset?{name:state.dataset.name,rows:state.dataset.rows.length,summary:state.dataset.summary}:null
+    };
   }
   function exportJSONReport(){createDownload(`forecastra-report-${isoDate(new Date())}.json`,JSON.stringify(reportPayload(),null,2),'application/json');}
   function exportForecastCSV(){const d=state.weather?.daily;if(!d){statusToast('Weather data is not available.',true);return;}const lines=['date,temp_min_c,temp_max_c,precipitation_mm,precipitation_probability_max_pct,wind_speed_max_kmh'];d.time.forEach((date,i)=>lines.push([date,d.temperature_2m_min[i],d.temperature_2m_max[i],d.precipitation_sum[i],d.precipitation_probability_max[i],d.wind_speed_10m_max[i]].join(',')));createDownload(`forecastra-forecast-${isoDate(new Date())}.csv`,lines.join('\n'),'text/csv');}
