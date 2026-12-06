@@ -3701,18 +3701,82 @@ function renderNoaaRawReportCharts(station) {
   }
 
   async function loadWeatherRadar(){
-    const status=$('weatherRadarStatus'),select=$('radarFrameSelect'),time=$('radarFrameTime');if(!status||!select)return;
+    const status=$('weatherRadarStatus'),select=$('radarFrameSelect'),time=$('radarFrameTime');
+    if(!status||!select)return;
     status.textContent='Retrieving RainViewer radar frame index…';
     try{
-      const response=await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'});if(!response.ok)throw new Error('Radar service returned HTTP '+response.status);
-      const payload=await response.json(),frames=Array.isArray(payload?.radar?.past)?payload.radar.past:[];
-      if(!frames.length)throw new Error('No past radar frames are currently available.');
-      state.radarFrames=frames;const newest=frames.length-1;
-      select.innerHTML=frames.map((f,i)=>'<option value="'+i+'" '+(i===newest?'selected':'')+'>'+escapeHTML(new Date(Number(f.time)*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+' IST</option>').join('');
-      const map=intelMapCreate('weatherRadarMap',[state.location.lat,state.location.lon],6);if(!map)throw new Error('Map could not be created.');
-      const apply=()=>{const frame=state.radarFrames[Number(select.value)];if(!frame)return;if(state.radarOverlay){map.removeLayer(state.radarOverlay);state.radarOverlay=null;}state.radarOverlay=L.tileLayer(payload.host+frame.path+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:.72,maxZoom:7,attribution:'Weather data by <a href="https://www.rainviewer.com/">RainViewer</a>'}).addTo(map);if(time)time.textContent=new Date(Number(frame.time)*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST';};
-      select.addEventListener('change',apply);apply();status.textContent=frames.length+' past frames available. Frame index checked '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.';
-    }catch(error){status.innerHTML='<span class="warning-text">Radar imagery unavailable: '+escapeHTML(error?.message||String(error))+'</span>';}
+      const response=await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'});
+      if(!response.ok)throw new Error('Radar service returned HTTP '+response.status);
+      const payload=await response.json();
+      const host=String(payload?.host||'').replace(/\/+$/,'');
+      let hostUrl;
+      try{hostUrl=new URL(host);}catch{throw new Error('Radar service returned an invalid tile host.');}
+      if(hostUrl.protocol!=='https:'||!/(^|\.)rainviewer\.com$/i.test(hostUrl.hostname)){
+        throw new Error('Radar service returned an untrusted tile host.');
+      }
+      const frames=Array.isArray(payload?.radar?.past)?payload.radar.past:[];
+      const usableFrames=frames.filter(frame=>
+        Number.isFinite(Number(frame?.time))&&
+        /^\/v\d+\/radar\/\d+$/.test(String(frame?.path||''))
+      );
+      if(!usableFrames.length)throw new Error('No valid past radar frames are currently available.');
+      state.radarFrames=usableFrames;
+      const newest=usableFrames.length-1;
+      select.innerHTML=usableFrames.map((frame,i)=>
+        '<option value="'+i+'" '+(i===newest?'selected':'')+'>'+
+        escapeHTML(new Date(Number(frame.time)*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+
+        ' IST</option>'
+      ).join('');
+      const map=intelMapCreate('weatherRadarMap',[state.location.lat,state.location.lon],6);
+      if(!map)throw new Error('Map could not be created.');
+      const apply=()=>{
+        const frame=state.radarFrames[Number(select.value)];
+        if(!frame)return;
+        if(state.radarOverlay){map.removeLayer(state.radarOverlay);state.radarOverlay=null;}
+        let tilesLoaded=0,tilesFailed=0;
+        const overlay=L.tileLayer(host+frame.path+'/256/{z}/{x}/{y}/2/1_1.png',{
+          opacity:.78,
+          minZoom:0,
+          maxZoom:7,
+          updateWhenIdle:true,
+          keepBuffer:2,
+          attribution:'Weather data by <a href="https://www.rainviewer.com/">RainViewer</a>'
+        });
+        overlay.on('tileload',()=>{
+          tilesLoaded++;
+          if(status&&tilesLoaded===1){
+            status.textContent='Radar imagery is arriving… loading map tiles for the selected frame.';
+          }
+        });
+        overlay.on('tileerror',()=>{
+          tilesFailed++;
+          if(status&&tilesLoaded===0){
+            status.textContent='Some radar image tiles failed to load; checking remaining tiles…';
+          }
+        });
+        overlay.on('load',()=>{
+          if(state.radarOverlay!==overlay)return;
+          if(tilesLoaded>0&&tilesFailed===0){
+            status.textContent='Radar imagery loaded · '+tilesLoaded+' map tiles · '+new Date(Number(frame.time)*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST.';
+          }else if(tilesLoaded>0){
+            status.textContent='Partial radar imagery · '+tilesLoaded+' tiles loaded · '+tilesFailed+' tiles failed. Some areas may not have radar coverage.';
+          }else if(tilesFailed>0){
+            status.textContent='RainViewer returned a frame index, but '+tilesFailed+' radar image tiles failed. Check network access or provider availability.';
+          }else{
+            status.textContent='No radar image tiles were returned at this zoom/location. This is not evidence of clear weather or no rainfall.';
+          }
+        });
+        overlay.addTo(map);
+        state.radarOverlay=overlay;
+        if(time)time.textContent=new Date(Number(frame.time)*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST';
+        if(status)status.textContent='Frame selected · waiting for RainViewer radar image tiles…';
+      };
+      select.addEventListener('change',apply);
+      apply();
+    }catch(error){
+      if(state.radarOverlay){try{state.radarOverlay.remove();}catch(_){}state.radarOverlay=null;}
+      status.innerHTML='<span class="warning-text">Radar imagery unavailable: '+escapeHTML(error?.message||String(error))+'</span>';
+    }
   }
   async function loadEnsembleModels(){
     const status=$('ensembleStatus'),metrics=$('ensembleMetrics'),table=$('ensembleTable');if(!status)return;
