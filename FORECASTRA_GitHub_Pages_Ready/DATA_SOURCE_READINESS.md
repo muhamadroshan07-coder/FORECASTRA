@@ -105,3 +105,30 @@ The intelligence workspace adds the following pages while preserving the main we
 - NOAA raw station reports remain separate from QC-eligible numeric observations.
 - Supabase service-role access is confined to the server-side Edge Function; no secret key is added to browser JavaScript.
 
+## New research-tab Supabase archives — 6 December 2026
+
+The following persistence layer was added for the newer research workspaces:
+
+| Table | Purpose | Verified records in the first test |
+|---|---|---:|
+| `global_hazard_events` | Deduplicated GDACS / USGS event archive with source ID, issue time, location, source URL and raw source payload | 0 |
+| `global_hazard_feed_checks` | Per-source retrieval success/failure, time window, record count and error metadata | 0 |
+| `weather_radar_frames` | RainViewer past-frame metadata and tile paths; imagery itself remains hosted by RainViewer | 13 |
+| `ensemble_forecast_runs` | Per-model 48-hour hourly summaries, ensemble member counts, coordinates and retrieval metadata | 3 |
+
+All four tables have RLS enabled. Browser roles receive read-only access; Edge Functions write using server-side credentials. The ensemble test saved three distinct model runs for the Chennai reference point: ECMWF IFS Ensemble (50 members), NCEP GEFS (30) and DWD ICON Global EPS (39), each with 48 hourly summary points. These are model outputs, not observations or calibrated probabilities.
+
+RainViewer's current frame paths use hashed identifiers (for example, `/v2/radar/<hash>`), not numeric frame IDs. The app and archive function now accept the provider's hash format. Thirteen past-frame metadata records were successfully stored; image tiles continue to be served by RainViewer.
+
+The first GDACS/USGS archive attempt returned Supabase Edge Runtime HTTP 546 (`WORKER_RESOURCE_LIMIT`), so no event rows or source-check rows were confirmed in this initial test. The multi-hazard function was updated to fetch sources in batches of three and to record accurate per-source counts. Re-test the Event Intelligence refresh before describing this archive as populated. A failed event-feed retrieval is not an all-clear.
+
+## Remaining new-tab data gaps
+
+- **Forecast Validation:** `forecast_verification_results`, `model_comparison_runs` and `model_comparison_event_scores` are still empty in this audit. Do not report accuracy metrics until valid, time-matched reference observations and held-out event labels are ingested.
+- **Landslide Screening:** no spatially matched soil, geology, validated terrain raster or geocoded landslide outcome archive is connected. The 3×3 elevation request is only a local terrain sample.
+- **Climate Analytics:** `historical_climate_observations` remains empty; the available daily historical weather archive is the Chennai reference point, not global climate coverage.
+- **MODIS vegetation:** the pixel-level 16-day table remains empty and the existing summary series remains under spatial-provenance review. Do not use it as Chennai-local evidence.
+- **Traffic Impact:** live provider responses and route calculations are not yet stored as a long-term, quality-controlled traffic observation archive.
+- **Infrastructure / Digital Twin:** imported drainage, waterway and water-body features are available, but structural condition, connected network topology, surveyed drainage capacity and population exposure are not present.
+
+No synthetic observations were inserted to fill these gaps.
