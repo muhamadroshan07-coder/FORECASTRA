@@ -72,6 +72,8 @@ jobs:
           grep -q "function toggleGlobeWmsLayer" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "MODIS_Terra_NDVI_8Day" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "MODIS_Combined_Thermal_Anomalies_All" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "MODIS_Terra_EVI_8Day" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'data-globe-layer="evi"' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "data-thermal-aux-layer" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function setThermalAuxiliaryLayer" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "globe-layer-panel" FORECASTRA_GitHub_Pages_Ready/docs/styles.css
