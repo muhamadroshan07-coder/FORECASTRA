@@ -1,0 +1,84 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const ALLOWED_ORIGIN = "https://muhamadroshan07-coder.github.io";
+const corsHeaders = {
+  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-forecastra-session-token, x-forecastra-session-token",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json",
+  "Cache-Control": "no-store",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: corsHeaders });
+
+// Per-isolate guardrail. This is deliberately conservative; it is not a substitute
+// for a durable shared rate limiter across Edge Function instances.
+const windows = new Map<string, { started: number; count: number }>();
+function allowRequest(ip: string): boolean {
+  const now = Date.now();
+  const current = windows.get(ip);
+  if (!current || now - current.started >= 60_000) {
+    windows.set(ip, { started: now, count: 1 });
+    return true;
+  }
+  if (current.count >= 12) return false;
+  current.count += 1;
+  return true;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Use POST for historical weather requests." }, 405);
+  if (req.headers.get("origin") !== ALLOWED_ORIGIN) return json({ error: "Origin is not allowed." }, 403);
+
+  const apiKey = Deno.env.get("VISUAL_CROSSING_KEY");
+  if (!apiKey) return json({ error: "Visual Crossing is not configured. Add VISUAL_CROSSING_KEY to Supabase Edge Function secrets." }, 503);
+
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  if (!allowRequest(ip)) return json({ error: "Historical weather request limit reached. Please wait a minute." }, 429);
+
+  let body: Record<string, unknown>;
+  try {
+    const raw = await req.text();
+    if (new TextEncoder().encode(raw).length > 2_000) return json({ error: "Request is too large." }, 413);
+    body = JSON.parse(raw);
+  } catch {
+    return json({ error: "Request body must be valid JSON." }, 400);
+  }
+
+  const lat = Number(body.lat);
+  const lon = Number(body.lon);
+  if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lon) || Math.abs(lon) > 180) {
+    return json({ error: "Valid latitude and longitude are required." }, 400);
+  }
+  const start = typeof body.start === "string" ? body.start : "last30days";
+  const end = typeof body.end === "string" ? body.end : "";
+  const validDate = (value: string) => value === "last30days" || /^\d{4}-\d{2}-\d{2}$/.test(value);
+  if (!validDate(start) || (end && !/^\d{4}-\d{2}-\d{2}$/.test(end))) {
+    return json({ error: "Use last30days or YYYY-MM-DD dates." }, 400);
+  }
+  if (end && start > end) return json({ error: "Start date must not be after end date." }, 400);
+
+  const range = end ? `${start}/${end}` : start;
+  const upstream = new URL(`https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/${lat},${lon}/${range}`);
+  upstream.search = new URLSearchParams({
+    unitGroup: "metric",
+    include: "days",
+    elements: "datetime,tempmax,tempmin,temp,precip,precipprob,windspeed,winddir,conditions",
+    contentType: "json",
+    key: apiKey,
+  }).toString();
+
+  try {
+    const response = await fetch(upstream, { headers: { "User-Agent": "FORECASTRA-QuantumMinds/2.0" } });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const message = typeof data?.message === "string" ? data.message : `Visual Crossing returned HTTP ${response.status}.`;
+      return json({ error: message }, response.status === 429 ? 429 : 502);
+    }
+    if (!Array.isArray(data?.days)) return json({ error: "Visual Crossing returned no daily history records." }, 502);
+    return json({ days: data.days, resolvedAddress: data.resolvedAddress, timezone: data.timezone, source: "Visual Crossing" });
+  } catch {
+    return json({ error: "Could not reach Visual Crossing. Check the connection and try again." }, 502);
+  }
+});

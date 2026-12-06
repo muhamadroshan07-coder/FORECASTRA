@@ -9,7 +9,7 @@
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
     trafficLastResult: null,
     trafficContext:null,trafficHistory:null,trafficContextLoading:false,trafficContextLocationKey:null,trafficContextError:null,trafficHistoryError:null,trafficFetchedAt:null,trafficRouteResult:null,
-    trafficIndiaMap:null,trafficIndiaLayers:null,trafficIndiaCityData:[],trafficIndiaCityDataFetchedAt:null,trafficLocationDetails:null,
+    trafficIndiaMap:null,trafficIndiaLayers:null,trafficIndiaCityData:[],trafficIndiaCityDataFetchedAt:null,trafficIndiaHasFit:false,trafficLocationDetails:null,
     notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
@@ -1147,7 +1147,7 @@ function renderNoaaRawReportCharts(station) {
     return pageHeading('Traffic Impact','Keyless traffic intelligence · police alerts, observed bus speeds, past disruption reports and road routing','<button class="small-btn" data-go="3D Earth">⌖ &nbsp;Choose map point</button><button class="small-btn" id="refreshTrafficContext">↻ &nbsp;Refresh traffic</button>')+
     '<div class="info-strip">No Google API key is required. FORECASTRA reads public traffic observations and uses the OpenStreetMap road network for route estimates. Bus speeds are measured from public buses and are not direct measurements of every car.</div>'+
     '<section class="content-card traffic-location-card"><div class="api-diagnostics-head"><div><h2>LOCATION DETAILS · AUTO-FILL</h2><p class="metric-foot">Use My Location fills these fields from browser GPS and reverse-geocoded place information.</p></div><span class="status-pill off" id="trafficLocationStatus">AWAITING LOCATION</span></div><div class="traffic-location-grid"><div><span>AREA / LOCALITY</span><strong id="trafficLocationLocality">Not filled yet</strong></div><div><span>CITY</span><strong id="trafficLocationCity">Not filled yet</strong></div><div><span>DISTRICT</span><strong id="trafficLocationDistrict">Not filled yet</strong></div><div><span>STATE</span><strong id="trafficLocationState">Not filled yet</strong></div><div><span>POSTAL CODE</span><strong id="trafficLocationPostal">Not filled yet</strong></div><div><span>COUNTRY</span><strong id="trafficLocationCountry">Not filled yet</strong></div><div><span>LATITUDE</span><strong id="trafficLocationLatitude">Not set</strong></div><div><span>LONGITUDE</span><strong id="trafficLocationLongitude">Not set</strong></div><div><span>GPS ACCURACY</span><strong id="trafficLocationAccuracy">Not set</strong></div></div><p class="metric-foot">A destination or actual journey time cannot be inferred from GPS; those remain user-entered values.</p></section>'+
-    '<section class="content-card traffic-india-card"><div class="api-diagnostics-head"><div><h2>LIVE TRAFFIC · INDIA MAP</h2><p class="metric-foot">City-level public-bus speed summaries and nearby observed road segments / police alerts where the feed has coverage.</p></div><div class="traffic-actions"><button class="small-btn" type="button" id="trafficIndiaOverview">View all India</button><button class="small-btn" type="button" id="trafficMapFocusLocation">Focus my location</button></div></div><div id="trafficIndiaMap" class="traffic-india-map" role="region" aria-label="Interactive India traffic map"></div><div class="traffic-map-legend"><span><i class="traffic-legend-dot" style="background:#35c99a"></i>Higher observed bus speed</span><span><i class="traffic-legend-dot" style="background:#f2ad39"></i>Mid-range observed bus speed</span><span><i class="traffic-legend-dot" style="background:#ed625b"></i>Lower observed bus speed / alert</span><span><i class="traffic-legend-dot" style="background:#27c6e6"></i>Selected GPS location</span></div><p class="metric-foot" id="trafficIndiaMapNote">Loading supported Indian city traffic summaries… The map does not represent every road or every private vehicle.</p></section>'+
+    '<section class="content-card traffic-india-card"><div class="api-diagnostics-head"><div><h2>LIVE TRAFFIC · ALL SUPPORTED CITY SOURCES</h2><p class="metric-foot">Starts zoomed out across India, then fits the complete returned traffic extent. Top 150 slower observed bus-road segments per city; police alerts, official congestion places and camera locations are shown only where that city publishes them.</p></div><div class="traffic-actions"><button class="small-btn" type="button" id="trafficIndiaOverview">Fit all traffic locations</button><button class="small-btn" type="button" id="trafficMapFocusLocation">Focus my location</button></div></div><div id="trafficIndiaMap" class="traffic-india-map" role="region" aria-label="Interactive India traffic map"></div><div class="traffic-map-legend"><span><i class="traffic-legend-dot" style="background:#35c99a"></i>Faster observed bus roads</span><span><i class="traffic-legend-dot" style="background:#f2ad39"></i>Slower bus roads</span><span><i class="traffic-legend-dot" style="background:#ed625b"></i>Police alerts</span><span><i class="traffic-legend-dot" style="background:#a78bfa"></i>Official congestion places</span><span><i class="traffic-legend-dot" style="background:#39b9db"></i>Traffic cameras</span><span><i class="traffic-legend-dot" style="background:#27c6e6"></i>Selected location</span></div><p class="metric-foot" id="trafficIndiaMapNote">Loading supported Indian city traffic layers… Data is city-specific and does not represent every road or every private vehicle.</p></section>'+
     '<section class="content-card traffic-source-card"><div class="api-diagnostics-head"><div><h2>LIVE TRAFFIC AROUND THE SELECTED LOCATION</h2><p id="trafficSelectedPlace">'+escapeHTML(state.location.name)+' · '+escapeHTML(origin)+'</p></div><span class="status-pill off" id="trafficProviderStatus">NOT YET REFRESHED</span></div><div id="trafficLiveContent"><div class="info-strip">Loading nearby police alerts and observed bus speeds…</div></div><p class="metric-foot">Source: Reclaim Chennai public traffic API · observed public-bus speeds and traffic-police alerts · last checked '+escapeHTML(fetched)+'. Coverage varies by city and road.</p></section>'+
     '<section class="content-card" style="margin-top:12px"><div class="api-diagnostics-head"><div><h2>PAST TRAFFIC / WATERLOGGING ALERTS NEAR THIS POINT</h2><p>Historical police advisories and their published or expected alert windows</p></div><span class="status-pill off" id="trafficHistoryStatus">HISTORY NOT LOADED</span></div><div id="trafficHistoryContent"><div class="info-strip">Historical local alerts will appear after the live lookup identifies the covered city.</div></div><p class="metric-foot">An alert end time can be an expected clearing time, not proof that traffic remained blocked for the entire period. Historical coverage differs by city.</p></section>'+
     '<section class="content-card" style="margin-top:12px"><h2>KEYLESS ROUTE ESTIMATE</h2><p class="metric-foot">OpenStreetMap / OSRM route distance and routing-engine journey time. This is not a live congestion-adjusted car ETA.</p><form id="trafficRouteForm" class="traffic-route-form"><div class="form-grid"><div class="field"><label for="trafficOrigin">START · ADDRESS OR COORDINATES</label><input id="trafficOrigin" maxlength="180" required value="'+escapeHTML(origin)+'" placeholder="e.g. 13.0827, 80.2707"></div><div class="field"><label for="trafficDestination">DESTINATION · ADDRESS OR COORDINATES</label><input id="trafficDestination" maxlength="180" required placeholder="e.g. Anna Nagar or 13.0878, 80.2101"></div></div><div class="traffic-actions"><button class="small-btn" id="trafficUseSelectedPoint" type="button">Use selected map point</button><button class="small-btn" id="trafficUseCurrentLocation" type="button">Use my location</button><button class="primary-btn" id="trafficCalculate" type="submit">Calculate route</button><a class="small-btn" id="trafficOpenGoogleMaps" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Open Google Maps</a></div></form><div id="trafficResult" class="traffic-result">'+routeResult+'</div></section>'+
@@ -1190,6 +1190,36 @@ function renderNoaaRawReportCharts(station) {
     return {locality:locality,city:city,district:districtEntry?.name||result.locality||result.city||'Not supplied',
       state:result.principalSubdivision||'Not supplied',postalCode:result.postcode||'Not supplied',country:result.countryName||'Not supplied'};
   }
+  async function loadTrafficLocationDetails(){
+    const latitude=Number(state.location?.lat),longitude=Number(state.location?.lon);
+    if(!Number.isFinite(latitude)||!Number.isFinite(longitude))return null;
+    const key=latitude.toFixed(5)+','+longitude.toFixed(5);
+    if(state.trafficLocationDetails?.coordinateKey===key){
+      renderTrafficLocationDetails();
+      return state.trafficLocationDetails;
+    }
+    try{
+      const details=await lookupTrafficAddress(latitude,longitude);
+      if(key!==Number(state.location.lat).toFixed(5)+','+Number(state.location.lon).toFixed(5))return null;
+      state.trafficLocationDetails={...details,coordinateKey:key};
+      renderTrafficLocationDetails();
+      const badge=$('trafficLocationStatus');
+      if(badge){
+        badge.textContent='SELECTED POINT · PLACE FOUND';
+        badge.className='status-pill';
+      }
+      return state.trafficLocationDetails;
+    }catch(error){
+      console.warn('Traffic selected-point place lookup unavailable',error);
+      const badge=$('trafficLocationStatus');
+      if(badge){
+        badge.textContent='PLACE LOOKUP UNAVAILABLE';
+        badge.className='status-pill off';
+      }
+      return null;
+    }
+  }
+
   async function applyTrafficLocation(lat,lon,accuracy){
     const latitude=Number(lat),longitude=Number(lon);
     if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||latitude < -90||latitude > 90||longitude < -180||longitude > 180){
@@ -1202,7 +1232,7 @@ function renderNoaaRawReportCharts(station) {
       console.warn('Traffic location reverse lookup unavailable',error);
       details={locality:'Address lookup unavailable',city:'Not supplied',district:'Not supplied',state:'Not supplied',postalCode:'Not supplied',country:'Not supplied'};
     }
-    state.trafficLocationDetails=details;
+    state.trafficLocationDetails={...details,coordinateKey:latitude.toFixed(5)+','+longitude.toFixed(5)};
     const parts=[details.locality,details.city,details.state,details.country].filter(value=>value&&value!=='Not supplied');
     const name=[...new Set(parts)].join(', ')||'Selected GPS location';
     state.location={name:name,lat:latitude,lon:longitude};
@@ -1247,105 +1277,247 @@ function renderNoaaRawReportCharts(station) {
       return '<strong>'+escapeHTML((p.from_stop||'Road segment')+' → '+(p.to_stop||''))+'</strong><br>Observed bus speed: '+(Number.isFinite(now)?now.toFixed(1)+' km/h':'Not supplied')+'<br>Typical at this hour: '+(Number.isFinite(typical)?typical.toFixed(1)+' km/h':'Not supplied')+'<br>Buses in last hour: '+num(p.buses_last_hour,0)+'<br><small>Bus sample; not a direct measurement of all cars.</small>';
     }
     if(kind==='alert'){
-      return '<strong>'+escapeHTML(p.type||'Police traffic alert')+'</strong><br>'+escapeHTML(p.place||p.text||'Published traffic advisory')+'<br>Started: '+escapeHTML(trafficTimeLabel(p.start))+'<br><small>Published alert; check source before relying on it.</small>';
+      return '<strong>'+escapeHTML(p.type||'Police traffic alert')+'</strong><br>'+escapeHTML(p.place||p.text||'Published traffic advisory')+'<br>Started: '+escapeHTML(trafficTimeLabel(p.start))+'<br>Agency: '+escapeHTML(p.agency||'Not supplied')+'<br><small>Published alert; check source before relying on it.</small>';
+    }
+    if(kind==='camera'){
+      return '<strong>'+escapeHTML(p.name||'Traffic camera')+'</strong><br>'+escapeHTML(p.place||'Location not supplied')+'<br>Agency: '+escapeHTML(p.agency||'Not supplied')+'<br>Alerts seen: '+escapeHTML(p.alerts_seen??'Not supplied')+'<br><small>Camera location may be approximate. The map does not display a live video stream.</small>';
     }
     return '<strong>'+escapeHTML(p.name||p.place||'Known congestion location')+'</strong><br>'+escapeHTML(p.corridor||p.police_station||'')+'<br>Historic jam share: '+(p.jam_share_pct==null?'Not supplied':num(p.jam_share_pct,0)+'%')+'<br><small>Historical pattern, not a live jam measurement.</small>';
   }
+
   function ensureTrafficIndiaMap(){
-    const element=$('trafficIndiaMap');if(!element)return null;
-    if(!window.L){element.innerHTML='<div class=\"info-strip warning-strip\">The interactive map library did not load. Reload the page to try again.</div>';return null;}
+    const element=$('trafficIndiaMap');
+    if(!element)return null;
+    if(!window.L){
+      element.innerHTML='<div class="info-strip warning-strip">The interactive map library did not load. Reload the page to try again.</div>';
+      return null;
+    }
     if(state.trafficIndiaMap&&state.trafficIndiaMap.getContainer()!==element){
       try{state.trafficIndiaMap.remove();}catch(_){}
-      state.trafficIndiaMap=null;state.trafficIndiaLayers=null;
+      state.trafficIndiaMap=null;
+      state.trafficIndiaLayers=null;
+      state.trafficIndiaHasFit=false;
     }
     if(!state.trafficIndiaMap){
-      const map=L.map(element,{scrollWheelZoom:true,preferCanvas:true}).fitBounds([[6.3,68.0],[37.8,97.6]]);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,
-        attribution:'&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors'}).addTo(map);
+      const map=L.map(element,{scrollWheelZoom:true,preferCanvas:true,minZoom:3,maxZoom:18});
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+        maxZoom:18,
+        attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(map);
+      const layers={
+        cities:L.layerGroup().addTo(map),
+        speeds:L.layerGroup().addTo(map),
+        alerts:L.layerGroup().addTo(map),
+        hotspots:L.layerGroup().addTo(map),
+        cameras:L.layerGroup().addTo(map),
+        local:L.layerGroup().addTo(map)
+      };
       state.trafficIndiaMap=map;
-      state.trafficIndiaLayers={cities:L.layerGroup().addTo(map),local:L.layerGroup().addTo(map)};
+      state.trafficIndiaLayers=layers;
+      state.trafficIndiaHasFit=false;
       L.control.scale({imperial:false,metric:true,position:'bottomleft'}).addTo(map);
-      map.whenReady(()=>map.invalidateSize());window.setTimeout(()=>map.invalidateSize(),100);
+      L.control.layers(null,{
+        'Supported city locations':layers.cities,
+        'Observed bus-speed roads':layers.speeds,
+        'Traffic-police alerts':layers.alerts,
+        'Official congestion places':layers.hotspots,
+        'Traffic cameras':layers.cameras,
+        'Selected-point observations':layers.local
+      },{collapsed:false,position:'topright'}).addTo(map);
+      map.fitBounds([[6.3,68.0],[37.8,97.6]],{padding:[16,16],maxZoom:5});
+      map.whenReady(()=>map.invalidateSize());
+      window.setTimeout(()=>map.invalidateSize(),120);
     }
     return state.trafficIndiaMap;
   }
+
   const TRAFFIC_INDIA_CITIES=[
-    {id:'chennai',name:'Chennai',lat:13.0827,lon:80.2707},
-    {id:'bengaluru',name:'Bengaluru',lat:12.9716,lon:77.5946},
-    {id:'hyderabad',name:'Hyderabad',lat:17.3850,lon:78.4867},
-    {id:'delhi',name:'Delhi',lat:28.6139,lon:77.2090},
-    {id:'mumbai',name:'Mumbai region',lat:19.0760,lon:72.8777},
-    {id:'pune',name:'Pune',lat:18.5204,lon:73.8567},
-    {id:'ahmedabad',name:'Ahmedabad',lat:23.0225,lon:72.5714},
-    {id:'chandigarh',name:'Chandigarh tricity',lat:30.7333,lon:76.7794},
-    {id:'andhra-pradesh',name:'Andhra Pradesh · Vijayawada locator',lat:16.5062,lon:80.6480}
+    {id:'chennai',name:'Chennai',lat:13.0827,lon:80.2707,hasAlerts:true},
+    {id:'bengaluru',name:'Bengaluru',lat:12.9716,lon:77.5946,hasAlerts:true,hasHotspots:true},
+    {id:'hyderabad',name:'Hyderabad',lat:17.3850,lon:78.4867,hasAlerts:true,hasHotspots:true,hasCameras:true},
+    {id:'delhi',name:'Delhi',lat:28.6139,lon:77.2090,hasAlerts:true},
+    {id:'mumbai',name:'Mumbai region',lat:19.0760,lon:72.8777,hasAlerts:true},
+    {id:'pune',name:'Pune',lat:18.5204,lon:73.8567,hasAlerts:true},
+    {id:'ahmedabad',name:'Ahmedabad',lat:23.0225,lon:72.5714,hasAlerts:false},
+    {id:'chandigarh',name:'Chandigarh tricity',lat:30.7333,lon:76.7794,hasAlerts:true},
+    {id:'andhra-pradesh',name:'Andhra Pradesh · Vijayawada locator',lat:16.5062,lon:80.6480,hasAlerts:false}
   ];
+
+  async function trafficFeedResult(url){
+    try{
+      const data=await getJSON(url,{cache:'no-store'});
+      if(data?.error)throw new Error(data.error);
+      return {data,error:null};
+    }catch(error){
+      return {data:null,error:error?.message||'Traffic provider request failed'};
+    }
+  }
+
+  function trafficCollection(value){
+    return {type:'FeatureCollection',features:trafficFeatureList(value).filter(feature=>feature&&feature.geometry)};
+  }
+
+  function addTrafficGeoJSON(layerGroup,value,options){
+    const collection=trafficCollection(value);
+    if(!collection.features.length)return 0;
+    L.geoJSON(collection,options).addTo(layerGroup);
+    return collection.features.length;
+  }
+
+  function fitTrafficIndiaCoverage(){
+    const map=ensureTrafficIndiaMap();
+    if(!map)return;
+    const layers=state.trafficIndiaLayers;
+    const bounds=L.latLngBounds();
+    const extendLayer=layer=>{
+      if(!layer)return;
+      if(typeof layer.getBounds==='function'){
+        const childBounds=layer.getBounds();
+        if(childBounds?.isValid())bounds.extend(childBounds);
+      }
+      if(typeof layer.getLatLng==='function')bounds.extend(layer.getLatLng());
+      if(typeof layer.eachLayer==='function')layer.eachLayer(extendLayer);
+    };
+    if(layers)Object.values(layers).forEach(extendLayer);
+    if(bounds.isValid()){
+      map.fitBounds(bounds.pad(.10),{padding:[20,20],maxZoom:5,animate:false});
+    }else{
+      map.fitBounds([[6.3,68.0],[37.8,97.6]],{padding:[16,16],maxZoom:5,animate:false});
+    }
+    state.trafficIndiaHasFit=true;
+    window.setTimeout(()=>map.invalidateSize(),80);
+  }
+
   async function loadIndiaTrafficOverview(force){
     if(!force&&state.trafficIndiaCityDataFetchedAt&&Date.now()-state.trafficIndiaCityDataFetchedAt<180000&&state.trafficIndiaCityData.length){
-      renderTrafficIndiaMap();return;
+      renderTrafficIndiaMap(true);
+      return;
     }
     const rows=await Promise.all(TRAFFIC_INDIA_CITIES.map(async city=>{
-      try{return {city:city,data:await getJSON('https://api.reclaim.city/traffic/v1/'+encodeURIComponent(city.id)),error:null};}
-      catch(error){return {city:city,data:null,error:error.message||'Traffic summary unavailable'};}
+      const base='https://api.reclaim.city/traffic/v1/'+encodeURIComponent(city.id);
+      const requests=[
+        trafficFeedResult(base),
+        city.hasAlerts?trafficFeedResult(base+'/alerts?state=active&limit=200'):Promise.resolve({data:null,error:null,skipped:true}),
+        trafficFeedResult(base+'/speeds?sort=congested&min_buses=2&limit=150'),
+        city.hasHotspots?trafficFeedResult(base+'/hotspots'):Promise.resolve({data:null,error:null,skipped:true}),
+        city.hasCameras?trafficFeedResult(base+'/cameras?limit=500'):Promise.resolve({data:null,error:null,skipped:true})
+      ];
+      const [summary,alerts,speeds,hotspots,cameras]=await Promise.all(requests);
+      return {city,summary,alerts,speeds,hotspots,cameras};
     }));
-    state.trafficIndiaCityData=rows;state.trafficIndiaCityDataFetchedAt=Date.now();
-    if(state.page==='Traffic Impact')renderTrafficIndiaMap();
+    state.trafficIndiaCityData=rows;
+    state.trafficIndiaCityDataFetchedAt=Date.now();
+    state.trafficIndiaHasFit=false;
+    if(state.page==='Traffic Impact')renderTrafficIndiaMap(true);
   }
-  function renderTrafficIndiaMap(){
-    const map=ensureTrafficIndiaMap();if(!map||!state.trafficIndiaLayers)return;
-    const cityLayer=state.trafficIndiaLayers.cities,localLayer=state.trafficIndiaLayers.local;
-    cityLayer.clearLayers();localLayer.clearLayers();
-    let citySummaries=0;
-    (state.trafficIndiaCityData||[]).forEach(row=>{
-      const city=row.city||{},data=row.data;if(!data)return;
-      const speedRaw=data.city_median_kmph_now??data.summary?.city_median_kmph_now??data.median_speed_kmph;
-      const speed=speedRaw==null?NaN:Number(speedRaw);
-      const alertsRaw=data.active_alert_count??data.active_alerts??data.alerts_active??data.summary?.active_alert_count??data.alerts?.active_count;
-      const alertValue=alertsRaw==null?NaN:Number(alertsRaw);
-      if(!Number.isFinite(speed)&&!Number.isFinite(alertValue))return;
-      citySummaries++;
-      const marker=L.circleMarker([city.lat,city.lon],{radius:9,color:'#e8f5fc',weight:2,fillColor:trafficCitySpeedColor(speed),fillOpacity:.92});
-      const speedText=Number.isFinite(speed)?speed.toFixed(1)+' km/h':'Not supplied';
-      const alertText=Number.isFinite(alertValue)?String(alertValue):'Not supplied';
-      const freshness=data.freshness||{},freshText=freshness.source_updated?trafficTimeLabel(freshness.source_updated):'Provider time not supplied';
-      marker.bindPopup('<strong>'+escapeHTML(city.name)+'</strong><br>City median observed bus speed: '+speedText+'<br>Active police alerts: '+alertText+'<br>Provider update: '+escapeHTML(freshText)+'<br><small>Approximate city locator; sample does not represent every vehicle.</small>');
-      marker.on('click',()=>map.setView([city.lat,city.lon],10));marker.addTo(cityLayer);
+
+  function renderTrafficIndiaMap(refit=false){
+    const map=ensureTrafficIndiaMap();
+    const layers=state.trafficIndiaLayers;
+    if(!map||!layers)return;
+
+    Object.values(layers).forEach(layer=>layer.clearLayers());
+
+    const counts={cities:0,speeds:0,alerts:0,hotspots:0,cameras:0,localSpeeds:0,localAlerts:0};
+    const rows=Array.isArray(state.trafficIndiaCityData)?state.trafficIndiaCityData:[];
+    rows.forEach(row=>{
+      const city=row.city||{};
+      const summary=row.summary?.data;
+      const alerts=row.alerts?.data;
+      const speeds=row.speeds?.data;
+      const hotspots=row.hotspots?.data;
+      const cameras=row.cameras?.data;
+      const hasAnyData=!!(summary||trafficFeatureList(alerts).length||trafficFeatureList(speeds).length||trafficFeatureList(hotspots).length||trafficFeatureList(cameras).length);
+      if(hasAnyData&&Number.isFinite(Number(city.lat))&&Number.isFinite(Number(city.lon))){
+        const speedRaw=summary?.city_median_kmph_now??summary?.summary?.city_median_kmph_now??summary?.median_speed_kmph;
+        const speed=Number(speedRaw);
+        const alertRaw=summary?.active_alert_count??summary?.active_alerts??summary?.alerts_active??summary?.summary?.active_alert_count;
+        const alertCount=Number(alertRaw);
+        const fresh=summary?.freshness||{};
+        const freshText=fresh.source_updated?trafficTimeLabel(fresh.source_updated):'Provider update time not supplied';
+        const marker=L.circleMarker([city.lat,city.lon],{
+          radius:8,color:'#f3f8fc',weight:2,
+          fillColor:trafficCitySpeedColor(speed),fillOpacity:.94
+        });
+        marker.bindPopup(
+          '<strong>'+escapeHTML(city.name)+'</strong>'+
+          '<br>City median observed bus speed: '+(Number.isFinite(speed)?speed.toFixed(1)+' km/h':'Not supplied')+
+          '<br>Published active alerts: '+(Number.isFinite(alertCount)?String(alertCount):trafficFeatureList(alerts).length)+
+          '<br>Mapped bus-speed roads: '+trafficFeatureList(speeds).length+
+          '<br>Mapped police alerts: '+trafficFeatureList(alerts).length+
+          '<br>Provider update: '+escapeHTML(freshText)+
+          '<br><small>Approximate city locator. Road and alert layers are shown separately.</small>'
+        );
+        marker.on('click',()=>map.setView([city.lat,city.lon],7));
+        marker.addTo(layers.cities);
+        counts.cities++;
+      }
+      counts.speeds+=addTrafficGeoJSON(layers.speeds,speeds,{
+        style:feature=>({color:trafficCongestionColor(feature),weight:4,opacity:.88}),
+        pointToLayer:(feature,point)=>L.circleMarker(point,{radius:4,color:trafficCongestionColor(feature),weight:1,fillOpacity:.9}),
+        onEachFeature:(feature,layer)=>layer.bindPopup(trafficFeaturePopup(feature,'speed'))
+      });
+      counts.alerts+=addTrafficGeoJSON(layers.alerts,alerts,{
+        style:{color:'#ed625b',weight:4,opacity:.96,dashArray:'5 4'},
+        pointToLayer:(feature,point)=>L.circleMarker(point,{radius:6,color:'#fff',weight:1.5,fillColor:'#ed625b',fillOpacity:1}),
+        onEachFeature:(feature,layer)=>layer.bindPopup(trafficFeaturePopup(feature,'alert'))
+      });
+      counts.hotspots+=addTrafficGeoJSON(layers.hotspots,hotspots,{
+        style:{color:'#a78bfa',weight:4,opacity:.88,dashArray:'3 4'},
+        pointToLayer:(feature,point)=>L.circleMarker(point,{radius:6,color:'#fff',weight:1.2,fillColor:'#a78bfa',fillOpacity:.95}),
+        onEachFeature:(feature,layer)=>layer.bindPopup(trafficFeaturePopup(feature,'hotspot'))
+      });
+      counts.cameras+=addTrafficGeoJSON(layers.cameras,cameras,{
+        pointToLayer:(feature,point)=>L.circleMarker(point,{radius:7,color:'#fff',weight:1.5,fillColor:'#39b9db',fillOpacity:1}),
+        onEachFeature:(feature,layer)=>layer.bindPopup(trafficFeaturePopup(feature,'camera'))
+      });
     });
+
     const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
     if(Number.isFinite(lat)&&Number.isFinite(lon)){
       L.circleMarker([lat,lon],{radius:9,color:'#ffffff',weight:2,fillColor:'#27c6e6',fillOpacity:1})
-        .bindPopup('<strong>Your selected location</strong><br>'+escapeHTML(state.location.name||'Selected point')+'<br>'+lat.toFixed(5)+', '+lon.toFixed(5)).addTo(localLayer);
+        .bindPopup('<strong>Selected FORECASTRA location</strong><br>'+escapeHTML(state.location.name||'Selected point')+'<br>'+lat.toFixed(5)+', '+lon.toFixed(5))
+        .addTo(layers.local);
     }
     const key=Number.isFinite(lat)&&Number.isFinite(lon)?lat.toFixed(5)+','+lon.toFixed(5):'';
     const localData=state.trafficContext&&state.trafficContextLocationKey===key?state.trafficContext:null;
     if(localData){
-      const speeds=trafficFeatureList(localData.speeds).filter(feature=>feature&&feature.geometry);
-      const alerts=trafficFeatureList(localData.alerts).filter(feature=>feature&&feature.geometry);
-      const hotspots=trafficFeatureList(localData.hotspots).filter(feature=>feature&&feature.geometry);
-      if(speeds.length)L.geoJSON({type:'FeatureCollection',features:speeds},{
-        style:feature=>({color:trafficCongestionColor(feature),weight:5,opacity:.9}),
-        pointToLayer:(feature,point)=>L.circleMarker(point,{radius:5,color:trafficCongestionColor(feature),weight:2,fillOpacity:.9}),
+      counts.localSpeeds=addTrafficGeoJSON(layers.local,localData.speeds,{
+        style:feature=>({color:trafficCongestionColor(feature),weight:5,opacity:.95}),
+        pointToLayer:(feature,point)=>L.circleMarker(point,{radius:5,color:trafficCongestionColor(feature),weight:1.5,fillOpacity:1}),
         onEachFeature:(feature,layer)=>layer.bindPopup(trafficFeaturePopup(feature,'speed'))
-      }).addTo(localLayer);
-      if(alerts.length)L.geoJSON({type:'FeatureCollection',features:alerts},{
-        style:{color:'#ed625b',weight:5,opacity:.95,dashArray:'5 4'},
-        pointToLayer:(feature,point)=>L.circleMarker(point,{radius:7,color:'#ffffff',weight:2,fillColor:'#ed625b',fillOpacity:1}),
+      });
+      counts.localAlerts=addTrafficGeoJSON(layers.local,localData.alerts,{
+        style:{color:'#ed625b',weight:5,opacity:1,dashArray:'5 3'},
+        pointToLayer:(feature,point)=>L.circleMarker(point,{radius:7,color:'#fff',weight:1.5,fillColor:'#ed625b',fillOpacity:1}),
         onEachFeature:(feature,layer)=>layer.bindPopup(trafficFeaturePopup(feature,'alert'))
-      }).addTo(localLayer);
-      if(hotspots.length)L.geoJSON({type:'FeatureCollection',features:hotspots},{
-        style:{color:'#a78bfa',weight:4,opacity:.8,dashArray:'3 4'},
-        pointToLayer:(feature,point)=>L.circleMarker(point,{radius:6,color:'#ffffff',weight:1,fillColor:'#a78bfa',fillOpacity:.9}),
+      });
+      addTrafficGeoJSON(layers.local,localData.hotspots,{
+        style:{color:'#a78bfa',weight:5,opacity:.9,dashArray:'3 3'},
+        pointToLayer:(feature,point)=>L.circleMarker(point,{radius:6,color:'#fff',weight:1.2,fillColor:'#a78bfa',fillOpacity:.96}),
         onEachFeature:(feature,layer)=>layer.bindPopup(trafficFeaturePopup(feature,'hotspot'))
-      }).addTo(localLayer);
+      });
+      addTrafficGeoJSON(layers.local,localData.cameras,{
+        pointToLayer:(feature,point)=>L.circleMarker(point,{radius:7,color:'#fff',weight:1.5,fillColor:'#39b9db',fillOpacity:1}),
+        onEachFeature:(feature,layer)=>layer.bindPopup(trafficFeaturePopup(feature,'camera'))
+      });
     }
+
+    const failedChecks=rows.reduce((total,row)=>total+[row.summary,row.alerts,row.speeds,row.hotspots,row.cameras].filter(result=>result?.error).length,0);
+    const availableCities=rows.filter(row=>row.summary?.data||trafficFeatureList(row.alerts?.data).length||trafficFeatureList(row.speeds?.data).length||trafficFeatureList(row.hotspots?.data).length||trafficFeatureList(row.cameras?.data).length).length;
     const note=$('trafficIndiaMapNote');
     if(note){
-      const localSpeeds=localData?trafficFeatureList(localData.speeds).length:0;
-      const localAlerts=localData?trafficFeatureList(localData.alerts).length:0;
-      const availableCities=(state.trafficIndiaCityData||[]).length;
-      note.textContent=citySummaries+' / '+availableCities+' city traffic summaries currently report usable metrics. Nearby layers: '+localSpeeds+' observed bus-road segments and '+localAlerts+' published alerts around the selected point. City markers are approximate locators; bus speeds are samples, not all-car traffic.';
+      note.textContent=availableCities+' / '+TRAFFIC_INDIA_CITIES.length+' supported city feeds returned mapped traffic data · '+
+        counts.speeds+' observed bus-speed road features · '+counts.alerts+' active police alerts · '+
+        counts.hotspots+' official congestion places · '+counts.cameras+' mapped traffic cameras · '+
+        counts.localSpeeds+' nearby bus-road features and '+counts.localAlerts+' nearby alerts around the selected point.'+
+        (failedChecks?' '+failedChecks+' source checks were unavailable.':'')+
+        ' City markers are approximate locators; road lines are a capped sample of slower measured bus roads, and alert / hotspot / camera layers appear only where those feeds are published.';
     }
-    window.setTimeout(()=>map.invalidateSize(),80);
+
+    const cityDataReady=rows.length>0;
+    if(refit||(cityDataReady&&!state.trafficIndiaHasFit))fitTrafficIndiaCoverage();
+    window.setTimeout(()=>map.invalidateSize(),100);
   }
 
   async function resolveTrafficPoint(value){
@@ -1408,8 +1580,9 @@ function renderNoaaRawReportCharts(station) {
     const updateMapsLink=()=>{const destination=$('trafficDestination')?.value?.trim()||'',from=origin?.value?.trim()||'',params=new URLSearchParams({api:'1',travelmode:'driving'});if(from)params.set('origin',from);if(destination)params.set('destination',destination);const link=$('trafficOpenGoogleMaps');if(link)link.href='https://www.google.com/maps/dir/?'+params.toString();};
     ['trafficOrigin','trafficDestination'].forEach(id=>$(id)?.addEventListener('input',updateMapsLink));updateMapsLink();
     renderTrafficLocationDetails();
+    loadTrafficLocationDetails();
     ensureTrafficIndiaMap();
-    $('trafficIndiaOverview')?.addEventListener('click',()=>{const map=ensureTrafficIndiaMap();if(map)map.fitBounds([[6.3,68.0],[37.8,97.6]]);});
+    $('trafficIndiaOverview')?.addEventListener('click',()=>{fitTrafficIndiaCoverage();});
     $('trafficMapFocusLocation')?.addEventListener('click',()=>{const map=ensureTrafficIndiaMap();if(map&&Number.isFinite(Number(state.location.lat))&&Number.isFinite(Number(state.location.lon)))map.setView([Number(state.location.lat),Number(state.location.lon)],12);});
     loadIndiaTrafficOverview(false).catch(error=>{const note=$('trafficIndiaMapNote');if(note)note.textContent='India-wide city summaries could not be loaded: '+(error.message||'provider unavailable')+'. Nearby traffic may still load separately.';});
     $('trafficUseSelectedPoint')?.addEventListener('click',async()=>{try{await applyTrafficLocation(state.location.lat,state.location.lon,state.locationAccuracyMeters);updateMapsLink();statusToast('Selected FORECASTRA map point filled into the location fields.');}catch(error){statusToast(error.message||'Could not use the selected map point.',true);}});
@@ -3671,12 +3844,20 @@ function renderNoaaRawReportCharts(station) {
       metrics.innerHTML='<div class="metric-grid">'+metric('EVENT RECORDS',records.length,'','Selected 30-day window')+metric('SOURCES RETURNED',feed.filter(x=>x.ok).length+'/'+feed.length,'','Source retrieval checks')+metric('EARTHQUAKES',byHazard.Earthquake||0,'','USGS event records')+metric('FLOOD EVENTS',byHazard.Flood||0,'','GDACS event records')+'</div>';
       const map=intelMapCreate('eventIntelligenceMap',[20,78],4);
       if(map){
+        const eventPoints=[];
         records.forEach(record=>{
           const geometry=record.geometry;
-          if(!geometry||!Number.isFinite(Number(geometry.lat))||!Number.isFinite(Number(geometry.lon)))return;
-          L.circleMarker([Number(geometry.lat),Number(geometry.lon)],{radius:5,color:'#39b9db',weight:1,fillOpacity:.75})
+          const lat=Number(geometry?.lat),lon=Number(geometry?.lon);
+          if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+          eventPoints.push([lat,lon]);
+          L.circleMarker([lat,lon],{radius:5,color:'#39b9db',weight:1,fillOpacity:.75})
             .addTo(map).bindPopup('<strong>'+escapeHTML(record.title||record.hazard||'Event')+'</strong><br>'+escapeHTML(record.source||'Source unavailable')+'<br>'+escapeHTML(record.area||'Area not supplied'));
         });
+        if(eventPoints.length>1){
+          map.fitBounds(L.latLngBounds(eventPoints).pad(.12),{padding:[18,18],maxZoom:5});
+        }else if(eventPoints.length===1){
+          map.setView(eventPoints[0],4);
+        }
       }
       sources.innerHTML='<h3>FEED CONNECTIVITY</h3><div class="intel-list">'+feed.map(source=>'<div><strong>'+escapeHTML(source.name)+'</strong><span>'+(source.ok?'Retrieved successfully':'Unavailable')+(source.error?' · '+escapeHTML(source.error):'')+'</span></div>').join('')+'</div>';
       const rows=records.slice(0,100).map(record=>'<tr><td>'+escapeHTML(record.title||record.hazard||'Event')+'</td><td>'+escapeHTML(record.hazard||'—')+'</td><td>'+escapeHTML(record.source||'—')+'</td><td>'+escapeHTML(record.severity||'Not supplied')+'</td><td>'+escapeHTML(record.area||'Not supplied')+'</td><td>'+(record.issuedAt?escapeHTML(new Date(record.issuedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not supplied')+'</td><td><a class="text-link" href="'+escapeHTML(record.url||'https://www.gdacs.org/')+'" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>').join('');
