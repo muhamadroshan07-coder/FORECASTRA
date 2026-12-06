@@ -125,9 +125,9 @@ Deno.serve(async (req: Request) => {
     const route = Array.isArray(payload?.routes) ? payload.routes[0] : null;
     if (!route) return json({ ok: false, error: "Google Routes did not return a route for these locations." }, 404, corsOrigin);
     const trafficDurationSeconds = parseDuration(route.duration);
-    const historicalBaselineSeconds = parseDuration(route.staticDuration);
+    const noTrafficDurationSeconds = parseDuration(route.staticDuration);
     const distanceMeters = Number(route.distanceMeters);
-    if (trafficDurationSeconds === null || historicalBaselineSeconds === null ||
+    if (trafficDurationSeconds === null || noTrafficDurationSeconds === null ||
         !Number.isFinite(distanceMeters) || distanceMeters <= 0) {
       return json({ ok: false, error: "Google Routes returned incomplete duration or distance fields." }, 502, corsOrigin);
     }
@@ -136,10 +136,10 @@ Deno.serve(async (req: Request) => {
       provider: "Google Maps Routes API",
       checkedAt: new Date().toISOString(),
       trafficDurationSeconds,
-      historicalBaselineSeconds,
-      delaySeconds: trafficDurationSeconds - historicalBaselineSeconds,
+      noTrafficDurationSeconds,
+      delaySeconds: trafficDurationSeconds - noTrafficDurationSeconds,
       distanceMeters,
-      note: "The current traffic-aware duration is compared with Google's historical-traffic baseline for this same route. It is not a past event replay.",
+      note: "The current traffic-aware duration is compared with Google's without-live-traffic estimate for this same route. It is not a past event replay.",
     }, 200, corsOrigin);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Traffic route service failed.";
