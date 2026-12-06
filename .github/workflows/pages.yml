@@ -126,6 +126,12 @@ jobs:
           grep -q "persistPushSubscription(subscription,pushPreferencesFromPage(),true)" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Device registered, but the test push failed" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "push" FORECASTRA_GitHub_Pages_Ready/docs/service-worker.js
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-india-warnings/index.ts
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-sachet-feed/index.ts
+          grep -q "access-control-request-headers" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-hazard-push/index.ts
+          grep -q "access-control-request-headers" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-india-warnings/index.ts
+          grep -q "access-control-request-headers" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-sachet-feed/index.ts
+          grep -q "function extractFeedItems" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-sachet-feed/index.ts
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-hazard-push/index.ts
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261206143000_phone_hazard_push_notifications.sql
 
