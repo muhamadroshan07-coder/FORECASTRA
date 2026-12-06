@@ -85,7 +85,12 @@ jobs:
           grep -q "forecast_verification_results" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-intelligence-hub/index.ts
           grep -q 'data-page="Event Intelligence"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "function eventIntelligencePage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "ensemble-api.open-meteo.com/v1/ensemble" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "forecastra-research-cache" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-research-cache/index.ts
+          grep -q "weather_radar_frames" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-research-cache/index.ts
+          grep -q "ensemble_forecast_runs" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-research-cache/index.ts
+          grep -q "global_hazard_events" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-multihazard/index.ts
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261206150055_add_research_tab_data_archives.sql
           grep -q "Landsat_WELD_NDVI_Global_Monthly" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function setThermalAuxiliaryLayer" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function loadMultiHazardWorkspace" FORECASTRA_GitHub_Pages_Ready/docs/app.js
