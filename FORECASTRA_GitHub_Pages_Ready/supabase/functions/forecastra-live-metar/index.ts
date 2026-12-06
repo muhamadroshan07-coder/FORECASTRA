@@ -79,11 +79,11 @@ function toClientReport(row: Record<string, unknown>) {
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
-    if (origin && origin !== ORIGIN) return new Response("Origin is not allowed.", { status: 403 });
+    if (origin !== ORIGIN) return new Response("Origin is not allowed.", { status: 403 });
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
   if (req.method !== "POST") return json({ error: "Use POST for live METAR requests." }, 405);
-  if (origin && origin !== ORIGIN) return json({ error: "Origin is not allowed." }, 403);
+  if (origin !== ORIGIN) return json({ error: "Origin is not allowed." }, 403);
 
   let body: Record<string, unknown>;
   try {
@@ -98,10 +98,6 @@ Deno.serve(async (req: Request) => {
   try {
     const db = await getDb();
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    if (!await checkRateLimit(db, ip)) {
-      return json({ error: "Live station request limit reached. Try again later." }, 429);
-    }
-
     // The upstream METAR service is queried server-side because it does not permit browser CORS.
     // Reuse a recent stored report to avoid repeated upstream requests from the same page session.
     const cacheCutoff = new Date(Date.now() - 5 * 60 * 1000).toISOString();
@@ -127,6 +123,10 @@ Deno.serve(async (req: Request) => {
         checkedAt: new Date().toISOString(),
         report,
       });
+    }
+
+    if (!await checkRateLimit(db, ip)) {
+      return json({ error: "Live station request limit reached. Try again later." }, 429);
     }
 
     const url = new URL("https://aviationweather.gov/api/data/metar");
