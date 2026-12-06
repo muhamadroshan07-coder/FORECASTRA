@@ -327,9 +327,10 @@ async function ingestNoaaOisst(db: ReturnType<typeof createClient>) {
     500_000,
     "application/json",
   );
-  JSON.parse(infoJson);
-  const coverageIndex = infoJson.indexOf("time_coverage_end");
-  const coverageSnippet = coverageIndex >= 0 ? infoJson.slice(coverageIndex, coverageIndex + 700) : "";
+  const parsedInfo = JSON.parse(infoJson);
+  const metadataText = typeof parsedInfo === "string" ? parsedInfo : infoJson;
+  const coverageIndex = metadataText.indexOf("time_coverage_end");
+  const coverageSnippet = coverageIndex >= 0 ? metadataText.slice(coverageIndex, coverageIndex + 700) : "";
   const coverageMatch = coverageSnippet.match(/(\\d{4}-\\d{2}-\\d{2})T\\d{2}:\\d{2}:\\d{2}Z/);
   if (!coverageMatch) {
     throw new Error("NOAA OISST time_coverage_end was not found in structured metadata. " +
