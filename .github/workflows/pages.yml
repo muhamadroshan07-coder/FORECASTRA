@@ -29,7 +29,9 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
-          grep -q "20261205-noaa-station-evidence-v5" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261206-earth-observation-evidence-v4" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "topicModisVegetationQaChart" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "Kelvin values converted" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "forecastra-noaa-ghcnh-station" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-forecast-archive/index.ts
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-noaa-ghcnh-station/index.ts
