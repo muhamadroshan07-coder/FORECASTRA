@@ -1241,6 +1241,225 @@ async function ingestNoaaGhcnDaily(
   };
 }
 
+
+const WORLDPOP_POINTS = [
+  { id: "chennai", name: "Chennai", lon: 80.2707, lat: 13.0827 },
+  { id: "coimbatore", name: "Coimbatore", lon: 76.9558, lat: 11.0168 },
+  { id: "madurai", name: "Madurai", lon: 78.1198, lat: 9.9252 },
+  { id: "tiruchirappalli", name: "Tiruchirappalli", lon: 78.7047, lat: 10.7905 },
+  { id: "salem", name: "Salem", lon: 78.1460, lat: 11.6643 },
+  { id: "tirunelveli", name: "Tirunelveli", lon: 77.7567, lat: 8.7139 },
+  { id: "thoothukudi", name: "Thoothukudi", lon: 78.1348, lat: 8.7642 },
+  { id: "thanjavur", name: "Thanjavur", lon: 79.1378, lat: 10.7870 },
+  { id: "erode", name: "Erode", lon: 77.7172, lat: 11.3410 },
+  { id: "tiruppur", name: "Tiruppur", lon: 77.3411, lat: 11.1085 },
+  { id: "vellore", name: "Vellore", lon: 79.1325, lat: 12.9165 },
+  { id: "cuddalore", name: "Cuddalore", lon: 79.7680, lat: 11.7447 },
+  { id: "nagapattinam", name: "Nagapattinam", lon: 79.8449, lat: 10.7672 },
+  { id: "dindigul", name: "Dindigul", lon: 77.9803, lat: 10.3673 },
+  { id: "kanchipuram", name: "Kanchipuram", lon: 79.7036, lat: 12.8342 },
+  { id: "hosur", name: "Hosur", lon: 77.8253, lat: 12.7409 },
+  { id: "karur", name: "Karur", lon: 78.0766, lat: 10.9601 },
+  { id: "ramanathapuram", name: "Ramanathapuram", lon: 78.8395, lat: 9.3639 },
+  { id: "nagercoil", name: "Nagercoil", lon: 77.4270, lat: 8.1780 },
+  { id: "krishnagiri", name: "Krishnagiri", lon: 78.2137, lat: 12.5186 },
+] as const;
+
+async function ingestWorldPopTamilNaduExposure(db: ReturnType<typeof createClient>) {
+  const datasetKey = "worldpop-global2-tn-catchment";
+  const sourceVersion = "WorldPop Global2 R2025A v1";
+  const sourceUrl = "https://api.worldpop.org/v3/catchment";
+  if (await shouldSkipRecent(db, datasetKey, 7)) {
+    return { dataset: datasetKey, status: "skipped_recently_ingested", inserted_or_updated: 0 };
+  }
+
+  const startedAt = new Date().toISOString();
+  const years = Array.from({ length: 16 }, (_, index) => 2015 + index);
+  const radiiKm = [1, 3, 5, 10];
+  let rowsWritten = 0;
+  const successfulYears: number[] = [];
+  const failedYears: Array<{ year: number; reason: string }> = [];
+  let missingPointCount = 0;
+  let missingRingCount = 0;
+
+  // WorldPop's public API permits up to 16 years and 100 points per request.
+  // One annual request at a time remains comfortably below the public rate limit.
+  for (const year of years) {
+    try {
+      const response = await fetch(sourceUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          points: WORLDPOP_POINTS.map((point) => ({ id: point.id, lon: point.lon, lat: point.lat })),
+          radii_km: radiiKm,
+          year,
+        }),
+        signal: AbortSignal.timeout(45_000),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error("WorldPop API HTTP " + response.status + ": " +
+          String(payload?.detail || payload?.message || payload?.error || "").slice(0, 180));
+      }
+      if (!Array.isArray(payload?.points)) {
+        throw new Error("WorldPop response did not include the documented points array.");
+      }
+      const pointMap = new Map<string, typeof WORLDPOP_POINTS[number]>(
+        WORLDPOP_POINTS.map((point) => [point.id, point]),
+      );
+      const rows: Record<string, unknown>[] = [];
+      for (const result of payload.points as Array<Record<string, unknown>>) {
+        const referenceId = String(result?.id || "");
+        const point = pointMap.get(referenceId);
+        if (!point) continue;
+        const rings = Array.isArray(result.rings) ? result.rings as Array<Record<string, unknown>> : [];
+        if (!rings.length) {
+          missingPointCount++;
+          continue;
+        }
+        for (const ring of rings) {
+          const fromKm = safeNumber(ring.from_km);
+          const toKm = safeNumber(ring.to_km);
+          const population = safeNumber(ring.population);
+          const cumulative = safeNumber(ring.cumulative);
+          if (fromKm === null || toKm === null || population === null || toKm <= fromKm) {
+            missingRingCount++;
+            continue;
+          }
+          rows.push({
+            dataset_key: datasetKey,
+            reference_id: point.id,
+            reference_name: point.name,
+            reference_type: "reference_city_centre",
+            latitude: point.lat,
+            longitude: point.lon,
+            data_year: year,
+            estimate_kind: year <= 2026 ? "estimate" : "projection",
+            radius_from_km: fromKm,
+            radius_to_km: toKm,
+            population_estimate: population,
+            cumulative_population_estimate: cumulative,
+            area_km2: null,
+            population_density_per_km2: null,
+            grid_resolution_m: 100,
+            source_version: sourceVersion,
+            source_url: sourceUrl,
+            license_name: "CC BY 4.0",
+            raw_record: {
+              provider: "WorldPop",
+              release: "Global2 R2025A",
+              data_year: year,
+              point: { id: point.id, name: point.name, lon: point.lon, lat: point.lat },
+              ring,
+              note: "100 m gridded population aggregate around a reference-city centre; not an administrative population total.",
+            },
+            retrieved_at: new Date().toISOString(),
+          });
+        }
+      }
+      if (!rows.length) {
+        throw new Error("No valid population catchment rings were returned for " + year + ".");
+      }
+      const written = await upsertBatches(
+        db,
+        "population_exposure_context",
+        rows,
+        "dataset_key,reference_id,data_year,radius_from_km,radius_to_km,source_version",
+        400,
+      );
+      rowsWritten += written;
+      successfulYears.push(year);
+    } catch (error) {
+      failedYears.push({
+        year,
+        reason: error instanceof Error ? error.message.slice(0, 220) : "WorldPop year import failed.",
+      });
+    }
+  }
+
+  if (!rowsWritten) {
+    const reason = failedYears.length
+      ? failedYears.map((item) => item.year + ": " + item.reason).join(" | ").slice(0, 500)
+      : "WorldPop returned no population-ring rows.";
+    throw new Error("WorldPop population import wrote no rows. " + reason);
+  }
+
+  const countResult = await db.from("population_exposure_context")
+    .select("id", { count: "exact", head: true })
+    .eq("dataset_key", datasetKey);
+  if (countResult.error) throw new Error("WorldPop rows were written but archive count verification failed.");
+
+  const finishedAt = new Date().toISOString();
+  const failed = failedYears.length > 0;
+  await updateCatalog(db, datasetKey, {
+    status: "available",
+    temporal_start: "2015-01-01",
+    temporal_end: "2030-12-31",
+    integration_status: failed ? "partially_ingested" : "live_ingested",
+    metadata: {
+      provider: "WorldPop API v3",
+      release: "Global2 R2025A",
+      source_version: sourceVersion,
+      record_count: countResult.count || 0,
+      rows_upserted_last_run: rowsWritten,
+      reference_points: WORLDPOP_POINTS.length,
+      reference_point_type: "Approximate named city-centre coordinates; radial catchments are not city/district administrative boundaries.",
+      radii_km: radiiKm,
+      successful_years: successfulYears,
+      failed_years: failedYears,
+      estimate_years: "2015–2026",
+      projection_years: "2027–2030",
+      spatial_resolution_m: 100,
+      license_name: "CC BY 4.0",
+      source_url: sourceUrl,
+      citation_doi: "10.5258/SOTON/WP00839",
+      missing_point_count: missingPointCount,
+      missing_ring_count: missingRingCount,
+      latest_run_started_at: startedAt,
+      latest_run_completed_at: finishedAt,
+      note: "Annual population counts in 0–1, 1–3, 3–5 and 5–10 km rings around reference city centres. Estimates and projections are separate. These are exposure-context measures, not flood-risk probabilities.",
+    },
+  });
+
+  const audit = await db.from("dataset_ingestion_runs").insert({
+    dataset_key: datasetKey,
+    provider: "WorldPop · University of Southampton",
+    run_started_at: startedAt,
+    run_completed_at: finishedAt,
+    status: failed ? "partial" : "success",
+    records_upserted: rowsWritten,
+    records_failed: failedYears.length,
+    coverage_start: successfulYears.length ? String(Math.min(...successfulYears)) + "-01-01" : null,
+    coverage_end: successfulYears.length ? String(Math.max(...successfulYears)) + "-12-31" : null,
+    source_version: sourceVersion,
+    notes: failed ? "Some annual imports failed; successful years were retained." : "All annual years 2015–2030 imported.",
+    run_metadata: {
+      successful_years: successfulYears,
+      failed_years: failedYears,
+      reference_points: WORLDPOP_POINTS.length,
+      radii_km: radiiKm,
+      rows_upserted: rowsWritten,
+      archive_record_count: countResult.count || 0,
+      missing_point_count: missingPointCount,
+      missing_ring_count: missingRingCount,
+    },
+  });
+  if (audit.error) console.error("WorldPop ingestion audit row could not be saved:", audit.error.message);
+
+  return {
+    dataset: datasetKey,
+    status: failed ? "partial" : "ingested",
+    inserted_or_updated: rowsWritten,
+    archive_record_count: countResult.count || 0,
+    reference_points: WORLDPOP_POINTS.length,
+    years_succeeded: successfulYears,
+    years_failed: failedYears,
+    radii_km: radiiKm,
+    estimate_years: "2015–2026",
+    projection_years: "2027–2030",
+  };
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
@@ -1259,7 +1478,7 @@ Deno.serve(async (req: Request) => {
   } catch {
     return json({ error: "The request body must be valid JSON." }, 400);
   }
-  const allowedActions = new Set(["ingest_all", "ingest_era5_land", "ingest_marine_model", "ingest_noaa_ghcnd_chennai", "ingest_noaa_ghcnd_window", "ingest_nasa_power_extended_year"]);
+  const allowedActions = new Set(["ingest_all", "ingest_era5_land", "ingest_marine_model", "ingest_noaa_ghcnd_chennai", "ingest_noaa_ghcnd_window", "ingest_nasa_power_extended_year", "ingest_worldpop_exposure"]);
   if (typeof body.action !== "string" || !allowedActions.has(body.action)) {
     return json({ error: "Unsupported ingestion action." }, 400);
   }
@@ -1278,6 +1497,7 @@ Deno.serve(async (req: Request) => {
         async () => await ingestEra5Land(db),
         async () => await ingestMarineModel(db),
         async () => await ingestNoaaGhcnDaily(db),
+        async () => await ingestWorldPopTamilNaduExposure(db),
       ];
     } else if (body.action === "ingest_nasa_power_extended_year") {
       const year = Number(body.year);
@@ -1291,6 +1511,8 @@ Deno.serve(async (req: Request) => {
       jobs = [async () => await ingestMarineModel(db)];
     } else if (body.action === "ingest_noaa_ghcnd_chennai") {
       jobs = [async () => await ingestNoaaGhcnDaily(db)];
+    } else if (body.action === "ingest_worldpop_exposure") {
+      jobs = [async () => await ingestWorldPopTamilNaduExposure(db)];
     } else if (body.action === "ingest_noaa_ghcnd_window") {
       const startYear = Number(body.start_year);
       const endYear = Number(body.end_year);
@@ -1311,8 +1533,10 @@ Deno.serve(async (req: Request) => {
       }
     }
     const failures = results.filter((item) => item.status === "error").length;
+    const partials = results.filter((item) => item.status === "partial").length;
     return json({
-      ok: failures === 0,
+      ok: failures === 0 && partials === 0,
+      partial: partials > 0,
       action: body.action,
       checkedAt: new Date().toISOString(),
       results,
