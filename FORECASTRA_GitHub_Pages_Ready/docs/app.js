@@ -1645,7 +1645,15 @@
           const records=Array.isArray(vegetation.data)?vegetation.data.filter(row=>row.date):[];
           const ndvi=records.filter(row=>row.band==='250m_16_days_NDVI');
           const evi=records.filter(row=>row.band==='250m_16_days_EVI');
-          if(ndvi.length||evi.length){
+          // MODIS vegetation charts blocked until location provenance is reconciled.
+          // Any populated location_flag is treated as unresolved provenance, not as a display-only warning.
+          const spatialWarnings=[...new Set(records.map(row=>String(row.location_flag||'').trim()).filter(Boolean))];
+          const tileLabels=[...new Set(records.map(row=>String(row.tile||'').trim()).filter(Boolean))];
+          if(spatialWarnings.length){
+            const provenanceMessage='BLOCKED — '+records.length+' imported MOD13Q1 summary rows have unresolved spatial provenance. Tile(s): '+(tileLabels.join(', ')||'not supplied')+'. '+spatialWarnings.join(' | ')+'. NDVI/EVI and product-QA charts are intentionally hidden. Product QA percentages do not validate geographic identity; reconcile the source granule, tile geometry and companion pixel metadata before plotting or using these rows as location-specific evidence.';
+            setArchiveChartMessage('topicModisVegetationChart',provenanceMessage,true);
+            setArchiveChartMessage('topicModisVegetationQaChart',provenanceMessage,true);
+          } else if(ndvi.length||evi.length){
             const dates=[...new Set(records.map(row=>String(row.date)))].sort();
             const meanByDate=rows=>{
               const grouped=new Map();
