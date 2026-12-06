@@ -1264,8 +1264,10 @@ function renderNoaaRawReportCharts(station) {
   function trafficFeaturePopup(feature,kind){
     const p=feature?.properties||{};
     if(kind==='speed'){
-      const now=Number(p.speed_kmph_now),typical=Number(p.speed_kmph_typical);
-      return '<strong>'+escapeHTML((p.from_stop||'Road segment')+' → '+(p.to_stop||''))+'</strong><br>Observed bus speed: '+(Number.isFinite(now)?now.toFixed(1)+' km/h':'Not supplied')+'<br>Typical at this hour: '+(Number.isFinite(typical)?typical.toFixed(1)+' km/h':'Not supplied')+'<br>Buses in last hour: '+num(p.buses_last_hour,0)+'<br><small>Bus sample; not a direct measurement of all cars.</small>';
+      const now=p.speed_kmph_now===null||p.speed_kmph_now===undefined||p.speed_kmph_now===''?NaN:Number(p.speed_kmph_now);
+      const typical=p.speed_kmph_typical===null||p.speed_kmph_typical===undefined||p.speed_kmph_typical===''?NaN:Number(p.speed_kmph_typical);
+      const buses=p.buses_last_hour===null||p.buses_last_hour===undefined||p.buses_last_hour===''?'Not supplied':num(p.buses_last_hour,0);
+      return '<strong>'+escapeHTML((p.from_stop||'Road segment')+' → '+(p.to_stop||''))+'</strong><br>Observed bus speed: '+(Number.isFinite(now)?now.toFixed(1)+' km/h':'Not supplied')+'<br>Typical at this hour: '+(Number.isFinite(typical)?typical.toFixed(1)+' km/h':'Not supplied')+'<br>Buses in last hour: '+buses+'<br><small>Bus sample; not a direct measurement of all cars.</small>';
     }
     if(kind==='alert'){
       return '<strong>'+escapeHTML(p.type||'Police traffic alert')+'</strong><br>'+escapeHTML(p.place||p.text||'Published traffic advisory')+'<br>Started: '+escapeHTML(trafficTimeLabel(p.start))+'<br><small>Published alert; check source before relying on it.</small>';
@@ -1396,9 +1398,10 @@ function renderNoaaRawReportCharts(station) {
     const output=$('trafficLiveContent'),data=state.trafficContext;if(!output||!data)return;
     const alerts=trafficFeatureList(data.alerts),speeds=trafficFeatureList(data.speeds).slice().sort((a,b)=>Number((b.properties||{}).congestion||0)-Number((a.properties||{}).congestion||0)),hotspots=trafficFeatureList(data.hotspots);
     const city=escapeHTML(data.city||'Coverage area not supplied');
-    const metrics='<div class="traffic-result-grid"><div class="metric-card"><div class="metric-label">CITY / NETWORK</div><div class="metric-value traffic-small-value">'+city+'</div><div class="metric-foot">Traffic feed matched to selected point</div></div><div class="metric-card"><div class="metric-label">NEARBY ACTIVE ALERTS</div><div class="metric-value">'+alerts.length+'</div><div class="metric-foot">Police-published events in returned radius</div></div><div class="metric-card"><div class="metric-label">OBSERVED BUS ROAD SEGMENTS</div><div class="metric-value">'+speeds.length+'</div><div class="metric-foot">Speed sample from public buses</div></div><div class="metric-card"><div class="metric-label">CITY MEDIAN BUS SPEED</div><div class="metric-value">'+(Number.isFinite(Number(data.city_median_kmph_now))?Number(data.city_median_kmph_now).toFixed(1)+' km/h':'—')+'</div><div class="metric-foot">Last-hour bus observations</div></div></div>';
+    const medianSpeed=data.city_median_kmph_now===null||data.city_median_kmph_now===undefined||data.city_median_kmph_now===''?NaN:Number(data.city_median_kmph_now);
+    const metrics='<div class="traffic-result-grid"><div class="metric-card"><div class="metric-label">CITY / NETWORK</div><div class="metric-value traffic-small-value">'+city+'</div><div class="metric-foot">Traffic feed matched to selected point</div></div><div class="metric-card"><div class="metric-label">NEARBY ACTIVE ALERTS</div><div class="metric-value">'+alerts.length+'</div><div class="metric-foot">Police-published events in returned radius</div></div><div class="metric-card"><div class="metric-label">OBSERVED BUS ROAD SEGMENTS</div><div class="metric-value">'+speeds.length+'</div><div class="metric-foot">Speed sample from public buses</div></div><div class="metric-card"><div class="metric-label">CITY MEDIAN BUS SPEED</div><div class="metric-value">'+(Number.isFinite(medianSpeed)?medianSpeed.toFixed(1)+' km/h':'—')+'</div><div class="metric-foot">Last-hour bus observations</div></div></div>';
     const alertRows=alerts.slice(0,12).map(feature=>{const p=feature.properties||{},source=p.source_url?'<a href="'+escapeHTML(p.source_url)+'" target="_blank" rel="noopener noreferrer">Source</a>':'—';return '<tr><td>'+escapeHTML(p.type||'alert')+'</td><td>'+escapeHTML(p.place||p.text||'Location not described')+'</td><td>'+trafficTimeLabel(p.start)+'</td><td>'+source+'</td></tr>';}).join('')||'<tr><td colspan="4" class="empty-cell">No current police alert was returned in this radius. This does not mean all roads are clear.</td></tr>';
-    const speedRows=speeds.slice(0,12).map(feature=>{const p=feature.properties||{},now=Number(p.speed_kmph_now),typical=Number(p.speed_kmph_typical),change=Number.isFinite(now)&&Number.isFinite(typical)&&typical>0?Math.round((1-now/typical)*100):null;return '<tr><td>'+escapeHTML((p.from_stop||'Road segment')+' → '+(p.to_stop||''))+'</td><td>'+(Number.isFinite(now)?now.toFixed(1)+' km/h':'—')+'</td><td>'+(Number.isFinite(typical)?typical.toFixed(1)+' km/h':'—')+'</td><td>'+(change===null?'—':(change>0?change+'% slower':Math.abs(change)+'% faster'))+'</td><td>'+num(p.buses_last_hour,0)+'</td><td>'+trafficDistanceLabel(p.distance_m)+'</td></tr>';}).join('')||'<tr><td colspan="6" class="empty-cell">No measured bus road segment was returned near this point. Bus-speed coverage is not available on every road.</td></tr>';
+    const speedRows=speeds.slice(0,12).map(feature=>{const p=feature.properties||{},now=p.speed_kmph_now===null||p.speed_kmph_now===undefined||p.speed_kmph_now===''?NaN:Number(p.speed_kmph_now),typical=p.speed_kmph_typical===null||p.speed_kmph_typical===undefined||p.speed_kmph_typical===''?NaN:Number(p.speed_kmph_typical),busCount=p.buses_last_hour===null||p.buses_last_hour===undefined||p.buses_last_hour===''?'—':num(p.buses_last_hour,0),change=Number.isFinite(now)&&Number.isFinite(typical)&&typical>0?Math.round((1-now/typical)*100):null;return '<tr><td>'+escapeHTML((p.from_stop||'Road segment')+' → '+(p.to_stop||''))+'</td><td>'+(Number.isFinite(now)?now.toFixed(1)+' km/h':'—')+'</td><td>'+(Number.isFinite(typical)?typical.toFixed(1)+' km/h':'—')+'</td><td>'+(change===null?'—':(change>0?change+'% slower':Math.abs(change)+'% faster'))+'</td><td>'+busCount+'</td><td>'+trafficDistanceLabel(p.distance_m)+'</td></tr>';}).join('')||'<tr><td colspan="6" class="empty-cell">No measured bus road segment was returned near this point. Bus-speed coverage is not available on every road.</td></tr>';
     const hotspotRows=hotspots.slice(0,10).map(feature=>{const p=feature.properties||{};return '<tr><td>'+escapeHTML(p.name||p.place||'Congestion location')+'</td><td>'+escapeHTML(p.corridor||p.police_station||'—')+'</td><td>'+(p.jam_share_pct==null?'—':num(p.jam_share_pct,0)+'%')+'</td><td>'+trafficDistanceLabel(p.distance_m)+'</td></tr>';}).join('');
     const fresh=data.freshness||{},updated=fresh.source_updated?trafficTimeLabel(fresh.source_updated):'Provider update time not supplied';
     output.innerHTML=metrics+'<section class="content-card" style="margin-top:12px"><h3>POLICE ALERTS NEAR THIS LOCATION</h3><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>TYPE</th><th>PLACE / DESCRIPTION</th><th>STARTED</th><th>REFERENCE</th></tr></thead><tbody>'+alertRows+'</tbody></table></div></section><section class="content-card" style="margin-top:12px"><h3>OBSERVED BUS SPEEDS · LAST HOUR</h3><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>ROAD / STOPS</th><th>NOW</th><th>TYPICAL</th><th>CHANGE</th><th>BUSES</th><th>DISTANCE</th></tr></thead><tbody>'+speedRows+'</tbody></table></div><p class="metric-foot">Typical speed is the feed normal speed for the same road at this hour. It is not a car-speed measurement. A small bus sample can be noisy.</p></section>'+(hotspotRows?'<section class="content-card" style="margin-top:12px"><h3>KNOWN CONGESTION LOCATIONS</h3><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>LOCATION</th><th>CORRIDOR / STATION</th><th>HISTORIC JAM SHARE</th><th>DISTANCE</th></tr></thead><tbody>'+hotspotRows+'</tbody></table></div></section>':'')+'<p class="metric-foot">Traffic feed last updated: '+escapeHTML(updated)+'. The provider may return its last successful cached snapshot if a refresh fails.</p>';
@@ -4142,6 +4145,11 @@ function renderNoaaRawReportCharts(station) {
     const summary=requests[0].status==='fulfilled'?(requests[0].value.summary||{}):{};
     const eventResponse=requests[1].status==='fulfilled'?requests[1].value:null;
     const eventData=eventResponse?.data||null;
+    const eventError=requests[1].status==='rejected'
+      ?String(requests[1].reason?.message||requests[1].reason)
+      :eventResponse?.error
+        ?await edgeFunctionErrorMessage(eventResponse.error,'Global event request failed.')
+        :eventData?.error?String(eventData.error):'';
     const events=Array.isArray(eventData?.records)?eventData.records:[];
     const eventSources=Array.isArray(eventData?.sources)?eventData.sources:[];
     const count=(value)=>Number(value||0).toLocaleString('en-IN');
@@ -4152,11 +4160,12 @@ function renderNoaaRawReportCharts(station) {
       metric('DRAINAGE INVENTORY',count(summary.drainageRecords),'rows','Inventory count · capacity not checked')+
       metric('FORECAST VINTAGES',count(summary.archivedForecastRows),'rows','Stored Open-Meteo forecast snapshots')+
       metric('VERIFIED FORECAST PAIRS',count(summary.verifiedForecastPairs),'pairs','Accepted time-matched references')+
-      metric('CURRENT GLOBAL EVENTS',count(events.length),'events','GDACS / USGS current window')+
+      metric('CURRENT GLOBAL EVENTS',eventError?'Not available':count(events.length),'events',eventError?'Source request failed · see details below':'GDACS / USGS current window')+
       '</div>';
-    const feedRows=eventSources.map(source=>'<div><strong>'+escapeHTML(source.name)+'</strong><span>'+(source.ok?'Retrieved':'Unavailable')+(source.error?' · '+escapeHTML(source.error):'')+'</span></div>').join('');
+    const feedRows=eventSources.length
+      ?eventSources.map(source=>'<div><strong>'+escapeHTML(source.name)+'</strong><span>'+(source.ok?'Retrieved':'Unavailable')+(source.error?' · '+escapeHTML(source.error):'')+'</span></div>').join('')
+      :'<div><strong>Global event feeds</strong><span>'+escapeHTML(eventError||'No source-level feed status was returned; coverage is unknown.')+'</span></div>';
     const dbError=requests[0].status==='rejected'?String(requests[0].reason?.message||requests[0].reason):'';
-    const eventError=requests[1].status==='rejected'?String(requests[1].reason?.message||requests[1].reason):'';
     const ready=[
       ['Forecast and historical weather',Number(summary.archivedForecastRows||0)>0?'Records available':'No archive rows'],
       ['Observation verification',Number(summary.verifiedForecastPairs||0)>0?'Reference pairs exist · review quality':'Not evaluated · no accepted pairs'],
@@ -4165,7 +4174,7 @@ function renderNoaaRawReportCharts(station) {
       ['Calibrated compound-hazard model','Not active']
     ];
     evidence.innerHTML='<h3>DATA READINESS BY COMPONENT</h3><div class="intel-list">'+ready.map(item=>'<div><strong>'+escapeHTML(item[0])+'</strong><span>'+escapeHTML(item[1])+'</span></div>').join('')+'</div><h3 style="margin-top:16px">GLOBAL FEED CONNECTIVITY</h3><div class="intel-list">'+feedRows+'</div>'+(dbError?'<p class="metric-foot">Database request failed: '+escapeHTML(dbError)+'</p>':'')+(eventError?'<p class="metric-foot">Event request failed: '+escapeHTML(eventError)+'</p>':'')+'<p class="metric-foot">No calibrated multi-hazard model is active. Evidence coverage is not a probability, impact score or all-clear.</p>';
-    state.multiHazardEvidence={checkedAt:new Date().toISOString(),summary,events:events.length,sources:eventSources};
+    state.multiHazardEvidence={checkedAt:new Date().toISOString(),summary,events:events.length,sources:eventSources,eventError:eventError||null};
     status.textContent='Evidence assembly finished '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST. Source-level failures and missing verification are shown separately.';
   }
 
@@ -4205,7 +4214,7 @@ function renderNoaaRawReportCharts(station) {
         localSlopeApproxDegrees:slopeDegrees,
         localReliefM:relief,
         gridSamples:9,
-        approximateSpacingM:Math.round((dx+dy)/2),
+        approximateSpacingM:Math.round((dx+dy)/4),
         provider:'Open-Meteo elevation API',
         checkedAt:new Date().toISOString()
       };
@@ -4213,7 +4222,7 @@ function renderNoaaRawReportCharts(station) {
         metric('CENTRE ELEVATION',num(values[4],1),'m','Open-Meteo elevation sample')+
         metric('LOCAL SLOPE APPROXIMATION',num(slopeDegrees,2),'°','3 × 3 central-gradient estimate')+
         metric('LOCAL GRID RELIEF',num(relief,1),'m','Maximum minus minimum sample')+
-        metric('GRID SPACING',Math.round((dx+dy)/2),'m','Approximate sample spacing')+
+        metric('GRID SPACING',Math.round((dx+dy)/4),'m','Mean adjacent 3 × 3 sample spacing')+
         '</div>';
       status.textContent='Elevation sample received '+new Date(state.landslideTerrain.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST. This is terrain context, not a susceptibility classification.';
     }catch(error){
