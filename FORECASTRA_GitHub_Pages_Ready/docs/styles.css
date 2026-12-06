@@ -1470,3 +1470,35 @@ body.research-ai-active html{height:auto!important;min-height:100%!important;ove
 .forecast-archive-grid strong{display:block;color:var(--text);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 .forecast-archive-caution{border-top:1px solid var(--line);padding-top:11px;margin-top:10px;color:var(--muted);font-size:11px;line-height:1.7}
 @media(max-width:760px){.forecast-archive-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Google OAuth entry and account controls */
+.auth-required .app-shell{display:none!important}
+.auth-gate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 10%,rgba(31,155,198,.16),transparent 42%),#06111f}
+.auth-gate[hidden]{display:none}
+.auth-gate-card{width:min(100%,440px);padding:34px 30px;border:1px solid rgba(91,177,211,.25);border-radius:18px;background:linear-gradient(155deg,rgba(17,39,59,.98),rgba(7,20,34,.99));box-shadow:0 24px 80px rgba(0,0,0,.38);text-align:center}
+.auth-gate-logo{width:64px;height:64px;object-fit:contain;margin:0 auto 18px}
+.auth-gate-card .eyebrow{font:600 9px "IBM Plex Mono",monospace;letter-spacing:1.5px;color:#69cde4}
+.auth-gate-card h1{margin:12px 0 8px;font-size:27px;color:#f1f7fb}
+.auth-gate-card>p{color:#a8bacb;font-size:13px;line-height:1.65}
+.google-sign-in{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;margin:24px 0 12px;padding:13px 18px;border:1px solid #d7e0e8;border-radius:9px;background:#fff;color:#202a34;font-size:14px;font-weight:700;cursor:pointer}
+.google-sign-in:disabled{opacity:.65;cursor:wait}
+.google-g-mark{font:bold 21px Arial,sans-serif;color:#4285f4}
+.auth-gate-status{min-height:22px!important;margin:10px 0!important;font-size:11px!important;color:#86cfe2!important}
+.auth-gate-foot{margin-top:20px!important;padding-top:14px;border-top:1px solid rgba(150,180,205,.14);font-size:10px!important}
+.auth-account-control{display:flex;align-items:center;gap:9px;max-width:220px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:10px}
+.auth-account-control[hidden]{display:none}
+.auth-account-control span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px}
+.auth-account-control button{border:0;background:transparent;color:var(--accent);font-size:10px;font-weight:700;cursor:pointer}
+@media(max-width:900px){.auth-account-control span{display:none}.auth-account-control{padding:6px}.auth-gate-card{padding:28px 20px}}
+/* Forecast bulletin cards retain original issuing-authority wording. */
+.forecast-official-section{margin:14px 0;padding:15px;border:1px solid rgba(229,161,59,.38);border-left:3px solid #e5a13b;border-radius:12px;background:rgba(229,161,59,.055)}
+.forecast-official-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;color:#e7b96c;font:700 10px "IBM Plex Mono",monospace;letter-spacing:.7px}
+.forecast-official-heading a{color:var(--accent);font:600 10px "DM Sans",sans-serif;white-space:nowrap}
+.forecast-official-empty{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+.forecast-official-card{padding:13px 0;border-top:1px solid rgba(180,150,90,.18)}
+.forecast-official-meta{display:flex;justify-content:space-between;gap:12px;color:var(--text);font-size:13px}
+.forecast-official-meta span{color:#e7b96c;font-size:10px;text-transform:uppercase}
+.forecast-official-message{margin:9px 0;color:var(--text);font-size:13px;line-height:1.65;font-weight:650}
+.forecast-official-instruction{padding:9px 11px;border-radius:8px;background:rgba(229,161,59,.09);color:var(--text);font-size:12px;line-height:1.6}
+.forecast-official-details{display:flex;flex-wrap:wrap;gap:6px 15px;margin:9px 0;color:var(--muted);font-size:10px}
