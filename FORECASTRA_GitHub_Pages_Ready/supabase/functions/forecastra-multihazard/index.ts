@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2.120.0/cors";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 const ORIGIN = "https://muhamadroshan07-coder.github.io";
 const headers = {
@@ -198,13 +199,71 @@ Deno.serve(async (request: Request) => {
       Date.parse(b.issuedAt || "") - Date.parse(a.issuedAt || "")
     );
 
+  const fetchedAt = new Date().toISOString();
+  let persistence: Record<string, unknown> = { status: "not_configured", saved: 0 };
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !serviceRoleKey) throw new Error("Server database configuration is missing.");
+    const db = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+    const rows = records.map((record: any) => ({
+      source_name: record.source,
+      source_event_id: String(record.id),
+      source_type: String(record.id).startsWith("USGS-") ? "USGS" : "GDACS",
+      hazard_type: String(record.hazard || "Unknown"),
+      title: String(record.title || record.hazard || "Event").slice(0, 500),
+      severity: record.severity ? String(record.severity).slice(0, 120) : null,
+      affected_area: record.area ? String(record.area).slice(0, 500) : null,
+      issued_at: record.issuedAt || null,
+      updated_at: record.updatedAt || null,
+      status: record.status ? String(record.status).slice(0, 200) : null,
+      source_url: record.url || null,
+      latitude: Number.isFinite(Number(record.geometry?.lat)) ? Number(record.geometry.lat) : null,
+      longitude: Number.isFinite(Number(record.geometry?.lon)) ? Number(record.geometry.lon) : null,
+      raw_record: record,
+      last_seen_at: fetchedAt,
+      fetched_at: fetchedAt
+    }));
+    if (rows.length) {
+      const { error } = await db.from("global_hazard_events")
+        .upsert(rows, { onConflict: "source_name,source_event_id" });
+      if (error) throw new Error("Event archive write failed: " + error.message);
+    }
+    const checks = sources.map((source: any) => ({
+      source_name: source.name,
+      mode,
+      from_date: from,
+      to_date: to,
+      checked_at: fetchedAt,
+      ok: Boolean(source.ok),
+      records_received: records.filter((record: any) =>
+        record.source === source.name ||
+        (source.name === "USGS earthquakes" && record.source === "USGS")
+      ).length,
+      error_message: source.error || null,
+      metadata: { source_status: source.ok ? "retrieved" : "unavailable" }
+    }));
+    const { error: checkError } = await db.from("global_hazard_feed_checks").insert(checks);
+    if (checkError) throw new Error("Feed-check archive write failed: " + checkError.message);
+    persistence = { status: "saved", saved: rows.length, checkedSources: checks.length };
+  } catch (error) {
+    persistence = {
+      status: "failed",
+      saved: 0,
+      error: String(error instanceof Error ? error.message : error).slice(0, 220)
+    };
+  }
+
   return json({
     mode,
     from,
     to,
-    fetchedAt: new Date().toISOString(),
+    fetchedAt,
     records,
     sources,
+    persistence,
     summary: {
       total: records.length,
       byHazard: Object.fromEntries(
