@@ -233,13 +233,13 @@ async function ingestEra5Daily(db: ReturnType<typeof createClient>) {
   }
   // ERA5 is updated daily with an approximately five-day publication delay.
   const latestAvailableDay = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
-  const endDate = latestAvailableDay.toISOString().slice(0, 10);
+  const requestedEndDate = latestAvailableDay.toISOString().slice(0, 10);
   const startDate = "2020-01-01";
   const params = new URLSearchParams({
     latitude: String(POWER_LAT),
     longitude: String(POWER_LON),
     start_date: startDate,
-    end_date: endDate,
+    end_date: requestedEndDate,
     daily: "temperature_2m_mean,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max",
     timezone: "UTC",
     models: "era5",
@@ -267,11 +267,16 @@ async function ingestEra5Daily(db: ReturnType<typeof createClient>) {
     ["wind_speed_10m_max", "wind_speed_10m_max", "km/h"],
   ] as const;
   const rows: Record<string, unknown>[] = [];
+  let missingVariableDays = 0;
   for (let index = 0; index < daily.time.length; index++) {
     const date = String(daily.time[index] || "");
     if (!isIsoDate(date)) continue;
     for (const [variable, field, unit] of variableInfo) {
       const value = safeNumber(daily[field]?.[index]);
+      if (value === null) {
+        missingVariableDays++;
+        continue;
+      }
       rows.push({
         dataset_key: datasetKey,
         region_key: "chennai_reference_13.082_80.271",
@@ -293,16 +298,16 @@ async function ingestEra5Daily(db: ReturnType<typeof createClient>) {
       });
     }
   }
-  if (!rows.length) throw new Error("Open-Meteo ERA5 returned no parsable daily values.");
+  if (!rows.length) throw new Error("Open-Meteo ERA5 returned no numeric daily values.");
   const written = await upsertBatches(
     db,
     "historical_climate_observations",
     rows,
     "dataset_key,region_key,variable,observed_at",
   );
-  const numericRows = rows.filter((row) => row.value !== null).length;
-  const firstDate = String(daily.time[0]).slice(0, 10);
-  const lastDate = String(daily.time[daily.time.length - 1]).slice(0, 10);
+  const availableDates = [...new Set(rows.map((row) => String(row.observed_at).slice(0, 10)))].sort();
+  const firstDate = availableDates[0];
+  const lastDate = availableDates[availableDates.length - 1];
   await updateCatalog(db, datasetKey, {
     status: "available",
     temporal_start: firstDate,
@@ -310,27 +315,29 @@ async function ingestEra5Daily(db: ReturnType<typeof createClient>) {
     spatial_coverage: "ERA5 grid cell nearest Chennai reference point (13.082 N, 80.271 E)",
     metadata: {
       record_count: written,
-      numeric_values: numericRows,
-      daily_rows: daily.time.length,
-      start_date: firstDate,
-      end_date: lastDate,
+      numeric_variable_days: written,
+      missing_variable_days: missingVariableDays,
+      requested_start_date: startDate,
+      requested_end_date: requestedEndDate,
+      first_available_date: firstDate,
+      last_available_date: lastDate,
       model: "ERA5",
       spatial_resolution: "0.25 degree (~25 km)",
       temporal_resolution: "daily aggregates",
       variables: variableInfo.map(([variable]) => variable),
       source: "Open-Meteo Historical Weather API",
       update_policy: "Weekly refresh; request end date is six UTC days behind run date to respect provider latency.",
-      note: "ERA5 is a global atmospheric reanalysis. Values are model-based gridded estimates and are not station measurements. Keep ERA5 separate from NASA POWER rather than averaging the two products.",
+      note: "ERA5 is a global atmospheric reanalysis. Missing variable-days are omitted because the destination value column is NOT NULL; their total is recorded here. Values are gridded estimates, not station measurements. Keep ERA5 separate from NASA POWER.",
     },
   });
   return {
     dataset: datasetKey,
     status: "ingested",
     inserted_or_updated: written,
-    daily_rows: daily.time.length,
-    numeric_values: numericRows,
+    missing_variable_days: missingVariableDays,
     start: firstDate,
     end: lastDate,
+    requested_end: requestedEndDate,
     model: "ERA5",
   };
 }
