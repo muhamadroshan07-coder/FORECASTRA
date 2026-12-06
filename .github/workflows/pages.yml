@@ -91,8 +91,17 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-live-metar/index.ts
           grep -q "fetchOpenStreetMapContext" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-intelligence-hub/index.ts
           grep -q "ungeocodedEvents" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-intelligence-hub/index.ts
-          ! sed -n '/function overviewPage()/,/function apiStatusCompact()/p' FORECASTRA_GitHub_Pages_Ready/docs/app.js | grep -q 'officialForecastWarningsMarkup()'
-          ! sed -n '/function overviewPage()/,/function apiStatusCompact()/p' FORECASTRA_GitHub_Pages_Ready/docs/app.js | grep -q 'overview-provider-section'
+          node <<'NODE'
+          const fs = require('node:fs');
+          const source = fs.readFileSync('FORECASTRA_GitHub_Pages_Ready/docs/app.js', 'utf8');
+          const start = source.indexOf('function overviewPage()');
+          const end = source.indexOf('function apiStatusCompact()', start);
+          if (start < 0 || end < 0) throw new Error('Overview function boundaries not found');
+          const overview = source.slice(start, end);
+          for (const token of ['officialForecastWarningsMarkup()', 'overview-provider-section', 'overviewProvider2', 'overviewProvider3']) {
+            if (overview.includes(token)) throw new Error('Overview still contains removed element: ' + token);
+          }
+          NODE
 
   deploy:
     name: Deploy GitHub Pages
