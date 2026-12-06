@@ -136,13 +136,17 @@ async function ingestNasaPower(db: ReturnType<typeof createClient>) {
   if (await shouldSkipRecent(db, datasetKey, 30)) {
     return { dataset: datasetKey, status: "skipped_recently_ingested", inserted_or_updated: 0 };
   }
+  // NASA POWER has a publication lag; stop four UTC days before now and
+  // import the full daily archive so the recent years stay refreshed too.
+  const latestAvailableDay = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000);
+  const endDate = latestAvailableDay.toISOString().slice(0, 10).replaceAll("-", "");
   const params = new URLSearchParams({
     parameters: "T2M,T2M_MAX,T2M_MIN,PRECTOTCORR,RH2M,WS10M",
     community: "AG",
     longitude: String(POWER_LON),
     latitude: String(POWER_LAT),
     start: "19810101",
-    end: "20191231",
+    end: endDate,
     format: "JSON",
     "time-standard": "UTC",
   });
@@ -194,6 +198,7 @@ async function ingestNasaPower(db: ReturnType<typeof createClient>) {
       data_kind: "NASA POWER gridded/derived daily data; not ground-station measurements",
       source_dataset: POWER_SOURCE,
       source_api: "NASA POWER Daily Point API",
+      source_update_policy: "Full 1981-present daily series re-upserted weekly; latest request date is four UTC days behind request time to allow for provider latency.",
       source_time_standard: "UTC",
       parameter_units: {
         T2M: "°C",
@@ -204,6 +209,7 @@ async function ingestNasaPower(db: ReturnType<typeof createClient>) {
         WS10M: "m/s",
       },
       historical_backfill_start: rows[0]?.observation_date || "1981-01-01",
+      requested_archive_end: endDate.slice(0,4) + "-" + endDate.slice(4,6) + "-" + endDate.slice(6,8),
       historical_backfill_end: lastDate,
       backfill_rows: written,
       note: "Historical extension of the existing fixed Chennai reference-point series. Data are gridded/derived and are not airport station observations.",
