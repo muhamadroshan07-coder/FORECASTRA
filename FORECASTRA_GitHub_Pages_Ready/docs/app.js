@@ -3162,22 +3162,39 @@ function renderNoaaRawReportCharts(station) {
   }
   function bindIntelligencePageEvents(){
     $('refreshValidation')?.addEventListener('click',loadValidationCentre);
-    $('refreshWeatherRadar')?.addEventListener('click',()=>renderPage());$('refreshEnsemble')?.addEventListener('click',loadEnsembleModels);
-    $('refreshStationNetwork')?.addEventListener('click',loadScienceReadiness);$('refreshFloodMap')?.addEventListener('click',()=>renderPage());
-    $('refreshRiverIntel')?.addEventListener('click',loadRiverIntelligence);$('refreshInfrastructure')?.addEventListener('click',()=>renderPage());
-    $('refreshDigitalTwin')?.addEventListener('click',()=>renderPage());$('refreshIntelTimeline')?.addEventListener('click',loadTimelineData);
-    $('runRainScenario')?.addEventListener('click',calculateRainScenario);$('scenarioRainBase')?.addEventListener('input',calculateRainScenario);$('scenarioRainChange')?.addEventListener('input',calculateRainScenario);
+    $('refreshEventIntelligence')?.addEventListener('click',loadEventIntelligence);
+    $('refreshWeatherRadar')?.addEventListener('click',()=>renderPage());
+    $('refreshEnsemble')?.addEventListener('click',loadEnsembleModels);
+    $('refreshStationNetwork')?.addEventListener('click',loadScienceReadiness);
+    $('refreshLiveMetar')?.addEventListener('click',loadLiveMetar);
+    $('refreshFloodMap')?.addEventListener('click',()=>renderPage());
+    $('refreshMultiHazard')?.addEventListener('click',loadMultiHazardWorkspace);
+    $('refreshRiverIntel')?.addEventListener('click',loadRiverIntelligence);
+    $('refreshInfrastructure')?.addEventListener('click',()=>renderPage());
+    $('refreshDigitalTwin')?.addEventListener('click',()=>renderPage());
+    $('refreshIntelTimeline')?.addEventListener('click',loadTimelineData);
+    $('runRainScenario')?.addEventListener('click',calculateRainScenario);
+    ['scenarioRainBase','scenarioRainChange','scenarioDurationHours','scenarioAreaHa','scenarioRunoffC'].forEach(id=>$(id)?.addEventListener('input',calculateRainScenario));
     document.querySelectorAll('[data-open-intel]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.openIntel)));
     if(state.page==='Forecast Validation Centre')loadValidationCentre();
-    if(state.page==='Weather Radar')loadWeatherRadar();if(state.page==='Ensemble Forecasting')loadEnsembleModels();
-    if(state.page==='Weather Station Network')loadScienceReadiness();if(state.page==='Flood Inundation Mapping')loadFloodMapping();
-    if(state.page==='River Intelligence')loadRiverIntelligence();if(state.page==='Infrastructure Intelligence')loadInfrastructureIntel();
+    if(state.page==='Event Intelligence')loadEventIntelligence();
+    if(state.page==='Weather Radar')loadWeatherRadar();
+    if(state.page==='Ensemble Forecasting')loadEnsembleModels();
+    if(state.page==='Weather Station Network'){loadScienceReadiness();loadLiveMetar();}
+    if(state.page==='Flood Inundation Mapping')loadFloodMapping();
+    if(state.page==='Multi-Hazard Interaction')loadMultiHazardWorkspace();
+    if(state.page==='River Intelligence')loadRiverIntelligence();
+    if(state.page==='Infrastructure Intelligence')loadInfrastructureIntel();
     if(state.page==='Environmental Digital Twin')loadInfrastructureIntel('digitalTwinMap','digitalTwinStatus','digitalTwinMetrics','digitalTwinFeatureTable');
     if(state.page==='Interactive Timeline')loadTimelineData();
-    if(state.page==='Landslide Susceptibility Screening'){const daily=state.weather?.daily||{},idx=dailyForecastIndices(daily,7);if(idx.length)chart('landslideRainChart','bar',idx.map(i=>daily.time[i]),[{label:'Forecast precipitation (mm/day)',data:idx.map(i=>daily.precipitation_sum?.[i]??null)}],{scales:{y:{beginAtZero:true,title:{display:true,text:'mm/day'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:7}}}});}
+    if(state.page==='Scientific Reports')loadScientificReportEvidence();
+    if(state.page==='Landslide Susceptibility Screening'){
+      const daily=state.weather?.daily||{},idx=dailyForecastIndices(daily,7);
+      if(idx.length)chart('landslideRainChart','bar',idx.map(i=>daily.time[i]),[{label:'Forecast precipitation (mm/day)',data:idx.map(i=>daily.precipitation_sum?.[i]??null)}],{scales:{y:{beginAtZero:true,title:{display:true,text:'mm/day'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:7}}}});
+      loadLandslideTerrainContext();
+    }
     calculateRainScenario();
   }
-
   function renderPage() {
     if (state.thermalMap) { state.thermalMap.remove(); state.thermalMap = null; state.thermalOverlay = null; state.thermalBaseLayer = null; state.thermalStreetLayer = null; state.thermalLocationMarker = null; state.thermalLayerControl = null; state.thermalRequestToken = (state.thermalRequestToken || 0) + 1; }
     (state.intelMaps || []).forEach(map => { try { map.remove(); } catch (_) {} }); state.intelMaps=[]; state.radarOverlay=null;
