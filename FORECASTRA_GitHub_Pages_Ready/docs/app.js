@@ -1771,7 +1771,16 @@ function renderNoaaRawReportCharts(station) {
     return `${pageHeading('Climate Analytics','Explore recent weather patterns; short-term weather is not the same as long-term climate')}
       <div class="info-strip climate-study-note"><strong>IMPORTANT — CURRENT DATA LIMITATION</strong><p>This workspace currently summarizes <strong>recent daily weather data</strong>. A reliable <strong>climate-trend study</strong> needs <strong>longer, quality-controlled records</strong>, suitable <strong>reference periods</strong> and <strong>appropriate statistical methods</strong>.</p><p>Therefore, the charts below describe recent weather patterns; they should not be interpreted as proof of long-term climate change or a formal climate trend.</p></div>
       <div class="metric-grid">${metric('DAILY MAX TEMP',num(todayMax),'°C','Today forecast')}${metric('DAILY MIN TEMP',num(todayMin),'°C','Today forecast')}${metric('WEEK RAIN TOTAL',num(forecastRainTotal),'mm','Today and next six forecast days')}${metric('MAX WIND',num(forecastMaxWind),'km/h','Today and next six forecast days')}</div>
-      <div class="two-col">${panel('TEMPERATURE RANGE','Daily forecast · °C',`<div class="chart-box"><canvas id="climateTempChart"></canvas></div>`)}${panel('PRECIPITATION PATTERN','Daily forecast · mm',`<div class="chart-box"><canvas id="climateRainChart"></canvas></div>`)}</div><h3 class="climate-section-title">CLIMATE INTELLIGENCE · SCIENTIFIC ANALYSIS FRAMEWORK</h3>
+      <div class="two-col">${panel('TEMPERATURE RANGE','Daily forecast · °C',`<div class="chart-box"><canvas id="climateTempChart"></canvas></div>`)}${panel('PRECIPITATION PATTERN','Daily forecast · mm',`<div class="chart-box"><canvas id="climateRainChart"></canvas></div>`)}</div>
+      <h3 class="climate-section-title">HISTORICAL CLIMATE ARCHIVE · REAL STORED RECORDS</h3>
+      <div id="climateArchiveStatus" class="info-strip">Loading the stored NASA POWER and GISTEMP archives…</div>
+      <div class="two-col">
+        ${panel('CHENNAI MONTHLY MEAN TEMPERATURE','NASA POWER daily grid · 1981–latest available day · °C',`<div class="chart-box"><canvas id="climateHistoricalTempChart"></canvas></div>`)}
+        ${panel('CHENNAI MONTHLY PRECIPITATION','NASA POWER daily precipitation summed by calendar month · mm/month',`<div class="chart-box"><canvas id="climateHistoricalRainChart"></canvas></div>`)}
+      </div>
+      ${panel('GLOBAL MONTHLY TEMPERATURE ANOMALY','NASA GISTEMP v4 · global land–ocean average · °C relative to 1951–1980',`<div class="chart-box"><canvas id="climateGlobalAnomalyChart"></canvas></div>`)}
+      <p class="metric-foot">The Chennai NASA POWER series is gridded/derived data, not a station thermometer. GISTEMP is a global aggregate, not a local Chennai series. These series are separate and must not be directly compared as if they measured the same spatial scale.</p>
+      <h3 class="climate-section-title">CLIMATE INTELLIGENCE · SCIENTIFIC ANALYSIS FRAMEWORK</h3>
       <div class="two-col">
       <div class="content-card"><h3>TEMPERATURE & HEAT EXTREMES</h3><ul><li><strong>Mean temperature:</strong> annual and seasonal averages.</li><li><strong>Temperature anomalies:</strong> departures from a defined climatological normal.</li><li><strong>Hot days and warm nights:</strong> frequency above locally appropriate thresholds.</li><li><strong>Heatwaves:</strong> duration, intensity, frequency and spatial extent using documented definitions.</li><li><strong>Cold extremes:</strong> cold spells and cold-night frequency where relevant.</li><li><strong>Urban heat:</strong> assess land-cover and urbanisation effects separately.</li></ul></div>
       <div class="content-card"><h3>RAINFALL & WATER CYCLE</h3><ul><li><strong>Annual and seasonal rainfall:</strong> totals and departures from normal.</li><li><strong>Wet-day frequency:</strong> days above a documented threshold.</li><li><strong>Heavy precipitation:</strong> Rx1day, Rx5day and percentile-based indices.</li><li><strong>Dry spells:</strong> consecutive days below a defined rainfall threshold.</li><li><strong>Monsoon behaviour:</strong> onset, withdrawal and seasonal distribution.</li><li><strong>Drought:</strong> precipitation deficits and standardised indices such as SPI.</li></ul></div>
@@ -1849,13 +1858,15 @@ function renderNoaaRawReportCharts(station) {
       <div class="content-card" style="margin-bottom:12px">
         <div class="section-kicker">COMBINED ARCHIVE · EXISTING + GLOBAL</div>
         <h3 style="margin:6px 0">Your existing records stay in place</h3>
-        <p class="metric-foot">This catalogue includes data already stored in FORECASTRA as well as new global-source registrations. The counts below are source-table counts, not a claim that all datasets cover every country or every day.</p>
+        <p class="metric-foot">These are source-table counts verified on 6 Dec 2026. Global, local gridded and station archives have different spatial support and must not be treated as one continuous global dataset.</p>
         <div class="metric-grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">
           <div class="metric-card"><div class="metric-label">GLOBAL CYCLONE TRACKS</div><div class="metric-value">62,910</div><div class="metric-foot">IBTrACS · 1,861 storms</div></div>
-          <div class="metric-card"><div class="metric-label">LOCAL WEATHER DAYS</div><div class="metric-value">2,508</div><div class="metric-foot">NASA POWER · Chennai point</div></div>
+          <div class="metric-card"><div class="metric-label">LOCAL WEATHER DAYS</div><div class="metric-value">16,772</div><div class="metric-foot">NASA POWER · Chennai point · 1981–2026</div></div>
           <div class="metric-card"><div class="metric-label">RIVER LEVEL RECORDS</div><div class="metric-value">98,196</div><div class="metric-foot">4 Tamil Nadu stations</div></div>
           <div class="metric-card"><div class="metric-label">INDIA FLOOD EVENTS</div><div class="metric-value">6,876</div><div class="metric-foot">IIT Delhi inventory</div></div>
-          <div class="metric-card"><div class="metric-label">MODIS LST RECORDS</div><div class="metric-value">68</div><div class="metric-foot">Terra + Aqua · short window</div></div>
+          <div class="metric-card"><div class="metric-label">MODIS LST RECORDS</div><div class="metric-value">68</div><div class="metric-foot">Terra + Aqua · 2015 archive</div></div>
+          <div class="metric-card"><div class="metric-label">GLOBAL CLIMATE MONTHS</div><div class="metric-value">1,762</div><div class="metric-foot">NASA GISTEMP v4 · 1880–2026</div></div>
+          <div class="metric-card"><div class="metric-label">CHENNAI TIDE-GAUGE MONTHS</div><div class="metric-value">1,295</div><div class="metric-foot">PSMSL station 205 · 1916–2023</div></div>
         </div>
       </div>
       <div class="content-card" style="margin-bottom:12px">
@@ -1871,7 +1882,7 @@ function renderNoaaRawReportCharts(station) {
         <div class="section-kicker">NASA GISTEMP V4 · MONTHLY GLOBAL SERIES</div>
         <h3 style="margin:6px 0">Global land–ocean temperature anomaly</h3>
         <p class="metric-foot">Global aggregate relative to the 1951–1980 baseline. Units are °C. This is not a Chennai temperature series or a local gridded observation.</p>
-        <div id="gistempSeriesStatus" class="coverage">No GISTEMP observations have been ingested into Supabase yet.</div>
+        <div id="gistempSeriesStatus" class="coverage">1,762 verified NASA GISTEMP v4 monthly records are stored in Supabase. Select “Load stored GISTEMP series” to draw the chart.</div>
         <div class="chart-box"><canvas id="gistempHistoryChart"></canvas></div>
         <div class="metric-foot">Source: NASA GISS GISTEMP v4 · <a class="text-link" href="https://data.giss.nasa.gov/gistemp/" target="_blank" rel="noopener noreferrer">Dataset and citation ↗</a> · <a class="text-link" href="https://data.giss.nasa.gov/gistemp/tabledata_v4/GLB.Ts+dSST.csv" target="_blank" rel="noopener noreferrer">Official CSV ↗</a></div>
       </div>
@@ -1963,11 +1974,11 @@ function renderNoaaRawReportCharts(station) {
       if (!state.supabase) throw new Error('Supabase public client is not configured in FORECASTRA.');
       const {data,error} = await state.supabase.from('historical_climate_observations')
         .select('observed_at,value,unit').eq('dataset_key','nasa-gistemp-v4')
-        .eq('region_key','global').eq('variable','temperature_anomaly')
-        .order('observed_at',{ascending:true}).limit(500);
+        .eq('region_key','global').eq('variable','global_mean_surface_temperature_anomaly')
+        .order('observed_at',{ascending:true}).limit(2500);
       if (error) throw error;
       if (!Array.isArray(data) || !data.length) {
-        if (status) status.textContent = 'No GISTEMP monthly observations are stored yet. Provider catalogue is ready, but no graph will be drawn until a real source import succeeds.';
+        if (status) status.textContent = 'No stored GISTEMP values were returned. The verified archive is queried by dataset key and will not be replaced by a reference image.';
         return;
       }
       if (status) status.textContent = data.length + ' stored monthly observations · NASA GISTEMP v4 · global aggregate · °C relative to 1951–1980. Latest stored month: ' + data[data.length-1].observed_at.slice(0,7);
@@ -1993,7 +2004,7 @@ function renderNoaaRawReportCharts(station) {
         {title:'How should I read it?',text:'Check the baseline, time interval, unit and spatial coverage first. A positive anomaly means warmer than the reference period; it does not mean every place warmed by that exact amount.'},
         {title:'What are its limits?',text:'Global averages hide regional differences. Recent months can be revised as late station and ocean reports arrive. Short daily records cannot establish a climate trend.'}
       ],
-      charts:[{id:'topicClimateAnomalyChart',title:'Global monthly temperature anomaly',description:'Only verified GISTEMP observations stored in Supabase will be plotted. No global anomaly rows have been imported yet.',empty:'No GISTEMP monthly observations are stored yet. The NASA map above is a reference visual, not a substitute for the missing time series.'},{id:'topicClimateLocalChart',title:'Existing Chennai weather history',description:'Monthly mean temperature from the existing NASA POWER point series. This is location-specific gridded data, not a global climate average.',empty:'No Chennai historical weather rows are available from Supabase.'}]
+      charts:[{id:'topicClimateAnomalyChart',title:'Global monthly temperature anomaly',description:'Stored monthly NASA GISTEMP v4 global land–ocean anomalies are plotted from 1880 onward; the series is separate from Chennai point data.',empty:'No GISTEMP monthly observations are stored yet. The NASA map above is a reference visual, not a substitute for the missing time series.'},{id:'topicClimateLocalChart',title:'Existing Chennai weather history',description:'Monthly mean temperature from the existing NASA POWER point series. This is location-specific gridded data, not a global climate average.',empty:'No Chennai historical weather rows are available from Supabase.'}]
     },
     'Global Rainfall': {
       title:'Global Precipitation Archive',
@@ -2023,14 +2034,14 @@ function renderNoaaRawReportCharts(station) {
       imageCaption:'NOAA Coral Reef Watch CoralTemp global SST image, 19 February 2021. This is a separate NOAA product used as a visual example; it is not the OISST record itself.',
       imageCredit:'NOAA Coral Reef Watch · CoralTemp v3.1',
       imageLink:'https://www.star.nesdis.noaa.gov/pub/socd/mecb/crw/data/5km/v3.1_op/image_browse/daily/sst/png/2021/',
-      keys:['noaa-oisst-v2-1','copernicus-marine-global','psmsl-sea-level-unverified'],
+      keys:['noaa-oisst-v2-1','copernicus-marine-global','psmsl-chennai-205'],
       explainers:[
         {title:'Sea-surface temperature',text:'OISST is a daily 0.25° global analysis that blends satellite, ship, buoy and Argo observations. It fills grid gaps through interpolation, so every grid cell is not an individual thermometer reading.'},
         {title:'Sea level',text:'Tide gauges measure water level at a coast relative to a local datum. Satellite altimetry estimates sea-surface height over broad ocean areas. Their reference frames and corrections differ.'},
         {title:'Read the units',text:'SST is usually °C. Sea-level height is usually metres or millimetres relative to a named datum. A value without a station identity or datum is not suitable for a local sea-level conclusion.'},
         {title:'Safety boundary',text:'Historical ocean datasets and modelled waves are not tsunami warnings. Never use this research page to decide whether a coast is safe or whether to evacuate; follow INCOIS and local authorities.'}
       ],
-      charts:[{id:'topicOceanSstChart',title:'Global daily sea-surface temperature',description:'A data-driven chart will be added when OISST values are ingested. The illustrative NOAA image above is not plotted as data.',empty:'No OISST observations are stored in FORECASTRA yet. The PSMSL-format import is also excluded from plotting because its station identity and datum are unverified.'},{id:'topicSeaLevelChart',title:'Verified tide-gauge history',description:'Sea-level trends need a confirmed station, vertical datum and quality-controlled time series.',empty:'No verified station-level sea-level series is available. The 12 legacy values have no confirmed station ID and must not be plotted as a local record.'}]
+      charts:[{id:'topicOceanSstChart',title:'Global daily sea-surface temperature',description:'A data-driven chart will be added when OISST values are ingested. The illustrative NOAA image above is not plotted as data.',empty:'NOAA OISST is registered but its daily grid has not yet been imported.'},{id:'topicSeaLevelChart',title:'Chennai tide-gauge history · PSMSL 205',description:'Monthly Revised Local Reference sea level from the identified Chennai gauge. Missing months are preserved as gaps.',empty:'Chennai PSMSL station 205 is now stored in Supabase; the graph reads the 1,295 monthly source rows and leaves missing months blank.'}]
     },
     'Air Quality': {
       title:'Air Quality Intelligence & Archive',
@@ -4163,6 +4174,46 @@ function renderNoaaRawReportCharts(station) {
     }
   }
 
+  async function loadClimateArchiveEvidence(){
+    const status=$('climateArchiveStatus');
+    if(!status||!state.supabase)return;
+    status.textContent='Reading the full NASA POWER daily archive and NASA GISTEMP monthly index…';
+    try{
+      const weatherRows=await loadMonthlyWeatherRows();
+      const temperature=monthlyAggregate(weatherRows,'temperature_mean_c','mean');
+      const rainfall=monthlyAggregate(weatherRows,'precipitation_mm_day','sum');
+      if(temperature.labels.length){
+        chart('climateHistoricalTempChart','line',temperature.labels,[{
+          label:'Chennai monthly mean temperature (°C) · NASA POWER',
+          data:temperature.values,borderColor:'#45b9d6',pointRadius:0,tension:.15
+        }],{scales:{y:{title:{display:true,text:'°C'}},x:{ticks:{maxTicksLimit:10}}}});
+      }
+      if(rainfall.labels.length){
+        chart('climateHistoricalRainChart','bar',rainfall.labels,[{
+          label:'Chennai monthly precipitation total (mm) · NASA POWER',
+          data:rainfall.values,backgroundColor:'rgba(53,181,220,.62)',borderColor:'#35b5dc',borderWidth:1
+        }],{scales:{y:{beginAtZero:true,title:{display:true,text:'mm/month'}},x:{ticks:{maxTicksLimit:10}}}});
+      }
+      const {data,error}=await state.supabase.from('historical_climate_observations')
+        .select('observed_at,value').eq('dataset_key','nasa-gistemp-v4')
+        .eq('region_key','global').eq('variable','global_mean_surface_temperature_anomaly')
+        .order('observed_at',{ascending:true}).limit(2500);
+      if(error)throw error;
+      const globalRows=Array.isArray(data)?data:[];
+      if(globalRows.length){
+        chart('climateGlobalAnomalyChart','line',globalRows.map(row=>String(row.observed_at).slice(0,7)),[{
+          label:'Global temperature anomaly (°C) · GISTEMP v4',
+          data:globalRows.map(row=>Number(row.value)),borderColor:'#f0a35c',pointRadius:0,tension:.15
+        }],{scales:{y:{title:{display:true,text:'°C anomaly · 1951–1980 baseline'}},x:{ticks:{maxTicksLimit:10}}}});
+      }
+      status.textContent=weatherRows.length.toLocaleString('en-IN')+' NASA POWER daily rows · '+(weatherRows[0]?.observation_date||'')+' to '+(weatherRows[weatherRows.length-1]?.observation_date||'')+
+        ' · '+temperature.labels.length+' monthly temperature means · '+rainfall.labels.length+' monthly rainfall totals · '+
+        globalRows.length.toLocaleString('en-IN')+' GISTEMP global months ('+(globalRows[0]?.observed_at?.slice(0,7)||'')+' to '+(globalRows[globalRows.length-1]?.observed_at?.slice(0,7)||'')+').';
+    }catch(error){
+      status.innerHTML='<span class="warning-text">Historical climate archive could not be loaded: '+escapeHTML(error?.message||String(error))+'</span>';
+    }
+  }
+
   async function loadTimelineData(){
     const status=$('intelTimelineStatus');if(!status)return;status.textContent='Loading stored NASA POWER daily rows…';
     try{const rows=await loadMonthlyWeatherRows(),temp=monthlyAggregate(rows,'temperature_mean_c','mean'),rain=monthlyAggregate(rows,'precipitation_mm_day','sum');
@@ -4235,6 +4286,7 @@ function renderNoaaRawReportCharts(station) {
     if(state.page==='Infrastructure Intelligence')loadInfrastructureIntel();
     if(state.page==='Environmental Digital Twin')loadInfrastructureIntel('digitalTwinMap','digitalTwinStatus','digitalTwinMetrics','digitalTwinFeatureTable');
     if(state.page==='Interactive Timeline')loadTimelineData();
+    if(state.page==='Climate Analytics')loadClimateArchiveEvidence();
     if(state.page==='Scientific Reports')loadScientificReportEvidence();
     if(state.page==='Landslide Susceptibility Screening'){
       const daily=state.weather?.daily||{},idx=dailyForecastIndices(daily,7);
