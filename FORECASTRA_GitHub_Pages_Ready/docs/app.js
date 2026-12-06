@@ -687,7 +687,7 @@
       add('Climate data products','Long-term historical and gridded products; product-specific baselines and quality checks apply',historicalCatalogCache?.length?'catalogue returned source records':'catalogue not loaded');
       note='A climate trend requires a sufficiently long, quality-controlled record, a stated reference baseline and consistent spatial coverage. Forecasts and short-term weather anomalies are not climate trends.';
     }else if(page==='Historical Explorer'||['Global Climate','Global Rainfall','Ocean & Sea Level','Air Quality','Earth Observation'].includes(page)){
-      add('FORECASTRA historical catalogue','Provider catalogue metadata and Supabase import counts',historicalCatalogCache?.length?'catalogue returned source records':'catalogue not loaded');
+      add('FORECASTRA historical catalogue','Provider catalogue metadata and Supabase import counts',historicalCatalogCache?.length?historicalCatalogCache.length+' provider records loaded':'catalogue not loaded',historicalCatalogCheckedAt);
       note='A source registered in the catalogue is not proof that observations are downloaded. Reference images are not numerical time series; charts should use imported data with stated units, coverage and quality flags.';
       if(page==='Global Climate')note='GISTEMP is a global temperature-anomaly record relative to its stated baseline; local gridded weather and global anomalies are not interchangeable.';
       if(page==='Global Rainfall')note='IMERG satellite precipitation estimates, reanalysis rainfall and local gauge measurements are different products. Rainfall rates and accumulated millimetres must not be mixed.';
@@ -1305,6 +1305,7 @@
       </div>`;
   }
   let historicalCatalogCache = [];
+  let historicalCatalogCheckedAt = null;
   function historicalDatasetCard(dataset) {
     const status = String(dataset.status || 'catalogued').replace(/_/g,' ').toUpperCase();
     const range = dataset.temporal_start ? (dataset.temporal_start + ' → ' + (dataset.temporal_end || 'latest available / not yet checked')) : 'Provider range varies / not confirmed';
@@ -1355,6 +1356,7 @@
       const payload = await response.json();
       if (!response.ok || !Array.isArray(payload.datasets)) throw new Error(payload.error || 'Catalogue request failed (HTTP ' + response.status + ')');
       historicalCatalogCache = payload.datasets;
+      historicalCatalogCheckedAt = payload.checkedAt || new Date().toISOString();
       renderHistoricalCatalog();
       refreshPageQualityNotice();
       if (status) status.textContent = payload.count + ' existing and global source records · Catalogue checked ' + new Date(payload.checkedAt).toLocaleString() + '. "Records already in Supabase" is shown only where a real source-table count was recorded.';
@@ -1658,6 +1660,7 @@
         if (!response.ok || !Array.isArray(payload.datasets)) throw new Error(payload.error || 'Catalogue request failed (HTTP ' + response.status + ')');
         catalogue = payload.datasets;
         historicalCatalogCache = catalogue;
+        historicalCatalogCheckedAt = payload.checkedAt || new Date().toISOString();
       }
       const wanted = new Set(config.keys);
       const datasets = catalogue.filter(item => wanted.has(item.dataset_key));
@@ -1845,9 +1848,11 @@
     }
     try{localStorage.setItem('forecastraBrowserNotifications','enabled');}catch{}
     updateBrowserNotificationControls();
-    statusToast('Browser notifications enabled while FORECASTRA is open.');
+    statusToast('Browser notifications enabled. Official warnings will be checked every five minutes while FORECASTRA is open.');
   }
   function notifyNewOfficialAlerts(){
+    const meta=state.indiaWarningMeta||{};
+    if(!meta.ok||meta.stale)return;
     const active=(state.officialAlerts||[]).filter(item=>item.status==='active');
     const idOf=item=>String(item.source_identifier||item.source_id||[item.source_sender,item.issued_at,item.headline].join('|'));
     const ids=active.map(idOf),key='forecastraSeenOfficialAlertIds';
@@ -1855,8 +1860,7 @@
     if(!Array.isArray(seen)){try{localStorage.setItem(key,JSON.stringify(ids.slice(-250)));}catch{}return;}
     const fresh=active.filter(item=>!seen.includes(idOf(item)));
     try{localStorage.setItem(key,JSON.stringify([...seen,...ids].slice(-250)));}catch{}
-    const meta=state.indiaWarningMeta||{};
-    if(!fresh.length||!meta.ok||meta.stale||!browserNotificationsEnabled()||typeof window.Notification==='undefined'||Notification.permission!=='granted')return;
+    if(!fresh.length||!browserNotificationsEnabled()||typeof window.Notification==='undefined'||Notification.permission!=='granted')return;
     fresh.slice(0,3).forEach(item=>{
       const title=item.event_name||item.hazard_type||'Official hazard warning';
       const body=[item.original_message||item.headline,item.affected_area].filter(Boolean).join(' · ').slice(0,240);
@@ -1915,7 +1919,7 @@
     }).join(''):'<div class="coverage">No official CAP records are currently stored. This is not evidence that no warning exists; check the issuing authority directly.</div>';
     const counts={active:official.filter(x=>x.status==='active').length,expired:official.filter(x=>x.status==='expired').length,cancelled:official.filter(x=>x.status==='cancelled').length,unknown:official.filter(x=>x.status==='unknown').length};
     const officialPanel=panel('OFFICIAL WARNINGS · ORIGINAL AUTHORITY TEXT',counts.active+' active · '+counts.expired+' expired · '+counts.cancelled+' cancelled · '+counts.unknown+' validity unknown · '+(state.officialAlertFeedStatus||'National feed has not been checked in this session.'),'<div class="report-actions"><button class="secondary-btn" id="refreshIndiaWarnings">↻ Check India official warnings</button></div>'+officialCards);
-    const browserPanel=panel('BROWSER NOTIFICATIONS','Optional desktop notifications for newly ingested, verified active CAP warnings','<div class="report-actions"><button class="secondary-btn" id="toggleBrowserNotifications">Enable browser notifications</button></div><p class="metric-foot" id="browserNotificationStatus" role="status" aria-live="polite">Permission is requested only after you enable it.</p><p class="metric-foot">Notifications work while FORECASTRA is open and checking the official feed. Background delivery after the browser is closed requires a separate Web Push service and is not enabled by this setting.</p>');
+    const browserPanel=panel('BROWSER NOTIFICATIONS','Optional desktop notifications for newly ingested, verified active CAP warnings','<div class="report-actions"><button class="secondary-btn" id="toggleBrowserNotifications">Enable browser notifications</button></div><p class="metric-foot" id="browserNotificationStatus" role="status" aria-live="polite">Permission is requested only after you enable it.</p><p class="metric-foot">FORECASTRA checks the official feed every five minutes while this app is open and notifications are enabled. Delivery after the browser is closed requires a separate Web Push service and is not enabled by this setting.</p>');
     return pageHeading('Notification','India-wide official CAP warnings plus local environmental screening indicators')+panel('LOCAL SCREENING NOTIFICATIONS',a.total+' indicator(s) · generated from current selected-location weather',body)+officialPanel+browserPanel+officialWarningStatusNotice();
   }
   function renderSecondaryProvider(targetId, stateText, values = null, error = false) {
@@ -3858,6 +3862,11 @@ ${weatherReportHtml(d)}
     bindNavigationAndHeader();clockTick();setInterval(clockTick,1000);updateTopLocation();
     restoreCycloneCache();restoreHazardCache();
     await loadConfig();
+    if(state.supabase){
+      setInterval(()=>{
+        if(browserNotificationsEnabled()) loadOfficialWarningsForNotifications().catch(error=>console.warn('Scheduled official-warning check failed:',error));
+      },5*60*1000);
+    }
     await refreshLocationData(false);
   }
   init().catch(error=>{console.error(error);statusToast(`FORECASTRA could not finish loading: ${error.message}`,true);renderPage();});
