@@ -2207,13 +2207,13 @@ function renderNoaaRawReportCharts(station) {
     target.innerHTML = `<div class="overview-provider-reading"><strong>${escapeHTML(values.temperature)}</strong><span>°C</span><em>${escapeHTML(values.condition)}</em></div><div class="overview-provider-meta"><span>Humidity ${escapeHTML(values.humidity)}%</span><span>Wind ${escapeHTML(values.wind)} km/h</span><span>Observed: ${escapeHTML(values.observedAt || 'time not supplied')}</span><span>Provider location: ${escapeHTML(values.location || 'not supplied')}</span></div>`;
   }
   async function refreshAdditionalWeatherProviders() {
-    const weatherApiTarget = $('overviewProvider2');
-    const openWeatherTarget = $('overviewProvider3');
+    const weatherApiTarget = $('forecastProviderWeatherApi');
+    const openWeatherTarget = $('forecastProviderOpenWeather');
     const button = $('refreshProviders') || $('refreshWeatherProviders');
     if (!weatherApiTarget && !openWeatherTarget && !button) return;
     if(button){button.disabled=true;button.textContent='Checking…';}
-    renderSecondaryProvider('overviewProvider2','Checking WeatherAPI.com…');
-    renderSecondaryProvider('overviewProvider3','Checking OpenWeather…');
+    renderSecondaryProvider('forecastProviderWeatherApi','Checking WeatherAPI.com…');
+    renderSecondaryProvider('forecastProviderOpenWeather','Checking OpenWeather…');
     const coordinates = `lat=${encodeURIComponent(state.location.lat)}&lon=${encodeURIComponent(state.location.lon)}`;
     try {
       const data = await getJSON(`/api/weather-sources?${coordinates}`);
@@ -2225,7 +2225,7 @@ function renderNoaaRawReportCharts(station) {
 
       const a = data.weatherapi || {};
       if (a.temperature !== null && a.temperature !== undefined && !a.error) {
-        renderSecondaryProvider('overviewProvider2','', {
+        renderSecondaryProvider('forecastProviderWeatherApi','', {
           temperature: num(a.temperature,1),
           condition: a.condition || 'Condition unavailable',
           humidity: num(a.humidity,0),
@@ -2233,11 +2233,11 @@ function renderNoaaRawReportCharts(station) {
           observedAt:a.observedAt || null,
           location:a.location || null
         });
-      } else renderSecondaryProvider('overviewProvider2',a.error || 'WeatherAPI.com is not configured.',null,true);
+      } else renderSecondaryProvider('forecastProviderWeatherApi',a.error || 'WeatherAPI.com is not configured.',null,true);
 
       const o = data.openweather || {};
       if (o.temperature !== null && o.temperature !== undefined && !o.error) {
-        renderSecondaryProvider('overviewProvider3','', {
+        renderSecondaryProvider('forecastProviderOpenWeather','', {
           temperature: num(o.temperature,1),
           condition: o.condition || 'Condition unavailable',
           humidity: num(o.humidity,0),
@@ -2245,13 +2245,13 @@ function renderNoaaRawReportCharts(station) {
           observedAt:o.observedAt || null,
           location:o.location || null
         });
-      } else renderSecondaryProvider('overviewProvider3',o.error || 'OpenWeather is not configured.',null,true);
+      } else renderSecondaryProvider('forecastProviderOpenWeather',o.error || 'OpenWeather is not configured.',null,true);
 
       if (state.page === 'API Management') renderPage();
     } catch (error) {
       state.weatherSourcesError = error?.message || 'Weather provider request failed.';
-      renderSecondaryProvider('overviewProvider2',state.weatherSourcesError,null,true);
-      renderSecondaryProvider('overviewProvider3',state.weatherSourcesError,null,true);
+      renderSecondaryProvider('forecastProviderWeatherApi',state.weatherSourcesError,null,true);
+      renderSecondaryProvider('forecastProviderOpenWeather',state.weatherSourcesError,null,true);
     } finally {
       const currentButton = $('refreshProviders') || $('refreshWeatherProviders');
       if(currentButton){currentButton.disabled=false;currentButton.textContent='Check weather providers ↻';}
@@ -3121,7 +3121,6 @@ function renderNoaaRawReportCharts(station) {
     document.querySelectorAll('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.page === state.page));
     bindPageEvents();
     bindIntelligencePageEvents();
-    if (state.page === 'Overview') refreshAdditionalWeatherProviders();
     if (state.page === 'Ocean & Tsunami' && !state.ocean && !state.oceanError) loadOceanData();
     if (state.page === 'Global Intelligence') { createGlobe('globalGlobe'); loadGlobalIntelligenceFeeds(); }
     if (state.page === '3D Earth' || state.page === 'Cyclone Tracking') { createGlobe(state.page==='3D Earth'?'earthGlobe':'cycloneGlobe', true); }
