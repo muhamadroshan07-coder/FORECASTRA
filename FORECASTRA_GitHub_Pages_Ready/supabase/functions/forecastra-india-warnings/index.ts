@@ -131,7 +131,7 @@ async function fetchCap(db: any, link: string): Promise<CapFetchResult> {
     }
 
     const xml = await response.text();
-    if (!xml || xml.length > 500_000 || !/<(?:[\\w.-]+:)?alert\\b/i.test(xml)) {
+    if (!xml || xml.length > 500_000 || !/<(?:[\w.-]+:)?alert\b/i.test(xml)) {
       return fromCache(true);
     }
     const parsed = parser.parse(xml);
