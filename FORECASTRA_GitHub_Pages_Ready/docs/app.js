@@ -7,7 +7,7 @@
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
     config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, weatherSources: null, weatherSourcesFetchedAt: null, weatherSourcesError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0, intelMaps: [], intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
+    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false,
@@ -601,7 +601,7 @@ function renderNoaaRawReportCharts(station) {
   function destroyCharts() { Object.values(state.charts).forEach(chart => { try { chart.destroy(); } catch {} }); state.charts = {}; }
   function destroyGlobe() {
     if (state.globeHandler) { try { state.globeHandler.destroy(); } catch {} state.globeHandler = null; }
-    if (state.viewer) { try { state.viewer.destroy(); } catch {} state.viewer = null; state.radarLayer = null; }
+    if (state.viewer) { try { state.viewer.destroy(); } catch {} state.viewer = null; state.radarLayer = null; } state.radarRequestToken=(state.radarRequestToken||0)+1; state.globeOverlayLayers={}; state.globeLayerRequests={};
   }
   function createGlobe(containerId, large = false) {
     const element = $(containerId);
@@ -656,6 +656,7 @@ function renderNoaaRawReportCharts(station) {
         statusToast(`Globe selected: ${lat.toFixed(3)}°, ${lon.toFixed(3)}°`);
       }, C.ScreenSpaceEventType.LEFT_CLICK);
       addLocationMarker();
+      Object.entries(state.globeLayerEnabled||{}).filter(([,enabled])=>enabled).forEach(([layerId])=>toggleGlobeLayer(layerId,true));
       if(state.page==='Cyclone Tracking')drawCycloneEntities();
     } catch (error) {
       console.error('Cesium could not initialise', error);
@@ -677,18 +678,126 @@ function renderNoaaRawReportCharts(station) {
     state.viewer.camera.flyTo({ destination:window.Cesium.Cartesian3.fromDegrees(state.location.lon, state.location.lat, 900000) });
     addLocationMarker();
   }
-  async function toggleRainRadar(enabled) {
-    if (!state.viewer) return;
-    if (state.radarLayer) { state.viewer.imageryLayers.remove(state.radarLayer, true); state.radarLayer = null; }
-    if (!enabled) return;
-    try {
-      const maps = await getJSON('https://api.rainviewer.com/public/weather-maps.json');
-      const frame = maps.radar?.past?.at(-1);
-      if (!frame) throw new Error('No recent radar tile frame is available.');
-      const provider = new Cesium.UrlTemplateImageryProvider({ url:`${maps.host}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`, maximumLevel:7, credit:'RainViewer' });
-      state.radarLayer = state.viewer.imageryLayers.addImageryProvider(provider);
-      state.radarLayer.alpha = .7;
-    } catch (error) { statusToast(`Rain radar unavailable: ${error.message}`, true); const box = $('radarToggle'); if (box) box.checked = false; }
+  const GLOBE_GIBS_WMS_URL='https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi';
+  const GLOBE_OVERLAY_CATALOG={
+    vegetation:{layer:'MODIS_Terra_NDVI_8Day',name:'MODIS Terra NDVI',format:'image/png',opacity:.68,maxZoom:9},
+    truecolor:{layer:'MODIS_Terra_CorrectedReflectance_TrueColor',name:'MODIS Terra true-colour reflectance',format:'image/jpeg',opacity:.82,maxZoom:9},
+    lst:{layer:'MODIS_Terra_Land_Surface_Temp_Day',name:'MODIS Terra daytime land-surface temperature',format:'image/png',opacity:.65,maxZoom:9},
+    cloud:{layer:'MODIS_Terra_Cloud_Top_Temp_Day',name:'MODIS Terra daytime cloud-top temperature',format:'image/png',opacity:.62,maxZoom:9},
+    fires:{layer:'MODIS_Combined_Thermal_Anomalies_All',name:'MODIS thermal anomaly / fire detections',format:'image/png',opacity:.82,maxZoom:9}
+  };
+  function globeLayerStatus(message,isError=false){
+    const node=$('globeLayerStatus');
+    if(node){node.textContent=message;node.classList.toggle('is-error',Boolean(isError));}
+  }
+  function syncGlobeLayerPanel(){
+    document.querySelectorAll('input[data-globe-layer]').forEach(input=>{
+      input.checked=Boolean(state.globeLayerEnabled?.[input.dataset.globeLayer]);
+    });
+    const button=$('layersBtn'),panel=$('globeLayersPanel');
+    if(button&&panel)button.setAttribute('aria-expanded',String(!panel.hidden));
+  }
+  async function toggleRainRadar(enabled){
+    state.globeLayerEnabled=state.globeLayerEnabled||{};
+    state.globeLayerEnabled.rain=Boolean(enabled);
+    const requestToken=++state.radarRequestToken;
+    const viewer=state.viewer;
+    if(!enabled){
+      if(state.radarLayer&&viewer){try{viewer.imageryLayers.remove(state.radarLayer,true);}catch{}}
+      state.radarLayer=null;
+      globeLayerStatus('Rain radar is off.');
+      syncGlobeLayerPanel();
+      return;
+    }
+    if(!viewer||!window.Cesium){
+      state.globeLayerEnabled.rain=false;
+      globeLayerStatus('Rain radar could not start because the 3D globe is not ready.',true);
+      syncGlobeLayerPanel();
+      return;
+    }
+    if(state.radarLayer){try{viewer.imageryLayers.remove(state.radarLayer,true);}catch{}state.radarLayer=null;}
+    globeLayerStatus('Requesting the latest available past radar frame…');
+    try{
+      const maps=await getJSON('https://api.rainviewer.com/public/weather-maps.json');
+      if(requestToken!==state.radarRequestToken||viewer!==state.viewer||!state.globeLayerEnabled.rain)return;
+      const frame=maps?.radar?.past?.at(-1);
+      if(!frame||!maps.host)throw new Error('No recent radar tile frame was returned.');
+      const C=window.Cesium;
+      const provider=new C.UrlTemplateImageryProvider({
+        url:`${maps.host}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`,
+        maximumLevel:7,
+        credit:'RainViewer · past radar frames'
+      });
+      state.radarLayer=viewer.imageryLayers.addImageryProvider(provider);
+      state.radarLayer.alpha=.7;
+      globeLayerStatus('Rain radar layer added · latest past frame '+new Date(Number(frame.time)*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.');
+    }catch(error){
+      if(requestToken!==state.radarRequestToken)return;
+      state.globeLayerEnabled.rain=false;
+      globeLayerStatus('Rain radar unavailable: '+(error?.message||String(error)),true);
+      statusToast('Rain radar unavailable: '+(error?.message||String(error)),true);
+    }finally{syncGlobeLayerPanel();}
+  }
+  function toggleGlobeWmsLayer(layerKey,enabled){
+    state.globeLayerEnabled=state.globeLayerEnabled||{};
+    state.globeOverlayLayers=state.globeOverlayLayers||{};
+    state.globeLayerRequests=state.globeLayerRequests||{};
+    const requestToken=(state.globeLayerRequests[layerKey]||0)+1;
+    state.globeLayerRequests[layerKey]=requestToken;
+    const viewer=state.viewer,definition=GLOBE_OVERLAY_CATALOG[layerKey];
+    state.globeLayerEnabled[layerKey]=Boolean(enabled);
+    const existing=state.globeOverlayLayers[layerKey];
+    if(existing&&viewer){try{viewer.imageryLayers.remove(existing,true);}catch{}}
+    delete state.globeOverlayLayers[layerKey];
+    if(!enabled){
+      globeLayerStatus((definition?.name||'Map layer')+' turned off.');
+      syncGlobeLayerPanel();
+      return;
+    }
+    if(!definition||!viewer||!window.Cesium){
+      state.globeLayerEnabled[layerKey]=false;
+      globeLayerStatus('This map layer could not start because the globe or its layer definition is unavailable.',true);
+      syncGlobeLayerPanel();
+      return;
+    }
+    try{
+      const C=window.Cesium;
+      const provider=new C.WebMapServiceImageryProvider({
+        url:GLOBE_GIBS_WMS_URL,
+        layers:definition.layer,
+        parameters:{
+          service:'WMS',
+          version:'1.1.1',
+          request:'GetMap',
+          styles:'',
+          format:definition.format,
+          transparent:definition.format!=='image/jpeg',
+          time:'default',
+          srs:'EPSG:3857'
+        },
+        tilingScheme:new C.WebMercatorTilingScheme(),
+        tileWidth:256,
+        tileHeight:256,
+        maximumLevel:definition.maxZoom,
+        credit:'NASA EOSDIS Global Imagery Browse Services'
+      });
+      if(viewer!==state.viewer||state.globeLayerRequests[layerKey]!==requestToken||!state.globeLayerEnabled[layerKey])return;
+      const imageryLayer=viewer.imageryLayers.addImageryProvider(provider);
+      imageryLayer.alpha=definition.opacity;
+      state.globeOverlayLayers[layerKey]=imageryLayer;
+      provider.errorEvent?.addEventListener(error=>{
+        if(state.globeOverlayLayers[layerKey]!==imageryLayer)return;
+        globeLayerStatus(definition.name+' tile request reported an error: '+String(error?.message||error).slice(0,180),true);
+      });
+      globeLayerStatus(definition.name+' layer added. Blank areas can indicate no valid retrieval or no coverage for the selected date.');
+    }catch(error){
+      state.globeLayerEnabled[layerKey]=false;
+      globeLayerStatus(definition.name+' could not be added: '+(error?.message||String(error)),true);
+    }finally{syncGlobeLayerPanel();}
+  }
+  function toggleGlobeLayer(layerId,enabled){
+    if(layerId==='rain')return toggleRainRadar(enabled);
+    return toggleGlobeWmsLayer(layerId,enabled);
   }
   function kpi(label, value, unit = '', foot = '', style = '') {
     return `<div class="kpi"><div class="kpi-label">${label}</div><div class="kpi-value ${style}">${value}<small>${unit}</small></div><div class="kpi-foot">${foot}</div></div>`;
@@ -789,7 +898,7 @@ function renderNoaaRawReportCharts(station) {
     const online=sourceStatus.filter(item=>item.ok).length;
     return pageHeading('Global Intelligence','Worldwide event monitoring with clearly separated selected-location weather evidence', '<button class="small-btn" id="refreshGlobal">↻ Refresh intelligence</button>')+
       '<div class="kpis">'+kpi('GLOBAL HAZARD EVENTS',hazards.length,'','GDACS / USGS · recent 30-day window','cyan')+kpi('TROPICAL SYSTEM RECORDS',cyclones.length,'','Cyclone source adapter · current mode')+kpi('EARTHQUAKE EVENTS',earthquakes,'','Detected catalogue events')+kpi('ACTIVE INDIA CAP BULLETINS',activeOfficial,'','NDMA SACHET · national feed')+'</div>'+
-      '<div class="primary-grid"><section class="map-card"><div id="globalGlobe" class="map-canvas"></div><div class="map-overlay"><button class="map-chip" id="layersBtn">▱ &nbsp;LAYERS</button><label class="map-chip"><input type="checkbox" id="radarToggle"> Rain radar</label></div><div class="map-overlay right"><button class="map-chip" id="openEarthBtn">⤢ &nbsp;Open 3D Earth</button></div><div class="map-foot">GLOBAL EVENT CONTEXT · SELECT A LOCATION FOR LOCAL FORECAST</div></section><div class="side-stack">'+
+      '<div class="primary-grid"><section class="map-card"><div id="globalGlobe" class="map-canvas"></div><div class="map-overlay"><div class="globe-layer-menu"><button class="map-chip" type="button" id="layersBtn" aria-expanded="false" aria-controls="globeLayersPanel">▱ &nbsp;LAYERS ▾</button><section id="globeLayersPanel" class="globe-layer-panel" hidden><div class="globe-layer-panel-head"><strong>MAP LAYERS</strong><button type="button" id="closeGlobeLayers" aria-label="Close map layers">×</button></div><div class="globe-layer-group"><div class="globe-layer-group-title">WEATHER</div><label><input type="checkbox" data-globe-layer="rain"><span><strong>Rain radar</strong><small>RainViewer · latest past frame</small></span></label></div><div class="globe-layer-group"><div class="globe-layer-group-title">LAND & VEGETATION</div><label><input type="checkbox" data-globe-layer="vegetation"><span><strong>Vegetation · NDVI</strong><small>MODIS Terra · 8-day browse imagery</small></span></label><label><input type="checkbox" data-globe-layer="truecolor"><span><strong>True-colour satellite imagery</strong><small>MODIS Terra · corrected reflectance</small></span></label></div><div class="globe-layer-group"><div class="globe-layer-group-title">THERMAL & HAZARD CONTEXT</div><label><input type="checkbox" data-globe-layer="lst"><span><strong>Land-surface temperature</strong><small>MODIS Terra · daytime · Kelvin colour scale</small></span></label><label><input type="checkbox" data-globe-layer="cloud"><span><strong>Cloud-top temperature</strong><small>MODIS Terra · daytime</small></span></label><label><input type="checkbox" data-globe-layer="fires"><span><strong>Thermal anomalies / fire detections</strong><small>MODIS combined browse layer</small></span></label></div><div id="globeLayerStatus" class="globe-layer-status" role="status" aria-live="polite">Select one or more layers. Each overlay can be switched off independently.</div></section></div></div><div class="map-overlay right"><button class="map-chip" id="openEarthBtn">⤢ &nbsp;Open 3D Earth</button></div><div class="map-foot">GLOBAL EVENT CONTEXT · SELECT A LOCATION FOR LOCAL FORECAST</div></section><div class="side-stack">'+
       panel('GLOBAL FEED STATUS',online+' / '+sourceStatus.length+' connected source checks','<div class="hazard-row"><span>Multi-hazard records</span><strong>'+hazards.length+'</strong></div><div class="hazard-row"><span>Cyclone records</span><strong>'+cyclones.length+'</strong></div><div class="hazard-row"><span>Last event refresh</span><strong>'+escapeHTML(state.hazardFetchedAt?new Date(state.hazardFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Not yet checked')+'</strong></div><div class="hazard-row"><span>Feed mode</span><strong>'+((state.hazardOffline||state.cycloneOffline)?'Cached / offline':'Live check')+'</strong></div>')+
       panel('SELECTED-LOCATION WEATHER','Not a global average','<div class="hazard-row"><span>Location</span><strong>'+escapeHTML(state.location.name)+'</strong></div><div class="hazard-row"><span>Current temperature</span><strong>'+num(current?.temperature_2m)+' °C</strong></div><div class="hazard-row"><span>Today rainfall forecast</span><strong>'+num(daily?.precipitation_sum?.[todayIndex])+' mm</strong></div><div class="hazard-row"><span>Wind</span><strong>'+num(current?.wind_speed_10m)+' km/h</strong></div>')+
       '</div></div>'+
@@ -910,7 +1019,7 @@ function renderNoaaRawReportCharts(station) {
   }
   function globePage() {
     return `${pageHeading('3D Earth','Interactive globe · click anywhere to retarget all environmental views',`<button class="small-btn" id="flySelected">⌖ &nbsp;Fly to selected location</button>`)}
-      <section class="map-card map-large"><div id="earthGlobe" class="map-canvas"></div><div class="map-overlay"><label class="map-chip"><input id="earthRadarToggle" type="checkbox"> Rain radar</label></div><div class="map-overlay right"><span class="map-chip">CESIUMJS · 3D GLOBE</span></div><div class="map-foot">SATELLITE BASEMAP LOADING · CLICK TO SELECT A LOCATION</div></section>
+      <section class="map-card map-large"><div id="earthGlobe" class="map-canvas"></div><div class="map-overlay"><div class="globe-layer-menu"><button class="map-chip" type="button" id="layersBtn" aria-expanded="false" aria-controls="globeLayersPanel">▱ &nbsp;LAYERS ▾</button><section id="globeLayersPanel" class="globe-layer-panel" hidden><div class="globe-layer-panel-head"><strong>MAP LAYERS</strong><button type="button" id="closeGlobeLayers" aria-label="Close map layers">×</button></div><div class="globe-layer-group"><div class="globe-layer-group-title">WEATHER</div><label><input type="checkbox" data-globe-layer="rain"><span><strong>Rain radar</strong><small>RainViewer · latest past frame</small></span></label></div><div class="globe-layer-group"><div class="globe-layer-group-title">LAND & VEGETATION</div><label><input type="checkbox" data-globe-layer="vegetation"><span><strong>Vegetation · NDVI</strong><small>MODIS Terra · 8-day browse imagery</small></span></label><label><input type="checkbox" data-globe-layer="truecolor"><span><strong>True-colour satellite imagery</strong><small>MODIS Terra · corrected reflectance</small></span></label></div><div class="globe-layer-group"><div class="globe-layer-group-title">THERMAL & HAZARD CONTEXT</div><label><input type="checkbox" data-globe-layer="lst"><span><strong>Land-surface temperature</strong><small>MODIS Terra · daytime · Kelvin colour scale</small></span></label><label><input type="checkbox" data-globe-layer="cloud"><span><strong>Cloud-top temperature</strong><small>MODIS Terra · daytime</small></span></label><label><input type="checkbox" data-globe-layer="fires"><span><strong>Thermal anomalies / fire detections</strong><small>MODIS combined browse layer</small></span></label></div><div id="globeLayerStatus" class="globe-layer-status" role="status" aria-live="polite">Select one or more layers. Each overlay can be switched off independently.</div></section></div></div><div class="map-overlay right"><span class="map-chip">CESIUMJS · 3D GLOBE</span></div><div class="map-foot">SATELLITE BASEMAP LOADING · CLICK TO SELECT A LOCATION</div></section>
       <div class="info-strip" style="margin-top:12px">The globe prefers Esri World Imagery satellite basemap tiles and retains OpenStreetMap as a fallback. Cesium ion credentials can enable additional Cesium-hosted assets. Rain radar is a separate public overlay and may be unavailable occasionally.</div>`;
   }
   function weatherPage() {
@@ -3708,9 +3817,21 @@ function renderNoaaRawReportCharts(station) {
       });
     }
     $('openEarthBtn')?.addEventListener('click',()=>navigate('3D Earth'));
-    $('layersBtn')?.addEventListener('click',()=>statusToast('Base layer: satellite imagery when available, with OpenStreetMap fallback. RainViewer radar can be toggled separately.'));
-    $('radarToggle')?.addEventListener('change',event=>toggleRainRadar(event.target.checked));
-    $('earthRadarToggle')?.addEventListener('change',event=>toggleRainRadar(event.target.checked));
+    $('layersBtn')?.addEventListener('click',()=>{
+      const panel=$('globeLayersPanel'),button=$('layersBtn');
+      if(!panel)return;
+      panel.hidden=!panel.hidden;
+      button?.setAttribute('aria-expanded',String(!panel.hidden));
+    });
+    $('closeGlobeLayers')?.addEventListener('click',()=>{
+      const panel=$('globeLayersPanel');
+      if(panel)panel.hidden=true;
+      $('layersBtn')?.setAttribute('aria-expanded','false');
+    });
+    document.querySelectorAll('input[data-globe-layer]').forEach(input=>{
+      input.addEventListener('change',()=>toggleGlobeLayer(input.dataset.globeLayer,input.checked));
+    });
+    syncGlobeLayerPanel();
     $('flySelected')?.addEventListener('click',flyGlobeToLocation);
     $('historyEnd')?.addEventListener('change',()=>{ if($('historyStart')) $('historyStart').max=$('historyEnd').value; });
     $('loadHistory')?.addEventListener('click',loadHistoricalPage);
