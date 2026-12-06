@@ -1530,6 +1530,14 @@
     }
   };
 
+  function airQualityLivePanelMarkup(){
+    const data=state.airQuality,current=data?.current||{};
+    const aqi=Number(current.us_aqi);
+    const band=!Number.isFinite(aqi)?'Unavailable':aqi<=50?'Good':aqi<=100?'Moderate':aqi<=150?'Unhealthy for sensitive groups':aqi<=200?'Unhealthy':aqi<=300?'Very unhealthy':'Hazardous';
+    const status=state.airQualityError?'Model estimate unavailable for this location.':data?'Retrieved '+new Date(state.airQualityFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST · valid '+(current.time||'time not supplied'):'Loading current model estimate…';
+    return '<section class="archive-section"><div class="archive-section-heading"><div><div class="archive-eyebrow">CURRENT LOCATION · CAMS MODEL</div><h2>Live air-quality estimate</h2><p>Modelled pollutant concentrations and US AQI for the selected coordinate; not a CPCB ground-monitor reading.</p></div></div><div class="info-strip" id="airQualityStatus">'+escapeHTML(status)+'</div><div class="metric-grid" id="airQualityMetrics">'+metric('US AQI',Number.isFinite(aqi)?String(Math.round(aqi)):'—','',band+' · model estimate')+metric('PM2.5',num(current.pm2_5),'µg/m³','Fine particulate matter')+metric('PM10',num(current.pm10),'µg/m³','Coarse particulate matter')+metric('OZONE',num(current.ozone),'µg/m³','O₃ model concentration')+metric('NITROGEN DIOXIDE',num(current.nitrogen_dioxide),'µg/m³','NO₂ model concentration')+metric('SULPHUR DIOXIDE',num(current.sulphur_dioxide),'µg/m³','SO₂ model concentration')+'</div><div class="chart-box"><canvas id="airQualityHourlyChart" aria-label="Hourly modelled PM2.5 and PM10 forecast"></canvas></div><p class="metric-foot">Source: Open-Meteo Air Quality API · Copernicus CAMS global model for this region. US AQI scale is displayed explicitly; this is not the Indian CPCB AQI. Model grid resolution and forecast availability vary by region.</p></section>';
+  }
+
   function historicalTopicPage(page) {
     const config = HISTORICAL_TOPIC_CONFIG[page];
     if (!config) return historicalPage();
@@ -1539,6 +1547,7 @@
     const explainers = config.explainers.map((item,index) =>
       '<article class="archive-explainer"><span class="archive-step">0' + (index+1) + '</span><h3>' + escapeHTML(item.title) + '</h3><p>' + escapeHTML(item.text) + '</p></article>'
     ).join('');
+    const airQualityPanel = page === 'Air Quality' ? airQualityLivePanelMarkup() : '';
     const charts = config.charts.map(item =>
       '<section class="content-card archive-chart-card"><div class="archive-chart-heading"><div><div class="eyebrow">DATA GRAPH</div><h3>' + escapeHTML(item.title) + '</h3><p>' + escapeHTML(item.description) + '</p></div></div><div class="chart-box"><canvas id="' + escapeHTML(item.id) + '"></canvas></div><div class="archive-chart-status" id="' + escapeHTML(item.id) + 'Status">' + escapeHTML(item.empty) + '</div></section>'
     ).join('');
@@ -1549,6 +1558,7 @@
           '<div class="archive-hero-copy"><div class="archive-eyebrow"><span class="archive-eyebrow-dot"></span> FORECASTRA · SCIENTIFIC DATA WORKSPACE</div><h2>' + escapeHTML(config.title) + '</h2><p>' + escapeHTML(config.intro) + '</p><div class="archive-hero-actions"><button class="primary-btn" type="button" id="refreshTopicArchive">Refresh dataset status</button><button class="secondary-btn" type="button" id="openFullHistoricalArchive">Full archive catalogue</button></div><div id="topicArchiveStatus" class="archive-source-status" role="status" aria-live="polite">Checking registered sources…</div></div>' +
           '<figure class="archive-hero-visual"><img src="' + escapeHTML(config.image) + '" alt="' + escapeHTML(config.imageAlt) + '" loading="eager" ><figcaption><span>' + escapeHTML(config.imageCaption) + '</span><a href="' + escapeHTML(config.imageLink) + '" target="_blank" rel="noopener noreferrer">' + escapeHTML(config.imageCredit) + ' ↗</a></figcaption></figure>' +
         '</section>' +
+        airQualityPanel +
         '<section class="archive-section"><div class="archive-section-heading"><div><div class="archive-eyebrow">UNDERSTAND THE SCIENCE</div><h2>What this data actually tells us</h2><p>Explanations for the measurements, collection methods, units and limitations.</p></div></div><div class="archive-explainer-grid">' + explainers + '</div></section>' +
         '<section class="archive-section"><div class="archive-section-heading"><div><div class="archive-eyebrow">EVIDENCE AND TRENDS</div><h2>Relevant graphs</h2><p>Only actual records stored in FORECASTRA are plotted. Missing datasets are clearly identified.</p></div></div><div class="archive-chart-grid">' + charts + '</div></section>' +
         '<section class="archive-section archive-daily-section"><div class="archive-section-heading"><div><div class="archive-eyebrow">DAY-BY-DAY EVIDENCE</div><h2>Daily history and year-on-year comparison</h2><p>Load actual daily historical records for the selected FORECASTRA location and compare them with the same calendar dates one year earlier.</p></div></div><div class="archive-daily-controls"><label>Start date <input type="date" id="topicDailyStart" value="' + dateAgo(13) + '"></label><label>End date <input type="date" id="topicDailyEnd" value="' + dateAgo(7) + '"></label><button class="primary-btn" type="button" id="loadTopicDaily">Load daily comparison</button></div><div class="info-strip" id="topicDailyStatus">Historical archive data loads on request. Recent dates may not yet be published.</div><div class="chart-box"><canvas id="topicDailyCompareChart"></canvas></div><div class="station-table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Mean temp.</th><th>Rain</th><th>Previous-year temp.</th><th>Previous-year rain</th></tr></thead><tbody id="topicDailyRows"><tr><td colspan="5">Choose a date range and load the records.</td></tr></tbody></table></div><p class="muted">Source: Open-Meteo Historical Weather API (ERA5/ERA5-Land reanalysis). Gridded estimates, not direct station observations. Same month/day in the previous year is used for comparison.</p></section>' +
@@ -1627,8 +1637,8 @@
         setArchiveChartMessage('topicSeaLevelChart','The 12 legacy PSMSL-format values lack a verified station ID and datum, so they are deliberately not plotted as a local sea-level record.',true);
       }
       if (page === 'Air Quality') {
-        setArchiveChartMessage('topicAirStationsChart','OpenAQ is catalogued, but station measurement records are not stored yet. A ground-level pollutant graph will appear after genuine sensor data is imported.',true);
-        setArchiveChartMessage('topicAirCoverageChart','Station and sensor metadata have not been ingested. Missing monitoring data must not be interpreted as clean air.',true);
+        setArchiveChartMessage('topicAirStationsChart','Historical OpenAQ station measurements are not imported yet. The live CAMS model estimate is shown separately above and is not a ground-monitor observation.',false);
+        setArchiveChartMessage('topicAirCoverageChart','OpenAQ station and sensor metadata are not imported yet. This archive graph will populate after verified station metadata is ingested.',false);
       }
       if (page === 'Earth Observation') {
         const {data,error,count} = await state.supabase.from('modis_thermal_daily')
@@ -1662,11 +1672,31 @@
           ],{scales:{y:{title:{display:true,text:'Vegetation index · unitless'},ticks:{color:'#90a4b8'}}}});
           setArchiveChartMessage('topicModisVegetationChart',vegetationRows.length+' stored summary rows · '+dates[0]+' to '+dates[dates.length-1]+' · tile h25v07 in summary table. Companion pixel metadata reports h11v05 (Oak Ridge), so spatial identity is unresolved; not a Chennai or local forecast input.',false);
         }else setArchiveChartMessage('topicModisVegetationChart','No MODIS vegetation summary rows were returned.',true);
-        setArchiveChartMessage('topicSentinelChart','Sentinel-1 and Sentinel-2 are registered as sources, but acquisition metadata and image assets have not yet been ingested into the database.',true);
+        setArchiveChartMessage('topicSentinelChart','Sentinel-1 and Sentinel-2 are registered as sources, but acquisition metadata and image assets have not yet been ingested into the database.',false);
       }
     } catch(error) {
       HISTORICAL_TOPIC_CONFIG[page].charts.forEach(item=>setArchiveChartMessage(item.id,'Could not load the real data for this graph: '+error.message,true));
     }
+  }
+
+  async function loadAirQuality(){
+    const key=state.location.lat.toFixed(4)+','+state.location.lon.toFixed(4);
+    if(state.airQualityLocationKey===key&&state.airQualityFetchedAt)return state.airQuality;
+    state.airQualityLocationKey=key;state.airQualityError=null;
+    const params=new URLSearchParams({
+      latitude:String(state.location.lat),longitude:String(state.location.lon),
+      current:'us_aqi,pm2_5,pm10,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,aerosol_optical_depth',
+      hourly:'us_aqi,pm2_5,pm10,nitrogen_dioxide,ozone',forecast_days:'3',timezone:'auto',domains:'cams_global'
+    });
+    try{
+      const response=await fetch('https://air-quality-api.open-meteo.com/v1/air-quality?'+params.toString(),{cache:'no-store'});
+      if(!response.ok)throw new Error('Air Quality API HTTP '+response.status);
+      const payload=await response.json();
+      if(!payload?.current||!Array.isArray(payload?.hourly?.time))throw new Error('Incomplete air-quality response');
+      state.airQuality=payload;state.airQualityFetchedAt=new Date().toISOString();state.airQualityError=null;
+    }catch(error){state.airQuality=null;state.airQualityError=error?.message||'Air-quality estimate unavailable';}
+    if(state.page==='Air Quality'&&state.location.lat.toFixed(4)+','+state.location.lon.toFixed(4)===key)renderPage();
+    return state.airQuality;
   }
 
   async function loadTopicDailyComparison() {
@@ -2595,6 +2625,15 @@
     if(!state.ocean&&state.oceanError)statusToast('Marine data unavailable: '+state.oceanError,true);
     if(!state.oceanOfficial)statusToast('INCOIS status could not be verified. Check the official bulletin.',true);
   }
+  async function loadGlobalIntelligenceFeeds(force=false){
+    if(state.globalFeedsLoading)return;
+    if(!force&&state.globalFeedsFetchedAt&&Date.now()-state.globalFeedsFetchedAt<10*60*1000)return;
+    state.globalFeedsLoading=true;
+    await Promise.allSettled([loadMultiHazards(),loadCycloneIntel('current'),loadOfficialWarningsForNotifications()]);
+    state.globalFeedsFetchedAt=Date.now();state.globalFeedsLoading=false;
+    if(state.page==='Global Intelligence')renderPage();
+  }
+
   function renderPage() {
     if (state.thermalMap) { state.thermalMap.remove(); state.thermalMap = null; state.thermalOverlay = null; state.thermalBaseLayer = null; state.thermalStreetLayer = null; state.thermalLocationMarker = null; state.thermalLayerControl = null; state.thermalRequestToken = (state.thermalRequestToken || 0) + 1; }
     destroyCharts(); destroyGlobe();
@@ -2643,7 +2682,7 @@
     bindPageEvents();
     if (state.page === 'Overview') refreshAdditionalWeatherProviders();
     if (state.page === 'Ocean & Tsunami' && !state.ocean && !state.oceanError) loadOceanData();
-    if (state.page === 'Global Intelligence') { createGlobe('globalGlobe'); }
+    if (state.page === 'Global Intelligence') { createGlobe('globalGlobe'); loadGlobalIntelligenceFeeds(); }
     if (state.page === '3D Earth' || state.page === 'Cyclone Tracking') { createGlobe(state.page==='3D Earth'?'earthGlobe':'cycloneGlobe', true); }
     renderChartsForPage();
     if (state.page === 'Research AI') {
@@ -2907,6 +2946,17 @@
       }],{scales:{y:{beginAtZero:true,title:{display:true,text:'Accumulated precipitation (mm)'}}}});
     }
 
+    if (state.page === 'Air Quality' && state.airQuality?.hourly) {
+      const aq=state.airQuality.hourly;
+      const start=Math.max(0,(aq.time||[]).findIndex(value=>value>=((state.airQuality.current?.time)||'')));
+      const end=Math.min((aq.time||[]).length,start+48);
+      const labels=hourlyAxisLabels((aq.time||[]).slice(start,end));
+      chart('airQualityHourlyChart','line',labels,[
+        {label:'PM2.5 (µg/m³)',data:(aq.pm2_5||[]).slice(start,end),borderColor:'#e5a13b',pointRadius:0,tension:.16},
+        {label:'PM10 (µg/m³)',data:(aq.pm10||[]).slice(start,end),borderColor:'#35c8e5',pointRadius:0,tension:.16}
+      ],{scales:{y:{beginAtZero:true,title:{display:true,text:'Modelled concentration (µg/m³)'}}}});
+    }
+
     if (state.page === 'Climate Analytics') {
       chart('climateTempChart','line',futureLabels,[
         {label:'Minimum temperature (°C)',data:futureIndices.map(i=>valueAt('temperature_2m_min',i)),borderColor:'#2bb9e0',tension:.16,pointRadius:3,borderWidth:2},
@@ -2925,7 +2975,7 @@
     return getComputedStyle(document.body).getPropertyValue('--line').trim() || '#20354b';
   }
   function bindPageEvents() {
-    $('refreshGlobal')?.addEventListener('click',()=>refreshLocationData(false));
+    $('refreshGlobal')?.addEventListener('click',()=>state.page==='Global Intelligence'?loadGlobalIntelligenceFeeds(true):refreshLocationData(false));
     $('refreshOverview')?.addEventListener('click',()=>refreshLocationData(false));
     $('refreshWeatherForecast')?.addEventListener('click',()=>refreshLocationData(false));
     $('refreshForecastArchive')?.addEventListener('click',()=>captureForecastArchive());
@@ -2983,6 +3033,10 @@
     $('loadTopicDaily')?.addEventListener('click',loadTopicDailyComparison);
     $('openFullHistoricalArchive')?.addEventListener('click',()=>navigate('Historical Explorer'));
     if (HISTORICAL_TOPIC_CONFIG[state.page]) loadHistoricalTopic(state.page);
+    if(state.page==='Air Quality'){
+      const key=state.location.lat.toFixed(4)+','+state.location.lon.toFixed(4);
+      if(state.airQualityLocationKey!==key)loadAirQuality();
+    }
     if (state.page === 'Thermal Satellite') loadThermalArchiveRecords();
     $('historicalCatalogSearch')?.addEventListener('input',renderHistoricalCatalog);
     $('historicalCatalogFilter')?.addEventListener('change',renderHistoricalCatalog);
@@ -3933,20 +3987,28 @@ ${weatherReportHtml(d)}
     $('closeSidebar').addEventListener('click',()=>{$('sidebar').classList.remove('open');$('mobileScrim').classList.remove('show');});
     $('mobileScrim').addEventListener('click',()=>{$('sidebar').classList.remove('open');$('mobileScrim').classList.remove('show');});
   }
-  async function init(){
+  async function startAuthenticatedWorkspace(){
+    if(state.appStarted)return;
+    state.appStarted=true;
     const saved=JSON.parse(localStorage.getItem('forecastraSettings')||'{}');state.settings={...state.settings,...saved};state.settings.forecastDays=[7,14].includes(Number(state.settings.forecastDays))?Number(state.settings.forecastDays):7;try{const localChat=JSON.parse(localStorage.getItem('forecastraResearchChat')||'[]');if(Array.isArray(localChat))state.chat=localChat.filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string').slice(-60);}catch{state.chat=[];}
     if(localStorage.getItem('forecastraTheme')==='light')document.body.classList.add('light');
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
     bindNavigationAndHeader();clockTick();setInterval(clockTick,1000);updateTopLocation();
     restoreCycloneCache();restoreHazardCache();
-    await loadConfig();
-    if(state.supabase){
-      loadOfficialWarningsForNotifications().catch(error=>console.warn('Initial official-warning check failed:',error));
-      setInterval(()=>{
-        if(browserNotificationsEnabled()) loadOfficialWarningsForNotifications().catch(error=>console.warn('Scheduled official-warning check failed:',error));
-      },5*60*1000);
-    }
+    loadOfficialWarningsForNotifications().catch(error=>console.warn('Initial official-warning check failed:',error));
+    setInterval(()=>{if(browserNotificationsEnabled())loadOfficialWarningsForNotifications().catch(error=>console.warn('Scheduled official-warning check failed:',error));},5*60*1000);
     await refreshLocationData(false);
+  }
+
+  async function init(){
+    await loadConfig();
+    bindAuthControls();
+    if(!state.supabase){setAuthGateMessage('FORECASTRA could not connect to Supabase. Check docs/config.js before signing in.');return;}
+    const {data,error}=await state.supabase.auth.getSession();
+    if(error){setAuthGateMessage('Could not verify your Google sign-in session: '+error.message);return;}
+    if(!data?.session){setAuthSession(null);return;}
+    setAuthSession(data.session);
+    await startAuthenticatedWorkspace();
   }
   init().catch(error=>{console.error(error);statusToast(`FORECASTRA could not finish loading: ${error.message}`,true);renderPage();});
 })();
