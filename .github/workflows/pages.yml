@@ -106,6 +106,8 @@ jobs:
           grep -q "router.project-osrm.org/route/v1/driving" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "alerts/history" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "SIM card" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          ! grep -q "functions.invoke('forecastra-google-traffic'" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "speed_kmph_typical" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           node <<'NODE'
           const fs = require('node:fs');
           const source = fs.readFileSync('FORECASTRA_GitHub_Pages_Ready/docs/app.js', 'utf8');
@@ -145,7 +147,3 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
-
-          ! grep -q "functions.invoke('forecastra-google-traffic'" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "speed_kmph_typical" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "SIM card" FORECASTRA_GitHub_Pages_Ready/docs/app.js
