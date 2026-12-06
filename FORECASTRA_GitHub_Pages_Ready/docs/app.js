@@ -2122,11 +2122,21 @@ function renderNoaaRawReportCharts(station) {
 
   async function loadMonthlyWeatherRows() {
     if (!state.supabase) throw new Error('Supabase is not configured in this browser.');
-    const {data,error} = await state.supabase.from('historical_weather')
-      .select('observation_date,temperature_mean_c,temperature_max_c,temperature_min_c,precipitation_mm_day,source_dataset')
-      .order('observation_date',{ascending:true}).limit(3000);
-    if (error) throw error;
-    return Array.isArray(data) ? data : [];
+    // PostgREST caps an individual response; page through the full daily archive.
+    const rows = [];
+    const pageSize = 1000;
+    const maximumRows = 25000;
+    for (let offset = 0; offset < maximumRows; offset += pageSize) {
+      const {data,error} = await state.supabase.from('historical_weather')
+        .select('observation_date,temperature_mean_c,temperature_max_c,temperature_min_c,precipitation_mm_day,source_dataset')
+        .order('observation_date',{ascending:true})
+        .range(offset,offset+pageSize-1);
+      if (error) throw error;
+      if (!Array.isArray(data) || data.length === 0) break;
+      rows.push(...data);
+      if (data.length < pageSize) break;
+    }
+    return rows;
   }
 
   function monthlyAggregate(rows,field,mode) {
@@ -2153,8 +2163,8 @@ function renderNoaaRawReportCharts(station) {
       if (page === 'Global Climate') {
         const {data,error} = await state.supabase.from('historical_climate_observations')
           .select('observed_at,value,unit').eq('dataset_key','nasa-gistemp-v4')
-          .eq('region_key','global').eq('variable','temperature_anomaly')
-          .order('observed_at',{ascending:true}).limit(500);
+          .eq('region_key','global').eq('variable','global_mean_surface_temperature_anomaly')
+          .order('observed_at',{ascending:true}).limit(2500);
         if (error) throw error;
         if (Array.isArray(data) && data.length) {
           chart('topicClimateAnomalyChart','line',data.map(row=>String(row.observed_at).slice(0,7)),[{label:'Global temperature anomaly (°C)',data:data.map(row=>Number(row.value)),borderColor:'#ff8b68',pointRadius:0,tension:.18}],{scales:{y:{title:{display:true,text:'Anomaly (°C)'},ticks:{color:'#90a4b8'}}}});
@@ -2178,7 +2188,24 @@ function renderNoaaRawReportCharts(station) {
       }
       if (page === 'Ocean & Sea Level') {
         setArchiveChartMessage('topicOceanSstChart','NOAA OISST is catalogued but has not been ingested into Supabase. No SST time series is plotted yet.',false);
-        setArchiveChartMessage('topicSeaLevelChart','The 12 legacy PSMSL-format values lack a verified station ID and datum, so they are deliberately not plotted as a local sea-level record.',false);
+        const {data,error}=await state.supabase.from('psmsl_observations')
+          .select('observation_month,decimal_year,relative_sea_level_mm,missing_days,attention_flag')
+          .eq('station_id','205').order('decimal_year',{ascending:true}).limit(1500);
+        if(error)throw error;
+        const tideRows=Array.isArray(data)?data:[];
+        const valid=tideRows.filter(row=>row.relative_sea_level_mm!==null&&row.relative_sea_level_mm!==undefined);
+        const gaps=tideRows.length-valid.length;
+        if(tideRows.length){
+          chart('topicSeaLevelChart','line',tideRows.map(row=>String(row.observation_month)),[{
+            label:'Chennai PSMSL station 205 · monthly RLR sea level (mm)',
+            data:tideRows.map(row=>row.relative_sea_level_mm===null?null:Number(row.relative_sea_level_mm)),
+            borderColor:'#45b9d6',pointRadius:0,tension:0
+          }],{scales:{y:{title:{display:true,text:'Relative sea level (mm RLR)'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:10}}}});
+          const flagged=tideRows.filter(row=>row.attention_flag&&row.attention_flag!=='000').length;
+          setArchiveChartMessage('topicSeaLevelChart',tideRows.length+' monthly source rows · '+valid.length+' numeric months · '+gaps+' missing months retained as chart gaps · '+flagged+' rows carry PSMSL attention flags. Station 205 · Chennai · RLR millimetres relative to the station datum · 1916-01 to 2023-11 · published completeness about 63%. Historical monthly gauge data, not a live tide feed or tsunami warning.');
+        }else{
+          setArchiveChartMessage('topicSeaLevelChart','The identified Chennai PSMSL station 205 series has not returned any rows.',true);
+        }
       }
       if (page === 'Air Quality') {
         setArchiveChartMessage('topicAirStationsChart','Historical OpenAQ station measurements are not imported yet. The live CAMS model estimate is shown separately above and is not a ground-monitor observation.',false);
@@ -3431,6 +3458,54 @@ function renderNoaaRawReportCharts(station) {
     window.requestAnimationFrame(() => map.invalidateSize());
   }
 
+  function renderPsmSlChennaiChart() {
+    const status=$('psmslChennaiStatus');
+    if(!status||!Array.isArray(state.psmslChennaiRows))return;
+    const rows=state.psmslChennaiRows;
+    const numeric=rows.filter(row=>row.relative_sea_level_mm!==null&&row.relative_sea_level_mm!==undefined);
+    const missing=rows.length-numeric.length;
+    const flagged=rows.filter(row=>row.attention_flag&&row.attention_flag!=='000').length;
+    chart('psmslChennaiChart','line',rows.map(row=>String(row.observation_month)),[{
+      label:'Monthly relative sea level · PSMSL RLR (mm)',
+      data:rows.map(row=>row.relative_sea_level_mm===null?null:Number(row.relative_sea_level_mm)),
+      borderColor:'#45b9d6',pointRadius:0,tension:0
+    }],{scales:{y:{title:{display:true,text:'Relative sea level (mm RLR)'}},x:{ticks:{maxTicksLimit:10}}}});
+    status.textContent='PSMSL station 205 · Chennai · '+rows.length.toLocaleString('en-IN')+
+      ' month rows · '+numeric.length.toLocaleString('en-IN')+' numeric · '+
+      missing.toLocaleString('en-IN')+' missing (shown as gaps) · '+flagged+
+      ' attention-flagged rows · 1916-01 to 2023-11 · reported completeness about 63%.';
+  }
+
+  async function loadPsmSlChennai() {
+    const status=$('psmslChennaiStatus');
+    if(!status)return;
+    if(Array.isArray(state.psmslChennaiRows)){
+      renderPsmSlChennaiChart();
+      return;
+    }
+    if(state.psmslChennaiLoading)return;
+    if(!state.supabase){
+      status.textContent='Supabase is not connected; the PSMSL monthly gauge series could not be read.';
+      return;
+    }
+    state.psmslChennaiLoading=true;
+    status.textContent='Loading official PSMSL Chennai station 205 monthly values…';
+    try{
+      const {data,error}=await state.supabase.from('psmsl_observations')
+        .select('observation_month,decimal_year,relative_sea_level_mm,missing_days,attention_flag,station_id,station_identity_status')
+        .eq('station_id','205').order('decimal_year',{ascending:true}).limit(1500);
+      if(error)throw error;
+      if(!Array.isArray(data)||!data.length)throw new Error('No station 205 monthly records were returned.');
+      state.psmslChennaiRows=data;
+      state.psmslChennaiFetchedAt=new Date().toISOString();
+      if(state.page==='Ocean & Tsunami')renderPsmSlChennaiChart();
+    }catch(error){
+      status.innerHTML='<span class="warning-text">Chennai tide-gauge archive unavailable: '+escapeHTML(error?.message||String(error))+'</span>';
+    }finally{
+      state.psmslChennaiLoading=false;
+    }
+  }
+
   function oceanIntelligencePage() {
     const o=state.ocean,cur=o?.current||{},hour=o?.hourly||{};
     const marineCurrentTime=cur.time||'';
@@ -3496,6 +3571,7 @@ function renderNoaaRawReportCharts(station) {
         ${panel('SEA-LEVEL / TIDE ESTIMATE','Hourly model output · not a local tide-gauge observation','<div class="chart-box"><canvas id="oceanTideChart"></canvas></div>')}
       </div>
       ${panel('SEA-SURFACE TEMPERATURE · MARINE MODEL','Hourly gridded model estimate · separate from INSAT thermal imagery and in-situ buoy measurements','<div class="chart-box"><canvas id="oceanSstChart"></canvas></div>')}
+      <section class="content-card ocean-psmsl-card"><div class="cyclone-section-head"><h3>CHENNAI HISTORICAL TIDE GAUGE · PSMSL STATION 205</h3><a class="text-link" href="https://psmsl.org/data/obtaining/stations/205.php" target="_blank" rel="noopener noreferrer">Official PSMSL station record ↗</a></div><div class="info-strip" id="psmslChennaiStatus">Loading official monthly gauge records…</div><div class="chart-box"><canvas id="psmslChennaiChart"></canvas></div><p class="data-note">Monthly Revised Local Reference (RLR) sea-level values in millimetres, relative to the station's local datum. The source reports about 63% completeness; missing months remain gaps and flagged months are retained. This is a historical tide-gauge archive, not a live tide reading, tsunami sensor or tsunami warning.</p></section>
       ${panel('7-DAY DAILY SEA-STATE OUTLOOK','Daily maxima from the selected marine model · not an official warning', '<div class="table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Wave max</th><th>Wind-wave max</th><th>Swell max</th><th>Wave period max</th></tr></thead><tbody>'+(dailyRows||'<tr><td colspan="5">Daily marine outlook unavailable.</td></tr>')+'</tbody></table></div>')}
       <div class="two-col">
         ${panel('OCEAN CURRENTS & WAVE DIRECTIONS','Directions use degrees clockwise from north',`<div class="coverage"><div class="hazard-row"><span>Current speed</span><strong>${num(cur.ocean_current_velocity)} km/h</strong></div><div class="hazard-row"><span>Current direction</span><strong>${num(cur.ocean_current_direction,0)}°</strong></div><div class="hazard-row"><span>Wave direction (from)</span><strong>${num(cur.wave_direction,0)}°</strong></div><div class="hazard-row"><span>Wind-wave direction (from)</span><strong>${num(cur.wind_wave_direction,0)}°</strong></div><div class="hazard-row"><span>Swell direction (from)</span><strong>${num(cur.swell_wave_direction,0)}°</strong></div><div class="hazard-row"><span>Swell period</span><strong>${num(cur.swell_wave_period)} s</strong></div><div class="hazard-row"><span>Swell peak period</span><strong>${num(cur.swell_wave_peak_period)} s</strong></div><div class="hazard-row"><span>Wind-wave period</span><strong>${num(cur.wind_wave_period)} s</strong></div><div class="hazard-row"><span>Wave peak period</span><strong>${num(cur.wave_peak_period)} s</strong></div><div class="hazard-row"><span>Secondary swell</span><strong>${num(hour.secondary_swell_wave_height?.[idx])} m</strong></div></div>`)}
@@ -3513,7 +3589,7 @@ function renderNoaaRawReportCharts(station) {
         <div class="list-row"><span>INCOIS tide-gauge station directory</span><strong>${tideGauge.pageReachable?'DIRECTORY CONNECTED · '+(Number(tideGauge.stationCount)||0)+' TIMESTAMPED STATIONS':'NOT VERIFIED'}</strong></div>
         <div class="list-row"><span>INCOIS / NOAA daily SST gridded dataset</span><strong>OFFICIAL ERDDAP DATASET LINKED · DAILY</strong></div>
         <div class="list-row"><span>INCOIS BPR live pressure series</span><strong>NOT CONNECTED</strong></div>
-        <p class="data-note">The MOSDAC viewer supplies thermal infrared imagery; imagery is not itself a tsunami sensor. INCOIS tide-gauge information displayed here is station-directory metadata with last-reported times, not the measured sea-level values. The ERDDAP SST dataset is daily gridded data. A verified local tide-gauge time series and live BPR measurements are still not ingested. Model sea level is not a certified local tide prediction.</p>
+        <p class="data-note">The MOSDAC viewer supplies thermal infrared imagery; imagery is not itself a tsunami sensor. INCOIS tide-gauge information displayed here is station-directory metadata with last-reported times, not the measured sea-level values. The ERDDAP SST dataset is daily gridded data. The historical Chennai PSMSL station 205 monthly tide-gauge series is now ingested (1916–2023; about 63% source completeness). It is not a live gauge feed; live BPR measurements are still not connected. Model sea level is not a certified local tide prediction.</p>
         <p><a class="text-link" href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener noreferrer">Marine API documentation ↗</a> · <a class="text-link" href="https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson" target="_blank" rel="noopener noreferrer">USGS earthquake feed ↗</a> · <a class="text-link" href="https://worldview.earthdata.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA Worldview ↗</a> · <a class="text-link" href="https://tsunami.incois.gov.in/TEWS/" target="_blank" rel="noopener noreferrer">INCOIS tsunami warning ↗</a></p>
       </section>
 `;
@@ -4211,6 +4287,7 @@ function renderNoaaRawReportCharts(station) {
       'Settings': settingsPage
     };
     view.innerHTML = (templates[state.page] || globalIntelligencePage)();
+    if(state.page==='Ocean & Tsunami')loadPsmSlChennai();
     const qualityMarkup=pageQualityNoticeMarkup();
     if(qualityMarkup){
       const primaryHeading=view.querySelector('.page-heading, .overview-heading, .api-page-heading');
