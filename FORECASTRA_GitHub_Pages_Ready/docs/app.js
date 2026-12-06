@@ -766,7 +766,7 @@
   function currentOrDash(field) { return state.weather?.current?.[field] ?? '—'; }
   function globalIntelligencePage() {
     const weather=state.weather,current=weather?.current,daily=weather?.daily;
-    const todayIndex=Math.max(0,currentDailyIndex(daily));
+    const todayIndex=dailyForecastIndices(daily,7)[0]??0;
     const hazards=state.hazardRecords||[],cyclones=state.cycloneRecords||[];
     const earthquakes=hazards.filter(item=>/earthquake/i.test(String(item.hazard||item.title||''))).length;
     const activeOfficial=(state.officialAlerts||[]).filter(item=>item.status==='active').length;
@@ -1488,8 +1488,8 @@
       charts:[{id:'topicOceanSstChart',title:'Global daily sea-surface temperature',description:'A data-driven chart will be added when OISST values are ingested. The illustrative NOAA image above is not plotted as data.',empty:'No OISST observations are stored in FORECASTRA yet. The PSMSL-format import is also excluded from plotting because its station identity and datum are unverified.'},{id:'topicSeaLevelChart',title:'Verified tide-gauge history',description:'Sea-level trends need a confirmed station, vertical datum and quality-controlled time series.',empty:'No verified station-level sea-level series is available. The 12 legacy values have no confirmed station ID and must not be plotted as a local record.'}]
     },
     'Air Quality': {
-      title:'Air Quality Archive',
-      subtitle:'Learn how ground sensors and satellites observe different parts of the atmosphere',
+      title:'Air Quality Intelligence & Archive',
+      subtitle:'Live CAMS model estimates plus historical ground-sensor evidence when imported',
       intro:'Air quality is measured using instruments that detect particles and gases. Ground sensors can measure pollutant concentrations near people; satellites often observe atmospheric columns or related properties such as aerosol optical depth. These measurements are related, but they are not interchangeable.',
       image:'https://svs.gsfc.nasa.gov/vis/a030000/a031100/a031100/australia_fire_smoke_print.jpg',
       imageAlt:'NASA global aerosol and smoke transport visualisation on 8 January 2020',
@@ -1552,7 +1552,6 @@
       '<section class="content-card archive-chart-card"><div class="archive-chart-heading"><div><div class="eyebrow">DATA GRAPH</div><h3>' + escapeHTML(item.title) + '</h3><p>' + escapeHTML(item.description) + '</p></div></div><div class="chart-box"><canvas id="' + escapeHTML(item.id) + '"></canvas></div><div class="archive-chart-status" id="' + escapeHTML(item.id) + 'Status">' + escapeHTML(item.empty) + '</div></section>'
     ).join('');
     return pageHeading(config.title,config.subtitle) +
-      officialWarningStatusNotice() +
       '<div class="archive-topic">' +
         '<section class="archive-hero">' +
           '<div class="archive-hero-copy"><div class="archive-eyebrow"><span class="archive-eyebrow-dot"></span> FORECASTRA · SCIENTIFIC DATA WORKSPACE</div><h2>' + escapeHTML(config.title) + '</h2><p>' + escapeHTML(config.intro) + '</p><div class="archive-hero-actions"><button class="primary-btn" type="button" id="refreshTopicArchive">Refresh dataset status</button><button class="secondary-btn" type="button" id="openFullHistoricalArchive">Full archive catalogue</button></div><div id="topicArchiveStatus" class="archive-source-status" role="status" aria-live="polite">Checking registered sources…</div></div>' +
@@ -1974,7 +1973,7 @@
       state.officialAlertFeedStatus='Could not refresh official warning records: '+error.message;
     }
     refreshOfficialWarningNotice();
-    if (state.page==='Notification' || state.page==='Disaster Monitoring') renderPage();
+    if (['Notification','Disaster Monitoring','Weather','Overview','Global Intelligence'].includes(state.page)) renderPage();
   }
 
   function officialHazardMessagesMarkup() {
