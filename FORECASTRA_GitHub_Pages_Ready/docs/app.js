@@ -148,8 +148,9 @@
     if(!weather?.hourly||!weather?.current){
       state.alertMetrics={available:false,complete:false,red:0,orange:0,total:0,pastRain:null,nextRain:null,maxWind:null};
       state.notifications=[];
-      if($('navAlertCount'))$('navAlertCount').textContent='—';
-      $('bellDot')?.parentElement?.classList.remove('has-alert');
+      const officialCount=(state.officialAlerts||[]).filter(item=>item.status==='active').length;
+      if($('navAlertCount'))$('navAlertCount').textContent=String(officialCount);
+      $('bellDot')?.parentElement?.classList.toggle('has-alert',officialCount>0);
       return;
     }
     const nowIndex=currentHourlyIndex(weather);
@@ -1831,7 +1832,7 @@
     const checked=meta.checkedAt?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(meta.checkedAt)):'Not checked in this session';
     const processed=Number.isFinite(Number(meta.recordsUpserted))?' · '+Number(meta.recordsUpserted)+' bulletins processed in last check':'';
     const feedState=meta.error?'NATIONAL FEED CHECK FAILED · '+meta.error:meta.stale?'NATIONAL FEED STALE · showing last saved official records':meta.ok?'NATIONAL CAP FEED VERIFIED · '+checked+processed:'NATIONAL FEED NOT YET VERIFIED · awaiting a successful source check';
-    return '<div class="info-strip warning-strip official-warning-notice" role="note"><strong>OFFICIAL WARNING COVERAGE · INDIA · NATIONAL CAP PROTOTYPE</strong><br>FORECASTRA is configured to retrieve the NDMA SACHET All-India CAP/RSS feed. The national feed aggregates warnings published through participating central and State/UT agencies. Each bulletin retains its original issuing sender, area, timestamps and validity. Coverage depends on what the source publishes; a missing, delayed, stale or unverified feed does not mean that no hazard exists. Earthquake catalogues report detected events and do not predict earthquakes. Always follow current instructions from the issuing authority.<br><strong>'+escapeHTML(feedState)+'</strong><br><span class="official-warning-links">INDIA OFFICIAL SOURCES: <a class="text-link" href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener noreferrer">NDMA SACHET ↗</a> · <a class="text-link" href="https://mausam.imd.gov.in/" target="_blank" rel="noopener noreferrer">IMD ↗</a> · <a class="text-link" href="https://ffs.india-water.gov.in/" target="_blank" rel="noopener noreferrer">CWC Flood Forecasts ↗</a> · <a class="text-link" href="https://tsunami.incois.gov.in/TEWS/" target="_blank" rel="noopener noreferrer">INCOIS Tsunami Centre ↗</a> · <a class="text-link" href="https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml" target="_blank" rel="noopener noreferrer">All-India CAP feed ↗</a></span></div>';
+    return '<div class="info-strip warning-strip official-warning-notice" role="note"><strong>OFFICIAL WARNING COVERAGE · INDIA · GOVERNMENT CAP FEEDS</strong><br>FORECASTRA is configured to retrieve the NDMA SACHET All-India CAP/RSS feed. The national feed aggregates warnings published through participating central and State/UT agencies. Each bulletin retains its original issuing sender, area, timestamps and validity. Coverage depends on what the source publishes; a missing, delayed, stale or unverified feed does not mean that no hazard exists. Earthquake catalogues report detected events and do not predict earthquakes. Always follow current instructions from the issuing authority.<br><strong>'+escapeHTML(feedState)+'</strong><br><span class="official-warning-links">INDIA OFFICIAL SOURCES: <a class="text-link" href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener noreferrer">NDMA SACHET ↗</a> · <a class="text-link" href="https://mausam.imd.gov.in/" target="_blank" rel="noopener noreferrer">IMD ↗</a> · <a class="text-link" href="https://ffs.india-water.gov.in/" target="_blank" rel="noopener noreferrer">CWC Flood Forecasts ↗</a> · <a class="text-link" href="https://tsunami.incois.gov.in/TEWS/" target="_blank" rel="noopener noreferrer">INCOIS Tsunami Centre ↗</a> · <a class="text-link" href="https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml" target="_blank" rel="noopener noreferrer">All-India CAP feed ↗</a></span></div>';
   }
   async function refreshIndiaOfficialWarnings(force=false) {
     if(!state.supabase)return {ok:false,error:'Supabase is not configured.'};
@@ -3972,7 +3973,7 @@ ${weatherReportHtml(d)}
     bindNavigationAndHeader();clockTick();setInterval(clockTick,1000);updateTopLocation();
     restoreCycloneCache();restoreHazardCache();
     loadOfficialWarningsForNotifications().catch(error=>console.warn('Initial official-warning check failed:',error));
-    setInterval(()=>{if(browserNotificationsEnabled())loadOfficialWarningsForNotifications().catch(error=>console.warn('Scheduled official-warning check failed:',error));},5*60*1000);
+    setInterval(()=>{loadOfficialWarningsForNotifications().catch(error=>console.warn('Scheduled official-warning check failed:',error));},5*60*1000);
     await refreshLocationData(false);
   }
 
