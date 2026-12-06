@@ -1973,6 +1973,17 @@
     if(/\b(dgre|defence geoinformatics research establishment)\b/.test(issuer)) return null;
     if(/\b(tnsdma|tamil nadu state disaster management authority)\b/.test(issuer)) return {name:'Tamil Nadu State Disaster Management Authority',url:'https://tnsdma.tn.gov.in/'};
     if(/\b(ncs|national center for seismology|national centre for seismology)\b/.test(issuer)) return {name:'National Center for Seismology',url:'https://seismo.gov.in/'};
+    if(/andhra.?pradesh.*sdma/.test(issuer)) return {name:'Andhra Pradesh State Disaster Management Authority',url:'https://apsdma.ap.gov.in/'};
+    if(/punjab.*sdma/.test(issuer)) return {name:'Punjab Disaster Management Authority',url:'https://revenue.punjab.gov.in/?q=disaster-management-plans'};
+    if(/jammu.*kashmir.*sdma/.test(issuer)) return {name:'Jammu and Kashmir State Disaster Management Authority',url:'https://www.jksdma.org/'};
+    if(/puducherry.*sdma/.test(issuer)) return {name:'Puducherry Disaster Management',url:'https://puducherry-dt.gov.in/disaster-management/'};
+    if(/haryana.*sdma/.test(issuer)) return {name:'Haryana Disaster Management Authority',url:'https://hdma.gov.in/'};
+    if(/uttarakhand.*sdma/.test(issuer)) return {name:'Uttarakhand State Disaster Management Authority',url:'https://usdma.uk.gov.in/'};
+    if(/ladakh.*sdma/.test(issuer)) return {name:'Ladakh Disaster Management Authority',url:'https://ldma.ladakh.gov.in/'};
+    if(/kerala.*sdma/.test(issuer)) return {name:'Kerala State Disaster Management Authority',url:'https://sdma.kerala.gov.in/'};
+    if(/himachal.*sdma/.test(issuer)) return {name:'Himachal Pradesh State Disaster Management Authority',url:'https://hpsdma.nic.in/'};
+    if(/bihar.*sdma/.test(issuer)) return {name:'Bihar Disaster Management Department',url:'https://state.bihar.gov.in/disastermgmt/'};
+    if(/tamil.?nadu.*sdma/.test(issuer)) return {name:'Tamil Nadu Disaster Management / Revenue Administration',url:'https://www.cra.tn.gov.in/disaster.php'};
     return null;
   }
 
