@@ -1460,6 +1460,176 @@ async function ingestWorldPopTamilNaduExposure(db: ReturnType<typeof createClien
   };
 }
 
+
+const SOILGRIDS_REFERENCE_POINTS = [
+  { id: "chennai", name: "Chennai", lon: 80.2707, lat: 13.0827 },
+  { id: "coimbatore", name: "Coimbatore", lon: 76.9558, lat: 11.0168 },
+  { id: "madurai", name: "Madurai", lon: 78.1198, lat: 9.9252 },
+  { id: "tiruchirappalli", name: "Tiruchirappalli", lon: 78.7047, lat: 10.7905 },
+  { id: "cuddalore", name: "Cuddalore", lon: 79.7680, lat: 11.7447 },
+] as const;
+async function ingestSoilGridsTamilNaduSamples(db: ReturnType<typeof createClient>) {
+  const datasetKey = "isric-soilgrids-v2";
+  const sourceUrl = "https://rest.isric.org/soilgrids/v2.0/properties/query";
+  const sourceVersion = "SoilGrids v2.0 · 250 m";
+  if (await shouldSkipRecent(db, datasetKey, 30)) {
+    return { dataset: datasetKey, status: "skipped_recently_ingested", inserted_or_updated: 0 };
+  }
+  const startedAt = new Date().toISOString();
+  const properties = [
+    "bdod","cec","cfvo","clay","nitrogen","phh2o","sand","silt","soc","ocd","wv0010","wv0033","wv1500"
+  ];
+  const depths = ["0-5cm","5-15cm","15-30cm","30-60cm","60-100cm","100-200cm"];
+  const statistics = ["Q0.5","mean","uncertainty"];
+  const rows: Record<string, unknown>[] = [];
+  const failedPoints: Array<{ id: string; reason: string }> = [];
+  for (let index = 0; index < SOILGRIDS_REFERENCE_POINTS.length; index++) {
+    // ISRIC asks users to keep the REST API to five calls per minute.
+    // A 15.1-second interval keeps the five point queries below that rate.
+    if (index > 0) await new Promise((resolve) => setTimeout(resolve, 15_100));
+    const point = SOILGRIDS_REFERENCE_POINTS[index];
+    try {
+      const params = new URLSearchParams({ lon: String(point.lon), lat: String(point.lat) });
+      for (const property of properties) params.append("property", property);
+      for (const depth of depths) params.append("depth", depth);
+      for (const statistic of statistics) params.append("value", statistic);
+      const response = await fetch(sourceUrl + "?" + params.toString(), {
+        headers: { Accept: "application/json", "User-Agent": "FORECASTRA/1.0 (environmental research)" },
+        signal: AbortSignal.timeout(50_000),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error("SoilGrids API HTTP " + response.status + ": " +
+          String(payload?.detail || payload?.message || "").slice(0, 180));
+      }
+      const layers = payload?.properties?.layers;
+      if (!Array.isArray(layers) || !layers.length) {
+        throw new Error("SoilGrids response did not include property layers.");
+      }
+      for (const layer of layers as Array<Record<string, unknown>>) {
+        const propertyCode = String(layer.name || "");
+        if (!properties.includes(propertyCode)) continue;
+        const propertyDepths = Array.isArray(layer.depths) ? layer.depths as Array<Record<string, unknown>> : [];
+        for (const depth of propertyDepths) {
+          const depthLabel = String(depth.label || "");
+          if (!depths.includes(depthLabel)) continue;
+          const values = depth.values && typeof depth.values === "object"
+            ? depth.values as Record<string, unknown> : {};
+          for (const statistic of statistics) {
+            const value = safeNumber(values[statistic]);
+            if (value === null) continue;
+            const unitInfo = layer.unit_measure && typeof layer.unit_measure === "object"
+              ? layer.unit_measure as Record<string, unknown> : {};
+            rows.push({
+              dataset_key: datasetKey,
+              reference_id: point.id,
+              reference_name: point.name,
+              reference_type: "reference_city_centre",
+              latitude: point.lat,
+              longitude: point.lon,
+              property_code: propertyCode,
+              depth_label: depthLabel,
+              statistic,
+              value,
+              mapped_unit: String(unitInfo.mapped_units || ""),
+              conventional_unit: String(unitInfo.target_units || unitInfo.conventional_units || ""),
+              source_version: sourceVersion,
+              source_url: sourceUrl,
+              license_name: "ISRIC data policy",
+              raw_record: {
+                provider: "ISRIC SoilGrids",
+                model_resolution_m: 250,
+                property: layer,
+                depth,
+                statistic,
+                note: "Modelled SoilGrids 250 m property estimate; not a field sample or laboratory soil test.",
+              },
+              retrieved_at: new Date().toISOString(),
+            });
+          }
+        }
+      }
+      if (!rows.some((row) => row.reference_id === point.id)) {
+        throw new Error("No numeric property values were returned for this coordinate.");
+      }
+    } catch (error) {
+      failedPoints.push({
+        id: point.id,
+        reason: error instanceof Error ? error.message.slice(0, 220) : "SoilGrids query failed.",
+      });
+    }
+  }
+  if (!rows.length) {
+    throw new Error("SoilGrids returned no usable reference-point samples. " +
+      failedPoints.map((item) => item.id + ": " + item.reason).join(" | ").slice(0, 400));
+  }
+  const written = await upsertBatches(
+    db,
+    "soilgrids_reference_samples",
+    rows,
+    "dataset_key,reference_id,property_code,depth_label,statistic,source_version",
+    400,
+  );
+  const countResult = await db.from("soilgrids_reference_samples")
+    .select("id", { count: "exact", head: true })
+    .eq("dataset_key", datasetKey);
+  if (countResult.error) throw new Error("SoilGrids rows were written but archive count verification failed.");
+  const completedAt = new Date().toISOString();
+  const failed = failedPoints.length > 0;
+  await updateCatalog(db, datasetKey, {
+    status: "available",
+    spatial_coverage: "Five named Tamil Nadu reference-city coordinates; 250 m SoilGrids pixel samples",
+    integration_status: failed ? "partially_ingested" : "partially_ingested",
+    metadata: {
+      provider: "ISRIC SoilGrids v2.0",
+      source_version: sourceVersion,
+      model_resolution_m: 250,
+      reference_points: SOILGRIDS_REFERENCE_POINTS.length - failedPoints.length,
+      requested_reference_points: SOILGRIDS_REFERENCE_POINTS.length,
+      property_codes: properties,
+      depth_intervals: depths,
+      statistics: statistics,
+      records_upserted_last_run: written,
+      record_count: countResult.count || 0,
+      failed_points: failedPoints,
+      api_rate_limit: "5 calls per minute; sequential requests spaced 15.1 seconds apart",
+      note: "Point samples are spatially representative of a 250 m model grid cell, not measured soil profiles. This is a reference subset, not a complete Tamil Nadu raster ingest.",
+    },
+  });
+  const audit = await db.from("dataset_ingestion_runs").insert({
+    dataset_key: datasetKey,
+    provider: "ISRIC · World Soil Information",
+    run_started_at: startedAt,
+    run_completed_at: completedAt,
+    status: failed ? "partial" : "success",
+    records_upserted: written,
+    records_failed: failedPoints.length,
+    source_version: sourceVersion,
+    notes: failed ? "Some reference-point API queries failed; successful points were retained." : "Five reference-point SoilGrids queries imported.",
+    run_metadata: {
+      requested_points: SOILGRIDS_REFERENCE_POINTS.length,
+      failed_points: failedPoints,
+      properties,
+      depths,
+      statistics,
+      rows_upserted: written,
+      archive_record_count: countResult.count || 0,
+    },
+  });
+  if (audit.error) console.error("SoilGrids ingestion audit row could not be saved:", audit.error.message);
+  return {
+    dataset: datasetKey,
+    status: failed ? "partial" : "ingested",
+    inserted_or_updated: written,
+    archive_record_count: countResult.count || 0,
+    reference_points_completed: SOILGRIDS_REFERENCE_POINTS.length - failedPoints.length,
+    failed_points: failedPoints,
+    properties: properties.length,
+    depths: depths.length,
+    statistics,
+  };
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
@@ -1478,7 +1648,7 @@ Deno.serve(async (req: Request) => {
   } catch {
     return json({ error: "The request body must be valid JSON." }, 400);
   }
-  const allowedActions = new Set(["ingest_all", "ingest_era5_land", "ingest_marine_model", "ingest_noaa_ghcnd_chennai", "ingest_noaa_ghcnd_window", "ingest_nasa_power_extended_year", "ingest_worldpop_exposure"]);
+  const allowedActions = new Set(["ingest_all", "ingest_era5_land", "ingest_marine_model", "ingest_noaa_ghcnd_chennai", "ingest_noaa_ghcnd_window", "ingest_nasa_power_extended_year", "ingest_worldpop_exposure", "ingest_soilgrids_tn_samples"]);
   if (typeof body.action !== "string" || !allowedActions.has(body.action)) {
     return json({ error: "Unsupported ingestion action." }, 400);
   }
@@ -1513,6 +1683,8 @@ Deno.serve(async (req: Request) => {
       jobs = [async () => await ingestNoaaGhcnDaily(db)];
     } else if (body.action === "ingest_worldpop_exposure") {
       jobs = [async () => await ingestWorldPopTamilNaduExposure(db)];
+    } else if (body.action === "ingest_soilgrids_tn_samples") {
+      jobs = [async () => await ingestSoilGridsTamilNaduSamples(db)];
     } else if (body.action === "ingest_noaa_ghcnd_window") {
       const startYear = Number(body.start_year);
       const endYear = Number(body.end_year);
