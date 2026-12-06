@@ -2420,7 +2420,7 @@ function renderNoaaRawReportCharts(station) {
     const forecastWatches=$('pushForecastWatches')?.value!=='off';
     return {radiusKm:Number.isFinite(radius)?Math.max(5,Math.min(500,radius)):100,forecastWatches};
   }
-  async function persistPushSubscription(subscription,preferences=pushPreferencesFromPage()){
+  async function persistPushSubscription(subscription,preferences=pushPreferencesFromPage(),sendTest=false){
     const data=await callHazardPush('subscribe',{
       deviceToken:pushDeviceToken(),
       subscription:subscription.toJSON(),
@@ -2436,6 +2436,15 @@ function renderNoaaRawReportCharts(station) {
     }catch{}
     updateBrowserNotificationControls();
     statusToast(data.message||'Phone notifications are enabled for this device.');
+    if(sendTest){
+      try{
+        const test=await callHazardPush('test',{deviceToken:pushDeviceToken()});
+        statusToast(test.message||'Test notification sent to this phone.');
+      }catch(error){
+        console.error('FORECASTRA subscription succeeded, but the automatic test push failed:',error);
+        statusToast('Device registered, but the test push failed: '+(error?.message||'unknown push error')+'. Use Send test notification to retry.',true);
+      }
+    }
     return data;
   }
   async function toggleBrowserNotifications(){
@@ -2476,7 +2485,7 @@ function renderNoaaRawReportCharts(station) {
           applicationServerKey:pushBase64ToBytes(config.publicKey)
         });
       }
-      await persistPushSubscription(subscription);
+      await persistPushSubscription(subscription,pushPreferencesFromPage(),true);
     }catch(error){
       console.error('FORECASTRA phone push setup failed:',error);
       statusToast(error?.message||'Could not enable phone notifications.',true);
@@ -2656,7 +2665,7 @@ function renderNoaaRawReportCharts(station) {
     const preferences=(()=>{try{return JSON.parse(localStorage.getItem('forecastraPushPreferences')||'{}');}catch{return {};}})();
     const radiusOptions=[25,50,100,250,500].map(value=>'<option value="'+value+'" '+(Number(preferences.radiusKm||100)===value?'selected':'')+'>'+value+' km</option>').join('');
     const forecastOn=preferences.forecastWatches!==false;
-    const phonePanel=panel('PHONE PUSH NOTIFICATIONS','Opt in on this device to receive new hazards even when FORECASTRA is closed','<div class="content-card"><div class="report-actions"><button class="primary-btn" id="toggleBrowserNotifications">Enable phone notifications</button><button class="secondary-btn" id="testPushNotification" disabled>Send test notification</button></div><p class="metric-foot" id="browserNotificationStatus" role="status" aria-live="polite">Permission is requested only after you enable it.</p><div class="form-grid" style="margin-top:14px"><div class="field"><label for="pushRadius">ALERT RADIUS FROM SELECTED LOCATION</label><select id="pushRadius">'+radiusOptions+'</select></div><div class="field"><label for="pushForecastWatches">MODEL-BASED WEATHER WATCHES</label><select id="pushForecastWatches"><option value="on" '+(forecastOn?'selected':'')+'>Enabled · clearly labelled forecast watch</option><option value="off" '+(!forecastOn?'selected':'')+'>Disabled · source alerts only</option></select></div></div><div class="report-actions" style="margin-top:14px"><button class="secondary-btn" id="savePushPreferences" disabled>Update location and alert preferences</button><button class="secondary-btn" id="refreshPushStatus">Refresh device status</button></div><p class="metric-foot">Selected location: '+escapeHTML(state.location.name)+' · '+num(state.location.lat,4)+', '+num(state.location.lon,4)+'. The area and radius are stored to match alerts; coordinates are rounded before storage.</p><p class="metric-foot">Forecast watches use simple rainfall / wind thresholds and are not official warnings or validated impact predictions. Delivery depends on device, browser and network availability.</p></div>');
+    const phonePanel=panel('PHONE PUSH NOTIFICATIONS','Opt in on this device to receive new hazards even when FORECASTRA is closed','<div class="content-card"><div class="report-actions"><button class="primary-btn" id="toggleBrowserNotifications">Enable + test this phone</button><button class="secondary-btn" id="testPushNotification" disabled>Send test notification</button></div><p class="metric-foot" id="browserNotificationStatus" role="status" aria-live="polite">Tap Enable + test, then allow notifications when your browser asks.</p><div class="form-grid" style="margin-top:14px"><div class="field"><label for="pushRadius">ALERT RADIUS FROM SELECTED LOCATION</label><select id="pushRadius">'+radiusOptions+'</select></div><div class="field"><label for="pushForecastWatches">MODEL-BASED WEATHER WATCHES</label><select id="pushForecastWatches"><option value="on" '+(forecastOn?'selected':'')+'>Enabled · clearly labelled forecast watch</option><option value="off" '+(!forecastOn?'selected':'')+'>Disabled · source alerts only</option></select></div></div><div class="report-actions" style="margin-top:14px"><button class="secondary-btn" id="savePushPreferences" disabled>Update location and alert preferences</button><button class="secondary-btn" id="refreshPushStatus">Refresh device status</button></div><p class="metric-foot">Selected location: '+escapeHTML(state.location.name)+' · '+num(state.location.lat,4)+', '+num(state.location.lon,4)+'. The area and radius are stored to match alerts; coordinates are rounded before storage.</p><p class="metric-foot">Forecast watches use simple rainfall / wind thresholds and are not official warnings or validated impact predictions. Delivery depends on device, browser and network availability.</p></div>');
     const officialPanel=panel('OFFICIAL WARNING RECORDS',counts.active+' active · '+counts.expired+' expired · '+counts.cancelled+' cancelled · '+counts.unknown+' validity unknown · '+(state.officialAlertFeedStatus||'National feed has not been checked in this session.'),'<div class="report-actions"><button class="secondary-btn" id="refreshIndiaWarnings">↻ Refresh official records</button></div>'+officialCards);
     return pageHeading('Notification','Phone push preferences · nearby hazard events · source-separated records')+phonePanel+panel('HOW DELIVERY WORKS','Server-side checks run every 10 minutes. New, matched events are deduplicated before one push is sent to each subscribed device.','<div class="list-row"><span>Hazard event feeds</span><strong>IMD cyclone tracks · GDACS · USGS · SACHET</strong></div><div class="list-row"><span>Forecast watches</span><strong>Open-Meteo rainfall / wind thresholds</strong></div><div class="list-row"><span>Duplicate control</span><strong>Event and device delivery ledger</strong></div><div class="list-row"><span>Device control</span><strong>Enable, update preferences, test and disable</strong></div>')+officialPanel+panel('SAFETY AND SOURCE LIMITATIONS','FORECASTRA notifications are informational and may be delayed, incomplete or incorrect. A missing notification never means an area is safe.','<p class="coverage">For urgent decisions, follow the relevant official authority and local emergency services. Model-based weather watches are labelled separately from official messages. Do not use this app as the sole basis for evacuation or safety decisions.</p>');
   }
