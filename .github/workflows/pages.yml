@@ -27,7 +27,7 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
-          grep -q "20261206-layer-diagnostics-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261206-vegetation-evi-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "topicModisVegetationQaChart" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Kelvin values converted" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "MODIS vegetation charts blocked until location provenance is reconciled" FORECASTRA_GitHub_Pages_Ready/docs/app.js
@@ -72,6 +72,8 @@ jobs:
           grep -q "function toggleGlobeWmsLayer" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "MODIS_Terra_NDVI_8Day" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "MODIS_Combined_Thermal_Anomalies_All" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "MODIS_Terra_EVI_8Day" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'data-globe-layer="evi"' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "data-thermal-aux-layer" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function setThermalAuxiliaryLayer" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "globe-layer-panel" FORECASTRA_GitHub_Pages_Ready/docs/styles.css
