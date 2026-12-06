@@ -28,7 +28,7 @@ These are database counts observed during this review, not claims that every dat
 | Dataset / table | Rows | Coverage / limitation |
 |---|---:|---|
 | `official_alerts` | 102 | NDMA SACHET CAP records. Last stored ingestion was 6 Dec 2026 07:00 UTC in the reviewed snapshot; freshness must be checked at runtime. |
-| `historical_weather` | 2,508 | 1 Jan 2020–12 Nov 2026; daily Chennai reference-point archive, not global climate coverage. |
+| `historical_weather` | 16,772 | 1 Jan 1981–2 Dec 2026; NASA POWER gridded/derived Chennai reference-point archive, not a rain-gauge or global local-observation series. All 16,772 rows had non-null mean temperature and precipitation in this review. |
 | `river_water_levels_raw` | 98,196 | Imported station records; preserve station, agency and quality-review flags. |
 | `cyclone_events` | 1,861 | Historical cyclone event summaries. |
 | `cyclone_track_points` | 62,910 | Historical track points. |
@@ -37,18 +37,17 @@ These are database counts observed during this review, not claims that every dat
 | `modis_vegetation_summary_stats` | 1,228 | 614 16-day composite dates from 18 Feb 2000–16 Oct 2026 across NDVI/EVI; product QA-pass percentages are populated, but tile/location identity conflicts with companion pixel metadata (Oak Ridge warning). The app intentionally suppresses both vegetation and QA charts while this conflict flag remains. Do not interpret as Chennai or use as local evidence until the source granule, tile geometry and companion pixel metadata are reconciled. |
 | `modis_ndvi_pixels` | 81 | 1 Nov 2015 only; not a current vegetation time series. |
 | `modis_vegetation_16day` | 0 | No pixel-level 16-day archive rows. |
-| `historical_climate_observations` | 0 | GISTEMP global monthly observations have not been ingested. |
-| `psmsl_observations` | 12 | Station identity remains unverified; do not use as a Chennai sea-level trend. |
+| `historical_climate_observations` | 1,762 | NASA GISTEMP v4 global monthly land–ocean temperature anomalies, Jan 1880–Oct 2026, relative to the 1951–1980 baseline. This is a global aggregate, not a Chennai-local series. |
+| `psmsl_observations` | 1,307 total (1,295 station 205; 12 unidentified legacy) | Verified PSMSL Chennai station 205 monthly RLR series: Jan 1916–Nov 2023; 817 numeric rows, 478 missing-month rows and 76 attention-flagged rows. RLR is a relative station datum, not absolute sea-surface height or a real-time tsunami warning. The 12 unidentified legacy rows remain separate and excluded. |
 
 ## Remaining ingestion work
 
-1. **NASA GISTEMP v4:** the existing `forecastra-historical-data` Edge Function has a source-verification path and an ingestion path protected by `HISTORICAL_INGEST_KEY`. The observations table currently has zero rows. Configure the secret privately in Supabase before running the protected ingestion.
 2. **NASA GPM IMERG:** catalogued, but no IMERG archive is currently populated. NASA Earthdata authentication and a validated product/region/time-window ingestion workflow are required.
 3. **Sentinel-1 / Sentinel-2:** catalogue entries exist, but there are no verified acquisition records or ingested assets. Build the Copernicus Data Space catalogue/download workflow before displaying these as available imagery.
 4. **Direct IMD / CWC / INCOIS feeds:** official portals are linked, but only the NDMA SACHET CAP path is currently ingested for warnings. Add direct feeds only after their access method, terms, response schema and attribution fields are verified.
 5. **MODIS vegetation and thermal:** resolve spatial provenance and QC metadata before using imported summaries as local evidence.
-6. **PSMSL:** confirm the station identifier and metadata before computing sea-level trends.
-7. **Global rainfall and climate:** do not describe the Chennai daily weather archive as global. Populate GPM/ERA5/GISTEMP or another validated global dataset before presenting global time-series statistics.
+6. **PSMSL:** Chennai station 205 is now identified and ingested. Retain its RLR datum, missing-month gaps and attention flags; never merge the 12 unidentified legacy rows or describe this archive as real-time tsunami monitoring.
+7. **Global rainfall and climate:** GISTEMP v4 now supplies a global monthly temperature-anomaly series, but no GPM IMERG rainfall series is ingested. Do not describe the Chennai NASA POWER grid as global or equate the global anomaly series with Chennai temperature.
 
 ## Flood page interpretation and completeness
 
@@ -86,7 +85,7 @@ The intelligence workspace adds the following pages while preserving the main we
 - Weather Radar: RainViewer past radar frames only, with attribution. It does not request future nowcast frames or label radar reflectivity as station rainfall.
 - Ensemble Forecasting: compares Open-Meteo ECMWF IFS 0.25°, NCEP GFS Global and DWD ICON Global output when each model endpoint responds. Model spread is a simple disagreement range, not a calibrated probability or confidence interval.
 - Weather Station Network: reuses the station-readiness endpoint and raw NOAA GHCNh report series. Raw reports are not treated as QC-eligible observations unless the configured source-specific rules accept them.
-- Flood Inundation Mapping: shows imported India Flood Inventory geocoded event locations and district summaries. This is not a satellite-derived flood boundary or live inundation layer.
+- Flood Inundation Mapping: reads the 6,876-row India Flood Inventory and district summaries, but the current inventory has zero rows with both latitude and longitude populated. Do not expect map markers until source-backed coordinates are added; this is not a satellite-derived flood boundary or live inundation layer.
 - Landslide Susceptibility Screening: shows rainfall forecast context and explicitly reports missing terrain, soil, geology, land-cover and independently labelled landslide data. It does not calculate susceptibility probability.
 - River Intelligence: bounded query of stored Tamil Nadu raw water-level records with timestamps and source review flags. No generic danger threshold is inferred.
 - Multi-Hazard Interaction: documents the evidence chain to support research; no calibrated cascading-hazard predictor is claimed.
@@ -100,7 +99,7 @@ The intelligence workspace adds the following pages while preserving the main we
 
 - GPM IMERG remains unavailable until authenticated product ingestion is completed and verified. No IMERG values or graphs are fabricated.
 - The 68-row MODIS LST archive remains identified as sampled tile-level summary data with missing QC fields; it is not promoted to full-area thermal coverage.
-- Forecast validation result tables were empty at implementation time; the interface therefore reports validation as not yet evaluated.
+- Forecast validation remains not evaluated: 480 forecast prediction rows and 10 archive runs exist, but `forecast_verification_results` has 0 accepted pairs, `model_comparison_runs` has 0 runs and `model_comparison_event_scores` has 0 scores. Do not show accuracy or event-classification metrics until independently sourced matches and held-out labels exist.
 - The 6,876-row India Flood Inventory is historical event inventory data. Point markers do not represent a flood footprint.
 - NOAA raw station reports remain separate from QC-eligible numeric observations.
 - Supabase service-role access is confined to the server-side Edge Function; no secret key is added to browser JavaScript.
@@ -124,10 +123,10 @@ The first GDACS/USGS archive attempt returned Supabase Edge Runtime HTTP 546 (`W
 
 ## Remaining new-tab data gaps
 
-- **Forecast Validation:** `forecast_verification_results`, `model_comparison_runs` and `model_comparison_event_scores` are still empty in this audit. Do not report accuracy metrics until valid, time-matched reference observations and held-out event labels are ingested.
+- **Forecast Validation:** 480 forecast predictions and 10 archive runs are stored, but `forecast_verification_results`, `model_comparison_runs` and `model_comparison_event_scores` remain empty. Do not report accuracy metrics until valid, time-matched reference observations and held-out event labels are ingested.
 - **Landslide Screening:** no spatially matched soil, geology, validated terrain raster or geocoded landslide outcome archive is connected. The 3×3 elevation request is only a local terrain sample.
-- **Climate Analytics:** `historical_climate_observations` remains empty; the available daily historical weather archive is the Chennai reference point, not global climate coverage.
-- **MODIS vegetation:** the pixel-level 16-day table remains empty and the existing summary series remains under spatial-provenance review. Do not use it as Chennai-local evidence.
+- **Climate Analytics:** the archive now contains 16,772 daily NASA POWER Chennai-grid rows (1981–2 Dec 2026) and 1,762 monthly NASA GISTEMP global anomaly rows (1880–Oct 2026). They are distinct spatial products; neither is a homogeneous Chennai station record, and GISTEMP is not local rainfall data.
+- **MODIS vegetation:** the pixel-level 16-day table remains empty and the 1,228-row summary series remains under spatial-provenance review. Do not use it as Chennai-local evidence.
 - **Traffic Impact:** live provider responses and route calculations are not yet stored as a long-term, quality-controlled traffic observation archive.
 - **Infrastructure / Digital Twin:** imported drainage, waterway and water-body features are available, but structural condition, connected network topology, surveyed drainage capacity and population exposure are not present.
 
