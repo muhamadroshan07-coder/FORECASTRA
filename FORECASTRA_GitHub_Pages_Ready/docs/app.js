@@ -2890,9 +2890,9 @@ function renderNoaaRawReportCharts(station) {
     intelNotice('Raw METAR report strings are not automatically accepted as numerical observations. Source-specific quality rules stay separate from raw archive context.','warning');
   }
   function floodMappingPage(){
-    return pageHeading('Flood Inundation Mapping','Explore geocoded historical flood inventory records and district-level historical summaries','<button class="secondary-btn" id="refreshFloodMap">↻ Refresh inventory</button>')+
-    '<div id="floodMapStatus" class="info-strip">Loading historical flood inventory…</div><div id="floodMapMetrics"></div><div id="floodEventMap" class="intel-map intel-map-tall"></div><div id="floodEventTable" style="margin-top:14px"></div>'+
-    intelNotice('Markers represent reported historical event locations. They are not satellite-derived flood boundaries, live flood extent, flood depth or a current hazard forecast.','warning');
+    return pageHeading('Flood Inundation Mapping','Explore imported event records and district flood summaries; map only records with verified coordinates','<button class="secondary-btn" id="refreshFloodMap">↻ Refresh inventory</button>')+
+    '<div id="floodMapStatus" class="info-strip">Loading historical flood inventory and district summaries…</div><div id="floodMapMetrics"></div><div id="floodEventMap" class="intel-map intel-map-tall"></div><div id="floodEventTable" style="margin-top:14px"></div>'+
+    intelNotice('An event is mapped only when its source record contains verified latitude and longitude. Un-geocoded events and district aggregates remain tables; no location is invented. The page does not contain satellite-derived flood boundaries, live inundation or flood depth.','warning');
   }
   function landslideScreeningPage(){
     return pageHeading('Landslide Susceptibility Screening','Review rainfall context and the terrain evidence required for a defensible susceptibility model')+
@@ -3045,16 +3045,29 @@ function renderNoaaRawReportCharts(station) {
     status.textContent='Retrieved '+success.length+' of '+models.length+' ensemble-model feeds at '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.'+(failures.length?' Some feeds were unavailable.':'');
   }
   async function loadFloodMapping(){
-    const status=$('floodMapStatus'),metrics=$('floodMapMetrics'),table=$('floodEventTable');if(!status)return;status.textContent='Retrieving geocoded historical flood inventory…';
+    const status=$('floodMapStatus'),metrics=$('floodMapMetrics'),table=$('floodEventTable');if(!status)return;
+    status.textContent='Retrieving geocoded events, un-geocoded inventory rows and district summaries…';
     try{
-      const data=await callIntelligenceHub('flood');state.floodIntelData=data;const events=data.events||[],area=data.districtArea||[],impact=data.districtImpact||[];
-      metrics.innerHTML='<div class="metric-grid">'+metric('GEOLOCATED EVENTS',events.length,'','Returned inventory locations')+metric('DISTRICT AREA SUMMARIES',area.length,'','Historical imported summaries')+metric('DISTRICT IMPACT SUMMARIES',impact.length,'','Historical imported summaries')+'</div>';
+      const data=await callIntelligenceHub('flood');state.floodIntelData=data;
+      const events=data.events||[],unlocated=data.ungeocodedEvents||[],area=data.districtArea||[],impact=data.districtImpact||[];
+      metrics.innerHTML='<div class="metric-grid">'+metric('GEOCODED EVENTS',data.geocodedCount??events.length,'','Only these records may appear as map markers')+metric('UN-GEOCODED EVENTS',data.ungeocodedCount??unlocated.length,'','Coordinates not present in imported row')+metric('DISTRICT AREA ROWS',area.length,'','Historical imported summaries')+metric('DISTRICT IMPACT ROWS',impact.length,'','Historical imported summaries')+'</div>';
       const map=intelMapCreate('floodEventMap',[20,78],4);
-      if(map){events.forEach(e=>{const lat=Number(e.latitude),lon=Number(e.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lon))return;L.circleMarker([lat,lon],{radius:5,color:'#e5a13b',weight:1,fillOpacity:.75}).addTo(map).bindPopup('<strong>'+escapeHTML(e.location||e.districts||'Historical event')+'</strong><br>'+escapeHTML(e.state||'')+'<br>'+escapeHTML(e.start_date||'Date unavailable')+'<br>'+escapeHTML(e.main_cause||'Cause not supplied'));});const pts=events.filter(e=>Number.isFinite(Number(e.latitude))&&Number.isFinite(Number(e.longitude))).slice(0,400).map(e=>[Number(e.latitude),Number(e.longitude)]);if(pts.length)map.fitBounds(pts,{padding:[24,24],maxZoom:6});}
-      const rows=events.slice(0,30).map(e=>'<tr><td>'+escapeHTML(e.location||e.districts||'Unspecified')+'</td><td>'+escapeHTML(e.state||'—')+'</td><td>'+escapeHTML(e.start_date||'—')+'</td><td>'+escapeHTML(e.main_cause||'—')+'</td><td>'+escapeHTML(e.severity||'Not supplied')+'</td><td>'+escapeHTML(e.event_source||'—')+'</td></tr>').join('');
-      table.innerHTML='<section class="content-card"><h3>IMPORTED EVENT RECORDS · FIRST 30</h3><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>LOCATION</th><th>STATE</th><th>START</th><th>CAUSE</th><th>SEVERITY</th><th>SOURCE</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>';
-      status.textContent=data.note||'Historical inventory loaded.';
-    }catch(error){status.innerHTML='<span class="warning-text">Historical inventory unavailable: '+escapeHTML(error?.message||String(error))+'</span>';}
+      if(map){
+        events.forEach(event=>{
+          const lat=Number(event.latitude),lon=Number(event.longitude);
+          if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+          L.circleMarker([lat,lon],{radius:5,color:'#e5a13b',weight:1,fillOpacity:.75}).addTo(map)
+            .bindPopup('<strong>'+escapeHTML(event.location||event.districts||'Historical event')+'</strong><br>'+escapeHTML(event.state||'')+'<br>'+escapeHTML(event.start_date||'Date unavailable')+'<br>'+escapeHTML(event.main_cause||'Cause not supplied'));
+        });
+        const points=events.filter(event=>Number.isFinite(Number(event.latitude))&&Number.isFinite(Number(event.longitude))).map(event=>[Number(event.latitude),Number(event.longitude)]);
+        if(points.length)map.fitBounds(points,{padding:[24,24],maxZoom:6});
+      }
+      const eventRows=unlocated.slice(0,100).map(event=>'<tr><td>'+escapeHTML(event.location||event.districts||'Unspecified')+'</td><td>'+escapeHTML(event.state||'—')+'</td><td>'+escapeHTML(event.start_date||'—')+'</td><td>'+escapeHTML(event.main_cause||'—')+'</td><td>'+escapeHTML(event.severity||'Not supplied')+'</td><td>'+escapeHTML(event.event_source||'—')+'</td></tr>').join('');
+      const areaRows=area.slice(0,100).map(row=>'<tr><td>'+escapeHTML(row.Dist_Name||'—')+'</td><td>'+escapeHTML(row.Corrected_Percent_Flooded_Area??row.Percent_Flooded_Area??'—')+'</td><td>'+escapeHTML(row.Permanant_Water??'—')+'</td><td>'+escapeHTML(row.import_source||'—')+'</td></tr>').join('');
+      const impactRows=impact.slice(0,100).map(row=>'<tr><td>'+escapeHTML(row.Dist_Name||'—')+'</td><td>'+escapeHTML(row.Population??'—')+'</td><td>'+escapeHTML(row.Human_fatality??'—')+'</td><td>'+escapeHTML(row.Human_injured??'—')+'</td><td>'+escapeHTML(row.Mean_Flood_Duration??'—')+'</td></tr>').join('');
+      table.innerHTML='<section class="content-card"><h3>HISTORICAL FLOOD INVENTORY · UN-GEOCODED ROWS</h3><p class="metric-foot">First 100 of '+Number(data.ungeocodedCount||unlocated.length).toLocaleString('en-IN')+' records. A table row is not assigned a map location when coordinates are missing.</p><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>LOCATION</th><th>STATE</th><th>START</th><th>CAUSE</th><th>SEVERITY</th><th>SOURCE</th></tr></thead><tbody>'+(eventRows||'<tr><td colspan="6" class="empty-cell">No un-geocoded records were returned.</td></tr>')+'</tbody></table></div></section><div class="two-col" style="margin-top:14px"><section class="content-card"><h3>DISTRICT FLOODED-AREA SUMMARIES</h3><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>DISTRICT</th><th>AREA %</th><th>PERMANENT WATER</th><th>SOURCE</th></tr></thead><tbody>'+areaRows+'</tbody></table></div></section><section class="content-card"><h3>DISTRICT IMPACT SUMMARIES</h3><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>DISTRICT</th><th>POPULATION</th><th>FATALITIES</th><th>INJURED</th><th>MEAN DURATION</th></tr></thead><tbody>'+impactRows+'</tbody></table></div></section></div>';
+      status.textContent=(data.note||'Historical flood inventory loaded.')+' · '+Number(data.inventoryCount||unlocated.length+events.length).toLocaleString('en-IN')+' inventory records.';
+    }catch(error){status.innerHTML='<span class="warning-text">Historical flood evidence unavailable: '+escapeHTML(error?.message||String(error))+'</span>';}
   }
   async function loadRiverIntelligence(){
     const status=$('riverIntelStatus'),metrics=$('riverIntelMetrics'),table=$('riverIntelTable');if(!status)return;status.textContent='Retrieving source records around the selected coordinates…';
