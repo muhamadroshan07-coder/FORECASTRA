@@ -1482,7 +1482,7 @@
         {title:'Thermal: MODIS',text:'Land-surface temperature is retrieved from thermal infrared measurements. It is not the same as 2-metre air temperature and cloudy or invalid pixels must be excluded using product quality flags.'},
         {title:'Acquisition timing',text:'A satellite archive is not a continuous video. Revisit intervals, orbit tracks, cloud cover, swath geometry and processing versions create gaps. Always show acquisition date and product ID.'}
       ],
-      charts:[{id:'topicModisChart',title:'Existing MODIS land-surface temperature records',description:'The graph below uses the 68 MODIS daily summary rows already stored in FORECASTRA. The imported rows have no populated day/night QC flags, so treat them as exploratory, not QA-screened evidence.',empty:'No stored MODIS thermal values were returned.'},{id:'topicModisVegetationChart',title:'Imported MODIS NDVI / EVI summary · location unresolved',description:'This is an import-integrity view only. Companion-file metadata conflicts with the imported tile, so these values must not be interpreted as Chennai vegetation conditions.',empty:'No imported vegetation summary rows were returned.'},{id:'topicSentinelChart',title:'Sentinel acquisition history',description:'A timeline will be added after Sentinel catalogue search results and acquisitions are ingested.',empty:'Sentinel-1 and Sentinel-2 are registered in the catalogue, but no acquisition records have been stored yet.'}]
+      charts:[{id:'topicModisChart',title:'MODIS land-surface temperature · Terra and Aqua',description:'Daily summary values are converted from Kelvin to °C for readability. The archive is short (November–December 2015) and its day/night quality flags are missing, so the plotted values are exploratory rather than QA-screened.',empty:'No stored MODIS thermal values were returned.'},{id:'topicModisVegetationChart',title:'MODIS vegetation indexes · NDVI and EVI',description:'The graph shows the imported 16-day composite means for one MODIS tile. NDVI and EVI are unitless vegetation indexes; higher positive values generally indicate greener vegetation, but they are not direct measurements of biomass or plant health. The tile/location identity conflict means this is not a validated Chennai series.',empty:'No imported vegetation summary rows were returned.'},{id:'topicModisVegetationQaChart',title:'MODIS vegetation pixel-quality coverage',description:'Percent of pixels in each imported composite marked as passing the product QA filter. High QA coverage describes the imported product quality flag; it does not resolve the geographic identity warning.',empty:'No vegetation QA percentage values were imported.'},{id:'topicSentinelChart',title:'Sentinel-1 / Sentinel-2 acquisition history',description:'No Sentinel acquisition records are stored yet. Source registration alone is not an ingested acquisition or image asset.',empty:'0 verified Sentinel-1/2 acquisitions are stored. No timeline is drawn until real catalogue acquisitions are imported.'}]
     }
   };
 
@@ -1599,7 +1599,7 @@
         // Each evidence graph loads independently so one unavailable dataset cannot hide the others.
         try {
           const thermal=await state.supabase.from('modis_thermal_daily')
-            .select('observation_date,satellite,product_id,lst_day,lst_night,lst_unit,qc_day,qc_night',{count:'exact'})
+            .select('observation_date,satellite,product_id,lst_day,lst_night,lst_unit,qc_day,qc_night,extra_data',{count:'exact'})
             .order('observation_date',{ascending:true}).limit(1000);
           if(thermal.error)throw thermal.error;
           const rows=Array.isArray(thermal.data)?thermal.data.filter(row=>row.observation_date):[];
@@ -1607,16 +1607,31 @@
             const dates=[...new Set(rows.map(row=>String(row.observation_date)))].sort();
             const platforms=[...new Set(rows.map(row=>String(row.satellite||'Unknown')))].sort();
             const series=[];
+            const convertToCelsius=(value,unit)=>{
+              if(value===null||value===undefined||value===''||!Number.isFinite(Number(value)))return null;
+              const numeric=Number(value),normalized=String(unit||'').trim().toLowerCase();
+              if(normalized==='k'||normalized==='kelvin')return numeric-273.15;
+              if(normalized==='c'||normalized==='°c'||normalized==='degc'||normalized==='celsius')return numeric;
+              return null;
+            };
             platforms.forEach(platform=>{
-              const byDate=new Map(rows.filter(row=>String(row.satellite||'Unknown')===platform).map(row=>[String(row.observation_date),row]));
+              const platformRows=rows.filter(row=>String(row.satellite||'Unknown')===platform);
+              const meanFor=(date,field)=>{
+                const values=platformRows.filter(row=>String(row.observation_date)===date)
+                  .map(row=>convertToCelsius(row[field],row.lst_unit)).filter(Number.isFinite);
+                return values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null;
+              };
               const terra=platform.toLowerCase()==='terra';
-              series.push({label:platform+' day LST (K)',data:dates.map(date=>{const value=byDate.get(date)?.lst_day;return value===null||value===undefined?null:Number(value);}),borderColor:terra?'#ffb35b':'#e6c66b',pointRadius:2,tension:.08});
-              series.push({label:platform+' night LST (K)',data:dates.map(date=>{const value=byDate.get(date)?.lst_night;return value===null||value===undefined?null:Number(value);}),borderColor:terra?'#56b9e9':'#9b8be8',pointRadius:2,tension:.08,borderDash:[5,3]});
+              series.push({label:platform+' day LST (°C)',data:dates.map(date=>meanFor(date,'lst_day')),borderColor:terra?'#ffb35b':'#e6c66b',pointRadius:2,tension:.08});
+              series.push({label:platform+' night LST (°C)',data:dates.map(date=>meanFor(date,'lst_night')),borderColor:terra?'#56b9e9':'#9b8be8',pointRadius:2,tension:.08,borderDash:[5,3]});
             });
-            chart('topicModisChart','line',dates,series,{scales:{y:{title:{display:true,text:'Stored land-surface temperature (K)'},ticks:{color:'#90a4b8'}}}});
-            const missingQc=rows.filter(row=>row.qc_day===null||row.qc_night===null).length;
-            const units=[...new Set(rows.map(row=>String(row.lst_unit||'').trim()).filter(Boolean))];
-            setArchiveChartMessage('topicModisChart',(thermal.count??rows.length)+' stored MODIS records · '+dates[0]+' to '+dates[dates.length-1]+' · '+platforms.join(' / ')+' · '+missingQc+' records have missing day or night QC flags. Units: '+(units.join(', ')||'not supplied')+'. Exploratory only; not QA-screened.');
+            const unsupportedUnits=[...new Set(rows.map(row=>String(row.lst_unit||'').trim()).filter(unit=>unit&&!/^(k|kelvin|c|°c|degc|celsius)$/i.test(unit)))];
+            chart('topicModisChart','line',dates,series,{scales:{y:{title:{display:true,text:'Land-surface temperature (°C)'},ticks:{color:'#90a4b8'}}}});
+            const missingDayQc=rows.filter(row=>row.qc_day===null||row.qc_day===undefined).length;
+            const missingNightQc=rows.filter(row=>row.qc_night===null||row.qc_night===undefined).length;
+            const tiles=[...new Set(rows.map(row=>row.extra_data?.source_tile).filter(Boolean))].join(', ')||'not recorded';
+            const sourceUnits=[...new Set(rows.map(row=>String(row.lst_unit||'').trim()).filter(Boolean))].join(', ')||'not supplied';
+            setArchiveChartMessage('topicModisChart',(thermal.count??rows.length)+' stored records across '+dates.length+' observation dates · '+dates[0]+' to '+dates[dates.length-1]+' · '+platforms.join(' / ')+' · tile '+tiles+'. Source units: '+sourceUnits+'; Kelvin values converted using °C = K − 273.15. Missing day QC: '+missingDayQc+'/'+rows.length+'; missing night QC: '+missingNightQc+'/'+rows.length+'. '+(unsupportedUnits.length?'Unsupported source units excluded from the graph: '+unsupportedUnits.join(', ')+'. ':'')+'Exploratory only; missing QC means the values are not quality-screened.');
           }else setArchiveChartMessage('topicModisChart','No MODIS thermal records were returned by Supabase.',false);
         }catch(error){
           setArchiveChartMessage('topicModisChart','MODIS thermal query failed: '+error.message+'. Other Earth Observation graphs will still load.',true);
@@ -1624,7 +1639,7 @@
 
         try {
           const vegetation=await state.supabase.from('modis_vegetation_summary_stats')
-            .select('date,product,band,mean,percent_pixels_pass_qa,tile,location_flag')
+            .select('date,product,band,mean,percent_pixels_pass_qa,pixels_pass_qa,count,tile,location_flag')
             .eq('product','MOD13Q1').order('date',{ascending:true}).limit(2000);
           if(vegetation.error)throw vegetation.error;
           const records=Array.isArray(vegetation.data)?vegetation.data.filter(row=>row.date):[];
@@ -1632,7 +1647,7 @@
           const evi=records.filter(row=>row.band==='250m_16_days_EVI');
           if(ndvi.length||evi.length){
             const dates=[...new Set(records.map(row=>String(row.date)))].sort();
-            const makeMap=rows=>{
+            const meanByDate=rows=>{
               const grouped=new Map();
               rows.forEach(row=>{
                 const key=String(row.date),value=row.mean===null||row.mean===undefined?null:Number(row.mean);
@@ -1641,20 +1656,43 @@
               });
               return new Map([...grouped].map(([key,values])=>[key,values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null]));
             };
-            const ndviMap=makeMap(ndvi),eviMap=makeMap(evi);
+            const qaByDate=rows=>{
+              const grouped=new Map();
+              rows.forEach(row=>{
+                const key=String(row.date),value=row.percent_pixels_pass_qa===null||row.percent_pixels_pass_qa===undefined?null:Number(row.percent_pixels_pass_qa);
+                if(!grouped.has(key))grouped.set(key,[]);
+                if(Number.isFinite(value))grouped.get(key).push(value);
+              });
+              return new Map([...grouped].map(([key,values])=>[key,values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null]));
+            };
+            const ndviMap=meanByDate(ndvi),eviMap=meanByDate(evi);
+            const ndviQa=qaByDate(ndvi),eviQa=qaByDate(evi);
             chart('topicModisVegetationChart','line',dates,[
-              {label:'Imported NDVI · unitless',data:dates.map(date=>ndviMap.get(date)??null),borderColor:'#59c5a2',pointRadius:0,tension:.12},
-              {label:'Imported EVI · unitless',data:dates.map(date=>eviMap.get(date)??null),borderColor:'#8ca9ef',pointRadius:0,tension:.12}
-            ],{scales:{y:{title:{display:true,text:'Vegetation index · unitless'},ticks:{color:'#90a4b8'}}}});
+              {label:'NDVI mean · unitless',data:dates.map(date=>ndviMap.get(date)??null),borderColor:'#59c5a2',pointRadius:0,tension:.12},
+              {label:'EVI mean · unitless',data:dates.map(date=>eviMap.get(date)??null),borderColor:'#8ca9ef',pointRadius:0,tension:.12}
+            ],{scales:{y:{min:-1,max:1,title:{display:true,text:'Vegetation index · unitless'},ticks:{color:'#90a4b8'}}}});
+            const qaRows=records.filter(row=>row.percent_pixels_pass_qa!==null&&row.percent_pixels_pass_qa!==undefined&&Number.isFinite(Number(row.percent_pixels_pass_qa)));
+            if(qaRows.length){
+              chart('topicModisVegetationQaChart','line',dates,[
+                {label:'NDVI pixels passing product QA (%)',data:dates.map(date=>ndviQa.get(date)??null),borderColor:'#59c5a2',pointRadius:0,tension:.1},
+                {label:'EVI pixels passing product QA (%)',data:dates.map(date=>eviQa.get(date)??null),borderColor:'#8ca9ef',pointRadius:0,tension:.1}
+              ],{scales:{y:{min:0,max:100,title:{display:true,text:'Pixels passing product QA (%)'},ticks:{color:'#90a4b8'}}}});
+            }else setArchiveChartMessage('topicModisVegetationQaChart','No QA-pass percentage values were supplied with the imported vegetation summaries.',false);
             const tileList=[...new Set(records.map(row=>row.tile).filter(Boolean))].join(', ')||'not supplied';
-            const qaValues=records.map(row=>row.percent_pixels_pass_qa).filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value)));
-            const qaText=qaValues.length?'QA-pass metadata present on '+qaValues.length+'/'+records.length+' summary rows':'QA-pass metadata not supplied';
-            setArchiveChartMessage('topicModisVegetationChart',records.length+' imported summary rows · '+dates[0]+' to '+dates[dates.length-1]+' · tile '+tileList+' · '+qaText+'. Spatial identity conflict remains unresolved; import-integrity evidence only, not Chennai vegetation or forecast input.');
-          }else setArchiveChartMessage('topicModisVegetationChart','No MODIS vegetation summary rows were returned.',false);
+            const locationFlags=[...new Set(records.map(row=>String(row.location_flag||'').trim()).filter(Boolean))];
+            const qaMean=qaRows.length?qaRows.reduce((sum,row)=>sum+Number(row.percent_pixels_pass_qa),0)/qaRows.length:null;
+            const qaText=qaRows.length?'QA percentage present on '+qaRows.length+'/'+records.length+' rows; unweighted mean '+qaMean.toFixed(1)+'%':'QA-pass metadata not supplied';
+            const locationWarning=locationFlags.length?' Location warning: '+locationFlags.join(' | '):'';
+            setArchiveChartMessage('topicModisVegetationChart',records.length+' imported MOD13Q1 summary rows across '+dates.length+' 16-day composite dates · '+dates[0]+' to '+dates[dates.length-1]+' · tile '+tileList+' · '+qaText+'. NDVI and EVI are dimensionless spectral indexes; they are not direct biomass/plant-health measurements.'+locationWarning+' This series is tile-level import evidence only and must not be labelled Chennai until the source tile and companion pixel file agree.');
+            if(qaRows.length)setArchiveChartMessage('topicModisVegetationQaChart',qaRows.length+' imported QA percentage values · higher percentage means more pixels passed the product-level QA filter. This is not a geographic validation and does not correct the tile/location conflict.');
+          }else {
+            setArchiveChartMessage('topicModisVegetationChart','No MODIS vegetation summary rows were returned.',false);
+            setArchiveChartMessage('topicModisVegetationQaChart','No MODIS vegetation QA rows were returned.',false);
+          }
         }catch(error){
           setArchiveChartMessage('topicModisVegetationChart','MODIS vegetation query failed: '+error.message+'. Thermal and Sentinel status remain available.',true);
         }
-        setArchiveChartMessage('topicSentinelChart','Sentinel-1 and Sentinel-2 are registered as sources, but acquisition metadata and image assets have not yet been ingested. No acquisition timeline can be plotted yet.',false);
+        setArchiveChartMessage('topicSentinelChart','No verified Sentinel-1 or Sentinel-2 acquisition records or image assets are stored in the current database. The catalogue entries only register the sources; they are not ingested scenes. No timeline is plotted.',false);
       }
     } catch(error) {
       HISTORICAL_TOPIC_CONFIG[page].charts.forEach(item=>setArchiveChartMessage(item.id,'Could not load the real data for this graph: '+error.message,true));
