@@ -3718,7 +3718,7 @@ function renderNoaaRawReportCharts(station) {
       const frames=Array.isArray(payload?.radar?.past)?payload.radar.past:[];
       const usableFrames=frames.filter(frame=>
         Number.isFinite(Number(frame?.time))&&
-        /^\/v\d+\/radar\/\d+$/.test(String(frame?.path||''))
+        /^\/v\d+\/radar\/[a-z0-9_-]+$/.test(String(frame?.path||''))
       );
       if(!usableFrames.length)throw new Error('No valid past radar frames are currently available.');
       state.radarFrames=usableFrames;
