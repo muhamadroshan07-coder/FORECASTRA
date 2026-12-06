@@ -2886,8 +2886,9 @@ function renderNoaaRawReportCharts(station) {
   }
   function weatherStationNetworkPage(){
     return pageHeading('Weather Station Network','Inspect station archive coverage, accepted-quality rows and forecast-reference readiness','<button class="secondary-btn" id="refreshStationNetwork">↻ Refresh station status</button>')+
+    '<section class="content-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h3>LIVE CHENNAI AIRPORT METAR · VOMM</h3><p class="metric-foot">AviationWeather.gov station report, kept separate from the delayed NOAA GHCNh archive and its source-specific QC workflow.</p></div><button class="secondary-btn" id="refreshLiveMetar">↻ Fetch latest METAR</button></div><div id="liveMetarStatus" class="info-strip">Waiting for the first live station report request…</div><div id="liveMetarMetrics"></div><div id="liveMetarRaw" class="metric-foot"></div></section>'+
     '<div class="intel-status-row"><span class="status-pill warn" id="stationNetworkStatus">CHECKING</span><span class="intel-muted">NOAA GHCNh is a delayed historical archive, not a live station feed.</span></div><div id="scienceReadinessMetrics"></div><div id="scienceReadinessNotice" class="content-card" style="margin-top:14px"></div><section class="content-card" style="margin-top:14px"><div class="intel-status-row"><span id="noaaRawQualityBadge" class="status-pill warn">RAW ARCHIVE</span><span id="noaaRawStationStatus" class="intel-muted">Raw NOAA report series are being checked.</span></div><div class="noaa-archive-chart-grid"><div class="content-card"><h3>TEMPERATURE · °C</h3><div class="chart-box"><canvas id="noaaTemperatureChart"></canvas></div></div><div class="content-card"><h3>WIND · m/s</h3><div class="chart-box"><canvas id="noaaWindChart"></canvas></div></div><div class="content-card"><h3>HUMIDITY · %</h3><div class="chart-box"><canvas id="noaaHumidityChart"></canvas></div></div></div></section>'+
-    intelNotice('Raw METAR report strings are not automatically accepted as numerical observations. Source-specific quality rules stay separate from raw archive context.','warning');
+    intelNotice('Live AviationWeather.gov METAR values are separate from the NOAA GHCNh raw archive. They are stored with source metadata but are not inserted into the automated QC verification results until a separate acceptance rule has been reviewed.','warning');
   }
   function floodMappingPage(){
     return pageHeading('Flood Inundation Mapping','Explore imported event records and district flood summaries; map only records with verified coordinates','<button class="secondary-btn" id="refreshFloodMap">↻ Refresh inventory</button>')+
@@ -3073,6 +3074,31 @@ function renderNoaaRawReportCharts(station) {
     }).join('')+'</div></section>';
     status.textContent='Retrieved '+success.length+' of '+models.length+' ensemble-model feeds at '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.'+(failures.length?' Some feeds were unavailable.':'');
   }
+  async function loadLiveMetar(){
+    const status=$('liveMetarStatus'),metrics=$('liveMetarMetrics'),raw=$('liveMetarRaw');if(!status)return;
+    if(!state.supabase?.functions?.invoke){status.textContent='Supabase is not connected; live METAR retrieval is unavailable.';return;}
+    status.textContent='Requesting the latest VOMM station report…';
+    try{
+      const {data,error}=await state.supabase.functions.invoke('forecastra-live-metar',{body:{action:'latest'}});
+      if(error)throw new Error(error.message||'Live METAR function request failed.');
+      if(data?.error)throw new Error(data.error);
+      const report=data.report;
+      if(!report){
+        status.textContent=data.note||'No recent VOMM METAR report was returned.';
+        metrics.innerHTML='';
+        if(raw)raw.textContent='';
+        return;
+      }
+      state.liveMetar=data;
+      metrics.innerHTML='<div class="metric-grid">'+metric('AIR TEMPERATURE',num(report.temperatureC),'°C','METAR station VOMM')+metric('DEW POINT',num(report.dewpointC),'°C','Station report')+metric('WIND SPEED',num(report.windSpeedKph),'km/h',report.windDirectionDeg===null?'Direction unavailable':report.windDirectionDeg+'°')+metric('VISIBILITY',num(report.visibilityKm),'km','METAR visibility')+'</div>';
+      status.textContent='Station VOMM · '+(report.observedAt?new Date(report.observedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Observation time not supplied')+' IST · checked '+new Date(data.checkedAt||Date.now()).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.';
+      if(raw)raw.textContent='Raw report: '+(report.rawText||'Not supplied')+' · stored in live observations: '+(data.stored?'yes':'no');
+    }catch(error){
+      status.innerHTML='<span class="warning-text">Live METAR unavailable: '+escapeHTML(error?.message||String(error))+'</span>';
+      if(metrics)metrics.innerHTML='';
+    }
+  }
+
   async function loadFloodMapping(){
     const status=$('floodMapStatus'),metrics=$('floodMapMetrics'),table=$('floodEventTable');if(!status)return;
     status.textContent='Retrieving geocoded events, un-geocoded inventory rows and district summaries…';
