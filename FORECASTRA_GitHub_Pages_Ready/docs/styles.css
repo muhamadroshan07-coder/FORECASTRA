@@ -1253,7 +1253,7 @@ body.research-ai-active html{height:auto!important;min-height:100%!important;ove
 
 /* Always-visible satellite product selector inside the map */
 .thermal-workspace-enhanced .thermal-toolbar {
-  grid-template-columns:minmax(190px,.85fr) minmax(190px,.9fr) minmax(180px,.75fr) auto;
+  grid-template-columns:minmax(170px,.85fr) minmax(170px,.9fr) minmax(145px,.7fr) minmax(145px,.7fr) auto;
 }
 .thermal-map-layer-picker {
   width:286px;
