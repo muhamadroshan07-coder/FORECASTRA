@@ -2,7 +2,6 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  document.body.classList.add('auth-required');
   const state = {
     page: 'Overview',
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
@@ -217,46 +216,6 @@
         };
         state.supabase = window.supabase.createClient(state.config.supabaseUrl, state.config.supabaseAnonKey, clientOptions);
       } catch (error) { console.warn('Supabase client unavailable', error); }
-    }
-  }
-  function setAuthGateMessage(message){
-    const status=$('authGateStatus');if(status)status.textContent=message||'Sign in with Google to open FORECASTRA.';
-  }
-  function setAuthSession(session){
-    state.authSession=session||null;
-    const signedIn=!!session?.user;
-    document.body.classList.toggle('auth-required',!signedIn);
-    const gate=$('authGate'),account=$('authAccountControl'),email=$('authAccountEmail');
-    if(gate)gate.hidden=signedIn;
-    if(account)account.hidden=!signedIn;
-    if(email)email.textContent=session?.user?.email||'Google account';
-    if(!signedIn)setAuthGateMessage('Sign in with Google to open FORECASTRA.');
-  }
-  async function signInWithGoogle(){
-    if(!state.supabase){setAuthGateMessage('Supabase is not configured. Check the public configuration before signing in.');return;}
-    const button=$('googleSignInButton');if(button){button.disabled=true;button.textContent='Connecting to Google…';}
-    setAuthGateMessage('Opening Google sign-in…');
-    try{
-      const redirectTo=window.location.origin+window.location.pathname;
-      const {error}=await state.supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});
-      if(error)throw error;
-    }catch(error){
-      setAuthGateMessage('Google sign-in could not start: '+(error?.message||'Unknown authentication error')+'. Check that Google is enabled in Supabase Auth.');
-      if(button){button.disabled=false;button.textContent='Continue with Google';}
-    }
-  }
-  async function signOutOfForecastra(){
-    if(!state.supabase)return;
-    const button=$('authSignOut');if(button){button.disabled=true;button.textContent='Signing out…';}
-    const {error}=await state.supabase.auth.signOut();
-    if(error){statusToast('Could not sign out: '+error.message,true);if(button){button.disabled=false;button.textContent='Sign out';}}
-  }
-  function bindAuthControls(){
-    $('googleSignInButton')?.addEventListener('click',signInWithGoogle);
-    $('authSignOut')?.addEventListener('click',signOutOfForecastra);
-    if(state.supabase&&!state.authSubscription){
-      const result=state.supabase.auth.onAuthStateChange((_event,session)=>setAuthSession(session));
-      state.authSubscription=result?.data?.subscription||null;
     }
   }
   async function ensureSupabaseResearchConversation() {
@@ -1986,32 +1945,48 @@
       const status=item.status==='active'?'ACTIVE · EXPIRY VERIFIED':item.status==='expired'?'EXPIRED · HISTORICAL':item.status==='cancelled'?'CANCELLED BY ISSUER':'VALIDITY UNKNOWN';
       const message=item.original_message||item.headline||'Original warning text unavailable';
       const link=item.source_url&&/^https:\/\/sachet\.ndma\.gov\.in\//.test(item.source_url)?item.source_url:'https://sachet.ndma.gov.in/';
-      return '<article class="content-card official-alert-card"><span class="status-pill '+(item.status==='active'?'good':'warn')+'">'+status+'</span><div class="eyebrow" style="margin-top:10px">ORIGINAL ISSUER MESSAGE · VERBATIM</div><p class="official-original-copy">'+escapeHTML(message)+'</p><div class="coverage"><div class="list-row"><span>ISSUER</span><strong>'+escapeHTML(item.source_sender||item.source_agency||'Not supplied')+'</strong></div><div class="list-row"><span>AREA</span><strong>'+escapeHTML(item.affected_area||'Not supplied')+'</strong></div><div class="list-row"><span>SEVERITY · URGENCY · CERTAINTY</span><strong>'+escapeHTML([item.severity,item.urgency,item.certainty].filter(Boolean).join(' · ')||'Not supplied')+'</strong></div><div class="list-row"><span>ISSUED</span><strong>'+escapeHTML(time(item.source_sent_at||item.issued_at))+'</strong></div><div class="list-row"><span>EXPIRES</span><strong>'+escapeHTML(time(item.expires_at))+'</strong></div></div>'+(item.original_description?'<p>'+escapeHTML(item.original_description)+'</p>':'')+(item.original_instruction?'<p><strong>Issuer instruction:</strong> '+escapeHTML(item.original_instruction)+'</p>':'')+'<a class="text-link" href="'+escapeHTML(link)+'" target="_blank" rel="noopener noreferrer">Open original SACHET bulletin ↗</a></article>';
+      const authority=officialAuthorityPortal(item);
+      return '<article class="content-card official-alert-card"><span class="status-pill '+(item.status==='active'?'good':'warn')+'">'+status+'</span><div class="eyebrow" style="margin-top:10px">ORIGINAL ISSUER MESSAGE · VERBATIM</div><p class="official-original-copy">'+escapeHTML(message)+'</p><div class="coverage"><div class="list-row"><span>ISSUING AGENCY</span><strong>'+escapeHTML(item.source_sender||item.source_agency||'Not supplied')+'</strong></div><div class="list-row"><span>AREA</span><strong>'+escapeHTML(item.affected_area||'Not supplied')+'</strong></div><div class="list-row"><span>SEVERITY · URGENCY · CERTAINTY</span><strong>'+escapeHTML([item.severity,item.urgency,item.certainty].filter(Boolean).join(' · ')||'Not supplied')+'</strong></div><div class="list-row"><span>ISSUED</span><strong>'+escapeHTML(time(item.source_sent_at||item.issued_at))+'</strong></div><div class="list-row"><span>EXPIRES</span><strong>'+escapeHTML(time(item.expires_at))+'</strong></div></div><div class="official-warning-links"><a href="'+escapeHTML(link)+'" target="_blank" rel="noopener noreferrer">Original CAP bulletin · NDMA SACHET ↗</a>'+(authority?' · <a href="'+escapeHTML(authority.url)+'" target="_blank" rel="noopener noreferrer">Issuing authority portal · '+escapeHTML(authority.name)+' ↗</a>':'')+'</div></article>';
     }).join('');
   }
 
+  function officialAuthorityPortal(item){
+    const issuer=String(item?.source_sender||'').toLowerCase();
+    const context=[item?.hazard_type,item?.event_name,item?.original_message,item?.headline].filter(Boolean).join(' ').toLowerCase();
+    if(/\b(imd|india meteorological department|meteorological department)\b/.test(issuer)) return {name:'India Meteorological Department (IMD)',url:'https://mausam.imd.gov.in/'};
+    if(/\b(cwc|central water commission)\b/.test(issuer)) return {name:'Central Water Commission (CWC)',url:'https://ffs.india-water.gov.in/'};
+    if(/\b(incois|indian national centre for ocean information services)\b/.test(issuer)||/tsunami|storm surge|high wave/.test(context)) return {name:'INCOIS Tsunami / Ocean Warning Centre',url:'https://tsunami.incois.gov.in/TEWS/'};
+    if(/\b(fsi|forest survey of india)\b/.test(issuer)||/forest fire/.test(context)) return {name:'Forest Survey of India (FSI)',url:'https://fsi.nic.in/'};
+    if(/\b(dgre|defence geoinformatics research establishment)\b/.test(issuer)) return null;
+    if(/\b(tnsdma|tamil nadu state disaster management authority)\b/.test(issuer)) return {name:'Tamil Nadu State Disaster Management Authority',url:'https://tnsdma.tn.gov.in/'};
+    if(/\b(ncs|national center for seismology|national centre for seismology)\b/.test(issuer)) return {name:'National Center for Seismology',url:'https://seismo.gov.in/'};
+    return null;
+  }
+
   function officialForecastWarningsMarkup(){
-    const active=(state.officialAlerts||[]).filter(item=>item.status==='active'||item.status==='unknown');
+    const active=(state.officialAlerts||[]).filter(item=>item.status==='active');
     const parts=String(state.location.name||'').split(',').map(value=>value.trim()).filter(Boolean);
     const place=parts[0]||state.location.name||'selected location';
     const region=parts.slice(1).filter(value=>!/^india$/i.test(value)).join(' ');
     const matches=item=>{
       const area=[item.affected_area,item.original_message,item.original_description,item.original_instruction].filter(Boolean).join(' ').toLowerCase();
       const city=place.toLowerCase(),stateName=region.toLowerCase();
-      const nationwide=area.includes('all india')||area.includes('nationwide')||area.trim()==='india';
+      const nationwide=/all india|nationwide|pan india/.test(area)||area.trim()==='india';
       return nationwide||(city.length>=4&&area.includes(city))||(stateName.length>=4&&area.includes(stateName));
     };
     const relevant=active.filter(matches).slice(0,8);
+    const links='<a href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener noreferrer">NDMA SACHET ↗</a> · <a href="https://mausam.imd.gov.in/" target="_blank" rel="noopener noreferrer">IMD ↗</a> · <a href="https://ffs.india-water.gov.in/" target="_blank" rel="noopener noreferrer">CWC Flood Forecasts ↗</a> · <a href="https://tsunami.incois.gov.in/TEWS/" target="_blank" rel="noopener noreferrer">INCOIS ↗</a>';
     if(!relevant.length){
-      const status=state.indiaWarningMeta?.ok?'No active or validity-unverified SACHET bulletin matched '+place+' in the latest stored feed.':'Official SACHET warnings have not been verified in this session.';
-      return '<section class="forecast-official-section"><div class="forecast-official-heading"><span>OFFICIAL GOVERNMENT WARNINGS</span><a href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener noreferrer">Open SACHET ↗</a></div><p class="forecast-official-empty">'+escapeHTML(status)+' Check the issuing authority for the latest instructions.</p></section>';
+      const checked=state.indiaWarningMeta?.ok?'The latest retrieved NDMA SACHET feed contains no active bulletin matched to '+place+'. This is not an all-clear.':'The official NDMA SACHET feed has not been verified in this session. No safety conclusion can be drawn.';
+      return '<section class="forecast-official-section"><div class="forecast-official-heading"><span>OFFICIAL GOVERNMENT BULLETINS</span><a href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener noreferrer">Open NDMA SACHET ↗</a></div><p class="forecast-official-empty">'+escapeHTML(checked)+'</p><div class="official-warning-links">'+links+'</div></section>';
     }
     const cards=relevant.map(item=>{
       const message=item.original_message||item.headline||'Original issuer message not supplied';
-      const link=item.source_url&&/^https:\/\/sachet\.ndma\.gov\.in\//.test(item.source_url)?item.source_url:'https://sachet.ndma.gov.in/';
+      const capLink=item.source_url&&/^https:\/\/sachet\.ndma\.gov\.in\//.test(item.source_url)?item.source_url:'https://sachet.ndma.gov.in/';
+      const authority=officialAuthorityPortal(item);
       const time=value=>value?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'Not supplied';
-      const validity=item.status==='active'?'ACTIVE · EXPIRY VERIFIED':'VALIDITY NOT VERIFIED';
-      return '<article class="forecast-official-card"><div class="forecast-official-meta"><strong>'+escapeHTML(item.hazard_type||item.event_name||'Official warning')+'</strong><span>'+escapeHTML(validity)+' · '+escapeHTML(item.severity||'Severity not specified')+'</span></div><p class="forecast-official-message">'+escapeHTML(message)+'</p>'+(item.original_description?'<p>'+escapeHTML(item.original_description)+'</p>':'')+(item.original_instruction?'<p class="forecast-official-instruction"><strong>ISSUER INSTRUCTION:</strong> '+escapeHTML(item.original_instruction)+'</p>':'')+'<div class="forecast-official-details"><span>Issuer: '+escapeHTML(item.source_sender||item.source_agency||'NDMA SACHET')+'</span><span>Area: '+escapeHTML(item.affected_area||'Not specified')+'</span><span>Issued: '+escapeHTML(time(item.source_sent_at||item.issued_at))+'</span><span>Expires: '+escapeHTML(time(item.expires_at))+'</span></div><a class="text-link" href="'+escapeHTML(link)+'" target="_blank" rel="noopener noreferrer">Original official bulletin ↗</a></article>';
+      const issuer=item.source_sender||item.source_agency||'NDMA SACHET';
+      return '<article class="forecast-official-card"><div class="forecast-official-meta"><strong>'+escapeHTML(item.hazard_type||item.event_name||'Official warning')+'</strong><span>ACTIVE · EXPIRY VERIFIED · '+escapeHTML(item.severity||'Severity not specified')+'</span></div><p class="forecast-official-message">'+escapeHTML(message)+'</p>'+(item.original_description?'<p>'+escapeHTML(item.original_description)+'</p>':'')+(item.original_instruction?'<p class="forecast-official-instruction"><strong>ISSUER INSTRUCTION:</strong> '+escapeHTML(item.original_instruction)+'</p>':'')+'<div class="forecast-official-details"><span>Issuing agency: '+escapeHTML(issuer)+'</span><span>Area: '+escapeHTML(item.affected_area||'Not specified')+'</span><span>Issued: '+escapeHTML(time(item.source_sent_at||item.issued_at))+'</span><span>Expires: '+escapeHTML(time(item.expires_at))+'</span></div><div class="official-warning-links"><a href="'+escapeHTML(capLink)+'" target="_blank" rel="noopener noreferrer">Original CAP bulletin · NDMA SACHET ↗</a>'+(authority?' · <a href="'+escapeHTML(authority.url)+'" target="_blank" rel="noopener noreferrer">Issuing authority portal · '+escapeHTML(authority.name)+' ↗</a>':'')+'</div></article>';
     }).join('');
     return '<section class="forecast-official-section"><div class="forecast-official-heading"><span>OFFICIAL WARNINGS · MATCHED TO '+escapeHTML(place.toUpperCase())+'</span><a href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener noreferrer">All India SACHET ↗</a></div>'+cards+'</section>';
   }
@@ -3991,7 +3966,7 @@ ${weatherReportHtml(d)}
     $('closeSidebar').addEventListener('click',()=>{$('sidebar').classList.remove('open');$('mobileScrim').classList.remove('show');});
     $('mobileScrim').addEventListener('click',()=>{$('sidebar').classList.remove('open');$('mobileScrim').classList.remove('show');});
   }
-  async function startAuthenticatedWorkspace(){
+  async function startWorkspace(){
     if(state.appStarted)return;
     state.appStarted=true;
     const saved=JSON.parse(localStorage.getItem('forecastraSettings')||'{}');state.settings={...state.settings,...saved};state.settings.forecastDays=[7,14].includes(Number(state.settings.forecastDays))?Number(state.settings.forecastDays):7;try{const localChat=JSON.parse(localStorage.getItem('forecastraResearchChat')||'[]');if(Array.isArray(localChat))state.chat=localChat.filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string').slice(-60);}catch{state.chat=[];}
@@ -4006,13 +3981,7 @@ ${weatherReportHtml(d)}
 
   async function init(){
     await loadConfig();
-    bindAuthControls();
-    if(!state.supabase){setAuthGateMessage('FORECASTRA could not connect to Supabase. Check docs/config.js before signing in.');return;}
-    const {data,error}=await state.supabase.auth.getSession();
-    if(error){setAuthGateMessage('Could not verify your Google sign-in session: '+error.message);return;}
-    if(!data?.session){setAuthSession(null);return;}
-    setAuthSession(data.session);
-    await startAuthenticatedWorkspace();
+    await startWorkspace();
   }
   init().catch(error=>{console.error(error);statusToast(`FORECASTRA could not finish loading: ${error.message}`,true);renderPage();});
 })();
