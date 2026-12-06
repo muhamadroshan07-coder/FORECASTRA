@@ -1147,7 +1147,7 @@ function renderNoaaRawReportCharts(station) {
     return pageHeading('Traffic Impact','Keyless traffic intelligence · police alerts, observed bus speeds, past disruption reports and road routing','<button class="small-btn" data-go="3D Earth">⌖ &nbsp;Choose map point</button><button class="small-btn" id="refreshTrafficContext">↻ &nbsp;Refresh traffic</button>')+
     '<div class="info-strip">No Google API key is required. FORECASTRA reads public traffic observations and uses the OpenStreetMap road network for route estimates. Bus speeds are measured from public buses and are not direct measurements of every car.</div>'+
     '<section class="content-card traffic-location-card"><div class="api-diagnostics-head"><div><h2>LOCATION DETAILS · AUTO-FILL</h2><p class="metric-foot">Use My Location fills these fields from browser GPS and reverse-geocoded place information.</p></div><span class="status-pill off" id="trafficLocationStatus">AWAITING LOCATION</span></div><div class="traffic-location-grid"><div><span>AREA / LOCALITY</span><strong id="trafficLocationLocality">Not filled yet</strong></div><div><span>CITY</span><strong id="trafficLocationCity">Not filled yet</strong></div><div><span>DISTRICT</span><strong id="trafficLocationDistrict">Not filled yet</strong></div><div><span>STATE</span><strong id="trafficLocationState">Not filled yet</strong></div><div><span>POSTAL CODE</span><strong id="trafficLocationPostal">Not filled yet</strong></div><div><span>COUNTRY</span><strong id="trafficLocationCountry">Not filled yet</strong></div><div><span>LATITUDE</span><strong id="trafficLocationLatitude">Not set</strong></div><div><span>LONGITUDE</span><strong id="trafficLocationLongitude">Not set</strong></div><div><span>GPS ACCURACY</span><strong id="trafficLocationAccuracy">Not set</strong></div></div><p class="metric-foot">A destination or actual journey time cannot be inferred from GPS; those remain user-entered values.</p></section>'+
-    '<section class="content-card traffic-india-card"><div class="api-diagnostics-head"><div><h2>LIVE TRAFFIC · ALL SUPPORTED CITY SOURCES</h2><p class="metric-foot">Starts zoomed out across India, then fits the complete returned traffic extent. Toggle bus-speed roads, police alerts, official congestion places and camera locations independently.</p></div><div class="traffic-actions"><button class="small-btn" type="button" id="trafficIndiaOverview">Fit all traffic locations</button><button class="small-btn" type="button" id="trafficMapFocusLocation">Focus my location</button></div></div><div id="trafficIndiaMap" class="traffic-india-map" role="region" aria-label="Interactive India traffic map"></div><div class="traffic-map-legend"><span><i class="traffic-legend-dot" style="background:#35c99a"></i>Faster observed bus roads</span><span><i class="traffic-legend-dot" style="background:#f2ad39"></i>Slower bus roads</span><span><i class="traffic-legend-dot" style="background:#ed625b"></i>Police alerts</span><span><i class="traffic-legend-dot" style="background:#a78bfa"></i>Official congestion places</span><span><i class="traffic-legend-dot" style="background:#39b9db"></i>Traffic cameras</span><span><i class="traffic-legend-dot" style="background:#27c6e6"></i>Selected location</span></div><p class="metric-foot" id="trafficIndiaMapNote">Loading supported Indian city traffic layers… Data is city-specific and does not represent every road or every private vehicle.</p></section>'+
+    '<section class="content-card traffic-india-card"><div class="api-diagnostics-head"><div><h2>LIVE TRAFFIC · ALL SUPPORTED CITY SOURCES</h2><p class="metric-foot">Starts zoomed out across India, then fits the complete returned traffic extent. Top 150 slower observed bus-road segments per city; police alerts, official congestion places and camera locations are shown only where that city publishes them.</p></div><div class="traffic-actions"><button class="small-btn" type="button" id="trafficIndiaOverview">Fit all traffic locations</button><button class="small-btn" type="button" id="trafficMapFocusLocation">Focus my location</button></div></div><div id="trafficIndiaMap" class="traffic-india-map" role="region" aria-label="Interactive India traffic map"></div><div class="traffic-map-legend"><span><i class="traffic-legend-dot" style="background:#35c99a"></i>Faster observed bus roads</span><span><i class="traffic-legend-dot" style="background:#f2ad39"></i>Slower bus roads</span><span><i class="traffic-legend-dot" style="background:#ed625b"></i>Police alerts</span><span><i class="traffic-legend-dot" style="background:#a78bfa"></i>Official congestion places</span><span><i class="traffic-legend-dot" style="background:#39b9db"></i>Traffic cameras</span><span><i class="traffic-legend-dot" style="background:#27c6e6"></i>Selected location</span></div><p class="metric-foot" id="trafficIndiaMapNote">Loading supported Indian city traffic layers… Data is city-specific and does not represent every road or every private vehicle.</p></section>'+
     '<section class="content-card traffic-source-card"><div class="api-diagnostics-head"><div><h2>LIVE TRAFFIC AROUND THE SELECTED LOCATION</h2><p id="trafficSelectedPlace">'+escapeHTML(state.location.name)+' · '+escapeHTML(origin)+'</p></div><span class="status-pill off" id="trafficProviderStatus">NOT YET REFRESHED</span></div><div id="trafficLiveContent"><div class="info-strip">Loading nearby police alerts and observed bus speeds…</div></div><p class="metric-foot">Source: Reclaim Chennai public traffic API · observed public-bus speeds and traffic-police alerts · last checked '+escapeHTML(fetched)+'. Coverage varies by city and road.</p></section>'+
     '<section class="content-card" style="margin-top:12px"><div class="api-diagnostics-head"><div><h2>PAST TRAFFIC / WATERLOGGING ALERTS NEAR THIS POINT</h2><p>Historical police advisories and their published or expected alert windows</p></div><span class="status-pill off" id="trafficHistoryStatus">HISTORY NOT LOADED</span></div><div id="trafficHistoryContent"><div class="info-strip">Historical local alerts will appear after the live lookup identifies the covered city.</div></div><p class="metric-foot">An alert end time can be an expected clearing time, not proof that traffic remained blocked for the entire period. Historical coverage differs by city.</p></section>'+
     '<section class="content-card" style="margin-top:12px"><h2>KEYLESS ROUTE ESTIMATE</h2><p class="metric-foot">OpenStreetMap / OSRM route distance and routing-engine journey time. This is not a live congestion-adjusted car ETA.</p><form id="trafficRouteForm" class="traffic-route-form"><div class="form-grid"><div class="field"><label for="trafficOrigin">START · ADDRESS OR COORDINATES</label><input id="trafficOrigin" maxlength="180" required value="'+escapeHTML(origin)+'" placeholder="e.g. 13.0827, 80.2707"></div><div class="field"><label for="trafficDestination">DESTINATION · ADDRESS OR COORDINATES</label><input id="trafficDestination" maxlength="180" required placeholder="e.g. Anna Nagar or 13.0878, 80.2101"></div></div><div class="traffic-actions"><button class="small-btn" id="trafficUseSelectedPoint" type="button">Use selected map point</button><button class="small-btn" id="trafficUseCurrentLocation" type="button">Use my location</button><button class="primary-btn" id="trafficCalculate" type="submit">Calculate route</button><a class="small-btn" id="trafficOpenGoogleMaps" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Open Google Maps</a></div></form><div id="trafficResult" class="traffic-result">'+routeResult+'</div></section>'+
@@ -1190,6 +1190,36 @@ function renderNoaaRawReportCharts(station) {
     return {locality:locality,city:city,district:districtEntry?.name||result.locality||result.city||'Not supplied',
       state:result.principalSubdivision||'Not supplied',postalCode:result.postcode||'Not supplied',country:result.countryName||'Not supplied'};
   }
+  async function loadTrafficLocationDetails(){
+    const latitude=Number(state.location?.lat),longitude=Number(state.location?.lon);
+    if(!Number.isFinite(latitude)||!Number.isFinite(longitude))return null;
+    const key=latitude.toFixed(5)+','+longitude.toFixed(5);
+    if(state.trafficLocationDetails?.coordinateKey===key){
+      renderTrafficLocationDetails();
+      return state.trafficLocationDetails;
+    }
+    try{
+      const details=await lookupTrafficAddress(latitude,longitude);
+      if(key!==Number(state.location.lat).toFixed(5)+','+Number(state.location.lon).toFixed(5))return null;
+      state.trafficLocationDetails={...details,coordinateKey:key};
+      renderTrafficLocationDetails();
+      const badge=$('trafficLocationStatus');
+      if(badge){
+        badge.textContent='SELECTED POINT · PLACE FOUND';
+        badge.className='status-pill';
+      }
+      return state.trafficLocationDetails;
+    }catch(error){
+      console.warn('Traffic selected-point place lookup unavailable',error);
+      const badge=$('trafficLocationStatus');
+      if(badge){
+        badge.textContent='PLACE LOOKUP UNAVAILABLE';
+        badge.className='status-pill off';
+      }
+      return null;
+    }
+  }
+
   async function applyTrafficLocation(lat,lon,accuracy){
     const latitude=Number(lat),longitude=Number(lon);
     if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||latitude < -90||latitude > 90||longitude < -180||longitude > 180){
@@ -1202,7 +1232,7 @@ function renderNoaaRawReportCharts(station) {
       console.warn('Traffic location reverse lookup unavailable',error);
       details={locality:'Address lookup unavailable',city:'Not supplied',district:'Not supplied',state:'Not supplied',postalCode:'Not supplied',country:'Not supplied'};
     }
-    state.trafficLocationDetails=details;
+    state.trafficLocationDetails={...details,coordinateKey:latitude.toFixed(5)+','+longitude.toFixed(5)};
     const parts=[details.locality,details.city,details.state,details.country].filter(value=>value&&value!=='Not supplied');
     const name=[...new Set(parts)].join(', ')||'Selected GPS location';
     state.location={name:name,lat:latitude,lon:longitude};
@@ -1302,15 +1332,15 @@ function renderNoaaRawReportCharts(station) {
   }
 
   const TRAFFIC_INDIA_CITIES=[
-    {id:'chennai',name:'Chennai',lat:13.0827,lon:80.2707},
-    {id:'bengaluru',name:'Bengaluru',lat:12.9716,lon:77.5946,hasHotspots:true},
-    {id:'hyderabad',name:'Hyderabad',lat:17.3850,lon:78.4867,hasHotspots:true,hasCameras:true},
-    {id:'delhi',name:'Delhi',lat:28.6139,lon:77.2090},
-    {id:'mumbai',name:'Mumbai region',lat:19.0760,lon:72.8777},
-    {id:'pune',name:'Pune',lat:18.5204,lon:73.8567},
-    {id:'ahmedabad',name:'Ahmedabad',lat:23.0225,lon:72.5714},
-    {id:'chandigarh',name:'Chandigarh tricity',lat:30.7333,lon:76.7794},
-    {id:'andhra-pradesh',name:'Andhra Pradesh · Vijayawada locator',lat:16.5062,lon:80.6480}
+    {id:'chennai',name:'Chennai',lat:13.0827,lon:80.2707,hasAlerts:true},
+    {id:'bengaluru',name:'Bengaluru',lat:12.9716,lon:77.5946,hasAlerts:true,hasHotspots:true},
+    {id:'hyderabad',name:'Hyderabad',lat:17.3850,lon:78.4867,hasAlerts:true,hasHotspots:true,hasCameras:true},
+    {id:'delhi',name:'Delhi',lat:28.6139,lon:77.2090,hasAlerts:true},
+    {id:'mumbai',name:'Mumbai region',lat:19.0760,lon:72.8777,hasAlerts:true},
+    {id:'pune',name:'Pune',lat:18.5204,lon:73.8567,hasAlerts:true},
+    {id:'ahmedabad',name:'Ahmedabad',lat:23.0225,lon:72.5714,hasAlerts:false},
+    {id:'chandigarh',name:'Chandigarh tricity',lat:30.7333,lon:76.7794,hasAlerts:true},
+    {id:'andhra-pradesh',name:'Andhra Pradesh · Vijayawada locator',lat:16.5062,lon:80.6480,hasAlerts:false}
   ];
 
   async function trafficFeedResult(url){
@@ -1367,7 +1397,7 @@ function renderNoaaRawReportCharts(station) {
       const base='https://api.reclaim.city/traffic/v1/'+encodeURIComponent(city.id);
       const requests=[
         trafficFeedResult(base),
-        trafficFeedResult(base+'/alerts?state=active&limit=200'),
+        city.hasAlerts?trafficFeedResult(base+'/alerts?state=active&limit=200'):Promise.resolve({data:null,error:null,skipped:true}),
         trafficFeedResult(base+'/speeds?sort=congested&min_buses=2&limit=150'),
         city.hasHotspots?trafficFeedResult(base+'/hotspots'):Promise.resolve({data:null,error:null,skipped:true}),
         city.hasCameras?trafficFeedResult(base+'/cameras?limit=500'):Promise.resolve({data:null,error:null,skipped:true})
@@ -1482,7 +1512,7 @@ function renderNoaaRawReportCharts(station) {
         counts.hotspots+' official congestion places · '+counts.cameras+' mapped traffic cameras · '+
         counts.localSpeeds+' nearby bus-road features and '+counts.localAlerts+' nearby alerts around the selected point.'+
         (failedChecks?' '+failedChecks+' source checks were unavailable.':'')+
-        ' City markers are approximate locators; detailed features appear only where the provider publishes geolocated data.';
+        ' City markers are approximate locators; road lines are a capped sample of slower measured bus roads, and alert / hotspot / camera layers appear only where those feeds are published.';
     }
 
     const cityDataReady=rows.length>0;
@@ -1550,6 +1580,7 @@ function renderNoaaRawReportCharts(station) {
     const updateMapsLink=()=>{const destination=$('trafficDestination')?.value?.trim()||'',from=origin?.value?.trim()||'',params=new URLSearchParams({api:'1',travelmode:'driving'});if(from)params.set('origin',from);if(destination)params.set('destination',destination);const link=$('trafficOpenGoogleMaps');if(link)link.href='https://www.google.com/maps/dir/?'+params.toString();};
     ['trafficOrigin','trafficDestination'].forEach(id=>$(id)?.addEventListener('input',updateMapsLink));updateMapsLink();
     renderTrafficLocationDetails();
+    loadTrafficLocationDetails();
     ensureTrafficIndiaMap();
     $('trafficIndiaOverview')?.addEventListener('click',()=>{fitTrafficIndiaCoverage();});
     $('trafficMapFocusLocation')?.addEventListener('click',()=>{const map=ensureTrafficIndiaMap();if(map&&Number.isFinite(Number(state.location.lat))&&Number.isFinite(Number(state.location.lon)))map.setView([Number(state.location.lat),Number(state.location.lon)],12);});
