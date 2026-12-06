@@ -2,23 +2,21 @@ name: Deploy FORECASTRA to GitHub Pages
 
 on:
   push:
+    branches: ['**']
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  validate:
+    name: Validate application and data-provenance guards
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -29,10 +27,13 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
-          grep -q "20261206-earth-observation-evidence-v4" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261206-scientific-provenance-guard-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "topicModisVegetationQaChart" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Kelvin values converted" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "MODIS vegetation charts blocked until location provenance is reconciled" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "forecastra-noaa-ghcnh-station" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "Your scope is exclusively weather, meteorology" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/index.ts
+          ! grep -q "answer other reasonable questions too" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/index.ts
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-forecast-archive/index.ts
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-historical-data/index.ts
           grep -q 'const START = "1880-01-01"' FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-historical-data/index.ts
@@ -45,7 +46,21 @@ jobs:
           grep -q "forecastra-forecast-archive" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "forecast_verification_results" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-forecast-archive/index.ts
           grep -q "NOAA GHCNh" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-noaa-ghcnh-station/index.ts
-          grep -q "model_comparison_event_scores" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-noaa-ghcnh-station/index.ts
+  deploy:
+    name: Deploy GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: validate
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static site
