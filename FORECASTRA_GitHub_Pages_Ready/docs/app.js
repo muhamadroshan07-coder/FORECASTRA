@@ -2511,6 +2511,12 @@ function renderNoaaRawReportCharts(station) {
     }
   };
 
+  const THERMAL_OPTIONAL_LAYERS={
+    modisNdvi:{layer:'MODIS_Terra_NDVI_8Day',label:'MODIS Terra · NDVI · 8-day',detail:'Vegetation greenness index · unitless browse imagery',statusId:'thermalAuxStatusModisNdvi',opacity:.70},
+    modisEvi:{layer:'MODIS_Terra_L3_EVI_16Day',label:'MODIS Terra · EVI · 16-day',detail:'Enhanced vegetation index · unitless browse imagery',statusId:'thermalAuxStatusModisEvi',opacity:.70},
+    weldNdvi:{layer:'Landsat_WELD_NDVI_Global_Monthly',label:'Landsat / WELD · NDVI · monthly',detail:'Monthly global vegetation-index browse imagery',statusId:'thermalAuxStatusWeldNdvi',opacity:.70}
+  };
+
   function thermalSatellitePage() {
     const selectedDate = '';
     return pageHeading('Thermal Satellite','Explore eight thermal products and a separate monthly vegetation-index overlay from the map layer panel') +
@@ -2524,11 +2530,12 @@ function renderNoaaRawReportCharts(station) {
         '<div class="thermal-toolbar">' +
           '<label class="thermal-control thermal-date-control"><span>OBSERVATION DATE</span><input id="thermalDate" type="date" value="' + escapeHTML(selectedDate) + '" max="' + escapeHTML(isoDate()) + '"><small>Leave blank for NASA’s latest available date</small></label>' +
           '<label class="thermal-control"><span>MAP BACKGROUND</span><select id="thermalMapContext"><option value="street" selected>Street map + labels</option><option value="truecolor">NASA satellite true colour</option></select></label>' +
-          '<label class="thermal-control thermal-opacity-control"><span>IMAGE OPACITY <strong id="thermalOpacityValue">40%</strong></span><input id="thermalOpacity" type="range" min="15" max="80" step="5" value="40"></label>' +
+          '<label class="thermal-control thermal-opacity-control"><span>THERMAL OPACITY <strong id="thermalOpacityValue">40%</strong></span><input id="thermalOpacity" type="range" min="15" max="80" step="5" value="40"></label>' +
+          '<label class="thermal-control thermal-opacity-control"><span>SUPPORTING LAYER OPACITY <strong id="thermalAuxOpacityValue">70%</strong></span><input id="thermalAuxOpacity" type="range" min="15" max="90" step="5" value="70"></label>' +
           '<button class="secondary-btn thermal-apply-btn" type="button" id="applyThermalLayer">Apply date / background</button>' +
         '</div>' +
         '<section class="thermal-product-detail content-card">' +
-          '<div class="thermal-product-main"><div class="eyebrow">CURRENT MAP LAYER</div><h3 id="thermalLayerTitle">Land-surface temperature · Daily · daytime</h3><p id="thermalLayerDescription">Choose a thermal dataset from the map layer panel.</p><p class="thermal-interpretation" id="thermalInterpretation">Use the layer selector in the map’s upper-right corner to switch between land-surface and cloud-top temperature.</p></div>' +
+          '<div class="thermal-product-main"><div class="eyebrow">CURRENT MAP LAYER</div><h3 id="thermalLayerTitle">Land-surface temperature · Daily · daytime</h3><p id="thermalLayerDescription">Choose a thermal dataset from the map layer panel.</p><p class="thermal-interpretation" id="thermalInterpretation">Use the map’s layer picker to select a thermal product and independently switch vegetation-index overlays on or off.</p></div>' +
           '<div class="thermal-product-meta">' +
             '<div><span>Satellite / instrument</span><strong id="thermalSatelliteName">Terra / MODIS</strong></div>' +
             '<div><span>Sensor product</span><strong id="thermalSensorProduct">MOD11A1 · Version 6.1</strong></div>' +
@@ -2628,76 +2635,40 @@ function renderNoaaRawReportCharts(station) {
     }, options));
   }
 
-  function setVegetationMapLayer(enabled) {
-    const map = state.thermalMap;
-    const status = $('vegetationLayerStatus');
-    if (!map || !window.L) return;
-    if (!enabled) {
-      if (state.vegetationOverlay) map.removeLayer(state.vegetationOverlay);
-      state.vegetationOverlay = null;
-      if (status) status.textContent = 'Landsat / WELD NDVI overlay is off.';
+  function setThermalAuxiliaryLayer(key,enabled){
+    const map=state.thermalMap,definition=THERMAL_OPTIONAL_LAYERS[key];
+    if(!map||!window.L||!definition)return;
+    state.thermalAuxiliaryEnabled=state.thermalAuxiliaryEnabled||{};
+    state.thermalAuxiliaryLayers=state.thermalAuxiliaryLayers||{};
+    state.thermalAuxiliaryEnabled[key]=Boolean(enabled);
+    const status=$(definition.statusId),existing=state.thermalAuxiliaryLayers[key];
+    if(existing){try{map.removeLayer(existing);}catch{}delete state.thermalAuxiliaryLayers[key];}
+    if(!enabled){
+      if(status)status.textContent='Off';
       syncThermalMapLayerPicker();
       return;
     }
-    if (state.vegetationOverlay) map.removeLayer(state.vegetationOverlay);
-    const requestedDate = $('thermalDate')?.value || 'default';
-    if (status) status.textContent = 'Loading NASA Landsat / WELD monthly NDVI browse layer…';
-    const overlay = thermalWmsLayer('Landsat_WELD_NDVI_Global_Monthly', requestedDate, {
-      format: 'image/png',
-      transparent: true,
-      opacity: 0.72,
-      maxZoom: 9,
-      attribution: 'Landsat / WELD NDVI imagery © NASA EOSDIS GIBS'
+    const requestedDate=$('thermalDate')?.value||'default';
+    const opacity=Number($('thermalAuxOpacity')?.value||70)/100;
+    if(status)status.textContent='Loading NASA GIBS imagery…';
+    const overlay=thermalWmsLayer(definition.layer,requestedDate,{
+      format:'image/png',transparent:true,opacity,
+      maxZoom:9,updateWhenIdle:true,keepBuffer:2,
+      attribution:'Vegetation index browse imagery © NASA EOSDIS GIBS'
     });
-    let loadedTiles = 0;
-    let failedTiles = 0;
-    overlay.on('tileload', () => { loadedTiles += 1; });
-    overlay.on('tileerror', () => { failedTiles += 1; });
-    overlay.on('load', () => {
-      if (state.vegetationOverlay !== overlay) return;
-      if (loadedTiles > 0 && failedTiles === 0) {
-        if (status) status.textContent = 'Landsat / WELD monthly NDVI overlay loaded. GIBS may snap to the nearest available monthly date.';
-      } else if (loadedTiles > 0) {
-        if (status) status.textContent = 'NDVI imagery partially loaded: ' + failedTiles + ' tile(s) failed. Try a nearby date or lower zoom.';
-      } else if (status) {
-        status.textContent = 'No NDVI image tiles returned for this date / extent. Try a nearby month or turn the layer off.';
-      }
+    let loadedTiles=0,failedTiles=0;
+    overlay.on('tileload',()=>{loadedTiles+=1;});
+    overlay.on('tileerror',()=>{failedTiles+=1;});
+    overlay.on('load',()=>{
+      if(state.thermalAuxiliaryLayers[key]!==overlay)return;
+      if(loadedTiles>0&&failedTiles===0){if(status)status.textContent='Loaded · '+loadedTiles+' image tiles · requested '+(requestedDate==='default'?'NASA default date':requestedDate);}
+      else if(loadedTiles>0){if(status)status.textContent='Partially loaded · '+loadedTiles+' tiles succeeded, '+failedTiles+' failed.';}
+      else if(status){status.textContent='No image tiles returned for this area/date. Try another date or zoom out.';}
     });
     overlay.addTo(map);
-    state.vegetationOverlay = overlay;
+    state.thermalAuxiliaryLayers[key]=overlay;
     syncThermalMapLayerPicker();
   }
-
-  function setThermalMapContext(productDate) {
-    const map = state.thermalMap;
-    if (!map || !window.L) return;
-    const context = $('thermalMapContext')?.value || 'street';
-    if (state.thermalBaseLayer) {
-      map.removeLayer(state.thermalBaseLayer);
-      state.thermalBaseLayer = null;
-    }
-    if (state.thermalStreetLayer) {
-      map.removeLayer(state.thermalStreetLayer);
-      state.thermalStreetLayer = null;
-    }
-    if (context === 'truecolor') {
-      state.thermalBaseLayer = thermalWmsLayer(
-        'MODIS_Terra_CorrectedReflectance_TrueColor',
-        productDate,
-        {
-          format: 'image/jpeg',
-          transparent: false,
-          attribution: 'True-colour imagery © NASA EOSDIS GIBS / MODIS'
-        }
-      ).addTo(map);
-    } else {
-      state.thermalStreetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom:18,
-        attribution:'© OpenStreetMap contributors'
-      }).addTo(map);
-    }
-  }
-
   function thermalMapLayerLabel(product) {
     const spacecraft = String(product.satellite || '').split('/')[0].trim();
     const variable = product.science === 'Land surface' ? 'Land surface' : 'Cloud top';
@@ -2705,57 +2676,43 @@ function renderNoaaRawReportCharts(station) {
     return spacecraft + ' · ' + variable + ' · ' + period;
   }
 
-  function buildThermalMapLayerPicker(map) {
-    if (state.thermalLayerControl) {
-      state.thermalLayerControl.remove();
-      state.thermalLayerControl = null;
-      state.vegetationOverlay = null;
-    }
-    const control = L.control({position:'topright'});
-    control.onAdd = () => {
-      const container = L.DomUtil.create('section','thermal-map-layer-picker');
-      container.setAttribute('aria-label','Thermal satellite map layers');
-      const entries = Object.entries(THERMAL_PRODUCTS);
-      const land = entries.filter(([, product]) => product.science === 'Land surface');
-      const clouds = entries.filter(([, product]) => product.science === 'Atmosphere');
-      const makeOption = ([id, product]) => {
-        const checked = id === state.thermalSelectedProduct ? ' checked' : '';
-        return '<label class="thermal-map-layer-option"><input type="radio" name="thermalMapLayerChoice" value="' +
-          escapeHTML(id) + '"' + checked + '><span>' + escapeHTML(thermalMapLayerLabel(product)) + '</span></label>';
+  function buildThermalMapLayerPicker(map){
+    if(state.thermalLayerControl){state.thermalLayerControl.remove();state.thermalLayerControl=null;}
+    const control=L.control({position:'topright'});
+    control.onAdd=()=>{
+      const container=L.DomUtil.create('section','thermal-map-layer-picker');
+      container.setAttribute('aria-label','Thermal satellite and environmental map layers');
+      const entries=Object.entries(THERMAL_PRODUCTS);
+      const land=entries.filter(([,product])=>product.science==='Land surface');
+      const clouds=entries.filter(([,product])=>product.science==='Atmosphere');
+      const makeOption=([id,product])=>{
+        const checked=id===state.thermalSelectedProduct?' checked':'';
+        return '<label class="thermal-map-layer-option"><input type="radio" name="thermalMapLayerChoice" value="'+escapeHTML(id)+'"'+checked+'><span>'+escapeHTML(thermalMapLayerLabel(product))+'</span></label>';
       };
-      container.innerHTML =
-        '<div class="thermal-map-layer-heading"><strong>THERMAL MAP LAYERS</strong><span>Choose one</span></div>' +
-        '<div class="thermal-map-layer-group"><div class="thermal-map-layer-group-title">LAND-SURFACE TEMPERATURE</div>' +
-        land.map(makeOption).join('') + '</div>' +
-        '<div class="thermal-map-layer-group"><div class="thermal-map-layer-group-title">CLOUD-TOP TEMPERATURE</div>' +
-        clouds.map(makeOption).join('') + '</div>' +
-        '<div class="thermal-map-layer-group"><div class="thermal-map-layer-group-title">OPTIONAL VEGETATION OVERLAY · INDEPENDENT LAYER</div>' +
-        '<label class="thermal-map-layer-option"><input type="checkbox" name="vegetationMapLayerChoice" value="Landsat_WELD_NDVI_Global_Monthly"' + (state.vegetationOverlay ? ' checked' : '') + '><span>Landsat / WELD · NDVI · monthly global</span></label>' +
-        '<div class="thermal-map-layer-footer" id="vegetationLayerStatus">Separate from the MODIS thermal products. The imported MODIS vegetation time series remains blocked pending source-tile provenance review.</div></div>' +
-        '<div class="thermal-map-layer-footer">Thermal selection changes only the thermal image. The NDVI checkbox controls its separate overlay.</div>';
+      const auxiliary=Object.entries(THERMAL_OPTIONAL_LAYERS).map(([key,definition])=>{
+        const checked=state.thermalAuxiliaryEnabled?.[key]?' checked':'';
+        return '<label class="thermal-map-layer-option thermal-map-layer-check"><input type="checkbox" data-thermal-aux-layer="'+escapeHTML(key)+'"'+checked+'><span>'+escapeHTML(definition.label)+'<small>'+escapeHTML(definition.detail)+'</small><small id="'+escapeHTML(definition.statusId)+'">'+(checked?'Selected · waiting for tiles':'Off')+'</small></span></label>';
+      }).join('');
+      container.innerHTML=
+        '<div class="thermal-map-layer-heading"><strong>MAP LAYERS</strong><span>Thermal + independent overlays</span></div>'+
+        '<div class="thermal-map-layer-group"><div class="thermal-map-layer-group-title">THERMAL PRODUCT · CHOOSE ONE</div>'+land.map(makeOption).join('')+clouds.map(makeOption).join('')+'</div>'+
+        '<div class="thermal-map-layer-group"><div class="thermal-map-layer-group-title">VEGETATION · INDEPENDENT OVERLAYS</div>'+auxiliary+'</div>'+
+        '<div class="thermal-map-layer-footer">Thermal selection replaces only the thermal product. Each vegetation overlay has its own on/off control and can remain visible with the thermal layer.</div>';
       L.DomEvent.disableClickPropagation(container);
       L.DomEvent.disableScrollPropagation(container);
-      container.addEventListener('change', event => {
-        const target = event.target;
-        if (target && target.matches('input[name="thermalMapLayerChoice"]')) {
-          selectThermalMapLayer(target.value);
-        } else if (target && target.matches('input[name="vegetationMapLayerChoice"]')) {
-          setVegetationMapLayer(target.checked);
-        }
+      container.addEventListener('change',event=>{
+        const target=event.target;
+        if(target&&target.matches('input[name="thermalMapLayerChoice"]'))selectThermalMapLayer(target.value);
+        else if(target&&target.matches('input[data-thermal-aux-layer]'))setThermalAuxiliaryLayer(target.dataset.thermalAuxLayer,target.checked);
       });
       return container;
     };
     control.addTo(map);
-    state.thermalLayerControl = control;
+    state.thermalLayerControl=control;
   }
-
-  function syncThermalMapLayerPicker() {
-    document.querySelectorAll('input[name="thermalMapLayerChoice"]').forEach(input => {
-      input.checked = input.value === state.thermalSelectedProduct;
-    });
-    document.querySelectorAll('input[name="vegetationMapLayerChoice"]').forEach(input => {
-      input.checked = Boolean(state.vegetationOverlay);
-    });
+  function syncThermalMapLayerPicker(){
+    document.querySelectorAll('input[name="thermalMapLayerChoice"]').forEach(input=>{input.checked=input.value===state.thermalSelectedProduct;});
+    document.querySelectorAll('input[data-thermal-aux-layer]').forEach(input=>{input.checked=Boolean(state.thermalAuxiliaryEnabled?.[input.dataset.thermalAuxLayer]);});
   }
 
   function updateThermalProductInfo(productId, product, productDate, checkedAt) {
@@ -2846,7 +2803,7 @@ function renderNoaaRawReportCharts(station) {
     overlay.addTo(map);
     state.thermalOverlay = overlay;
     updateThermalProductInfo(productId, product, productDate, checkedAt);
-    if (state.vegetationOverlay) setVegetationMapLayer(true);
+    Object.entries(state.thermalAuxiliaryEnabled||{}).filter(([,enabled])=>enabled).forEach(([key])=>setThermalAuxiliaryLayer(key,true));
     const opacityValue = $('thermalOpacityValue');
     if (opacityValue) opacityValue.textContent = Math.round(opacity * 100) + '%';
     updateThermalLegend(productId, product);
@@ -2868,7 +2825,7 @@ function renderNoaaRawReportCharts(station) {
       state.thermalStreetLayer = null;
       state.thermalLocationMarker = null;
       state.thermalLayerControl = null;
-      state.vegetationOverlay = null;
+      state.thermalAuxiliaryLayers = {};
     }
     const initialLat = Number.isFinite(state.location?.lat) ? state.location.lat : 20.5937;
     const initialLon = Number.isFinite(state.location?.lon) ? state.location.lon : 78.9629;
@@ -3601,7 +3558,7 @@ function renderNoaaRawReportCharts(station) {
     calculateRainScenario();
   }
   function renderPage() {
-    if (state.thermalMap) { state.thermalMap.remove(); state.thermalMap = null; state.thermalOverlay = null; state.thermalBaseLayer = null; state.thermalStreetLayer = null; state.thermalLocationMarker = null; state.thermalLayerControl = null; state.thermalRequestToken = (state.thermalRequestToken || 0) + 1; }
+    if (state.thermalMap) { state.thermalMap.remove(); state.thermalMap = null; state.thermalOverlay = null; state.thermalBaseLayer = null; state.thermalStreetLayer = null; state.thermalLocationMarker = null; state.thermalLayerControl = null; state.thermalAuxiliaryLayers = {}; state.thermalRequestToken = (state.thermalRequestToken || 0) + 1; }
     (state.intelMaps || []).forEach(map => { try { map.remove(); } catch (_) {} }); state.intelMaps=[]; state.radarOverlay=null;
     destroyCharts(); destroyGlobe();
     const view = $('pageView');
@@ -4020,10 +3977,15 @@ function renderNoaaRawReportCharts(station) {
       $('thermalDate')?.addEventListener('change', applyThermalLayer);
       $('thermalMapContext')?.addEventListener('change', applyThermalLayer);
       $('thermalOpacity')?.addEventListener('input', event => {
-        const value = Number(event.target.value || 40);
-        const label = $('thermalOpacityValue');
-        if (label) label.textContent = value + '%';
-        state.thermalOverlay?.setOpacity(value / 100);
+        const value=Number(event.target.value||40);
+        const label=$('thermalOpacityValue');
+        if(label)label.textContent=value+'%';
+        state.thermalOverlay?.setOpacity(value/100);
+      });
+      $('thermalAuxOpacity')?.addEventListener('input',event=>{
+        const value=Number(event.target.value||70),label=$('thermalAuxOpacityValue');
+        if(label)label.textContent=value+'%';
+        Object.values(state.thermalAuxiliaryLayers||{}).forEach(layer=>layer?.setOpacity(value/100));
       });
       $('refreshThermalViewer')?.addEventListener('click', applyThermalLayer);
       $('centerThermalWorld')?.addEventListener('click', () => state.thermalMap?.setView([18,0],2));
