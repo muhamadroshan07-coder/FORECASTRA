@@ -889,157 +889,167 @@ async function ingestNoaaGhcnDaily(db: ReturnType<typeof createClient>) {
   const stationName = "MADRAS MINAMBAKKAM";
   const latitude = 13.0;
   const longitude = 80.183;
-  const startDate = "1901-01-01";
-  const latestAllowedDate = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000);
-  const endDate = latestAllowedDate.toISOString().slice(0, 10);
-  const params = new URLSearchParams({
-    dataset: "daily-summaries",
-    stations: stationId,
-    startDate,
-    endDate,
-    dataTypes: "PRCP,TAVG,TMAX,TMIN",
-    format: "json",
-    includeAttributes: "true",
-  });
-  const sourceUrl = "https://www.ncei.noaa.gov/access/services/data/v1?" + params.toString();
-  const responseText = await fetchText(sourceUrl, 10_000_000, "application/json");
-  const parsed = JSON.parse(responseText);
-  const providerRows = Array.isArray(parsed) ? parsed : [];
-  if (!providerRows.length) {
-    throw new Error("NOAA NCEI returned no daily rows for station " + stationId + ".");
-  }
-
-  const elements = ["PRCP", "TAVG", "TMAX", "TMIN"] as const;
+  const firstYear = 1901;
+  const latestAllowedDay = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000);
+  const requestedEndDate = latestAllowedDay.toISOString().slice(0, 10);
+  const lastRequestedYear = Number(requestedEndDate.slice(0, 4));
   const numericCounts: Record<string, number> = { PRCP: 0, TAVG: 0, TMAX: 0, TMIN: 0 };
   const qualityExcludedCounts: Record<string, number> = { PRCP: 0, TAVG: 0, TMAX: 0, TMIN: 0 };
-  const tracePrecipitationRows = 0;
   const firstDateByElement: Record<string, string> = {};
   const lastDateByElement: Record<string, string> = {};
-  let missingElementCount = 0;
-  const rows: Record<string, unknown>[] = [];
+  let dailyDatesWritten = 0;
+  let totalWritten = 0;
+  let missingElementSlots = 0;
+  let tracePrecipitationRows = 0;
 
-  for (const raw of providerRows) {
-    const record = raw as Record<string, unknown>;
-    const date = String(record.DATE || "");
-    if (!isIsoDate(date) || String(record.STATION || "") !== stationId) continue;
-    const measurements: Record<string, number | null> = {};
-    const measurementFlags: Record<string, string> = {};
-    const qualityFlags: Record<string, string> = {};
-    const sourceFlags: Record<string, string> = {};
-    let hasNumericMeasurement = false;
+  for (let windowYear = firstYear; windowYear <= lastRequestedYear; windowYear += 10) {
+    const windowStart = String(windowYear) + "-01-01";
+    const calendarEnd = new Date(Date.UTC(windowYear + 10, 0, 1) - 24 * 60 * 60 * 1000)
+      .toISOString().slice(0, 10);
+    const windowEnd = calendarEnd < requestedEndDate ? calendarEnd : requestedEndDate;
+    const params = new URLSearchParams({
+      dataset: "daily-summaries",
+      stations: stationId,
+      startDate: windowStart,
+      endDate: windowEnd,
+      dataTypes: "PRCP,TAVG,TMAX,TMIN",
+      format: "json",
+      includeAttributes: "true",
+    });
+    const sourceUrl = "https://www.ncei.noaa.gov/access/services/data/v1?" + params.toString();
+    const responseText = await fetchText(sourceUrl, 2_000_000, "application/json");
+    const parsed = JSON.parse(responseText);
+    const providerRows = Array.isArray(parsed) ? parsed : [];
+    if (!providerRows.length) continue;
 
-    for (const element of elements) {
-      const rawValue = safeNumber(record[element]);
-      const attributes = String(record[element + "_ATTRIBUTES"] || "");
-      const flagParts = attributes.split(",");
-      const measurementFlag = String(flagParts[0] || "").trim();
-      const qualityFlag = String(flagParts[1] || "").trim();
-      const sourceFlag = String(flagParts[2] || "").trim();
+    const rows: Record<string, unknown>[] = [];
+    for (const raw of providerRows) {
+      const record = raw as Record<string, unknown>;
+      const date = String(record.DATE || "");
+      if (!isIsoDate(date) || String(record.STATION || "") !== stationId) continue;
+      const elements = ["PRCP", "TAVG", "TMAX", "TMIN"] as const;
+      const measurements: Record<string, number | null> = {};
+      const measurementFlags: Record<string, string> = {};
+      const qualityFlags: Record<string, string> = {};
+      const sourceFlags: Record<string, string> = {};
+      let hasNumericMeasurement = false;
 
-      if (measurementFlag) measurementFlags[element] = measurementFlag;
-      if (qualityFlag) qualityFlags[element] = qualityFlag;
-      if (sourceFlag) sourceFlags[element] = sourceFlag;
+      for (const element of elements) {
+        const rawValue = safeNumber(record[element]);
+        const attributes = String(record[element + "_ATTRIBUTES"] || "");
+        const flagParts = attributes.split(",");
+        const measurementFlag = String(flagParts[0] || "").trim();
+        const qualityFlag = String(flagParts[1] || "").trim();
+        const sourceFlag = String(flagParts[2] || "").trim();
 
-      let convertedValue: number | null = null;
-      if (rawValue !== null && qualityFlag === "") {
-        if (element === "PRCP" && measurementFlag === "T") {
-          // Trace precipitation is retained in the flags/raw row but is not converted to a false zero.
-        } else {
-          // GHCN-Daily reports these variables in tenths of their named units.
-          convertedValue = rawValue / 10;
+        if (measurementFlag) measurementFlags[element] = measurementFlag;
+        if (qualityFlag) qualityFlags[element] = qualityFlag;
+        if (sourceFlag) sourceFlags[element] = sourceFlag;
+
+        let convertedValue: number | null = null;
+        if (rawValue !== null && qualityFlag === "") {
+          if (element === "PRCP" && measurementFlag === "T") {
+            tracePrecipitationRows++;
+          } else {
+            convertedValue = rawValue / 10;
+          }
+        } else if (rawValue !== null && qualityFlag !== "") {
+          qualityExcludedCounts[element]++;
         }
-      } else if (rawValue !== null && qualityFlag !== "") {
-        qualityExcludedCounts[element]++;
+        if (convertedValue !== null) {
+          numericCounts[element]++;
+          hasNumericMeasurement = true;
+          if (!firstDateByElement[element]) firstDateByElement[element] = date;
+          lastDateByElement[element] = date;
+        } else {
+          missingElementSlots++;
+        }
+        measurements[element] = convertedValue;
       }
-      if (convertedValue !== null) {
-        numericCounts[element]++;
-        hasNumericMeasurement = true;
-        if (!firstDateByElement[element]) firstDateByElement[element] = date;
-        lastDateByElement[element] = date;
-      } else {
-        missingElementCount++;
-      }
-      measurements[element] = convertedValue;
+
+      if (!hasNumericMeasurement) continue;
+      rows.push({
+        station_id: stationId,
+        station_name: stationName,
+        observation_date: date,
+        latitude,
+        longitude,
+        elevation_m: null,
+        tmax_c: measurements.TMAX,
+        tmin_c: measurements.TMIN,
+        tavg_c: measurements.TAVG,
+        precipitation_mm: measurements.PRCP,
+        measurement_flags: measurementFlags,
+        quality_flags: qualityFlags,
+        source_flags: sourceFlags,
+        raw_record: record,
+        provider: "NOAA NCEI",
+        source_dataset: "GHCN-Daily v3",
+        retrieved_at: new Date().toISOString(),
+      });
     }
 
-    if (!hasNumericMeasurement) continue;
-    rows.push({
-      station_id: stationId,
-      station_name: stationName,
-      observation_date: date,
-      latitude,
-      longitude,
-      elevation_m: null,
-      tmax_c: measurements.TMAX,
-      tmin_c: measurements.TMIN,
-      tavg_c: measurements.TAVG,
-      precipitation_mm: measurements.PRCP,
-      measurement_flags: measurementFlags,
-      quality_flags: qualityFlags,
-      source_flags: sourceFlags,
-      raw_record: record,
-      provider: "NOAA NCEI",
-      source_dataset: "GHCN-Daily v3",
-      retrieved_at: new Date().toISOString(),
-    });
-  }
-  if (!rows.length) {
-    throw new Error("NOAA NCEI response contained no valid station-date measurements after flag screening.");
+    if (rows.length) {
+      const written = await upsertBatches(
+        db,
+        "ghcnd_daily_observations",
+        rows,
+        "station_id,observation_date",
+        5000,
+      );
+      totalWritten += written;
+      dailyDatesWritten += rows.length;
+    }
   }
 
-  const written = await upsertBatches(
-    db,
-    "ghcnd_daily_observations",
-    rows,
-    "station_id,observation_date",
-    1500,
-  );
-  const firstAvailableDate = rows.map(row => String(row.observation_date)).sort()[0];
-  const lastAvailableDate = rows.map(row => String(row.observation_date)).sort().at(-1) || endDate;
+  if (!totalWritten) {
+    throw new Error("NOAA NCEI returned no valid station-date measurements after element-flag screening.");
+  }
+  const firstAvailableDate = Object.values(firstDateByElement).sort()[0] || "1901-01-01";
+  const lastAvailableDate = Object.values(lastDateByElement).sort().at(-1) || requestedEndDate;
   await updateCatalog(db, datasetKey, {
     status: "available",
     temporal_start: firstAvailableDate,
     temporal_end: lastAvailableDate,
     spatial_coverage: "MADRAS MINAMBAKKAM station IN020040900 (13.000 N, 80.183 E)",
     metadata: {
-      record_count: written,
+      record_count: totalWritten,
+      daily_station_dates: dailyDatesWritten,
       station_id: stationId,
       station_name: stationName,
       latitude,
       longitude,
       provider: "NOAA NCEI Global Historical Climatology Network - Daily v3",
-      requested_start_date: startDate,
-      requested_end_date: endDate,
+      requested_start_date: String(firstYear) + "-01-01",
+      requested_end_date: requestedEndDate,
       first_available_date: firstAvailableDate,
       last_available_date: lastAvailableDate,
       numeric_value_counts: numericCounts,
       quality_flag_excluded_counts: qualityExcludedCounts,
-      missing_element_slots: missingElementCount,
+      trace_precipitation_rows: tracePrecipitationRows,
+      missing_element_slots: missingElementSlots,
       element_periods_in_download: {
         PRCP: { start: firstDateByElement.PRCP || null, end: lastDateByElement.PRCP || null },
         TAVG: { start: firstDateByElement.TAVG || null, end: lastDateByElement.TAVG || null },
         TMAX: { start: firstDateByElement.TMAX || null, end: lastDateByElement.TMAX || null },
         TMIN: { start: firstDateByElement.TMIN || null, end: lastDateByElement.TMIN || null },
       },
-      units: {
-        PRCP: "mm/day",
-        TAVG: "°C",
-        TMAX: "°C",
-        TMIN: "°C",
-      },
+      units: { PRCP: "mm/day", TAVG: "°C", TMAX: "°C", TMIN: "°C" },
       source_value_scaling: "NOAA source values divided by 10 for tenths-of-units elements",
-      quality_policy: "Values with non-empty NCEI Q_FLAG are not placed in numeric columns. All measurement, quality and source flags and the original source record are retained. Trace precipitation is not converted to a false zero.",
-      source_url: sourceUrl,
-      note: "This is a station observation record for Madras Minambakkam, not a gridded NASA POWER or ERA5 estimate. Element coverage and availability differ by date; no missing values are interpolated.",
+      quality_policy: "Values with non-empty NCEI Q_FLAG are not placed in numeric columns. All measurement, quality and source flags and original source records are retained. Trace precipitation is stored in the raw record and not converted to a numeric zero.",
+      source_url: "https://www.ncei.noaa.gov/access/services/data/v1",
+      ingest_window_years: 10,
+      note: "Station observations for Madras Minambakkam, not gridded NASA POWER or ERA5 estimates. Element coverage differs by date; missing values are not interpolated.",
     },
   });
   return {
     dataset: datasetKey,
     status: "ingested",
-    inserted_or_updated: written,
+    inserted_or_updated: totalWritten,
+    daily_station_dates: dailyDatesWritten,
     numeric_value_counts: numericCounts,
     quality_flag_excluded_counts: qualityExcludedCounts,
-    missing_element_slots: missingElementCount,
+    trace_precipitation_rows: tracePrecipitationRows,
     first_date: firstAvailableDate,
     last_date: lastAvailableDate,
     station_id: stationId,
