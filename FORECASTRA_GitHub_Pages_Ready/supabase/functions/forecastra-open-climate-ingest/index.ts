@@ -212,6 +212,7 @@ async function ingestNasaPower(db: ReturnType<typeof createClient>) {
       requested_archive_end: endDate.slice(0,4) + "-" + endDate.slice(4,6) + "-" + endDate.slice(6,8),
       historical_backfill_end: lastDate,
       backfill_rows: written,
+      record_count: written,
       note: "Historical extension of the existing fixed Chennai reference-point series. Data are gridded/derived and are not airport station observations.",
     },
   });
@@ -286,6 +287,7 @@ async function ingestGistemp(db: ReturnType<typeof createClient>) {
       unit: "°C anomaly",
       source_csv: "GLB.Ts+dSST.csv",
       rows_imported: written,
+      record_count: written,
       latest_month: last,
       note: "This is a global anomaly index, not a local Chennai temperature series or a ground-station observation.",
     },
@@ -370,6 +372,7 @@ async function ingestPsmslChennai(db: ReturnType<typeof createClient>) {
       unit: "mm relative to PSMSL Revised Local Reference (RLR)",
       reported_completeness_percent: 63,
       total_month_rows: written,
+      record_count: written,
       numeric_month_rows: numericRows,
       missing_month_rows: missingMonths,
       attention_flag_rows: attentionRows,
