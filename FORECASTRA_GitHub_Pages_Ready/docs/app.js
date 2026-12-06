@@ -2714,6 +2714,12 @@ function renderNoaaRawReportCharts(station) {
       metric('REFERENCE CENTRES','20','','Approximate city-centre coordinates')+
       metric('RADIAL BANDS','4','','0–1, 1–3, 3–5 and 5–10 km')+
       metric('TIME SERIES','16','years','2015–2026 estimates · 2027–2030 projections');
+    const soilSummary=$('soilGridsSummary');
+    if(soilSummary)soilSummary.innerHTML=
+      metric('SOIL PROPERTY RECORDS',Number(state.soilGridsSampleCount||0).toLocaleString('en-IN'),'rows','SoilGrids 250 m reference samples')+
+      metric('REFERENCE LOCATIONS','5','','Chennai, Coimbatore, Madurai, Tiruchirappalli, Cuddalore')+
+      metric('PROPERTY LAYERS','13','','Texture, bulk density, pH, carbon and water-retention proxies')+
+      metric('DEPTH INTERVALS','6','','0–5 cm to 100–200 cm');
     const status=$('datasetRegistryStatus');
     if(status)status.textContent=state.datasetCatalogError?'Catalogue refresh failed: '+state.datasetCatalogError:'Registry loaded · '+all.length+' registered sources · '+Number(state.datasetExposureCount||0).toLocaleString('en-IN')+' population records';
   }
@@ -2727,16 +2733,19 @@ function renderNoaaRawReportCharts(station) {
     target.innerHTML='<div class="info-strip">Loading categorised source records and ingestion totals…</div>';
     state.datasetCatalogError=null;
     try{
-      const [catalog,population]=await Promise.all([
+      const [catalog,population,soilgrids]=await Promise.all([
         state.supabase.from('historical_dataset_catalog')
           .select('dataset_key,provider,title,description,data_type,spatial_coverage,temporal_start,temporal_end,temporal_resolution,requires_auth,status,source_url,license_name,topic_category,topic_subcategory,hazard_domain,data_role,integration_status,priority_rank,license_status,quality_notes,tags,metadata')
           .order('priority_rank',{ascending:true}).order('topic_category',{ascending:true}).limit(300),
-        state.supabase.from('population_exposure_context').select('id',{count:'exact',head:true})
+        state.supabase.from('population_exposure_context').select('id',{count:'exact',head:true}),
+        state.supabase.from('soilgrids_reference_samples').select('id',{count:'exact',head:true})
       ]);
       if(catalog.error)throw catalog.error;
       if(population.error)throw population.error;
+      if(soilgrids.error)throw soilgrids.error;
       state.datasetCatalog=catalog.data||[];
       state.datasetExposureCount=population.count||0;
+      state.soilGridsSampleCount=soilgrids.count||0;
       renderDatasetRegistry();
     }catch(error){
       state.datasetCatalogError=error?.message||'Dataset registry could not be loaded.';
@@ -2744,6 +2753,39 @@ function renderNoaaRawReportCharts(station) {
       const status=$('datasetRegistryStatus');if(status)status.textContent='Registry unavailable · '+state.datasetCatalogError;
     }
   }
+
+  async function importSoilGridsSamples() {
+    const button=$('importSoilGridsSamples');
+    const status=$('soilGridsImportStatus');
+    if(!state.supabase?.functions?.invoke){statusToast('Supabase is not connected.',true);return;}
+    if(button){button.disabled=true;button.textContent='Querying SoilGrids (rate-limited)…';}
+    if(status)status.textContent='Requesting SoilGrids v2 properties for five reference points. The API limit is five requests per minute; requests are spaced accordingly. Missing layers are left blank.';
+    try{
+      const result=await state.supabase.functions.invoke('forecastra-open-climate-ingest',{body:{action:'ingest_soilgrids_tn_samples'}});
+      if(result.error){
+        let detail='';
+        try{const response=result.error.context;if(response?.clone){const payload=await response.clone().json();detail=payload?.error||payload?.message||'';}}catch(_){}
+        throw new Error(detail||result.error.message||'SoilGrids import request failed.');
+      }
+      const payload=result.data||{};
+      const item=Array.isArray(payload.results)?payload.results[0]||{}:payload;
+      if(item.status==='error'||payload.error)throw new Error(item.message||payload.error||'SoilGrids import failed.');
+      const count=Number(item.inserted_or_updated||item.rows_upserted||0);
+      const points=Number(item.reference_points_completed||0);
+      const failed=Array.isArray(item.failed_points)?item.failed_points.length:0;
+      const message='SoilGrids import finished: '+count.toLocaleString('en-IN')+' values upserted · '+points+' locations completed · '+failed+' failed.';
+      if(status)status.textContent=message+' 250 m modelled samples are not field measurements.';
+      statusToast(message,failed>0||item.status==='partial');
+      await loadDatasetRegistry();
+    }catch(error){
+      const message=error?.message||'SoilGrids import failed.';
+      if(status)status.textContent='Import failed: '+message;
+      statusToast(message,true);
+    }finally{
+      if(button){button.disabled=false;button.textContent='↻ Import / refresh SoilGrids samples';}
+    }
+  }
+
   async function importWorldPopExposure() {
     const button=$('importWorldPopExposure');
     const status=$('worldPopImportStatus');
@@ -2804,6 +2846,13 @@ function renderNoaaRawReportCharts(station) {
           <div id="datasetPopulationSummary" class="metric-grid"><div class="info-strip">Checking the population archive…</div></div>
           <div class="report-actions" style="margin-top:12px"><button class="primary-btn" id="importWorldPopExposure" type="button">↻ Import / refresh WorldPop exposure</button></div>
           <div class="metric-foot" id="worldPopImportStatus" role="status" aria-live="polite">Stored estimates and projections remain separate. These are radial exposure summaries, not district population totals.</div>
+        </div>
+        <div class="content-card" style="margin-top:12px">
+          <h3>TAMIL NADU · SOIL PROPERTY REFERENCE SAMPLES</h3>
+          <p>ISRIC SoilGrids v2 · 250 m modelled properties · 13 property layers · six depth intervals · median, mean and uncertainty summaries at five named reference points.</p>
+          <div id="soilGridsSummary" class="metric-grid"><div class="info-strip">Checking SoilGrids archive…</div></div>
+          <div class="report-actions" style="margin-top:12px"><button class="primary-btn" id="importSoilGridsSamples" type="button">↻ Import / refresh SoilGrids samples</button></div>
+          <div class="metric-foot" id="soilGridsImportStatus" role="status" aria-live="polite">SoilGrids is a modelled 250 m soil-property product. Sampled coordinates are reference points, not a complete district soil map or laboratory analysis.</div>
         </div>
         <div id="datasetRegistryStatus" class="info-strip" role="status" aria-live="polite">Waiting for source registry…</div>
         <div id="datasetRegistryRows" style="margin-top:12px"><div class="info-strip">Loading categorised dataset catalogue…</div></div>
@@ -5533,6 +5582,7 @@ function renderNoaaRawReportCharts(station) {
       $('datasetTopicFilter')?.addEventListener('change',renderDatasetRegistry);
       $('datasetIntegrationFilter')?.addEventListener('change',renderDatasetRegistry);
       $('importWorldPopExposure')?.addEventListener('click',importWorldPopExposure);
+      $('importSoilGridsSamples')?.addEventListener('click',importSoilGridsSamples);
       loadDatasetRegistry();
     }
     $('exportJson')?.addEventListener('click',exportJSONReport);
