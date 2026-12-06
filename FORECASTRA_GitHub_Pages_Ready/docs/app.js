@@ -10,7 +10,7 @@
     trafficLastResult: null,
     trafficContext:null,trafficHistory:null,trafficContextLoading:false,trafficContextLocationKey:null,trafficContextError:null,trafficHistoryError:null,trafficFetchedAt:null,trafficRouteResult:null,
     trafficIndiaMap:null,trafficIndiaLayers:null,trafficIndiaCityData:[],trafficIndiaCityDataFetchedAt:null,trafficLocationDetails:null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
+    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false,
@@ -946,7 +946,7 @@ function renderNoaaRawReportCharts(station) {
       add('USGS earthquake catalogue','Detected earthquake event records · not tsunami confirmation',state.oceanQuakesFetchedAt?'retrieved':'not verified',state.oceanQuakesFetchedAt);
       note='Modelled marine values, earthquake catalogues and station directories cannot confirm or rule out a tsunami. Follow current INCOIS bulletins and local authorities.';
     }else if(page==='Thermal Satellite'){
-      add('NASA EOSDIS GIBS','Satellite browse imagery for selected product/date · not pixel-temperature analysis',state.thermalOverlay?'layer requested · tile availability checked by map':'map layer not confirmed');
+      add('NASA EOSDIS GIBS','Satellite browse imagery for selected product/date · not pixel-temperature analysis',state.thermalImageStatus||'map initialisation pending');
       add('Supabase modis_thermal_daily','Previously imported MODIS summary rows · separate from GIBS imagery','archive query shown in the lower panel');
       note='Map request time is not satellite overpass time. A coloured browse tile is not a calibrated pixel-temperature export; retain acquisition date, satellite, unit and QC flags.';
     }else if(page==='Cyclone Tracking'){
@@ -3280,6 +3280,8 @@ function renderNoaaRawReportCharts(station) {
   }
 
   function setThermalMapStatus(message, isError = false) {
+    state.thermalImageStatus = String(message || 'Thermal map status is unavailable.');
+    if (state.page === 'Thermal Satellite') refreshPageQualityNotice();
     const node = $('thermalMapStatus');
     if (node) {
       node.textContent = message;
