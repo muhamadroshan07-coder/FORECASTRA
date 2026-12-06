@@ -476,7 +476,7 @@ function renderNoaaRawReportCharts(station) {
     const target = $('scienceReadinessMetrics');
     if (!target) return;
     const button = $('refreshScienceReadiness') || $('refreshStationNetwork');
-    const badge = $('scienceReadinessStatus');
+    const badge = $('scienceReadinessStatus') || $('stationNetworkStatus');
     if (!state.supabase?.functions?.invoke) {
       state.scienceReadinessError = 'Supabase is not connected in this browser.';
       if (badge) { badge.textContent = 'NOT CONNECTED'; badge.classList.add('off'); }
@@ -3014,7 +3014,7 @@ function renderNoaaRawReportCharts(station) {
   function calculateRainScenario(){
     const base=Number($('scenarioRainBase')?.value),change=Number($('scenarioRainChange')?.value),result=$('scenarioResult');if(!result)return;
     if(!Number.isFinite(base)||base<0||base>1000||!Number.isFinite(change)||change< -100||change>500){result.innerHTML='<span>INPUT CHECK</span><strong>Invalid values</strong><p>Use rainfall from 0–1,000 mm and change from −100% to +500%.</p>';return;}
-    const total=base*(1+change/100);result.innerHTML='<span>HYPOTHETICAL SCENARIO TOTAL</span><strong>'+total.toFixed(1)+' mm</strong><p>'+base.toFixed(1)+' mm × (1 + '+change.toFixed(1)+' / 100). Change: '+(total-base>=0?'+':'')+(total-base).toFixed(1)+' mm.</p>';
+    const total=base*(1+change/100),label=String($('scenarioLabel')?.value||'Illustrative scenario').slice(0,80);result.innerHTML='<span>'+escapeHTML(label.toUpperCase())+'</span><strong>'+total.toFixed(1)+' mm</strong><p>'+base.toFixed(1)+' mm × (1 + '+change.toFixed(1)+' / 100). Change: '+(total-base>=0?'+':'')+(total-base).toFixed(1)+' mm.</p>';
   }
   function bindIntelligencePageEvents(){
     $('refreshTrustCentre')?.addEventListener('click',loadTrustCentre);$('refreshValidation')?.addEventListener('click',loadValidationCentre);
