@@ -226,6 +226,170 @@ async function ingestNasaPower(db: ReturnType<typeof createClient>) {
   };
 }
 
+async function ingestNasaPowerExtendedYear(
+  db: ReturnType<typeof createClient>,
+  requestedYear: number,
+  skipIfRecentlyIngested = false,
+) {
+  const datasetKey = "nasa-power-chennai-extended-daily";
+  if (skipIfRecentlyIngested && await shouldSkipRecent(db, datasetKey, 7)) {
+    return { dataset: datasetKey, status: "skipped_recently_ingested", inserted_or_updated: 0 };
+  }
+  if (!Number.isInteger(requestedYear) || requestedYear < 1981 || requestedYear > 2026) {
+    throw new Error("NASA POWER extended archive year must be from 1981 to 2026.");
+  }
+
+  const latestAvailableDate = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000)
+    .toISOString().slice(0, 10);
+  const yearStart = String(requestedYear) + "-01-01";
+  const calendarYearEnd = String(requestedYear) + "-12-31";
+  const endDate = calendarYearEnd < latestAvailableDate ? calendarYearEnd : latestAvailableDate;
+  if (endDate < yearStart) {
+    throw new Error("NASA POWER has not yet published daily values for the requested year.");
+  }
+  const parameterInfo = [
+    ["T2MDEW", "dew_point_2m", "°C", "Dew/frost point at 2 metres"],
+    ["PS", "surface_pressure", "kPa", "Surface pressure"],
+    ["WS10M_MAX", "wind_speed_10m_max", "m/s", "Daily maximum wind speed at 10 metres"],
+    ["WS10M_MIN", "wind_speed_10m_min", "m/s", "Daily minimum wind speed at 10 metres"],
+    ["WD10M", "wind_direction_10m", "degrees", "Wind direction at 10 metres"],
+    ["ALLSKY_SFC_SW_DWN", "shortwave_radiation_downward", "MJ/m²/day", "All-sky surface shortwave downward irradiance"],
+    ["ALLSKY_SFC_LW_DWN", "longwave_radiation_downward", "MJ/m²/day", "All-sky surface longwave downward irradiance"],
+    ["EVPTRNS", "evapotranspiration_energy_flux", "MJ/m²/day", "Evapotranspiration energy flux"],
+    ["EVLAND", "land_evaporation", "mm/day", "Land evaporation"],
+    ["GWETTOP", "surface_soil_wetness", "1", "Surface soil wetness fraction"],
+    ["GWETROOT", "root_zone_soil_wetness", "1", "Root-zone soil wetness fraction"],
+    ["GWETPROF", "profile_soil_wetness", "1", "Profile soil wetness fraction"],
+    ["QV2M", "specific_humidity_2m", "g/kg", "Specific humidity at 2 metres"],
+  ] as const;
+
+  const params = new URLSearchParams({
+    parameters: parameterInfo.map(([code]) => code).join(","),
+    community: "AG",
+    longitude: String(POWER_LON),
+    latitude: String(POWER_LAT),
+    start: yearStart.replaceAll("-", ""),
+    end: endDate.replaceAll("-", ""),
+    format: "JSON",
+    "time-standard": "UTC",
+  });
+  const sourceUrl = "https://power.larc.nasa.gov/api/temporal/daily/point?" + params.toString();
+  const raw = await fetchText(sourceUrl, 4_500_000, "application/json");
+  const payload = JSON.parse(raw);
+  const parameters = payload?.properties?.parameter || {};
+  const dateSet = new Set<string>();
+  for (const [code] of parameterInfo) {
+    Object.keys(parameters[code] || {}).forEach(date => {
+      if (/^\d{8}$/.test(date)) dateSet.add(date);
+    });
+  }
+  const dateKeys = [...dateSet].sort();
+  if (!dateKeys.length) {
+    throw new Error("NASA POWER extended parameter response contained no daily values for " + requestedYear + ".");
+  }
+
+  const rows: Record<string, unknown>[] = [];
+  let missingVariableDays = 0;
+  for (const key of dateKeys) {
+    const date = key.slice(0,4) + "-" + key.slice(4,6) + "-" + key.slice(6,8);
+    for (const [code, variable, unit, longName] of parameterInfo) {
+      const value = safeNumber(parameters[code]?.[key]);
+      if (value === null) {
+        missingVariableDays++;
+        continue;
+      }
+      rows.push({
+        dataset_key: datasetKey,
+        region_key: "chennai_reference_13.082_80.271",
+        variable,
+        observed_at: date + "T00:00:00.000Z",
+        value,
+        unit,
+        data_kind: "NASA POWER native-resolution daily meteorological / solar / land-surface estimate",
+        source_version: String(payload?.header?.api?.version || "NASA POWER Daily API"),
+        source_record_id: date + "-" + code,
+        raw_row: {
+          provider: "NASA POWER",
+          parameter_code: code,
+          parameter_name: longName,
+          parameter_unit: unit,
+          latitude: Number(payload?.geometry?.coordinates?.[1] ?? POWER_LAT),
+          longitude: Number(payload?.geometry?.coordinates?.[0] ?? POWER_LON),
+          source_elevation_m: payload?.geometry?.coordinates?.[2] ?? null,
+          source_time_standard: "UTC",
+          community: "AG",
+          valid_date: date,
+          source_endpoint: sourceUrl,
+          note: "Gridded/derived NASA POWER estimate. Soil wetness is a model fraction, not volumetric soil-water content or a soil-probe observation.",
+        },
+      });
+    }
+  }
+  if (!rows.length) throw new Error("NASA POWER returned no numeric extended daily values for " + requestedYear + ".");
+  const written = await upsertBatches(
+    db,
+    "historical_climate_observations",
+    rows,
+    "dataset_key,region_key,variable,observed_at",
+    1800,
+  );
+
+  const [count, first, last] = await Promise.all([
+    db.from("historical_climate_observations")
+      .select("observed_at", { count: "exact", head: true })
+      .eq("dataset_key", datasetKey)
+      .eq("region_key", "chennai_reference_13.082_80.271"),
+    db.from("historical_climate_observations")
+      .select("observed_at")
+      .eq("dataset_key", datasetKey)
+      .eq("region_key", "chennai_reference_13.082_80.271")
+      .order("observed_at", { ascending: true }).limit(1),
+    db.from("historical_climate_observations")
+      .select("observed_at")
+      .eq("dataset_key", datasetKey)
+      .eq("region_key", "chennai_reference_13.082_80.271")
+      .order("observed_at", { ascending: false }).limit(1),
+  ]);
+  if (count.error || first.error || last.error) {
+    throw new Error("Could not verify the complete NASA POWER extended archive coverage.");
+  }
+  const fullFirst = first.data?.[0]?.observed_at?.slice(0,10) || yearStart;
+  const fullLast = last.data?.[0]?.observed_at?.slice(0,10) || endDate;
+  await updateCatalog(db, datasetKey, {
+    status: "available",
+    temporal_start: fullFirst,
+    temporal_end: fullLast,
+    spatial_coverage: "NASA POWER grid point near Chennai (13.082 N, 80.271 E)",
+    metadata: {
+      record_count: count.count || 0,
+      last_ingested_year: requestedYear,
+      last_year_rows_written: written,
+      last_year_daily_dates: dateKeys.length,
+      missing_variable_days_in_last_year: missingVariableDays,
+      first_available_date: fullFirst,
+      last_available_date: fullLast,
+      variables: parameterInfo.map(([code, variable, unit, longName]) => ({
+        code, variable, unit, description: longName,
+      })),
+      source_time_standard: "UTC",
+      update_policy: "Year-by-year idempotent backfill; latest year refreshed weekly with a four-day publication delay.",
+      note: "Supplementary series kept separate from base historical_weather values. Surface/root/profile soil wetness are unitless model fractions; they are not direct soil-probe observations. NASA POWER grid estimates are not a ground station.",
+    },
+  });
+  return {
+    dataset: datasetKey,
+    status: "ingested",
+    year: requestedYear,
+    inserted_or_updated: written,
+    daily_dates: dateKeys.length,
+    variables: parameterInfo.length,
+    missing_variable_days: missingVariableDays,
+    archive_rows: count.count || 0,
+    first_available_date: fullFirst,
+    last_available_date: fullLast,
+  };
+}
+
 async function ingestEra5Daily(db: ReturnType<typeof createClient>) {
   const datasetKey = "open-meteo-era5-chennai-daily";
   if (await shouldSkipRecent(db, datasetKey, 7)) {
@@ -1126,7 +1290,7 @@ Deno.serve(async (req: Request) => {
   } catch {
     return json({ error: "The request body must be valid JSON." }, 400);
   }
-  const allowedActions = new Set(["ingest_all", "ingest_era5_land", "ingest_marine_model", "ingest_noaa_ghcnd_chennai", "ingest_noaa_ghcnd_window"]);
+  const allowedActions = new Set(["ingest_all", "ingest_era5_land", "ingest_marine_model", "ingest_noaa_ghcnd_chennai", "ingest_noaa_ghcnd_window", "ingest_nasa_power_extended_year"]);
   if (typeof body.action !== "string" || !allowedActions.has(body.action)) {
     return json({ error: "Unsupported ingestion action." }, 400);
   }
@@ -1138,6 +1302,7 @@ Deno.serve(async (req: Request) => {
     if (body.action === "ingest_all") {
       jobs = [
         async () => await ingestNasaPower(db),
+        async () => await ingestNasaPowerExtendedYear(db, Number(new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).getUTCFullYear()), true),
         async () => await ingestGistemp(db),
         async () => await ingestPsmslChennai(db),
         async () => await ingestEra5Daily(db),
@@ -1145,6 +1310,12 @@ Deno.serve(async (req: Request) => {
         async () => await ingestMarineModel(db),
         async () => await ingestNoaaGhcnDaily(db),
       ];
+    } else if (body.action === "ingest_nasa_power_extended_year") {
+      const year = Number(body.year);
+      if (!Number.isInteger(year) || year < 1981 || year > 2026) {
+        return json({ error: "Supply a NASA POWER extended archive year from 1981 to 2026." }, 400);
+      }
+      jobs = [async () => await ingestNasaPowerExtendedYear(db, year, false)];
     } else if (body.action === "ingest_era5_land") {
       jobs = [async () => await ingestEra5Land(db)];
     } else if (body.action === "ingest_marine_model") {
