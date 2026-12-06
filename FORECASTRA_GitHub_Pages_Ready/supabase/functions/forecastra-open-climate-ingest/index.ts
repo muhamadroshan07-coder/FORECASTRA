@@ -898,19 +898,29 @@ Deno.serve(async (req: Request) => {
   } catch {
     return json({ error: "The request body must be valid JSON." }, 400);
   }
-  if (body.action !== "ingest_all") return json({ error: "Unsupported ingestion action." }, 400);
+  const allowedActions = new Set(["ingest_all", "ingest_era5_land", "ingest_marine_model"]);
+  if (typeof body.action !== "string" || !allowedActions.has(body.action)) {
+    return json({ error: "Unsupported ingestion action." }, 400);
+  }
 
   try {
     const db = getDb();
     const results: Record<string, unknown>[] = [];
-    const jobs = [
-      async () => await ingestNasaPower(db),
-      async () => await ingestGistemp(db),
-      async () => await ingestPsmslChennai(db),
-      async () => await ingestEra5Daily(db),
-      async () => await ingestEra5Land(db),
-      async () => await ingestMarineModel(db),
-    ];
+    let jobs: (() => Promise<Record<string, unknown>>)[] = [];
+    if (body.action === "ingest_all") {
+      jobs = [
+        async () => await ingestNasaPower(db),
+        async () => await ingestGistemp(db),
+        async () => await ingestPsmslChennai(db),
+        async () => await ingestEra5Daily(db),
+        async () => await ingestEra5Land(db),
+        async () => await ingestMarineModel(db),
+      ];
+    } else if (body.action === "ingest_era5_land") {
+      jobs = [async () => await ingestEra5Land(db)];
+    } else if (body.action === "ingest_marine_model") {
+      jobs = [async () => await ingestMarineModel(db)];
+    }
     for (const job of jobs) {
       try {
         results.push(await job());
@@ -924,6 +934,7 @@ Deno.serve(async (req: Request) => {
     const failures = results.filter((item) => item.status === "error").length;
     return json({
       ok: failures === 0,
+      action: body.action,
       checkedAt: new Date().toISOString(),
       results,
       note: "All imports are idempotent. Global, local gridded and tide-gauge datasets remain separate; no missing values are interpolated.",
