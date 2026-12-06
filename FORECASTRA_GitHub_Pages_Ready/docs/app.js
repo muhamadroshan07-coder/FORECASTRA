@@ -992,21 +992,12 @@ function renderNoaaRawReportCharts(station) {
             <div><span>TODAY'S HIGH / LOW</span><strong>${num(daily?.temperature_2m_max?.[todayIndex],0)}° <small>/ ${num(daily?.temperature_2m_min?.[todayIndex],0)}°</small></strong></div>
           </div>
         </section>
-        ${officialForecastWarningsMarkup()}
+        
        <section class="overview-forecast-section">
           <div class="overview-section-heading"><div><span class="overview-eyebrow">FORECAST OUTLOOK</span><h2>Next seven days</h2></div><button class="text-link-btn" data-go="Weather">Full forecast ↗</button></div>
           <div class="overview-forecast-grid">${forecast}</div>
         </section>
-        <section class="overview-provider-section">
-          <div class="overview-section-heading"><div><span class="overview-eyebrow">DATA SOURCE STATUS</span><h2>Forecast provenance and cross-check</h2></div><button class="text-link-btn" id="refreshProviders">Check weather providers ↻</button></div>
-          <div class="overview-provider-grid">
-            <article class="overview-provider-card"><div class="overview-provider-header"><span>PRIMARY FORECAST</span><span class="overview-provider-mark">MODELLED GRID</span></div><div class="overview-provider-provider">Open-Meteo forecast model</div><div class="overview-provider-state"><strong>Loaded for selected coordinates</strong><div class="overview-provider-meta"><span>Valid time: ${escapeHTML(weather?.current?.time || 'not supplied')}</span><span>Retrieved: ${state.weatherFetchedAt ? escapeHTML(new Intl.DateTimeFormat('en-IN',{timeZone:selectedTimeZone(),dateStyle:'medium',timeStyle:'short'}).format(new Date(state.weatherFetchedAt))) : 'not yet retrieved'}</span></div></div></article>
-            <article class="overview-provider-card"><div class="overview-provider-header"><span>OPTIONAL CROSS-CHECK</span><span class="overview-provider-mark">CURRENT CONDITIONS</span></div><div class="overview-provider-provider">WeatherAPI.com</div><div id="overviewProvider2" class="overview-provider-state">Not checked in this session. This provider is optional.</div></article>
-            <article class="overview-provider-card"><div class="overview-provider-header"><span>OPTIONAL CROSS-CHECK</span><span class="overview-provider-mark">CURRENT CONDITIONS</span></div><div class="overview-provider-provider">OpenWeather</div><div id="overviewProvider3" class="overview-provider-state">Not checked in this session. This provider is optional.</div></article>
-          </div>
-          <div class="overview-provider-note">Open-Meteo remains the primary forecast-grid source. WeatherAPI.com and OpenWeather provide independent current-condition estimates for comparison; they are not station observations and are not additional forecasts. Keep timestamps, coordinates and provider identity separate. Store WEATHERAPI_KEY and OPENWEATHER_API_KEY only as Supabase Edge Function secrets; never add provider keys to browser configuration.</div>
-        </section>
-        <section class="overview-lower-grid">
+<section class="overview-lower-grid">
           <div class="overview-data-card"><div class="overview-data-heading"><div><span class="overview-eyebrow">INTRADAY TREND</span><h2>Temperature movement</h2></div><span class="overview-unit">°C · HOURLY</span></div><div class="overview-temp-chart"><canvas id="overviewChart"></canvas></div></div>
           <div class="overview-data-card overview-location-card"><span class="overview-eyebrow">SELECTED LOCATION</span><h2>${location}</h2><div class="overview-coordinate-row"><span>LATITUDE</span><strong>${state.location.lat.toFixed(4)}°</strong></div><div class="overview-coordinate-row"><span>LONGITUDE</span><strong>${state.location.lon.toFixed(4)}°</strong></div><div class="overview-coordinate-row"><span>ELEVATION</span><strong>${state.elevation == null ? 'Not available' : num(state.elevation,0)+' m'}</strong></div><div class="overview-location-actions"><button class="secondary-btn" data-go="3D Earth">Open 3D Earth</button><button class="secondary-btn" data-go="Research AI">Research AI</button></div></div>
         </section>
@@ -1053,8 +1044,14 @@ function renderNoaaRawReportCharts(station) {
       + '<div class="two-col forecast-graph-grid">' + forecastGraphs + '</div>'
       + `<div class="content-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h3>${horizon}-DAY FORECAST VALUES</h3><p class="metric-foot">Dates are filtered from the provider's local calendar so the two contextual past days are not mislabelled as future forecasts. Values are modelled grid output, not station measurements.</p></div></div><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>DATE</th><th>CONDITION</th><th>MIN / MAX</th><th>PRECIPITATION</th><th>RAIN CHANCE</th><th>MAX WIND</th></tr></thead><tbody>${rows}</tbody></table></div></div>`
       + forecastArchivePanel()
+      + weatherProviderCrossCheckPanel()
       + '<div class="forecast-lead-note"><strong>INTERPRETING THE OUTLOOK</strong><span>Longer lead times are more uncertain. The 14-day view is an extended model outlook, not a guarantee; local conditions can differ from grid estimates. Check the latest official forecast and warnings before making safety decisions.</span></div>';
   }
+  function weatherProviderCrossCheckPanel(){
+    const checked=state.weatherSourcesFetchedAt?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(state.weatherSourcesFetchedAt)):'Not tested in this session';
+    return '<section class="content-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h3>INDEPENDENT CURRENT-WEATHER SOURCES</h3><p class="metric-foot">Optional provider estimates for the same coordinates. These checks confirm connectivity and current-condition responses only; they do not establish forecast accuracy or station ground truth.</p></div><button class="secondary-btn" id="refreshWeatherProviders">↻ Test providers</button></div><div class="overview-provider-grid" style="margin-top:12px"><article class="overview-provider-card"><div class="overview-provider-header"><span>OPTIONAL CURRENT CONDITIONS</span><span class="overview-provider-mark">REFERENCE ONLY</span></div><div class="overview-provider-provider">WeatherAPI.com</div><div id="forecastProviderWeatherApi" class="overview-provider-state">Not tested. Configure WEATHERAPI_KEY in Supabase Edge Function secrets to enable this source.</div></article><article class="overview-provider-card"><div class="overview-provider-header"><span>OPTIONAL CURRENT CONDITIONS</span><span class="overview-provider-mark">REFERENCE ONLY</span></div><div class="overview-provider-provider">OpenWeather</div><div id="forecastProviderOpenWeather" class="overview-provider-state">Not tested. Configure OPENWEATHER_API_KEY in Supabase Edge Function secrets to enable this source.</div></article></div><p class="metric-foot" style="margin-top:10px">Last provider check: '+escapeHTML(checked)+'. Open-Meteo remains the primary forecast-grid source. Differences can reflect model, sensor, timing and interpolation methods.</p></section>';
+  }
+
   function forecastArchivePanel(){
     const a=state.forecastArchive;
     const loading=state.forecastArchiveLoading;
