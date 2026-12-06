@@ -2153,7 +2153,8 @@ function renderNoaaRawReportCharts(station) {
   function monthlyAggregate(rows,field,mode) {
     const groups = new Map();
     rows.forEach(row => {
-      const value = Number(row[field]);
+      const rawValue = row[field];
+      const value = rawValue===null||rawValue===undefined||rawValue===''?NaN:Number(rawValue);
       if (!row.observation_date || !Number.isFinite(value)) return;
       const month = String(row.observation_date).slice(0,7);
       if (!groups.has(month)) groups.set(month,{sum:0,count:0});
