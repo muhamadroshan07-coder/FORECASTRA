@@ -2295,21 +2295,40 @@ function renderNoaaRawReportCharts(station) {
     }
     try {
       if (page === 'Global Climate') {
-        const {data,error} = await state.supabase.from('historical_climate_observations')
-          .select('observed_at,value,unit').eq('dataset_key','nasa-gistemp-v4')
-          .eq('region_key','global').eq('variable','global_mean_surface_temperature_anomaly')
-          .order('observed_at',{ascending:true}).limit(2500);
-        if (error) throw error;
-        if (Array.isArray(data) && data.length) {
-          chart('topicClimateAnomalyChart','line',data.map(row=>String(row.observed_at).slice(0,7)),[{label:'Global temperature anomaly (°C)',data:data.map(row=>Number(row.value)),borderColor:'#ff8b68',pointRadius:0,tension:.18}],{scales:{y:{title:{display:true,text:'Anomaly (°C)'},ticks:{color:'#90a4b8'}}}});
-          setArchiveChartMessage('topicClimateAnomalyChart',data.length+' stored GISTEMP observations · baseline 1951–1980 · '+data[0].observed_at.slice(0,7)+' to '+data[data.length-1].observed_at.slice(0,7)+'.');
-        } else setArchiveChartMessage('topicClimateAnomalyChart','No GISTEMP monthly observations are stored yet. The NASA map is a reference image, not a replacement for the time series.',false);
-        const weather = await loadMonthlyWeatherRows();
-        const monthly = monthlyAggregate(weather,'temperature_mean_c','mean');
-        if (monthly.labels.length) {
-          chart('topicClimateLocalChart','line',monthly.labels,[{label:'Chennai monthly mean temperature (°C) · NASA POWER',data:monthly.values,borderColor:'#43c3e2',pointRadius:0,tension:.2}],{scales:{y:{title:{display:true,text:'Temperature (°C)'},ticks:{color:'#90a4b8'}}}});
-          setArchiveChartMessage('topicClimateLocalChart',weather.length+' existing daily rows grouped into '+monthly.labels.length+' monthly means · Chennai reference coordinate · NASA POWER gridded data, not a station thermometer.');
-        } else setArchiveChartMessage('topicClimateLocalChart','No Chennai historical weather rows were found.',false);
+        // The global NASA and local Chennai NASA series are independent. Do not
+        // let one failed query suppress the other chart.
+        try {
+          const {data,error} = await state.supabase.from('historical_climate_observations')
+            .select('observed_at,value,unit').eq('dataset_key','nasa-gistemp-v4')
+            .eq('region_key','global').eq('variable','global_mean_surface_temperature_anomaly')
+            .order('observed_at',{ascending:true}).limit(2500);
+          if (error) throw error;
+          if (Array.isArray(data) && data.length) {
+            const ordered=data.filter(row=>row.observed_at&&row.value!==null&&Number.isFinite(Number(row.value)));
+            chart('topicClimateAnomalyChart','line',ordered.map(row=>String(row.observed_at).slice(0,7)),[{label:'Global temperature anomaly (°C)',data:ordered.map(row=>Number(row.value)),borderColor:'#ff8b68',pointRadius:0,tension:.18}],{scales:{y:{title:{display:true,text:'Anomaly (°C)'},ticks:{color:'#90a4b8'}}}});
+            setArchiveChartMessage('topicClimateAnomalyChart',ordered.length+' stored NASA GISTEMP v4 observations · baseline 1951–1980 · '+String(ordered[0]?.observed_at||'').slice(0,7)+' to '+String(ordered[ordered.length-1]?.observed_at||'').slice(0,7)+'.');
+          } else {
+            chart('topicClimateAnomalyChart','line',[],[]);
+            setArchiveChartMessage('topicClimateAnomalyChart','No valid NASA GISTEMP monthly observations are stored yet. The NASA map is a reference image, not a replacement for the time series.',false);
+          }
+        } catch(error) {
+          chart('topicClimateAnomalyChart','line',[],[]);
+          setArchiveChartMessage('topicClimateAnomalyChart','NASA GISTEMP series unavailable: '+error.message+'. The local NASA POWER graph is still checked independently.',true);
+        }
+        try {
+          const weather = await loadMonthlyWeatherRows();
+          const monthly = monthlyAggregate(weather,'temperature_mean_c','mean');
+          if (monthly.labels.length) {
+            chart('topicClimateLocalChart','line',monthly.labels,[{label:'Chennai monthly mean temperature (°C) · NASA POWER',data:monthly.values,borderColor:'#43c3e2',pointRadius:0,tension:.2}],{scales:{y:{title:{display:true,text:'Temperature (°C)'},ticks:{color:'#90a4b8'}}}});
+            setArchiveChartMessage('topicClimateLocalChart',weather.length+' daily NASA POWER rows grouped into '+monthly.labels.length+' monthly means · Chennai reference coordinate · gridded data, not a station thermometer.');
+          } else {
+            chart('topicClimateLocalChart','line',[],[]);
+            setArchiveChartMessage('topicClimateLocalChart','No Chennai NASA POWER historical weather rows were found.',false);
+          }
+        } catch(error) {
+          chart('topicClimateLocalChart','line',[],[]);
+          setArchiveChartMessage('topicClimateLocalChart','NASA POWER Chennai series unavailable: '+error.message+'. The global GISTEMP graph is checked independently.',true);
+        }
       }
       if (page === 'Global Rainfall') {
         setArchiveChartMessage('topicGlobalRainChart','No GPM IMERG values are stored in FORECASTRA. The source catalogue is auth_required, last_verified_at and last_ingested_at are empty, and no IMERG observation table exists. NASA lists V07B Early (minimum 4 h), Late (minimum 12 h / commonly about 14 h) and Final (about 3.5 months) products. The March 2001–2022 image is climatology only; the separate Chennai chart below is NASA POWER, not IMERG.',true);
