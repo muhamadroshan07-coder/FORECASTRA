@@ -76,6 +76,23 @@ jobs:
           grep -q "function setThermalAuxiliaryLayer" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "globe-layer-panel" FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           grep -q "forecast_verification_results" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-intelligence-hub/index.ts
+          grep -q 'data-page="Event Intelligence"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "function eventIntelligencePage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "ensemble-api.open-meteo.com/v1/ensemble" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "Landsat_WELD_NDVI_Global_Monthly" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function setVegetationMapLayer" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function loadMultiHazardWorkspace" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function loadLandslideTerrainContext" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function loadScientificReportEvidence" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function weatherProviderCrossCheckPanel" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "forecastra-weather-sources" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          ! grep -q "/api/weather-sources" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "forecastra-live-metar" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-live-metar/index.ts
+          grep -q "fetchOpenStreetMapContext" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-intelligence-hub/index.ts
+          grep -q "ungeocodedEvents" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-intelligence-hub/index.ts
+          ! sed -n '/function overviewPage()/,/function apiStatusCompact()/p' FORECASTRA_GitHub_Pages_Ready/docs/app.js | grep -q 'officialForecastWarningsMarkup()'
+          ! sed -n '/function overviewPage()/,/function apiStatusCompact()/p' FORECASTRA_GitHub_Pages_Ready/docs/app.js | grep -q 'overview-provider-section'
 
   deploy:
     name: Deploy GitHub Pages
