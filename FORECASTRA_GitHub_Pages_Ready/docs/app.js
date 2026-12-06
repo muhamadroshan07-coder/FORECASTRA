@@ -2661,10 +2661,153 @@ function renderNoaaRawReportCharts(station) {
       <form class="chat-compose chat-compose-full" id="chatForm"><div class="composer-box"><textarea id="chatInput" rows="1" placeholder="Ask FORECASTRA anything…" aria-label="Message FORECASTRA"></textarea><div class="composer-tools"><div class="composer-left"><button type="button" class="tool-btn" id="micButton" title="Dictate your message">🎙 Microphone</button><button type="button" class="tool-btn" id="talkButton" title="Start voice conversation">◉ Talk mode</button><span class="tool-status" id="voiceStatus">Enter to send · Shift + Enter for a new line</span></div><button class="send-btn" id="chatSend" type="submit" aria-label="Send message">↑</button></div></div><div class="composer-disclaimer">AI analysis can be incomplete · Not an official emergency warning</div></form>
     </section></div>`;
   }
+
+  function datasetRegistrySafeUrl(value) {
+    try {
+      const parsed = new URL(String(value || '').trim());
+      return parsed.protocol === 'https:' ? parsed.href : '';
+    } catch (_) { return ''; }
+  }
+  function renderDatasetRegistry() {
+    const target=$('datasetRegistryRows');
+    if(!target)return;
+    const all=Array.isArray(state.datasetCatalog)?state.datasetCatalog:[];
+    const category=$('datasetTopicFilter')?.value||'all';
+    const filter=$('datasetIntegrationFilter')?.value||'all';
+    const rows=all.filter(row=>(category==='all'||row.topic_category===category)&&
+      (filter==='all'||(filter==='auth'&&row.requires_auth)||(filter==='integrated'&&['live_ingested','available_in_archive','partially_ingested'].includes(row.integration_status))||(filter==='registered'&&['registered_not_ingested','portal_linked_not_connected','catalogued_not_ingested','catalogued_auth_required','provenance_or_ingestion_review'].includes(row.integration_status))));
+    const sourceRows=rows.map(row=>{
+      const url=datasetRegistrySafeUrl(row.source_url);
+      const link=url?'<a class="text-link" href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">Source ↗</a>':'Source link unavailable';
+      const statusText=String(row.integration_status||row.status||'not verified').replaceAll('_',' ');
+      const categoryText=escapeHTML(row.topic_category||'Uncategorised');
+      const sub=escapeHTML(row.topic_subcategory||row.data_type||'');
+      const tags=Array.isArray(row.tags)?row.tags.slice(0,5).map(tag=>'<span class="status-pill off">'+escapeHTML(tag)+'</span>').join(' '):'';
+      const scope=escapeHTML(row.spatial_coverage||'Coverage not specified');
+      const period=escapeHTML([row.temporal_start,row.temporal_end].filter(Boolean).join(' → ')||'Time coverage not confirmed');
+      const role=escapeHTML(String(row.data_role||'reference data').replaceAll('_',' '));
+      const quality=escapeHTML(row.quality_notes||'Check product documentation before analysis.');
+      return '<tr><td><strong>'+categoryText+'</strong><div class="metric-foot">'+sub+'</div></td>'+
+        '<td><strong>'+escapeHTML(row.title||row.dataset_key)+'</strong><div class="metric-foot">'+escapeHTML(row.provider||'Provider not specified')+' · '+role+'</div><div style="margin-top:5px">'+tags+'</div></td>'+
+        '<td>'+scope+'<div class="metric-foot">'+period+'</div></td>'+
+        '<td><span class="status-pill '+(row.status==='available'?'':'warn')+'">'+escapeHTML(statusText)+'</span><div class="metric-foot">'+(row.requires_auth?'Provider account / key may be required':'No provider key listed')+' · '+escapeHTML(row.license_status||'licence review')+'</div></td>'+
+        '<td>'+link+'<div class="metric-foot">'+quality+'</div></td></tr>';
+    }).join('');
+    target.innerHTML=rows.length
+      ?'<div class="table-wrap"><table class="data-table"><thead><tr><th>TOPIC</th><th>DATASET / PROVIDER</th><th>SPATIAL + TIME COVERAGE</th><th>INGESTION / ACCESS</th><th>SOURCE / QUALITY NOTES</th></tr></thead><tbody>'+sourceRows+'</tbody></table></div>'
+      :'<div class="info-strip">No catalogue records match the selected filters.</div>';
+    const count=$('datasetRegistryCount');
+    if(count)count.textContent=rows.length+' / '+all.length+' sources shown';
+    const available=all.filter(row=>row.status==='available').length;
+    const auth=all.filter(row=>row.requires_auth).length;
+    const integrated=all.filter(row=>['live_ingested','available_in_archive','partially_ingested'].includes(row.integration_status)).length;
+    const registered=all.filter(row=>['registered_not_ingested','portal_linked_not_connected','catalogued_not_ingested','catalogued_auth_required','provenance_or_ingestion_review'].includes(row.integration_status)).length;
+    const summary=$('datasetRegistrySummary');
+    if(summary)summary.innerHTML=
+      metric('REGISTERED SOURCES',String(all.length),'','Categorised provider records')+
+      metric('DATA AVAILABLE',String(available),'','Catalogue status marked available')+
+      metric('ACTIVE / ARCHIVED',String(integrated),'','Connected or stored in FORECASTRA')+
+      metric('NEEDS ACCESS / IMPORT',String(registered+auth),'','Credentials, processing or ingestion pending');
+    const population=$('datasetPopulationSummary');
+    if(population)population.innerHTML=
+      metric('WORLDPOP RING RECORDS',Number(state.datasetExposureCount||0).toLocaleString('en-IN'),'rows','20 Tamil Nadu reference centres · 2015–2030')+
+      metric('REFERENCE CENTRES','20','','Approximate city-centre coordinates')+
+      metric('RADIAL BANDS','4','','0–1, 1–3, 3–5 and 5–10 km')+
+      metric('TIME SERIES','16','years','2015–2026 estimates · 2027–2030 projections');
+    const status=$('datasetRegistryStatus');
+    if(status)status.textContent=state.datasetCatalogError?'Catalogue refresh failed: '+state.datasetCatalogError:'Registry loaded · '+all.length+' registered sources · '+Number(state.datasetExposureCount||0).toLocaleString('en-IN')+' population records';
+  }
+  async function loadDatasetRegistry() {
+    const target=$('datasetRegistryRows');
+    if(!target)return;
+    if(!state.supabase?.from){
+      target.innerHTML='<div class="info-strip warning-strip">Supabase is not connected. The dataset registry cannot be loaded.</div>';
+      return;
+    }
+    target.innerHTML='<div class="info-strip">Loading categorised source records and ingestion totals…</div>';
+    state.datasetCatalogError=null;
+    try{
+      const [catalog,population]=await Promise.all([
+        state.supabase.from('historical_dataset_catalog')
+          .select('dataset_key,provider,title,description,data_type,spatial_coverage,temporal_start,temporal_end,temporal_resolution,requires_auth,status,source_url,license_name,topic_category,topic_subcategory,hazard_domain,data_role,integration_status,priority_rank,license_status,quality_notes,tags,metadata')
+          .order('priority_rank',{ascending:true}).order('topic_category',{ascending:true}).limit(300),
+        state.supabase.from('population_exposure_context').select('id',{count:'exact',head:true})
+      ]);
+      if(catalog.error)throw catalog.error;
+      if(population.error)throw population.error;
+      state.datasetCatalog=catalog.data||[];
+      state.datasetExposureCount=population.count||0;
+      renderDatasetRegistry();
+    }catch(error){
+      state.datasetCatalogError=error?.message||'Dataset registry could not be loaded.';
+      if(target)target.innerHTML='<div class="info-strip warning-strip">Could not load the source registry: '+escapeHTML(state.datasetCatalogError)+'</div>';
+      const status=$('datasetRegistryStatus');if(status)status.textContent='Registry unavailable · '+state.datasetCatalogError;
+    }
+  }
+  async function importWorldPopExposure() {
+    const button=$('importWorldPopExposure');
+    const status=$('worldPopImportStatus');
+    if(!state.supabase?.functions?.invoke){
+      statusToast('Supabase is not connected.',true);return;
+    }
+    if(button){button.disabled=true;button.textContent='Importing annual population data…';}
+    if(status)status.textContent='Requesting WorldPop Global2 R2025A: 20 reference centres × 16 years × four radial bands. Missing source years will be reported, not filled with invented values.';
+    try{
+      const result=await state.supabase.functions.invoke('forecastra-open-climate-ingest',{body:{action:'ingest_worldpop_exposure'}});
+      if(result.error){
+        let detail='';
+        try{const response=result.error.context;if(response?.clone){const payload=await response.clone().json();detail=payload?.error||payload?.message||'';}}catch(_){}
+        throw new Error(detail||result.error.message||'WorldPop import request failed.');
+      }
+      const payload=result.data||{};
+      const item=Array.isArray(payload.results)?payload.results[0]||{}:payload;
+      if(item.status==='error'||payload.error)throw new Error(item.message||payload.error||'WorldPop import failed.');
+      const count=Number(item.inserted_or_updated||item.rows_upserted||0);
+      const years=Array.isArray(item.years_succeeded)?item.years_succeeded.length:16;
+      const failed=Array.isArray(item.years_failed)?item.years_failed.length:0;
+      const message='WorldPop import completed: '+count.toLocaleString('en-IN')+' records upserted · '+years+' years completed · '+failed+' years failed.';
+      if(status)status.textContent=message+(failed?' Some source years need a retry.':' All requested years were returned.');
+      statusToast(message,failed>0||item.status==='partial');
+      await loadDatasetRegistry();
+    }catch(error){
+      const message=error?.message||'WorldPop import failed.';
+      if(status)status.textContent='Import failed: '+message;
+      statusToast(message,true);
+    }finally{
+      if(button){button.disabled=false;button.textContent='↻ Import / refresh WorldPop exposure';}
+    }
+  }
+
   function dataLabPage() {
     return `${pageHeading('Data Laboratory','Upload datasets, explore environmental data and compare flood-model performance')}
       <div class="upload-zone"><strong>Drop a dataset here or choose a file</strong><p>Upload weather bulletins and reports (PDF, TXT) or datasets (CSV, XLSX, XLS, JSON). Files are analysed in this browser session.</p><input id="dataFile" type="file" aria-label="Choose a dataset or report file" accept=".pdf,.txt,.csv,.xlsx,.xls,.json,application/pdf,text/plain,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"><button class="primary-btn" id="chooseDatasetFile" type="button" style="margin-top:10px">Choose a file</button><p class="metric-foot">Supported: CSV, XLSX, XLS, JSON, PDF and TXT · Maximum 25 MB</p></div>
       <div id="datasetOutput" style="margin-top:14px">${panel('DATASET WORKSPACE','',`<div class="coverage">No dataset loaded. Upload a table to calculate count, mean, minimum, maximum, standard deviation and simple outlier flags for numeric columns. Avoid uploading private or sensitive personal information.</div>`)}</div>
+
+      <section class="content-card" style="margin-top:16px" aria-labelledby="datasetRegistryTitle">
+        <div class="section-heading"><div><div class="eyebrow">RESEARCH DATA INVENTORY · SOURCE PROVENANCE</div><h2 id="datasetRegistryTitle">Environmental Dataset Registry</h2><p class="muted">Browse every registered source by scientific topic, access requirements, integration state, coverage and quality notes.</p></div><span class="status-pill" id="datasetRegistryCount">Loading sources…</span></div>
+        <div class="report-actions" style="margin:10px 0">
+          <label for="datasetTopicFilter">Topic</label>
+          <select id="datasetTopicFilter" aria-label="Filter datasets by topic">
+            <option value="all">All research topics</option>
+            <option>Weather & Climate</option><option>Climate Change & Extremes</option><option>Floods & Hydrology</option><option>Population & Exposure</option><option>Landslides & Geohazards</option><option>Cyclones & Severe Weather</option><option>Oceans & Coastal Hazards</option><option>Air Quality</option><option>Wildfire & Thermal</option><option>Heat & Climate Extremes</option><option>Earth Observation</option><option>Drought & Soil Moisture</option><option>Official Warnings</option><option>Earthquakes & Volcanoes</option><option>Geospatial & Reference Data</option>
+          </select>
+          <label for="datasetIntegrationFilter">Integration</label>
+          <select id="datasetIntegrationFilter" aria-label="Filter datasets by integration state">
+            <option value="all">All integration states</option><option value="integrated">Connected / archived</option><option value="registered">Registered / pending</option><option value="auth">Requires access / key</option>
+          </select>
+          <button class="secondary-btn" id="refreshDatasetRegistry" type="button">↻ Refresh registry</button>
+        </div>
+        <div id="datasetRegistrySummary" class="metric-grid"><div class="info-strip">Loading registry summary…</div></div>
+        <div class="content-card" style="margin-top:12px">
+          <h3>TAMIL NADU · POPULATION EXPOSURE CONTEXT</h3>
+          <p>WorldPop Global2 R2025A · 100 m population surface · approximate city-centre reference points · 1, 3, 5 and 10 km radial catchments</p>
+          <div id="datasetPopulationSummary" class="metric-grid"><div class="info-strip">Checking the population archive…</div></div>
+          <div class="report-actions" style="margin-top:12px"><button class="primary-btn" id="importWorldPopExposure" type="button">↻ Import / refresh WorldPop exposure</button></div>
+          <div class="metric-foot" id="worldPopImportStatus" role="status" aria-live="polite">Stored estimates and projections remain separate. These are radial exposure summaries, not district population totals.</div>
+        </div>
+        <div id="datasetRegistryStatus" class="info-strip" role="status" aria-live="polite">Waiting for source registry…</div>
+        <div id="datasetRegistryRows" style="margin-top:12px"><div class="info-strip">Loading categorised dataset catalogue…</div></div>
+      </section>
       <section class="content-card" style="margin-top:16px" aria-labelledby="scienceReadinessTitle">
         <div class="section-heading"><div><div class="eyebrow">INDEPENDENT EVIDENCE PIPELINE</div><h2 id="scienceReadinessTitle">Station & Flood-Event Readiness</h2><p class="muted">NOAA GHCNh station archive · co-located forecast vintages · event inventory</p></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="status-pill off" id="scienceReadinessStatus">CHECKING…</span><button class="secondary-btn" id="refreshScienceReadiness" type="button">↻ Refresh evidence status</button></div></div>
         <div id="scienceReadinessMetrics"><div class="info-strip">Loading scientific evidence counts…</div></div>
@@ -5386,6 +5529,11 @@ function renderNoaaRawReportCharts(station) {
     if(state.page==='Data Laboratory'){
       $('refreshScienceReadiness')?.addEventListener('click',loadScienceReadiness);
       loadScienceReadiness();
+      $('refreshDatasetRegistry')?.addEventListener('click',loadDatasetRegistry);
+      $('datasetTopicFilter')?.addEventListener('change',renderDatasetRegistry);
+      $('datasetIntegrationFilter')?.addEventListener('change',renderDatasetRegistry);
+      $('importWorldPopExposure')?.addEventListener('click',importWorldPopExposure);
+      loadDatasetRegistry();
     }
     $('exportJson')?.addEventListener('click',exportJSONReport);
     $('exportCsv')?.addEventListener('click',exportForecastCSV);
