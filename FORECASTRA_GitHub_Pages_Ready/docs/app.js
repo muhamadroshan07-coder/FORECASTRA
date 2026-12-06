@@ -2366,32 +2366,156 @@ function renderNoaaRawReportCharts(station) {
     return 'unknown';
   }
 
+
   function browserNotificationsEnabled(){
-    try{return localStorage.getItem('forecastraBrowserNotifications')==='enabled';}catch{return false;}
+    try{return localStorage.getItem('forecastraPushNotifications')==='enabled';}catch{return false;}
   }
   function updateBrowserNotificationControls(){
     const button=$('toggleBrowserNotifications'),status=$('browserNotificationStatus');
-    const supported=typeof window.Notification!=='undefined',enabled=browserNotificationsEnabled();
-    if(button){button.textContent=enabled?'Disable browser notifications':'Enable browser notifications';button.disabled=!supported;}
-    if(status)status.textContent=!supported?'This browser does not support notifications.':enabled&&Notification.permission==='granted'?'Enabled while FORECASTRA is open and checking official feeds.':Notification.permission==='denied'?'Notifications are blocked in browser settings.':'Optional · permission is requested only after you enable it.';
+    const supported=typeof window.Notification!=='undefined'&&'serviceWorker' in navigator&&'PushManager' in window;
+    const enabled=browserNotificationsEnabled();
+    if(button){button.textContent=enabled?'Disable phone notifications':'Enable phone notifications';button.disabled=!supported;}
+    if(status){
+      status.textContent=!supported
+        ?'This browser does not support Web Push. Open FORECASTRA in an HTTPS browser that supports service workers.'
+        :enabled&&Notification.permission==='granted'
+          ?'Phone push is enabled for '+state.location.name+'. Background checks run every 10 minutes.'
+          :Notification.permission==='denied'
+            ?'Notifications are blocked in browser settings. Allow them for this site, then try again.'
+            :'Optional · enable to receive new nearby cyclone, flood, earthquake and other hazard alerts.';
+    }
+    const test=$('testPushNotification'),save=$('savePushPreferences');
+    if(test)test.disabled=!enabled;
+    if(save)save.disabled=!enabled;
+  }
+  function pushDeviceToken(){
+    const key='forecastraPushDeviceToken';
+    try{
+      let token=localStorage.getItem(key);
+      if(!token){
+        const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
+        token=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+        localStorage.setItem(key,token);
+      }
+      return token;
+    }catch(error){throw new Error('This browser cannot store a private device registration token. '+(error?.message||''));}
+  }
+  function pushBase64ToBytes(value){
+    const padded=value.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-value.length%4)%4);
+    return Uint8Array.from(atob(padded),char=>char.charCodeAt(0));
+  }
+  async function callHazardPush(action,fields={}){
+    if(!state.supabase?.functions?.invoke)throw new Error('Supabase is not connected.');
+    const result=await state.supabase.functions.invoke('forecastra-hazard-push',{body:{action,...fields}});
+    if(result.error){
+      let detail='';
+      try{const response=result.error.context;if(response?.clone){const payload=await response.clone().json();detail=payload?.error||payload?.message||'';}}catch{}
+      throw new Error(detail||result.error.message||'Hazard notification service request failed.');
+    }
+    if(result.data?.error)throw new Error(result.data.error);
+    return result.data||{};
+  }
+  function pushPreferencesFromPage(){
+    const radius=Number($('pushRadius')?.value||100);
+    const forecastWatches=$('pushForecastWatches')?.value!=='off';
+    return {radiusKm:Number.isFinite(radius)?Math.max(5,Math.min(500,radius)):100,forecastWatches};
+  }
+  async function persistPushSubscription(subscription,preferences=pushPreferencesFromPage()){
+    const data=await callHazardPush('subscribe',{
+      deviceToken:pushDeviceToken(),
+      subscription:subscription.toJSON(),
+      location:{name:state.location.name,lat:Number(state.location.lat),lon:Number(state.location.lon)},
+      radiusKm:preferences.radiusKm,
+      forecastWatches:preferences.forecastWatches,
+      hazardTypes:['cyclone','flood','earthquake','landslide','wildfire','storm','other']
+    });
+    try{
+      localStorage.setItem('forecastraPushNotifications','enabled');
+      localStorage.setItem('forecastraBrowserNotifications','enabled');
+      localStorage.setItem('forecastraPushPreferences',JSON.stringify(preferences));
+    }catch{}
+    updateBrowserNotificationControls();
+    statusToast(data.message||'Phone notifications are enabled for this device.');
+    return data;
   }
   async function toggleBrowserNotifications(){
-    if(typeof window.Notification==='undefined'){statusToast('Browser notifications are not supported here.',true);return;}
     if(browserNotificationsEnabled()){
-      try{localStorage.setItem('forecastraBrowserNotifications','disabled');}catch{}
-      updateBrowserNotificationControls();return;
+      try{
+        const registration=await navigator.serviceWorker.getRegistration('./');
+        const subscription=await registration?.pushManager?.getSubscription();
+        if(subscription)await callHazardPush('unsubscribe',{deviceToken:pushDeviceToken()});
+        if(subscription)await subscription.unsubscribe();
+        localStorage.setItem('forecastraPushNotifications','disabled');
+        localStorage.setItem('forecastraBrowserNotifications','disabled');
+        updateBrowserNotificationControls();
+        statusToast('Phone notifications disabled for this device.');
+      }catch(error){statusToast(error?.message||'Could not disable phone notifications.',true);}
+      return;
     }
-    let permission=Notification.permission;
-    if(permission==='default')permission=await Notification.requestPermission();
-    if(permission!=='granted'){
-      statusToast(permission==='denied'?'Notifications are blocked in browser settings.':'Notification permission was not granted.',true);
-      updateBrowserNotificationControls();return;
+    if(!window.isSecureContext||!('serviceWorker' in navigator)||!('PushManager' in window)||typeof window.Notification==='undefined'){
+      statusToast('Web Push requires HTTPS and a browser with Service Worker and Push API support.',true);return;
     }
-    try{localStorage.setItem('forecastraBrowserNotifications','enabled');}catch{}
-    updateBrowserNotificationControls();
-    statusToast('Browser notifications enabled. Official warnings will be checked every five minutes while FORECASTRA is open.');
+    if(/iPhone|iPad|iPod/i.test(navigator.userAgent)&&!navigator.standalone){
+      statusToast('On iPhone or iPad, first use Share → Add to Home Screen, then open the installed FORECASTRA app and enable notifications.',true);return;
+    }
+    try{
+      let permission=Notification.permission;
+      if(permission==='default')permission=await Notification.requestPermission();
+      if(permission!=='granted'){
+        statusToast(permission==='denied'?'Notifications are blocked in browser settings.':'Notification permission was not granted.',true);
+        updateBrowserNotificationControls();return;
+      }
+      const registration=await navigator.serviceWorker.register('./service-worker.js');
+      await navigator.serviceWorker.ready;
+      const config=await callHazardPush('config');
+      if(!config.publicKey)throw new Error('The Web Push server key is not ready yet.');
+      let subscription=await registration.pushManager.getSubscription();
+      if(!subscription){
+        subscription=await registration.pushManager.subscribe({
+          userVisibleOnly:true,
+          applicationServerKey:pushBase64ToBytes(config.publicKey)
+        });
+      }
+      await persistPushSubscription(subscription);
+    }catch(error){
+      console.error('FORECASTRA phone push setup failed:',error);
+      statusToast(error?.message||'Could not enable phone notifications.',true);
+      updateBrowserNotificationControls();
+    }
+  }
+  async function updatePushPreferences(){
+    try{
+      const registration=await navigator.serviceWorker.getRegistration('./');
+      const subscription=await registration?.pushManager?.getSubscription();
+      if(!subscription)throw new Error('Enable phone notifications on this device first.');
+      await persistPushSubscription(subscription);
+    }catch(error){statusToast(error?.message||'Could not update notification preferences.',true);}
+  }
+  async function sendPushTest(){
+    const button=$('testPushNotification');
+    if(button){button.disabled=true;button.textContent='Sending…';}
+    try{
+      await callHazardPush('test',{deviceToken:pushDeviceToken()});
+      statusToast('A test notification was queued for this device.');
+    }catch(error){statusToast(error?.message||'Test notification failed.',true);}
+    finally{if(button){button.disabled=false;button.textContent='Send test notification';}}
+  }
+  async function refreshPushStatus(){
+    try{
+      const result=await callHazardPush('status',{deviceToken:pushDeviceToken()});
+      if(result.subscribed&&!browserNotificationsEnabled()){
+        try{localStorage.setItem('forecastraPushNotifications','enabled');}catch{}
+      }
+      const status=$('browserNotificationStatus');
+      if(status&&result.subscribed)status.textContent='Registered on this device · '+(result.locationName||state.location.name)+' · '+Number(result.radiusKm||100)+' km radius · background checks every 10 minutes.';
+      updateBrowserNotificationControls();
+    }catch(error){
+      const status=$('browserNotificationStatus');
+      if(status)status.textContent='Notification status unavailable: '+(error?.message||'service error');
+    }
   }
   function notifyNewOfficialAlerts(){
+    if(browserNotificationsEnabled())return;
     const meta=state.indiaWarningMeta||{};
     if(!meta.ok||meta.stale)return;
     const active=(state.officialAlerts||[]).filter(item=>item.status==='active');
@@ -2401,7 +2525,7 @@ function renderNoaaRawReportCharts(station) {
     if(!Array.isArray(seen)){try{localStorage.setItem(key,JSON.stringify(ids.slice(-250)));}catch{}return;}
     const fresh=active.filter(item=>!seen.includes(idOf(item)));
     try{localStorage.setItem(key,JSON.stringify([...seen,...ids].slice(-250)));}catch{}
-    if(!fresh.length||!browserNotificationsEnabled()||typeof window.Notification==='undefined'||Notification.permission!=='granted')return;
+    if(!fresh.length||typeof window.Notification==='undefined'||Notification.permission!=='granted')return;
     fresh.slice(0,3).forEach(item=>{
       const title=item.event_name||item.hazard_type||'Official hazard warning';
       const body=[item.original_message||item.headline,item.affected_area].filter(Boolean).join(' · ').slice(0,240);
@@ -2517,7 +2641,7 @@ function renderNoaaRawReportCharts(station) {
   }
 
   function notificationsPage() {
-    const body = '<div class="coverage">FORECASTRA does not issue independent disaster warnings. This page displays official CAP bulletins retrieved from NDMA SACHET, preserving the issuing agency’s original message. Forecast thresholds and model outputs are not government warnings.</div>';
+    const body='<div class="coverage">FORECASTRA keeps original source labels and distinguishes official bulletins, global event feeds and model-based forecast watches. This app is an information and research aid, not an emergency warning authority.</div>';
     const official=state.officialAlerts||[];
     const formatTime=value=>value?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'Not supplied by issuer';
     const officialCards=official.length?official.map(item=>{
@@ -2529,11 +2653,14 @@ function renderNoaaRawReportCharts(station) {
       return '<article class="content-card official-alert-card"><div class="api-diagnostics-head"><div><span class="status-pill '+(item.status==='active'?'good':'warn')+'">'+statusLabel+'</span><h3>'+escapeHTML(item.event_name||item.hazard_type||'Official warning')+'</h3></div><span class="metric-foot">'+escapeHTML(item.source_agency||'Issuing authority')+'</span></div><section class="official-original-message"><div class="eyebrow">ORIGINAL ISSUER MESSAGE · VERBATIM</div><p class="official-original-copy">'+escapeHTML(message)+'</p></section><div class="coverage"><div class="list-row"><span>ISSUING SENDER</span><strong>'+escapeHTML(item.source_sender||'Not supplied')+'</strong></div><div class="list-row"><span>AREA</span><strong>'+escapeHTML(item.affected_area||'Not supplied')+'</strong></div><div class="list-row"><span>SEVERITY / URGENCY / CERTAINTY</span><strong>'+escapeHTML([item.severity,item.urgency,item.certainty].filter(Boolean).join(' · ')||'Not supplied')+'</strong></div><div class="list-row"><span>ISSUED</span><strong>'+escapeHTML(formatTime(item.source_sent_at||item.issued_at))+'</strong></div><div class="list-row"><span>ONSET</span><strong>'+escapeHTML(formatTime(item.onset_at))+'</strong></div><div class="list-row"><span>EXPIRES</span><strong>'+escapeHTML(formatTime(item.expires_at))+'</strong></div></div>'+extra('ORIGINAL DESCRIPTION',item.original_description||item.description)+extra('ISSUER INSTRUCTION',item.original_instruction)+extra('ISSUER NOTE',item.original_note)+'<div class="official-warning-links"><a href="'+escapeHTML(link)+'" target="_blank" rel="noopener noreferrer">Original CAP bulletin · NDMA SACHET ↗</a>'+(authority?' · <a href="'+escapeHTML(authority.url)+'" target="_blank" rel="noopener noreferrer">Issuing authority portal · '+escapeHTML(authority.name)+' ↗</a>':'')+'</div></article>';
     }).join(''):'<div class="coverage">No official CAP records are currently stored. This is not evidence that no warning exists; check the issuing authority directly.</div>';
     const counts={active:official.filter(x=>x.status==='active').length,expired:official.filter(x=>x.status==='expired').length,cancelled:official.filter(x=>x.status==='cancelled').length,unknown:official.filter(x=>x.status==='unknown').length};
-    const officialPanel=panel('OFFICIAL WARNINGS · ORIGINAL AUTHORITY TEXT',counts.active+' active · '+counts.expired+' expired · '+counts.cancelled+' cancelled · '+counts.unknown+' validity unknown · '+(state.officialAlertFeedStatus||'National feed has not been checked in this session.'),'<div class="report-actions"><button class="secondary-btn" id="refreshIndiaWarnings">↻ Check India official warnings</button></div>'+officialCards);
-    const browserPanel=panel('BROWSER NOTIFICATIONS','Optional desktop notifications for newly ingested, verified active CAP warnings','<div class="report-actions"><button class="secondary-btn" id="toggleBrowserNotifications">Enable browser notifications</button></div><p class="metric-foot" id="browserNotificationStatus" role="status" aria-live="polite">Permission is requested only after you enable it.</p><p class="metric-foot">FORECASTRA checks the official feed every five minutes while this app is open and notifications are enabled. Delivery after the browser is closed requires a separate Web Push service and is not enabled by this setting.</p>');
-    return pageHeading('Notification','Official government bulletins · original issuer wording · source links')+panel('WARNING SOURCE AND LIMITATIONS','Only active, expiry-verified CAP bulletins are treated as current warnings',body)+officialPanel+browserPanel+officialWarningStatusNotice();
+    const preferences=(()=>{try{return JSON.parse(localStorage.getItem('forecastraPushPreferences')||'{}');}catch{return {};}})();
+    const radiusOptions=[25,50,100,250,500].map(value=>'<option value="'+value+'" '+(Number(preferences.radiusKm||100)===value?'selected':'')+'>'+value+' km</option>').join('');
+    const forecastOn=preferences.forecastWatches!==false;
+    const phonePanel=panel('PHONE PUSH NOTIFICATIONS','Opt in on this device to receive new hazards even when FORECASTRA is closed','<div class="content-card"><div class="report-actions"><button class="primary-btn" id="toggleBrowserNotifications">Enable phone notifications</button><button class="secondary-btn" id="testPushNotification" disabled>Send test notification</button></div><p class="metric-foot" id="browserNotificationStatus" role="status" aria-live="polite">Permission is requested only after you enable it.</p><div class="form-grid" style="margin-top:14px"><div class="field"><label for="pushRadius">ALERT RADIUS FROM SELECTED LOCATION</label><select id="pushRadius">'+radiusOptions+'</select></div><div class="field"><label for="pushForecastWatches">MODEL-BASED WEATHER WATCHES</label><select id="pushForecastWatches"><option value="on" '+(forecastOn?'selected':'')+'>Enabled · clearly labelled forecast watch</option><option value="off" '+(!forecastOn?'selected':'')+'>Disabled · source alerts only</option></select></div></div><div class="report-actions" style="margin-top:14px"><button class="secondary-btn" id="savePushPreferences" disabled>Update location and alert preferences</button><button class="secondary-btn" id="refreshPushStatus">Refresh device status</button></div><p class="metric-foot">Selected location: '+escapeHTML(state.location.name)+' · '+num(state.location.lat,4)+', '+num(state.location.lon,4)+'. The area and radius are stored to match alerts; coordinates are rounded before storage.</p><p class="metric-foot">Forecast watches use simple rainfall / wind thresholds and are not official warnings or validated impact predictions. Delivery depends on device, browser and network availability.</p></div>');
+    const officialPanel=panel('OFFICIAL WARNING RECORDS',counts.active+' active · '+counts.expired+' expired · '+counts.cancelled+' cancelled · '+counts.unknown+' validity unknown · '+(state.officialAlertFeedStatus||'National feed has not been checked in this session.'),'<div class="report-actions"><button class="secondary-btn" id="refreshIndiaWarnings">↻ Refresh official records</button></div>'+officialCards);
+    return pageHeading('Notification','Phone push preferences · nearby hazard events · source-separated records')+phonePanel+panel('HOW DELIVERY WORKS','Server-side checks run every 10 minutes. New, matched events are deduplicated before one push is sent to each subscribed device.','<div class="list-row"><span>Hazard event feeds</span><strong>IMD cyclone tracks · GDACS · USGS · SACHET</strong></div><div class="list-row"><span>Forecast watches</span><strong>Open-Meteo rainfall / wind thresholds</strong></div><div class="list-row"><span>Duplicate control</span><strong>Event and device delivery ledger</strong></div><div class="list-row"><span>Device control</span><strong>Enable, update preferences, test and disable</strong></div>')+officialPanel+panel('SAFETY AND SOURCE LIMITATIONS','FORECASTRA notifications are informational and may be delayed, incomplete or incorrect. A missing notification never means an area is safe.','<p class="coverage">For urgent decisions, follow the relevant official authority and local emergency services. Model-based weather watches are labelled separately from official messages. Do not use this app as the sole basis for evacuation or safety decisions.</p>');
   }
-  function renderSecondaryProvider(targetId, stateText, values = null, error = false) {
+    function renderSecondaryProvider(targetId, stateText, values = null, error = false) {
     const target = $(targetId); if (!target) return;
     if (error) { target.innerHTML = `<span class="overview-provider-error">${escapeHTML(stateText)}</span>`; return; }
     if (!values) { target.textContent = stateText; return; }
@@ -4310,12 +4437,16 @@ function renderNoaaRawReportCharts(station) {
     }
     if(state.page==='Notification'){
       updateBrowserNotificationControls();
+      refreshPushStatus();
       $('toggleBrowserNotifications')?.addEventListener('click',toggleBrowserNotifications);
+      $('testPushNotification')?.addEventListener('click',sendPushTest);
+      $('savePushPreferences')?.addEventListener('click',updatePushPreferences);
+      $('refreshPushStatus')?.addEventListener('click',refreshPushStatus);
       $('refreshIndiaWarnings')?.addEventListener('click',async()=>{
-        const button=$('refreshIndiaWarnings');if(button){button.disabled=true;button.textContent='Checking official feed…';}
+        const button=$('refreshIndiaWarnings');if(button){button.disabled=true;button.textContent='Refreshing…';}
         await refreshIndiaOfficialWarnings(true);
         await loadOfficialWarningsForNotifications();
-        if(button){button.disabled=false;button.textContent='↻ Check India official warnings';}
+        if(button){button.disabled=false;button.textContent='↻ Refresh official records';}
       });
     }
     if(state.page==='Disaster Monitoring'){
@@ -5261,6 +5392,7 @@ ${weatherReportHtml(d)}
     state.appStarted=true;
     const saved=JSON.parse(localStorage.getItem('forecastraSettings')||'{}');state.settings={...state.settings,...saved};state.settings.forecastDays=[7,14].includes(Number(state.settings.forecastDays))?Number(state.settings.forecastDays):7;try{const localChat=JSON.parse(localStorage.getItem('forecastraResearchChat')||'[]');if(Array.isArray(localChat))state.chat=localChat.filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string').slice(-60);}catch{state.chat=[];}
     if(localStorage.getItem('forecastraTheme')==='light')document.body.classList.add('light');
+    if(new URLSearchParams(window.location.search).get('page')==='Notification')state.page='Notification';
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
     bindNavigationAndHeader();clockTick();setInterval(clockTick,1000);updateTopLocation();
     restoreCycloneCache();restoreHazardCache();
