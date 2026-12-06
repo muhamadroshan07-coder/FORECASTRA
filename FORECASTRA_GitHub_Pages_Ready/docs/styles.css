@@ -1572,3 +1572,21 @@ body.research-ai-active html{height:auto!important;min-height:100%!important;ove
 .location-impact-card .content-card{min-width:0}
 .location-impact-card .metric-value{font-size:22px}
 @media(max-width:760px){.location-impact-head{display:block}.location-impact-head .status-pill{display:inline-flex;margin-top:10px}.location-impact-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.location-impact-card .two-col{grid-template-columns:1fr}}
+
+/* Dedicated waterlogging and traffic impact workspaces */
+.traffic-route-form,.traffic-log-form{display:flex;flex-direction:column;gap:13px;margin-top:14px}
+.traffic-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.traffic-actions a{display:inline-flex;align-items:center;text-decoration:none}
+.traffic-result{margin-top:16px;min-height:46px}
+.traffic-result-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.traffic-result-grid .metric-card{min-width:0}
+.traffic-result-grid .metric-value{font-size:21px;overflow-wrap:anywhere}
+.traffic-consent{display:flex;gap:9px;align-items:flex-start;color:#a7bacb;font-size:11px;line-height:1.5}
+.traffic-consent input{margin-top:2px;accent-color:var(--cyan)}
+#trafficManualHistory{margin-top:14px;overflow:auto}
+.traffic-route-form .field input,.traffic-log-form .field input,.traffic-log-form .field select{min-width:0}
+.location-impact-card .api-diagnostics-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.location-impact-card .api-diagnostics-head h2{margin:0;font-size:13px;letter-spacing:1px}
+.location-impact-card .api-diagnostics-head p{margin:5px 0 0;color:var(--muted);font-size:11px}
+@media(max-width:900px){.traffic-result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.traffic-result-grid{grid-template-columns:1fr 1fr}.traffic-actions>*{flex:1 1 auto;text-align:center;justify-content:center}.location-impact-card .api-diagnostics-head{display:block}.location-impact-card .api-diagnostics-head .status-pill{margin-top:10px}}

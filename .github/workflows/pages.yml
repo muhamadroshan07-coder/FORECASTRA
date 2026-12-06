@@ -27,7 +27,7 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
-          grep -q "20261206-explicit-location-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261206-waterlogging-traffic-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "topicModisVegetationQaChart" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Kelvin values converted" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "MODIS vegetation charts blocked until location provenance is reconciled" FORECASTRA_GitHub_Pages_Ready/docs/app.js
@@ -98,6 +98,14 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-live-metar/index.ts
           grep -q "fetchOpenStreetMapContext" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-intelligence-hub/index.ts
           grep -q "ungeocodedEvents" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-intelligence-hub/index.ts
+          grep -q 'data-page="Waterlogging &amp; Stagnant Water"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'data-page="Traffic Impact"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "function waterloggingPage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function trafficImpactPage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "forecastra-google-traffic" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "TRAFFIC_AWARE_OPTIMAL" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-google-traffic/index.ts
+          grep -q "GOOGLE_MAPS_API_KEY" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-google-traffic/index.ts
+          grep -q "SIM card" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           node <<'NODE'
           const fs = require('node:fs');
           const source = fs.readFileSync('FORECASTRA_GitHub_Pages_Ready/docs/app.js', 'utf8');

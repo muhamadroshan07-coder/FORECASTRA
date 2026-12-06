@@ -7,6 +7,7 @@
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
     config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, weatherSources: null, weatherSourcesFetchedAt: null, weatherSourcesError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
+    trafficLastResult: null,
     notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
@@ -1100,6 +1101,205 @@ function renderNoaaRawReportCharts(station) {
       <section class="content-card location-impact-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h2>LOCATION-BASED FLOOD & CYCLONE IMPACT INTELLIGENCE</h2><p>Click any point on the globe or search exact coordinates to inspect nearby evidence</p></div><span class="status-pill">POINT-SPECIFIC VIEW</span></div><div id="locationImpactContent"><div class="info-strip">Select a location on the globe to load its forecast, nearby cyclone tracks, river observations and available district flood evidence.</div></div></section>
       <div class="info-strip" style="margin-top:12px">The globe prefers Esri World Imagery satellite basemap tiles and retains OpenStreetMap as a fallback. Click a point to zoom to neighbourhood scale. Coordinate display precision is not the same as survey accuracy; imagery resolution limits point accuracy. Evidence distances, data dates and limitations are shown separately.</div>`;
   }
+  function waterloggingPage() {
+    return pageHeading(
+      'Waterlogging & Stagnant-Water Assessment',
+      'Selected-point observations assembled for local drainage and surface-water screening',
+      '<button class="small-btn" data-go="3D Earth">⌖ &nbsp;Select another point</button><button class="small-btn" id="refreshWaterloggingObservations">↻ &nbsp;Refresh observations</button>'
+    ) +
+    '<div class="info-strip">This module reuses the selected-location evidence from 3D Earth. It combines the local rainfall forecast, terrain context, nearby river observations, cyclone-track proximity, district flood aggregates and mapped drainage inventory. The combined evidence is not yet a validated waterlogging prediction.</div>' +
+    '<section class="content-card location-impact-card" style="margin-top:12px">' +
+      '<div class="api-diagnostics-head"><div><h2>LOCATION OBSERVATIONS & WATERLOGGING CONTEXT</h2><p>Choose a point in 3D Earth or use the global location search to update this workspace</p></div><span class="status-pill warn">SCREENING ONLY</span></div>' +
+      '<div id="locationImpactContent"><div class="info-strip">Loading the selected location rainfall and nearby infrastructure observations…</div></div>' +
+    '</section>' +
+    '<div class="two-col" style="margin-top:12px">' +
+      '<section class="content-card"><h3>WHAT THE CURRENT EVIDENCE CAN TELL US</h3><p>Rainfall forecasts indicate possible water input. Elevation, mapped drains, river-level records and historical district summaries provide surrounding context. Each source has its own spatial resolution and observation time.</p></section>' +
+      '<section class="content-card"><h3>WHAT IS STILL REQUIRED</h3><p>High-resolution terrain, surveyed drainage capacity and condition, soil infiltration, impervious land cover, and location-matched observed flood extent are required before a calibrated waterlogging probability, depth or duration can be estimated.</p></section>' +
+    '</div>';
+  }
+  function getManualTrafficObservations() {
+    try {
+      const rows = JSON.parse(localStorage.getItem('forecastraManualTrafficObservations') || '[]');
+      return Array.isArray(rows) ? rows.filter(row => row && Number.isFinite(Number(row.minutes)) && Number(row.minutes) > 0).slice(0,50) : [];
+    } catch { return []; }
+  }
+  function renderManualTrafficObservations() {
+    const output = $('trafficManualHistory');
+    if (!output) return;
+    const rows = getManualTrafficObservations();
+    if (!rows.length) {
+      output.innerHTML = '<div class="empty-cell">No manual journey observations have been logged in this browser yet.</div>';
+      return;
+    }
+    const body = rows.map(row =>
+      '<tr><td>' + escapeHTML(row.observedAt || '') + '</td><td>' + escapeHTML(row.route || 'Unlabelled route') +
+      '</td><td>' + escapeHTML(row.context || 'Not stated') + '</td><td>' + num(row.minutes,0) + ' min</td></tr>'
+    ).join('');
+    output.innerHTML = '<div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>OBSERVED AT</th><th>ROUTE LABEL</th><th>CONTEXT</th><th>ACTUAL JOURNEY</th></tr></thead><tbody>' +
+      body + '</tbody></table></div><p class="metric-foot">These are manually entered journey observations stored only in this browser. Context labels are user-reported, not independently verified.</p>';
+  }
+  function trafficImpactPage() {
+    const origin = escapeHTML(Number(state.location.lat).toFixed(5) + ', ' + Number(state.location.lon).toFixed(5));
+    const resultMarkup = state.trafficLastResult ? trafficResultMarkup(state.trafficLastResult) :
+      '<div class="info-strip">Enter a starting point and destination, then request a live traffic-aware route estimate. No traffic value is shown until the provider returns one.</div>';
+    const observations = getManualTrafficObservations();
+    return pageHeading(
+      'Traffic Impact',
+      'Rain, flood and cyclone mobility context · live route estimate and manual event observations',
+      '<button class="small-btn" data-go="3D Earth">⌖ &nbsp;Choose map point</button>'
+    ) +
+    '<div class="info-strip">Traffic estimates are route-specific. Google Maps can compare a traffic-aware journey time with a without-live-traffic estimate. The difference is an estimated congestion delay for this route now, not the duration of a road closure or a past disaster traffic jam.</div>' +
+    '<section class="content-card">' +
+      '<div class="api-diagnostics-head"><div><h2>GOOGLE MAPS · TRAFFIC-AWARE ROUTE</h2><p>Calculate one route on demand. Starting point and destination are sent to Google Routes for this request.</p></div><span class="status-pill off" id="trafficProviderStatus">PROVIDER KEY REQUIRED</span></div>' +
+      '<form id="trafficRouteForm" class="traffic-route-form"><div class="form-grid">' +
+        '<div class="field"><label for="trafficOrigin">STARTING POINT · ADDRESS OR COORDINATES</label><input id="trafficOrigin" name="origin" maxlength="180" required value="' + origin + '" placeholder="e.g. 13.0827, 80.2707"></div>' +
+        '<div class="field"><label for="trafficDestination">DESTINATION · ADDRESS OR COORDINATES</label><input id="trafficDestination" name="destination" maxlength="180" required placeholder="Enter destination"></div>' +
+      '</div>' +
+      '<div class="traffic-actions"><button class="small-btn" id="trafficUseSelectedPoint" type="button">Use selected map point</button><button class="small-btn" id="trafficUseCurrentLocation" type="button">Use my location</button><button class="primary-btn" id="trafficCalculate" type="submit">Calculate live traffic</button><a class="small-btn" id="trafficOpenGoogleMaps" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Open Google Maps</a></div></form>' +
+      '<div id="trafficResult" class="traffic-result">' + resultMarkup + '</div>' +
+      '<p class="metric-foot">Google Maps Routes API attribution: Google Maps. Route results are displayed for this session and are not stored in FORECASTRA historical records.</p>' +
+    '</section>' +
+    '<section class="content-card" style="margin-top:12px">' +
+      '<h3>BUILD A LOCAL RAIN / FLOOD / CYCLONE TRAFFIC RECORD</h3>' +
+      '<p>Google Maps does not provide FORECASTRA with a replay of the exact traffic conditions during a past cyclone or rainfall event. To build an evidence base, manually record the journey time you actually observed. These records stay in this browser and are not collected in the background.</p>' +
+      '<form id="trafficObservationForm" class="traffic-log-form"><div class="form-grid">' +
+        '<div class="field"><label for="trafficObservationRoute">ROUTE LABEL · AVOID PERSONAL ADDRESSES</label><input id="trafficObservationRoute" maxlength="100" required placeholder="e.g. OMR · Perungudi to Sholinganallur"></div>' +
+        '<div class="field"><label for="trafficObservationContext">OBSERVATION CONTEXT</label><select id="trafficObservationContext"><option>Normal conditions</option><option>Rain</option><option>Waterlogging / flooding</option><option>Cyclone-related disruption</option><option>Other disruption</option></select></div>' +
+        '<div class="field"><label for="trafficObservationMinutes">ACTUAL JOURNEY TIME · MINUTES</label><input id="trafficObservationMinutes" type="number" min="1" max="1440" step="1" required placeholder="e.g. 85"></div>' +
+        '<div class="field"><label for="trafficObservationDate">WHEN WAS IT OBSERVED?</label><input id="trafficObservationDate" type="datetime-local" required></div>' +
+      '</div>' +
+      '<label class="traffic-consent"><input id="trafficObservationConsent" type="checkbox" required><span>Save this manually entered observation only in this browser. I will not enter private home or school addresses.</span></label>' +
+      '<div class="traffic-actions"><button class="primary-btn" type="submit">Save manual observation</button><button class="small-btn" type="button" id="clearTrafficObservations">Clear this browser manual log</button></div></form>' +
+      '<div id="trafficManualHistory">' + (observations.length ? '<div class="info-strip">Loading saved manual observations…</div>' : '<div class="empty-cell">No manual journey observations have been logged in this browser yet.</div>') + '</div>' +
+    '</section>' +
+    '<div class="two-col" style="margin-top:12px">' +
+      '<section class="content-card"><h3>LOCATION & SIM PRIVACY</h3><p>A website cannot read a SIM card carrier location or private network movement history. FORECASTRA only uses browser location after the user presses “Use my location” and grants permission, or a point/address entered manually. There is no continuous background tracking.</p></section>' +
+      '<section class="content-card"><h3>HISTORICAL EVENT LIMITATION</h3><p>Past event traffic hours cannot be reconstructed from a current route request. The manual log becomes useful only after observations are recorded during or after real journeys; it does not imply complete city-wide traffic coverage.</p></section>' +
+    '</div>';
+  }
+  function formatTrafficDuration(seconds) {
+    const minutes = Math.max(0, Math.round(Number(seconds) / 60));
+    if (!Number.isFinite(minutes)) return '—';
+    return minutes >= 60 ? Math.floor(minutes / 60) + ' h ' + (minutes % 60) + ' min' : minutes + ' min';
+  }
+  function trafficResultMarkup(result) {
+    if (!result || result.ok !== true) {
+      return '<div class="info-strip warning-strip">' + escapeHTML(result && (result.message || result.error) || 'Live traffic route data is unavailable.') + '</div>';
+    }
+    const delay = Number(result.delaySeconds);
+    const delayLabel = !Number.isFinite(delay) ? '—' :
+      delay >= 0 ? '+' + formatTrafficDuration(delay) : formatTrafficDuration(Math.abs(delay)) + ' faster than baseline';
+    const distance = Number(result.distanceMeters);
+    return '<div class="traffic-result-grid">' +
+      '<div class="metric-card"><div class="metric-label">TRAFFIC-AWARE JOURNEY</div><div class="metric-value">' + formatTrafficDuration(result.trafficDurationSeconds) + '</div><div class="metric-foot">Google live traffic estimate</div></div>' +
+      '<div class="metric-card"><div class="metric-label">WITHOUT-LIVE-TRAFFIC ESTIMATE</div><div class="metric-value">' + formatTrafficDuration(result.noTrafficDurationSeconds) + '</div><div class="metric-foot">Google route estimate without live traffic</div></div>' +
+      '<div class="metric-card"><div class="metric-label">ESTIMATED TRAFFIC DELAY</div><div class="metric-value ' + (delay > 0 ? 'amber' : 'cyan') + '">' + delayLabel + '</div><div class="metric-foot">Difference versus the route estimate without live traffic</div></div>' +
+      '<div class="metric-card"><div class="metric-label">ROUTE DISTANCE</div><div class="metric-value">' + (Number.isFinite(distance) ? (distance / 1000).toFixed(1) + ' km' : '—') + '</div><div class="metric-foot">Calculated for this request</div></div>' +
+    '</div><p class="metric-foot">Checked ' + escapeHTML(new Date(result.checkedAt || Date.now()).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})) + '. This is a route travel-time estimate, not a measured queue duration or past event record.</p>';
+  }
+  function updateGoogleMapsTrafficLink() {
+    const link = $('trafficOpenGoogleMaps');
+    if (!link) return;
+    const origin = $('trafficOrigin') ? $('trafficOrigin').value.trim() : '';
+    const destination = $('trafficDestination') ? $('trafficDestination').value.trim() : '';
+    const params = new URLSearchParams({api:'1',travelmode:'driving'});
+    if (origin) params.set('origin',origin);
+    if (destination) params.set('destination',destination);
+    link.href = 'https://www.google.com/maps/dir/?' + params.toString();
+  }
+  function bindTrafficPageEvents() {
+    const form = $('trafficRouteForm');
+    if (form) {
+      ['trafficOrigin','trafficDestination'].forEach(id => $(id)?.addEventListener('input',updateGoogleMapsTrafficLink));
+      updateGoogleMapsTrafficLink();
+      $('trafficUseSelectedPoint')?.addEventListener('click',() => {
+        const input = $('trafficOrigin');
+        if (input) input.value = state.location.lat.toFixed(5) + ', ' + state.location.lon.toFixed(5);
+        updateGoogleMapsTrafficLink();
+        statusToast('Selected 3D Earth point added as the route origin.');
+      });
+      $('trafficUseCurrentLocation')?.addEventListener('click',() => {
+        if (!navigator.geolocation) { statusToast('This browser does not support location access.',true); return; }
+        const button = $('trafficUseCurrentLocation');
+        button.disabled = true; button.textContent = 'Requesting permission…';
+        navigator.geolocation.getCurrentPosition(position => {
+          if (button) { button.disabled = false; button.textContent = 'Use my location'; }
+          const input = $('trafficOrigin');
+          if (input) input.value = position.coords.latitude.toFixed(5) + ', ' + position.coords.longitude.toFixed(5);
+          updateGoogleMapsTrafficLink();
+          statusToast('Browser location added as route origin. Reported accuracy ±' + Math.round(position.coords.accuracy) + ' m.');
+        },error => {
+          if (button) { button.disabled = false; button.textContent = 'Use my location'; }
+          statusToast(error.code === 1 ? 'Location permission was denied. Enter the starting point manually.' : 'Current browser location is unavailable. Enter the starting point manually.',true);
+        },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+      });
+      form.addEventListener('submit',async event => {
+        event.preventDefault();
+        const origin = $('trafficOrigin') ? $('trafficOrigin').value.trim() : '';
+        const destination = $('trafficDestination') ? $('trafficDestination').value.trim() : '';
+        if (!origin || !destination) { statusToast('Enter both a starting point and destination.',true); return; }
+        const result = $('trafficResult'),button = $('trafficCalculate'),status = $('trafficProviderStatus');
+        if (!state.supabase) {
+          if (result) result.innerHTML = '<div class="info-strip warning-strip">Supabase is not connected. The Google Routes proxy is unavailable; use Open Google Maps for directions.</div>';
+          return;
+        }
+        if (button) { button.disabled = true; button.textContent = 'Calculating…'; }
+        if (status) { status.textContent = 'REQUESTING GOOGLE TRAFFIC'; status.className = 'status-pill warn'; }
+        if (result) result.innerHTML = '<div class="info-strip">Requesting a current traffic-aware route estimate…</div>';
+        try {
+          const response = await state.supabase.functions.invoke('forecastra-google-traffic',{body:{origin:origin,destination:destination}});
+          if (response.error) throw response.error;
+          if (!response.data || response.data.ok !== true) throw new Error(response.data && (response.data.error || response.data.message) || 'Google Routes did not return a usable route.');
+          state.trafficLastResult = response.data;
+          if (result) result.innerHTML = trafficResultMarkup(response.data);
+          if (status) { status.textContent = 'GOOGLE ROUTES CONNECTED'; status.className = 'status-pill'; }
+        } catch(error) {
+          const message = error && error.message ? error.message : 'Traffic service request failed.';
+          if (result) result.innerHTML = trafficResultMarkup({ok:false,message:message});
+          if (status) { status.textContent = /not configured|API key/i.test(message) ? 'PROVIDER KEY REQUIRED' : 'TRAFFIC UNAVAILABLE'; status.className = 'status-pill off'; }
+        } finally {
+          if (button) { button.disabled = false; button.textContent = 'Calculate live traffic'; }
+        }
+      });
+    }
+    const logForm = $('trafficObservationForm');
+    if (logForm) {
+      const dateInput = $('trafficObservationDate');
+      if (dateInput && !dateInput.value) {
+        const now = new Date(),local = new Date(now.getTime() - now.getTimezoneOffset()*60000);
+        dateInput.value = local.toISOString().slice(0,16);
+      }
+      logForm.addEventListener('submit',event => {
+        event.preventDefault();
+        if (!$('trafficObservationConsent')?.checked) { statusToast('Confirm local-only storage before saving this observation.',true); return; }
+        const route = $('trafficObservationRoute') ? $('trafficObservationRoute').value.trim() : '';
+        const minutes = Number($('trafficObservationMinutes')?.value);
+        const observedValue = $('trafficObservationDate')?.value || '';
+        if (!route || !Number.isFinite(minutes) || minutes < 1 || minutes > 1440 || !observedValue) {
+          statusToast('Enter a route label, valid journey minutes and observation date.',true); return;
+        }
+        const observations = getManualTrafficObservations();
+        observations.unshift({route:route.slice(0,100),minutes:minutes,context:$('trafficObservationContext')?.value || 'Not stated',observedAt:observedValue.replace('T',' ')});
+        try {
+          localStorage.setItem('forecastraManualTrafficObservations',JSON.stringify(observations.slice(0,50)));
+          logForm.reset();
+          const now = new Date(),local = new Date(now.getTime() - now.getTimezoneOffset()*60000);
+          if ($('trafficObservationDate')) $('trafficObservationDate').value = local.toISOString().slice(0,16);
+          renderManualTrafficObservations();
+          statusToast('Manual journey observation saved in this browser only.');
+        } catch(error) { statusToast('Could not save the manual observation in this browser.',true); }
+      });
+      $('clearTrafficObservations')?.addEventListener('click',() => {
+        if (!getManualTrafficObservations().length) { statusToast('There are no manual observations to clear.'); return; }
+        if (!window.confirm('Clear all manually entered traffic observations stored in this browser?')) return;
+        localStorage.removeItem('forecastraManualTrafficObservations');
+        renderManualTrafficObservations();
+        statusToast('Manual traffic log cleared from this browser.');
+      });
+      renderManualTrafficObservations();
+    }
+  }
+
   function weatherPage() {
     const daily = state.weather?.daily;
     const horizon = [7,14].includes(Number(state.settings.forecastDays)) ? Number(state.settings.forecastDays) : 7;
@@ -3673,6 +3873,8 @@ function renderNoaaRawReportCharts(station) {
       'Scientific Reports': scientificReportsPage,
       'Overview': overviewPage,
       '3D Earth': globePage,
+      'Waterlogging & Stagnant Water': waterloggingPage,
+      'Traffic Impact': trafficImpactPage,
       'Weather': weatherPage,
       'Rainfall': rainfallPage,
       'Flood Intelligence': floodPage,
@@ -3702,10 +3904,11 @@ function renderNoaaRawReportCharts(station) {
     document.querySelectorAll('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.page === state.page));
     bindPageEvents();
     bindIntelligencePageEvents();
+    if(state.page==='Traffic Impact')bindTrafficPageEvents();
     if (state.page === 'Ocean & Tsunami' && !state.ocean && !state.oceanError) loadOceanData();
     if (state.page === 'Global Intelligence') { createGlobe('globalGlobe'); loadGlobalIntelligenceFeeds(); }
     if (state.page === '3D Earth' || state.page === 'Cyclone Tracking') { createGlobe(state.page==='3D Earth'?'earthGlobe':'cycloneGlobe', true); }
-    if(state.page==='3D Earth')loadSelectedLocationImpact();
+    if(['3D Earth','Waterlogging & Stagnant Water'].includes(state.page))loadSelectedLocationImpact();
     renderChartsForPage();
     if (state.page === 'Research AI') {
       renderChatHistory();
@@ -4091,6 +4294,7 @@ function renderNoaaRawReportCharts(station) {
       });
     }
     $('openEarthBtn')?.addEventListener('click',()=>navigate('3D Earth'));
+    $('refreshWaterloggingObservations')?.addEventListener('click',async()=>{const button=$('refreshWaterloggingObservations');if(button){button.disabled=true;button.textContent='Refreshing…';}try{await loadWeather();await loadSelectedLocationImpact();statusToast('Selected-location observations refreshed.');}catch(error){statusToast('Could not refresh all location observations: '+(error?.message||'unknown error'),true);}finally{if(button){button.disabled=false;button.textContent='↻  Refresh observations';}}});
     $('layersBtn')?.addEventListener('click',()=>{
       const panel=$('globeLayersPanel'),button=$('layersBtn');
       if(!panel)return;
@@ -4226,7 +4430,7 @@ function renderNoaaRawReportCharts(station) {
     document.querySelector('[data-start-talk]')?.addEventListener('click',toggleTalkMode);
   }
   function navigate(page) {
-    if (!['Overview','Global Intelligence','Environmental Intelligence Lab','Event Intelligence','Weather Radar','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','River Intelligence','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports','3D Earth','Weather','Rainfall','Flood Intelligence','Cyclone Tracking','Ocean & Tsunami','Thermal Satellite','Climate Analytics','Disaster Monitoring','Historical Explorer','Research AI','Data Laboratory','Reports','Notification','API Management','Settings'].includes(page)) return;
+    if (!['Overview','Waterlogging & Stagnant Water','Traffic Impact','Global Intelligence','Environmental Intelligence Lab','Event Intelligence','Weather Radar','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','River Intelligence','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports','3D Earth','Weather','Rainfall','Flood Intelligence','Cyclone Tracking','Ocean & Tsunami','Thermal Satellite','Climate Analytics','Disaster Monitoring','Historical Explorer','Research AI','Data Laboratory','Reports','Notification','API Management','Settings'].includes(page)) return;
     state.page=page; renderPage();
     $('sidebar').classList.remove('open'); $('mobileScrim').classList.remove('show');
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
