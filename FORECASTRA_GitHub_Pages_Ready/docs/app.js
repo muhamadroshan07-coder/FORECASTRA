@@ -543,7 +543,7 @@ function renderNoaaRawReportCharts(station) {
     }
   }
   function updateTopLocation() {
-    $('topCoordinates').textContent = `${state.location.lat.toFixed(2)}°, ${state.location.lon.toFixed(2)}°`;
+    $('topCoordinates').textContent = `${state.location.lat.toFixed(5)}°, ${state.location.lon.toFixed(5)}°`;
   }
   function syncSkyTheme() {
     const current = currentData(), daily = state.weather?.daily;
@@ -639,9 +639,7 @@ function renderNoaaRawReportCharts(station) {
         if (!point) return;
         const cartographic = C.Cartographic.fromCartesian(point);
         const lat = C.Math.toDegrees(cartographic.latitude), lon = C.Math.toDegrees(cartographic.longitude);
-        state.location = { name:`Selected point ${lat.toFixed(3)}°, ${lon.toFixed(3)}°`, lat, lon };
-        refreshLocationData(false);
-        statusToast(`Globe selected: ${lat.toFixed(3)}°, ${lon.toFixed(3)}°`);
+        selectGlobeLocation(lat,lon);
       }, C.ScreenSpaceEventType.LEFT_CLICK);
       addLocationMarker();
       Object.entries(state.globeLayerEnabled||{}).filter(([,enabled])=>enabled).forEach(([layerId])=>toggleGlobeLayer(layerId,true));
@@ -654,16 +652,113 @@ function renderNoaaRawReportCharts(station) {
   function addLocationMarker() {
     if (!state.viewer || !window.Cesium) return;
     const C = window.Cesium, viewer = state.viewer;
-    viewer.entities.removeAll();
-    viewer.entities.add({
+    if(state.locationMarkerEntity){try{viewer.entities.remove(state.locationMarkerEntity);}catch{}}
+    state.locationMarkerEntity=viewer.entities.add({
       position:C.Cartesian3.fromDegrees(state.location.lon, state.location.lat),
-      point:{ pixelSize:10, color:C.Color.fromCssColorString('#36d8f4'), outlineColor:C.Color.WHITE, outlineWidth:2 },
+      point:{ pixelSize:11, color:C.Color.fromCssColorString('#36d8f4'), outlineColor:C.Color.WHITE, outlineWidth:2 },
       label:{ text:state.location.name, font:'12px sans-serif', fillColor:C.Color.WHITE, outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, pixelOffset:new C.Cartesian2(0,-20), showBackground:true, backgroundColor:C.Color.fromCssColorString('#091827').withAlpha(.85) }
     });
   }
+  function haversineDistanceKm(lat1,lon1,lat2,lon2){
+    const rad=value=>value*Math.PI/180, dLat=rad(lat2-lat1), dLon=rad(lon2-lon1);
+    const a=Math.sin(dLat/2)**2+Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(dLon/2)**2;
+    return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+  }
+  async function selectGlobeLocation(lat,lon){
+    state.location={name:`Selected point ${lat.toFixed(5)}°, ${lon.toFixed(5)}°`,lat,lon};
+    updateTopLocation();
+    const query=$('locationQuery');if(query)query.value=`${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+    addLocationMarker();
+    if(state.viewer&&window.Cesium){
+      state.viewer.camera.flyTo({destination:window.Cesium.Cartesian3.fromDegrees(lon,lat,12000),duration:1.4});
+    }
+    statusToast(`Selected ${lat.toFixed(5)}°, ${lon.toFixed(5)}° · neighbourhood-scale view`);
+    const output=$('locationImpactContent');
+    if(output)output.innerHTML='<div class="info-strip">Refreshing weather, nearby river observations, historical district evidence and cyclone-track proximity for this exact point…</div>';
+    try{await loadWeather();}catch(error){console.warn('Selected-point weather refresh failed',error);}
+    updateTopLocation();
+    await loadSelectedLocationImpact();
+  }
+  async function loadSelectedLocationImpact(){
+    const output=$('locationImpactContent');
+    if(!output)return;
+    const lat=Number(state.location.lat),lon=Number(state.location.lon);
+    const key=`${lat.toFixed(5)},${lon.toFixed(5)}`;
+    const requestToken=(state.locationImpactRequestToken||0)+1;
+    state.locationImpactRequestToken=requestToken;
+    output.innerHTML='<div class="info-strip">Checking location context…</div>';
+    let placeName='Selected coordinate',districtName='';
+    try{
+      const reverse=await getJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+      placeName=reverse.locality||reverse.city||reverse.localityInfo?.administrative?.[0]?.name||placeName;
+      districtName=reverse.city||reverse.locality||'';
+      if(reverse.principalSubdivision)placeName+=' · '+reverse.principalSubdivision;
+    }catch{placeName='Selected coordinate';}
+    const daily=state.weather?.daily;
+    const timezone=state.weather?.timezone||'UTC';
+    const todayLocal=new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    const tomorrowDate=new Date(todayLocal+'T00:00:00Z');tomorrowDate.setUTCDate(tomorrowDate.getUTCDate()+1);
+    const tomorrowKey=tomorrowDate.toISOString().slice(0,10);
+    const tomorrowIndex=daily?.time?.findIndex(date=>date===tomorrowKey)??-1;
+    const rainTomorrow=tomorrowIndex>=0?daily.precipitation_sum?.[tomorrowIndex]:null;
+    const rainChance=tomorrowIndex>=0?daily.precipitation_probability_max?.[tomorrowIndex]:null;
+    const windTomorrow=tomorrowIndex>=0?daily.wind_speed_10m_max?.[tomorrowIndex]:null;
+    const latDelta=100/111.32,lonDelta=100/(111.32*Math.max(.15,Math.cos(lat*Math.PI/180)));
+    let storms=[],rivers=[],floodArea=null,floodImpact=null,drainage=null;
+    if(state.supabase){
+      const tasks=[
+        state.supabase.from('cyclone_track_points').select('sid,name,season,iso_time,latitude,longitude,wmo_wind_kt,basin,track_type').gte('latitude',lat-latDelta).lte('latitude',lat+latDelta).gte('longitude',lon-lonDelta).lte('longitude',lon+lonDelta).order('iso_time',{ascending:false}).limit(2000),
+        state.supabase.from('river_water_levels_raw').select('station,river,district,latitude,longitude,observed_at_local,water_level_m,quality_review_flags').gte('latitude',lat-latDelta).lte('latitude',lat+latDelta).gte('longitude',lon-lonDelta).lte('longitude',lon+lonDelta).order('observed_at_local',{ascending:false}).limit(1000)
+      ];
+      if(districtName){
+        tasks.push(state.supabase.from('district_flooded_area').select('Dist_Name,Percent_Flooded_Area,Parmanent_Water,Corrected_Percent_Flooded_Area,import_source').ilike('Dist_Name',districtName).limit(1));
+        tasks.push(state.supabase.from('district_flood_impact').select('Dist_Name,Mean_Flood_Duration,Human_fatality,Human_injured,Population,import_source').ilike('Dist_Name',districtName).limit(1));
+      }
+      const results=await Promise.all(tasks);
+      if(state.locationImpactRequestToken!==requestToken||key!==`${state.location.lat.toFixed(5)},${state.location.lon.toFixed(5)}`)return;
+      const stormRows=results[0].error?[]:(results[0].data||[]);
+      const stormMap=new Map();
+      stormRows.forEach(row=>{
+        const distance=haversineDistanceKm(lat,lon,Number(row.latitude),Number(row.longitude));
+        if(distance>100)return;
+        const current=stormMap.get(row.sid)||{...row,nearestKm:distance,maxWindKt:Number(row.wmo_wind_kt)||0};
+        current.nearestKm=Math.min(current.nearestKm,distance);
+        current.maxWindKt=Math.max(current.maxWindKt,Number(row.wmo_wind_kt)||0);
+        if(String(row.iso_time)>String(current.iso_time))current.iso_time=row.iso_time;
+        stormMap.set(row.sid,current);
+      });
+      storms=[...stormMap.values()].sort((a,b)=>a.nearestKm-b.nearestKm);
+      const riverRows=results[1].error?[]:(results[1].data||[]);
+      const riverMap=new Map();
+      riverRows.forEach(row=>{
+        const distance=haversineDistanceKm(lat,lon,Number(row.latitude),Number(row.longitude));
+        if(distance>100)return;
+        const key=row.station||'Unknown station';
+        if(!riverMap.has(key))riverMap.set(key,{...row,distanceKm:distance});
+      });
+      rivers=[...riverMap.values()].sort((a,b)=>a.distanceKm-b.distanceKm);
+      if(districtName&&results[2]&&!results[2].error)floodArea=results[2].data?.[0]||null;
+      if(districtName&&results[3]&&!results[3].error)floodImpact=results[3].data?.[0]||null;
+      try{
+        const drainageResult=await state.supabase.rpc('forecastra_location_drainage_context',{p_lat:lat,p_lon:lon,p_radius_m:1000});
+        if(!drainageResult.error)drainage=drainageResult.data;
+      }catch(error){console.warn('Selected-point drainage inventory unavailable',error);}
+    }
+    if(state.locationImpactRequestToken!==requestToken)return;
+    const stormRows=storms.slice(0,6).map(storm=>`<tr><td>${escapeHTML(storm.name||'Unnamed storm')} · ${escapeHTML(storm.season)}</td><td>${num(storm.nearestKm,1)} km</td><td>${num(storm.maxWindKt*1.852,0)} km/h</td><td>${escapeHTML(String(storm.basin||'—'))}</td></tr>`).join('');
+    const riverRows=rivers.slice(0,5).map(row=>{
+      const ageHours=row.observed_at_local?Math.max(0,(Date.now()-new Date(row.observed_at_local).getTime())/3600000):null;
+      const freshness=ageHours===null?'time unknown':ageHours>48?'STALE':'latest stored';
+      return `<tr><td>${escapeHTML(row.station||'—')} · ${escapeHTML(row.river||'')}</td><td>${num(row.distanceKm,1)} km</td><td>${num(row.water_level_m,2)} m</td><td>${escapeHTML(freshness)} · ${escapeHTML(row.observed_at_local||'—')}</td></tr>`;
+    }).join('');
+    const drainageRows=(drainage?.sample_features||[]).map(item=>`<tr><td>${escapeHTML(item.street||item.location||'Unnamed drain')}</td><td>${num(item.distance_m,0)} m</td><td>${escapeHTML(item.status||'—')}</td><td>${escapeHTML(item.water_flow||'Not recorded')}</td></tr>`).join('');
+    const drainageMarkup=drainage?`<p><strong>${num(drainage.feature_count,0)} mapped drainage segments</strong> within 1 km · ${num(drainage.water_flow_yes,0)} source records say water flow “Yes” · ${num(drainage.obstacle_flagged,0)} obstacle flags · ${num(drainage.status_not_good,0)} status values not marked Good.</p><p class="metric-foot">Inventory attributes are not a live inspection; flow, blockage, capacity and maintenance status are not independently verified.</p>${drainageRows?`<div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>NEARBY DRAIN</th><th>DISTANCE</th><th>RECORDED STATUS</th><th>FLOW ATTRIBUTE</th></tr></thead><tbody>${drainageRows}</tbody></table></div>`:''}`:'<p>Drainage inventory query unavailable for this point.</p>';
+    const floodMarkup=floodArea?`<div class="metric-grid location-impact-metrics"><div class="metric-card"><div class="metric-label">DISTRICT FLOODED AREA</div><div class="metric-value">${num(floodArea.Corrected_Percent_Flooded_Area,2)}%</div><div class="metric-foot">Corrected district aggregate · not point-level</div></div><div class="metric-card"><div class="metric-label">PERMANENT WATER</div><div class="metric-value">${num(floodArea.Parmanent_Water,2)}%</div><div class="metric-foot">District aggregate in imported source</div></div><div class="metric-card"><div class="metric-label">MEAN FLOOD DURATION</div><div class="metric-value">${floodImpact?.Mean_Flood_Duration==null?'—':num(floodImpact.Mean_Flood_Duration,1)+' d'}</div><div class="metric-foot">District source summary · year coverage not supplied</div></div></div><p class="metric-foot">Source: IIT Delhi district aggregates. The imported records do not include a year-by-year event timeline or precise inundation boundary; these figures describe the district, not the selected coordinate.</p>`:'<p class="metric-foot">No matching district aggregate was returned for this selected place. The flood-inventory records are not geocoded, so they cannot be assigned to this exact point.</p>';
+    output.innerHTML=`<div class="location-impact-head"><div><div class="metric-label">SELECTED LOCATION · 5-DECIMAL COORDINATE DISPLAY</div><h2>${escapeHTML(state.location.name)}</h2><p>${placeName}</p></div><span class="status-pill">${escapeHTML(key)}</span></div><div class="metric-grid location-impact-metrics"><div class="metric-card"><div class="metric-label">TOMORROW · RAINFALL</div><div class="metric-value">${rainTomorrow==null?'—':num(rainTomorrow,1)+' mm'}</div><div class="metric-foot">${escapeHTML(tomorrowKey)} · daily model forecast</div></div><div class="metric-card"><div class="metric-label">RAIN PROBABILITY</div><div class="metric-value">${rainChance==null?'—':num(rainChance,0)+'%'}</div><div class="metric-foot">Maximum daily forecast probability</div></div><div class="metric-card"><div class="metric-label">CYCLONE TRACKS ≤100 KM</div><div class="metric-value">${storms.length}</div><div class="metric-foot">Historical track proximity · not an impact verdict</div></div><div class="metric-card"><div class="metric-label">NEARBY RIVER STATIONS</div><div class="metric-value">${rivers.length}</div><div class="metric-foot">Within 100 km · freshness shown below</div></div><div class="metric-card"><div class="metric-label">ELEVATION</div><div class="metric-value">${state.elevation==null?'—':num(state.elevation,0)+' m'}</div><div class="metric-foot">Gridded terrain context</div></div></div><div class="two-col"><section class="content-card"><h3>HISTORICAL FLOOD EVIDENCE</h3>${floodMarkup}</section><section class="content-card"><h3>CYCLONE TRACK PROXIMITY</h3>${storms.length?`<div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>STORM / SEASON</th><th>CLOSEST</th><th>MAX WIND</th><th>BASIN</th></tr></thead><tbody>${stormRows}</tbody></table></div>`:'<p>No stored track point was found within 100 km in the returned archive window, or the query was unavailable.</p>'}</section></div><section class="content-card" style="margin-top:12px"><h3>RIVER WATER-LEVEL OBSERVATIONS</h3>${rivers.length?`<div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>STATION / RIVER</th><th>DISTANCE</th><th>LEVEL</th><th>FRESHNESS / TIME</th></tr></thead><tbody>${riverRows}</tbody></table></div>`:'<p>No station record was returned within 100 km. This does not mean there are no rivers or flood risks nearby.</p>'}</section><section class="content-card" style="margin-top:12px"><h3>STORM-WATER DRAINAGE INVENTORY · 1 KM</h3>${drainageMarkup}</section><div class="info-strip warning-strip" style="margin-top:12px"><strong>Waterlogging / stagnant-water assessment: NOT YET MODELLED.</strong> Tomorrow’s rainfall is a weather input, not a prediction that water will remain stagnant. A defensible estimate also needs high-resolution terrain and drainage capacity, soil infiltration, impervious land cover, and location-matched observed flood extent. No probability or depth is invented.</div>`;
+  }
   function flyGlobeToLocation() {
     if (!state.viewer || !window.Cesium) return;
-    state.viewer.camera.flyTo({ destination:window.Cesium.Cartesian3.fromDegrees(state.location.lon, state.location.lat, 900000) });
+    state.viewer.camera.flyTo({ destination:window.Cesium.Cartesian3.fromDegrees(state.location.lon, state.location.lat, 28000), duration:1.4 });
     addLocationMarker();
   }
   const GLOBE_GIBS_WMS_URL='https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi';
@@ -1001,7 +1096,8 @@ function renderNoaaRawReportCharts(station) {
   function globePage() {
     return `${pageHeading('3D Earth','Interactive globe · click anywhere to retarget all environmental views',`<button class="small-btn" id="flySelected">⌖ &nbsp;Fly to selected location</button>`)}
       <section class="map-card map-large"><div id="earthGlobe" class="map-canvas"></div><div class="map-overlay"><div class="globe-layer-menu"><button class="map-chip" type="button" id="layersBtn" aria-expanded="false" aria-controls="globeLayersPanel">▱ &nbsp;LAYERS ▾</button><section id="globeLayersPanel" class="globe-layer-panel" hidden><div class="globe-layer-panel-head"><strong>MAP LAYERS</strong><button type="button" id="closeGlobeLayers" aria-label="Close map layers">×</button></div><div class="globe-layer-group"><div class="globe-layer-group-title">WEATHER</div><label><input type="checkbox" data-globe-layer="rain"><span><strong>Rain radar</strong><small>RainViewer · latest past frame</small></span></label></div><div class="globe-layer-group"><div class="globe-layer-group-title">LAND & VEGETATION</div><label><input type="checkbox" data-globe-layer="vegetation"><span><strong>Vegetation · NDVI</strong><small>MODIS Terra · 8-day browse imagery</small></span></label><label><input type="checkbox" data-globe-layer="evi"><span><strong>Vegetation · EVI</strong><small>MODIS Terra · rolling 8-day browse imagery</small></span></label><label><input type="checkbox" data-globe-layer="truecolor"><span><strong>True-colour satellite imagery</strong><small>MODIS Terra · corrected reflectance</small></span></label></div><div class="globe-layer-group"><div class="globe-layer-group-title">THERMAL & HAZARD CONTEXT</div><label><input type="checkbox" data-globe-layer="lst"><span><strong>Land-surface temperature</strong><small>MODIS Terra · daytime · Kelvin colour scale</small></span></label><label><input type="checkbox" data-globe-layer="cloud"><span><strong>Cloud-top temperature</strong><small>MODIS Terra · daytime</small></span></label><label><input type="checkbox" data-globe-layer="fires"><span><strong>Thermal anomalies / fire detections</strong><small>MODIS combined browse layer</small></span></label></div><div id="globeLayerStatus" class="globe-layer-status" role="status" aria-live="polite">Select one or more layers. Each overlay can be switched off independently.</div></section></div></div><div class="map-overlay right"><span class="map-chip">CESIUMJS · 3D GLOBE</span></div><div class="map-foot">SATELLITE BASEMAP LOADING · CLICK TO SELECT A LOCATION</div></section>
-      <div class="info-strip" style="margin-top:12px">The globe prefers Esri World Imagery satellite basemap tiles and retains OpenStreetMap as a fallback. Cesium ion credentials can enable additional Cesium-hosted assets. Rain radar is a separate public overlay and may be unavailable occasionally.</div>`;
+      <section class="content-card location-impact-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h2>LOCATION-BASED FLOOD & CYCLONE IMPACT INTELLIGENCE</h2><p>Click any point on the globe or search exact coordinates to inspect nearby evidence</p></div><span class="status-pill">POINT-SPECIFIC VIEW</span></div><div id="locationImpactContent"><div class="info-strip">Select a location on the globe to load its forecast, nearby cyclone tracks, river observations and available district flood evidence.</div></div></section>
+      <div class="info-strip" style="margin-top:12px">The globe prefers Esri World Imagery satellite basemap tiles and retains OpenStreetMap as a fallback. Click a point to zoom to neighbourhood scale. Coordinate display precision is not the same as survey accuracy; imagery resolution limits point accuracy. Evidence distances, data dates and limitations are shown separately.</div>`;
   }
   function weatherPage() {
     const daily = state.weather?.daily;
@@ -3608,6 +3704,7 @@ function renderNoaaRawReportCharts(station) {
     if (state.page === 'Ocean & Tsunami' && !state.ocean && !state.oceanError) loadOceanData();
     if (state.page === 'Global Intelligence') { createGlobe('globalGlobe'); loadGlobalIntelligenceFeeds(); }
     if (state.page === '3D Earth' || state.page === 'Cyclone Tracking') { createGlobe(state.page==='3D Earth'?'earthGlobe':'cycloneGlobe', true); }
+    if(state.page==='3D Earth')loadSelectedLocationImpact();
     renderChartsForPage();
     if (state.page === 'Research AI') {
       renderChatHistory();

@@ -27,7 +27,7 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
-          grep -q "20261206-vegetation-evi-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261206-location-impact-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "topicModisVegetationQaChart" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Kelvin values converted" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "MODIS vegetation charts blocked until location provenance is reconciled" FORECASTRA_GitHub_Pages_Ready/docs/app.js
@@ -74,6 +74,9 @@ jobs:
           grep -q "MODIS_Combined_Thermal_Anomalies_All" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "MODIS_Terra_EVI_8Day" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'data-globe-layer="evi"' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function selectGlobeLocation" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "LOCATION-BASED FLOOD & CYCLONE IMPACT INTELLIGENCE" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "Waterlogging / stagnant-water assessment: NOT YET MODELLED" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "data-thermal-aux-layer" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function setThermalAuxiliaryLayer" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "globe-layer-panel" FORECASTRA_GitHub_Pages_Ready/docs/styles.css
