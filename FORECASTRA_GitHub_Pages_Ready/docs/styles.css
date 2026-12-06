@@ -1609,3 +1609,22 @@ body.research-ai-active html{height:auto!important;min-height:100%!important;ove
 #trafficManualHistory{margin-top:14px;overflow:auto}
 @media(max-width:900px){.traffic-result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.traffic-result-grid{grid-template-columns:1fr 1fr}.traffic-actions>*{flex:1 1 auto;text-align:center;justify-content:center}.traffic-source-card .api-diagnostics-head{display:block}.traffic-source-card .api-diagnostics-head .status-pill{margin-top:10px}}
+
+
+/* India traffic workspace: location auto-fill and interactive national map */
+.traffic-location-card,.traffic-india-card{margin:12px 0;overflow:hidden}
+.traffic-location-card .api-diagnostics-head,.traffic-india-card .api-diagnostics-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.traffic-location-card .api-diagnostics-head h2,.traffic-india-card .api-diagnostics-head h2{margin:0;font-size:13px;letter-spacing:1px}
+.traffic-location-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:13px 0}
+.traffic-location-grid>div{min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel2)}
+.traffic-location-grid span{display:block;color:#8ba0b5;font-size:9px;letter-spacing:1.1px}
+.traffic-location-grid strong{display:block;margin-top:6px;color:var(--text);font-size:12px;font-weight:650;overflow-wrap:anywhere}
+.traffic-india-map{width:100%;height:clamp(430px,60vh,670px);min-height:400px;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:#e7edf0}
+.traffic-india-map .leaflet-container{width:100%;height:100%;background:#e7edf0;font-family:"DM Sans",sans-serif}
+.traffic-india-map .leaflet-control-attribution{font-size:9px}
+.traffic-india-map .leaflet-popup-content{font-size:11px;line-height:1.55}
+.traffic-map-legend{display:flex;gap:15px;flex-wrap:wrap;margin:12px 0 4px;color:#93a8bb;font-size:10px}
+.traffic-legend-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.traffic-india-card .traffic-actions{margin-left:auto}
+@media(max-width:850px){.traffic-location-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.traffic-india-map{height:55vh;min-height:380px}}
+@media(max-width:510px){.traffic-location-grid{grid-template-columns:1fr 1fr}.traffic-india-map{height:430px;min-height:360px}.traffic-location-grid>div{padding:9px}}
