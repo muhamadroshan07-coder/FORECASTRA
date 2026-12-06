@@ -2404,7 +2404,7 @@ function renderNoaaRawReportCharts(station) {
 
   function thermalSatellitePage() {
     const selectedDate = '';
-    return pageHeading('Thermal Satellite','Explore all eight Terra / Aqua thermal products directly from the map layer panel') +
+    return pageHeading('Thermal Satellite','Explore eight thermal products and a separate monthly vegetation-index overlay from the map layer panel') +
       officialWarningStatusNotice() +
       '<section class="thermal-workspace thermal-workspace-enhanced">' +
         '<div class="thermal-workspace-head">' +
@@ -2434,7 +2434,7 @@ function renderNoaaRawReportCharts(station) {
           '<div class="thermal-legend-visual"><img id="thermalLegendImage" alt="Official NASA GIBS colour scale for the selected thermal product" loading="eager"><span id="thermalLegendFallback">Choose a thermal layer to show its NASA colour scale.</span></div>' +
         '</section>' +
         '<div class="thermal-map-shell">' +
-          '<div class="thermal-map-toolbar"><span class="eyebrow">MAP LAYERS · SELECT ONE DATASET IN THE MAP’S UPPER-RIGHT PANEL</span><span id="thermalCursorReadout">Click the map to inspect coordinates</span><a id="thermalWorldviewLink" class="text-link" href="https://worldview.earthdata.nasa.gov/?l=Coastlines_15m,MODIS_Terra_Land_Surface_Temp_Day" target="_blank" rel="noopener noreferrer">Open selected layer in NASA Worldview ↗</a></div>' +
+          '<div class="thermal-map-toolbar"><span class="eyebrow">MAP LAYERS · THERMAL PRODUCT + OPTIONAL VEGETATION OVERLAY</span><span id="thermalCursorReadout">Click the map to inspect coordinates</span><a id="thermalWorldviewLink" class="text-link" href="https://worldview.earthdata.nasa.gov/?l=Coastlines_15m,MODIS_Terra_Land_Surface_Temp_Day" target="_blank" rel="noopener noreferrer">Open selected layer in NASA Worldview ↗</a></div>' +
           '<div id="thermalMap" class="thermal-map" role="region" aria-label="Interactive NASA thermal satellite map with eight selectable thermal layers"></div>' +
           '<div class="thermal-map-caption"><span id="thermalMapStatus" role="status" aria-live="polite">Preparing NASA GIBS imagery…</span><span id="thermalMapDateLabel">Latest available product date · NASA GIBS default</span></div>' +
         '</div>' +
@@ -2447,6 +2447,7 @@ function renderNoaaRawReportCharts(station) {
         '<section class="content-card thermal-source-note"><h3>DATA SOURCES AND METHODS</h3><p><a class="text-link" href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener noreferrer">NASA GIBS service documentation ↗</a> · <a class="text-link" href="https://worldview.earthdata.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA Worldview ↗</a> · <a class="text-link" href="https://www.mosdac.gov.in/gallery/" target="_blank" rel="noopener noreferrer">ISRO / MOSDAC gallery ↗</a></p><p class="data-note">FORECASTRA displays public NASA browse imagery. It does not calculate pixel temperatures from the coloured preview image. Use the linked NASA product documentation for the underlying science dataset and retrieval details.</p></section>' +
       '<section class="content-card thermal-source-note" style="margin-top:14px">' +
         '<div class="eyebrow">EXISTING SUPABASE ARCHIVE · MODIS TERRA / AQUA</div>' +
+        '<div class="info-strip warning-strip" style="margin-top:10px">MODIS NDVI / EVI archive series remain withheld from location-specific charts and mapping: the imported tile identity conflicts with the companion pixel metadata. The optional vegetation map layer above is a separate Landsat WELD browse product, not the unresolved MODIS import.</div>' +
         '<h3>Stored thermal observations</h3>' +
         '<p class="data-note">This panel is separate from the NASA GIBS browse image above. It shows records already imported into FORECASTRA, not values extracted from map pixels.</p>' +
         '<div id="thermalArchiveSummary" class="coverage" role="status" aria-live="polite">Checking existing MODIS records…</div>' +
@@ -2518,6 +2519,46 @@ function renderNoaaRawReportCharts(station) {
     }, options));
   }
 
+  function setVegetationMapLayer(enabled) {
+    const map = state.thermalMap;
+    const status = $('vegetationLayerStatus');
+    if (!map || !window.L) return;
+    if (!enabled) {
+      if (state.vegetationOverlay) map.removeLayer(state.vegetationOverlay);
+      state.vegetationOverlay = null;
+      if (status) status.textContent = 'Landsat / WELD NDVI overlay is off.';
+      syncThermalMapLayerPicker();
+      return;
+    }
+    if (state.vegetationOverlay) map.removeLayer(state.vegetationOverlay);
+    const requestedDate = $('thermalDate')?.value || 'default';
+    if (status) status.textContent = 'Loading NASA Landsat / WELD monthly NDVI browse layer…';
+    const overlay = thermalWmsLayer('Landsat_WELD_NDVI_Global_Monthly', requestedDate, {
+      format: 'image/png',
+      transparent: true,
+      opacity: 0.72,
+      maxZoom: 9,
+      attribution: 'Landsat / WELD NDVI imagery © NASA EOSDIS GIBS'
+    });
+    let loadedTiles = 0;
+    let failedTiles = 0;
+    overlay.on('tileload', () => { loadedTiles += 1; });
+    overlay.on('tileerror', () => { failedTiles += 1; });
+    overlay.on('load', () => {
+      if (state.vegetationOverlay !== overlay) return;
+      if (loadedTiles > 0 && failedTiles === 0) {
+        if (status) status.textContent = 'Landsat / WELD monthly NDVI overlay loaded. GIBS may snap to the nearest available monthly date.';
+      } else if (loadedTiles > 0) {
+        if (status) status.textContent = 'NDVI imagery partially loaded: ' + failedTiles + ' tile(s) failed. Try a nearby date or lower zoom.';
+      } else if (status) {
+        status.textContent = 'No NDVI image tiles returned for this date / extent. Try a nearby month or turn the layer off.';
+      }
+    });
+    overlay.addTo(map);
+    state.vegetationOverlay = overlay;
+    syncThermalMapLayerPicker();
+  }
+
   function setThermalMapContext(productDate) {
     const map = state.thermalMap;
     if (!map || !window.L) return;
@@ -2559,6 +2600,7 @@ function renderNoaaRawReportCharts(station) {
     if (state.thermalLayerControl) {
       state.thermalLayerControl.remove();
       state.thermalLayerControl = null;
+      state.vegetationOverlay = null;
     }
     const control = L.control({position:'topright'});
     control.onAdd = () => {
@@ -2578,13 +2620,18 @@ function renderNoaaRawReportCharts(station) {
         land.map(makeOption).join('') + '</div>' +
         '<div class="thermal-map-layer-group"><div class="thermal-map-layer-group-title">CLOUD-TOP TEMPERATURE</div>' +
         clouds.map(makeOption).join('') + '</div>' +
-        '<div class="thermal-map-layer-footer">Only one thermal product is shown at a time so the measurements remain readable.</div>';
+        '<div class="thermal-map-layer-group"><div class="thermal-map-layer-group-title">OPTIONAL VEGETATION OVERLAY · INDEPENDENT LAYER</div>' +
+        '<label class="thermal-map-layer-option"><input type="checkbox" name="vegetationMapLayerChoice" value="Landsat_WELD_NDVI_Global_Monthly"' + (state.vegetationOverlay ? ' checked' : '') + '><span>Landsat / WELD · NDVI · monthly global</span></label>' +
+        '<div class="thermal-map-layer-footer" id="vegetationLayerStatus">Separate from the MODIS thermal products. The imported MODIS vegetation time series remains blocked pending source-tile provenance review.</div></div>' +
+        '<div class="thermal-map-layer-footer">Thermal selection changes only the thermal image. The NDVI checkbox controls its separate overlay.</div>';
       L.DomEvent.disableClickPropagation(container);
       L.DomEvent.disableScrollPropagation(container);
       container.addEventListener('change', event => {
         const target = event.target;
         if (target && target.matches('input[name="thermalMapLayerChoice"]')) {
           selectThermalMapLayer(target.value);
+        } else if (target && target.matches('input[name="vegetationMapLayerChoice"]')) {
+          setVegetationMapLayer(target.checked);
         }
       });
       return container;
@@ -2596,6 +2643,9 @@ function renderNoaaRawReportCharts(station) {
   function syncThermalMapLayerPicker() {
     document.querySelectorAll('input[name="thermalMapLayerChoice"]').forEach(input => {
       input.checked = input.value === state.thermalSelectedProduct;
+    });
+    document.querySelectorAll('input[name="vegetationMapLayerChoice"]').forEach(input => {
+      input.checked = Boolean(state.vegetationOverlay);
     });
   }
 
@@ -2687,6 +2737,7 @@ function renderNoaaRawReportCharts(station) {
     overlay.addTo(map);
     state.thermalOverlay = overlay;
     updateThermalProductInfo(productId, product, productDate, checkedAt);
+    if (state.vegetationOverlay) setVegetationMapLayer(true);
     const opacityValue = $('thermalOpacityValue');
     if (opacityValue) opacityValue.textContent = Math.round(opacity * 100) + '%';
     updateThermalLegend(productId, product);
@@ -2708,6 +2759,7 @@ function renderNoaaRawReportCharts(station) {
       state.thermalStreetLayer = null;
       state.thermalLocationMarker = null;
       state.thermalLayerControl = null;
+      state.vegetationOverlay = null;
     }
     const initialLat = Number.isFinite(state.location?.lat) ? state.location.lat : 20.5937;
     const initialLon = Number.isFinite(state.location?.lon) ? state.location.lon : 78.9629;
