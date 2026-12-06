@@ -131,3 +131,35 @@ The first GDACS/USGS archive attempt returned Supabase Edge Runtime HTTP 546 (`W
 - **Infrastructure / Digital Twin:** imported drainage, waterway and water-body features are available, but structural condition, connected network topology, surveyed drainage capacity and population exposure are not present.
 
 No synthetic observations were inserted to fill these gaps.
+
+
+## Categorised environmental source registry and expanded archives — 6 December 2026
+
+A categorised source registry is now stored in historical_dataset_catalog and displayed in the Data Laboratory. The registry contains **46 source records across 15 research topics**. Each record now includes category, subcategory, hazard domain, scientific data role, integration state, priority, licence-review state, quality notes and topic tags. Data Laboratory filters by topic and integration state.
+
+The expanded source list covers population exposure, historical landslide events, surface-water history, land cover, soil properties, catchments and rivers, terrain, bathymetry, river-flow forecasts, active fire, burned area, satellite land-surface temperature, soil moisture, climate projections, official warnings, earthquake events, infrastructure, and modelled air quality.
+
+### Verified new archive: WorldPop population exposure
+
+The WorldPop Global2 R2025A catchment API import completed successfully:
+
+- 1,280 ring rows stored.
+- 20 named Tamil Nadu reference-city centres.
+- 16 annual years (2015–2030).
+- Four radius bands per point/year: 0–1, 1–3, 3–5 and 5–10 km.
+- 960 estimate rows for 2015–2026 and 320 projection rows for 2027–2030.
+- The ingestion audit row reports 1,280 upserts, zero failed annual requests, zero missing points and zero missing rings.
+
+The row values are 100 m modelled population-grid aggregates around approximate city-centre points. They are not administrative city/district totals or person-level data.
+
+### SoilGrids sample archive: importer deployed, first import not verified
+
+A dedicated soilgrids_reference_samples table and a rate-limited importer were deployed for ISRIC SoilGrids v2.0. The first configuration requests 13 soil properties across six depth layers at five Tamil Nadu reference points. The request has not yet appeared in the Edge Function log stream or the ingestion audit, and the current table count is zero. Do not report SoilGrids as ingested until its records and audit row are confirmed.
+
+### Source inventory and evidence rules
+
+The complete source list, per-table row counts, archive coverage, source status and next research priorities are documented in DATASET_CATALOGUE.md. This file distinguishes genuinely stored records from source products that are only registered, require credentials, or need geographic / raster processing.
+
+The total source-registry count must not be presented as 46 imported datasets. Only 17 records currently have an available/in-archive or integrated state; access-required and catalog-only products remain clearly marked. A source portal link is not the same as a working direct API integration.
+
+No artificial observations were generated to increase row counts. Each dataset retains its own spatial support, period, units, licence and quality limitations.
