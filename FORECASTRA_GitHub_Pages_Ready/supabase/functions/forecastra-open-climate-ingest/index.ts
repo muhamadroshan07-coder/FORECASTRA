@@ -320,16 +320,31 @@ async function ingestNoaaOisst(db: ReturnType<typeof createClient>) {
   if (await shouldSkipRecent(db, datasetKey, 7)) {
     return { dataset: datasetKey, status: "skipped_recently_ingested", inserted_or_updated: 0 };
   }
-  // A four-day lag avoids requesting the newest partially published analysis day.
-  const latestAvailableDay = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000);
-  const endDate = latestAvailableDay.toISOString().slice(0, 10);
+  // Read the provider's published coverage end so a delayed ERDDAP mirror
+  // is not queried for dates that it has not published yet.
+  const infoCsv = await fetchText(
+    "https://upwell.pfeg.noaa.gov/erddap/info/oisst_rclone/index.csv",
+    500_000,
+    "text/csv,text/plain",
+  );
+  const coverageLine = infoCsv.split(/\\r?\\n/).find((line) =>
+    line.includes("time_coverage_end")
+  );
+  if (!coverageLine) throw new Error("NOAA OISST metadata did not publish a time_coverage_end value.");
+  const coverageFields = coverageLine.split(",").map((field) => field.trim().replace(/^"|"$/g, ""));
+  const coverageEnd = coverageFields[coverageFields.length - 1];
+  const endDate = coverageEnd.slice(0, 10);
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate)) {
+    throw new Error("NOAA OISST coverage end date could not be parsed.");
+  }
   const startDate = "1981-09-01";
-  // Nearest documented OISST 0.25-degree ocean grid cell east of Chennai.
+  // OISST is daily at 12Z and the gridded sst variable has a depth dimension.
+  // The nearest documented 0.25-degree ocean cell east of Chennai is selected.
   const cellLatitude = 13.125;
   const cellLongitude = 80.375;
   const constraint =
-    "sst[(" + startDate + "T00:00:00Z):1:(" + endDate +
-    "T00:00:00Z)][(" + cellLatitude + ")][(" + cellLongitude + ")]";
+    "sst[(" + startDate + "T12:00:00Z):1:(" + endDate +
+    "T12:00:00Z)][(0.0)][(" + cellLatitude + ")][(" + cellLongitude + ")]";
   const url = "https://upwell.pfeg.noaa.gov/erddap/griddap/oisst_rclone.csv?" +
     encodeURIComponent(constraint);
   const csv = await fetchText(url, 8_000_000, "text/csv,text/plain");
