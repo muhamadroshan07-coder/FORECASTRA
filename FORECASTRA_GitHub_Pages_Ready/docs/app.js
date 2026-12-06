@@ -714,6 +714,10 @@
     return '<section class="data-quality-panel" role="note" aria-label="Data provenance and quality"><div class="data-quality-heading"><span>SCIENTIFIC DATA QUALITY</span><strong>PROVENANCE · FRESHNESS · LIMITATIONS</strong></div><div class="data-quality-grid">'+rows+'</div><p>'+escapeHTML(note)+'</p></section>';
   }
 
+  function refreshPageQualityNotice() {
+    const view=$('pageView'), current=view?.querySelector('.data-quality-panel'), markup=pageQualityNoticeMarkup();
+    if(current&&markup) current.outerHTML=markup;
+  }
   function currentOrDash(field) { return state.weather?.current?.[field] ?? '—'; }
   function globalIntelligencePage() {
     const weather = state.weather, current = weather?.current, todayMax = weather?.daily?.temperature_2m_max?.[0], todayMin = weather?.daily?.temperature_2m_min?.[0];
@@ -1352,6 +1356,7 @@
       if (!response.ok || !Array.isArray(payload.datasets)) throw new Error(payload.error || 'Catalogue request failed (HTTP ' + response.status + ')');
       historicalCatalogCache = payload.datasets;
       renderHistoricalCatalog();
+      refreshPageQualityNotice();
       if (status) status.textContent = payload.count + ' existing and global source records · Catalogue checked ' + new Date(payload.checkedAt).toLocaleString() + '. "Records already in Supabase" is shown only where a real source-table count was recorded.';
     } catch(error) {
       if (status) status.textContent = 'Could not load the archive catalogue: ' + error.message + '. Check the Supabase Edge Function and public read access.';
@@ -1660,6 +1665,7 @@
       const loaded = datasets.filter(item => Number(item.metadata?.record_count || 0) > 0);
       const pending = datasets.filter(item => !Number(item.metadata?.record_count || 0));
       if (status) status.textContent = datasets.length + ' relevant source records · ' + loaded.length + ' with existing imported data · ' + pending.length + ' awaiting retrieval, access or review. Source coverage and limitations are shown in each card.';
+      if(state.page===page) refreshPageQualityNotice();
     } catch(error) {
       if (status) status.textContent = 'Could not load this category’s source catalogue: ' + error.message;
       if (grid) grid.innerHTML = '<article class="content-card"><div class="coverage">Source status is unavailable. No data is fabricated.</div></article>';
@@ -1816,6 +1822,48 @@
     return 'unknown';
   }
 
+  function browserNotificationsEnabled(){
+    try{return localStorage.getItem('forecastraBrowserNotifications')==='enabled';}catch{return false;}
+  }
+  function updateBrowserNotificationControls(){
+    const button=$('toggleBrowserNotifications'),status=$('browserNotificationStatus');
+    const supported=typeof window.Notification!=='undefined',enabled=browserNotificationsEnabled();
+    if(button){button.textContent=enabled?'Disable browser notifications':'Enable browser notifications';button.disabled=!supported;}
+    if(status)status.textContent=!supported?'This browser does not support notifications.':enabled&&Notification.permission==='granted'?'Enabled while FORECASTRA is open and checking official feeds.':Notification.permission==='denied'?'Notifications are blocked in browser settings.':'Optional · permission is requested only after you enable it.';
+  }
+  async function toggleBrowserNotifications(){
+    if(typeof window.Notification==='undefined'){statusToast('Browser notifications are not supported here.',true);return;}
+    if(browserNotificationsEnabled()){
+      try{localStorage.setItem('forecastraBrowserNotifications','disabled');}catch{}
+      updateBrowserNotificationControls();return;
+    }
+    let permission=Notification.permission;
+    if(permission==='default')permission=await Notification.requestPermission();
+    if(permission!=='granted'){
+      statusToast(permission==='denied'?'Notifications are blocked in browser settings.':'Notification permission was not granted.',true);
+      updateBrowserNotificationControls();return;
+    }
+    try{localStorage.setItem('forecastraBrowserNotifications','enabled');}catch{}
+    updateBrowserNotificationControls();
+    statusToast('Browser notifications enabled while FORECASTRA is open.');
+  }
+  function notifyNewOfficialAlerts(){
+    const active=(state.officialAlerts||[]).filter(item=>item.status==='active');
+    const idOf=item=>String(item.source_identifier||item.source_id||[item.source_sender,item.issued_at,item.headline].join('|'));
+    const ids=active.map(idOf),key='forecastraSeenOfficialAlertIds';
+    let seen;try{seen=JSON.parse(localStorage.getItem(key)||'null');}catch{seen=null;}
+    if(!Array.isArray(seen)){try{localStorage.setItem(key,JSON.stringify(ids.slice(-250)));}catch{}return;}
+    const fresh=active.filter(item=>!seen.includes(idOf(item)));
+    try{localStorage.setItem(key,JSON.stringify([...seen,...ids].slice(-250)));}catch{}
+    const meta=state.indiaWarningMeta||{};
+    if(!fresh.length||!meta.ok||meta.stale||!browserNotificationsEnabled()||typeof window.Notification==='undefined'||Notification.permission!=='granted')return;
+    fresh.slice(0,3).forEach(item=>{
+      const title=item.event_name||item.hazard_type||'Official hazard warning';
+      const body=[item.original_message||item.headline,item.affected_area].filter(Boolean).join(' · ').slice(0,240);
+      try{new Notification('FORECASTRA · '+title,{body,tag:'forecastra-'+idOf(item)});}catch(error){console.warn('Browser notification could not be shown:',error);}
+    });
+  }
+
   async function loadOfficialWarningsForNotifications() {
     if (!state.supabase) return;
     await refreshIndiaOfficialWarnings(false);
@@ -1832,6 +1880,7 @@
       }
       if (error) throw error;
       state.officialAlerts=(data||[]).map(item=>({...item,status:classifyOfficialCapRecord(item)}));
+      notifyNewOfficialAlerts();
       const meta=state.indiaWarningMeta||{};
       state.officialAlertFeedStatus=meta.ok?'All-India SACHET feed checked · '+(meta.recordsUpserted??0)+' records processed'+(meta.stale?' · cached feed is stale':'')+'.':'National feed check failed; showing saved official records where available.';
     } catch(error) {
@@ -1866,7 +1915,8 @@
     }).join(''):'<div class="coverage">No official CAP records are currently stored. This is not evidence that no warning exists; check the issuing authority directly.</div>';
     const counts={active:official.filter(x=>x.status==='active').length,expired:official.filter(x=>x.status==='expired').length,cancelled:official.filter(x=>x.status==='cancelled').length,unknown:official.filter(x=>x.status==='unknown').length};
     const officialPanel=panel('OFFICIAL WARNINGS · ORIGINAL AUTHORITY TEXT',counts.active+' active · '+counts.expired+' expired · '+counts.cancelled+' cancelled · '+counts.unknown+' validity unknown · '+(state.officialAlertFeedStatus||'National feed has not been checked in this session.'),'<div class="report-actions"><button class="secondary-btn" id="refreshIndiaWarnings">↻ Check India official warnings</button></div>'+officialCards);
-    return pageHeading('Notification','India-wide official CAP warnings plus local environmental screening indicators')+panel('LOCAL SCREENING NOTIFICATIONS',a.total+' indicator(s) · generated from current selected-location weather',body)+officialPanel+officialWarningStatusNotice();
+    const browserPanel=panel('BROWSER NOTIFICATIONS','Optional desktop notifications for newly ingested, verified active CAP warnings','<div class="report-actions"><button class="secondary-btn" id="toggleBrowserNotifications">Enable browser notifications</button></div><p class="metric-foot" id="browserNotificationStatus" role="status" aria-live="polite">Permission is requested only after you enable it.</p><p class="metric-foot">Notifications work while FORECASTRA is open and checking the official feed. Background delivery after the browser is closed requires a separate Web Push service and is not enabled by this setting.</p>');
+    return pageHeading('Notification','India-wide official CAP warnings plus local environmental screening indicators')+panel('LOCAL SCREENING NOTIFICATIONS',a.total+' indicator(s) · generated from current selected-location weather',body)+officialPanel+browserPanel+officialWarningStatusNotice();
   }
   function renderSecondaryProvider(targetId, stateText, values = null, error = false) {
     const target = $(targetId); if (!target) return;
@@ -2883,6 +2933,8 @@
       loadOfficialWarningsForNotifications().finally(()=>{state.officialWarningsLoading=false;});
     }
     if(state.page==='Notification'){
+      updateBrowserNotificationControls();
+      $('toggleBrowserNotifications')?.addEventListener('click',toggleBrowserNotifications);
       $('refreshIndiaWarnings')?.addEventListener('click',async()=>{
         const button=$('refreshIndiaWarnings');if(button){button.disabled=true;button.textContent='Checking official feed…';}
         await refreshIndiaOfficialWarnings(true);
