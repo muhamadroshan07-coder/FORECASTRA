@@ -163,3 +163,14 @@ The complete source list, per-table row counts, archive coverage, source status 
 The total source-registry count must not be presented as 46 imported datasets. Only 17 records currently have an available/in-archive or integrated state; access-required and catalog-only products remain clearly marked. A source portal link is not the same as a working direct API integration.
 
 No artificial observations were generated to increase row counts. Each dataset retains its own spatial support, period, units, licence and quality limitations.
+
+
+### Additional precipitation and satellite flood-reference sources — 6 December 2026
+
+The catalogue has been expanded to **49 registered sources across 15 topics**, including three additional rainfall / flood-reference products:
+
+- **CHIRPS v2.0 daily precipitation:** 0.05-degree satellite and station-blended daily rainfall product from 1981. The catalogue stores the source/product and access route; no CHIRPS raster or daily point time series is yet imported.
+- **GPCC precipitation analysis:** gauge-based global monthly and daily products. The Full Data, Monitoring and First Guess variants have different station networks, temporal coverage, grids and latency; preserve them separately. No GPCC raster series is yet imported.
+- **Global Flood Database v1:** 913 MODIS-mapped flood events from 2000–2018 at 250 m, with flood extent, duration and cloud/permanent-water quality bands. The dataset is registered; regional raster extraction and local event-matching are still required.
+
+The new products extend the research references for rainfall extremes, drought monitoring and held-out flood-event validation. They are source-catalogue entries only and are not added to the verified row counts until a data pipeline stores and validates their records.
