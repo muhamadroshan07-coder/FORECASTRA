@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2.120.0/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ORIGIN = "https://muhamadroshan07-coder.github.io";
@@ -12,8 +13,9 @@ const PROVIDER = "AviationWeather.gov METAR";
 const LOCATION_NAME = STATION.name + " · " +
   STATION.latitude.toFixed(4) + "," + STATION.longitude.toFixed(4);
 const CORS_HEADERS = {
+  ...supabaseCorsHeaders,
   "Access-Control-Allow-Origin": ORIGIN,
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"] + ", x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
