@@ -1746,6 +1746,12 @@ function renderNoaaRawReportCharts(station) {
       alerts.innerHTML='<div class="info-strip warning-strip"><strong>SAVED OFFICIAL WARNING RECORDS COULD NOT BE LOADED</strong><br>'+escapeHTML(error.message)+'<br>This is a database retrieval problem, not evidence that no warning exists. Try refreshing the saved records later and verify current instructions directly with NDMA SACHET and IMD.</div>';
     }
   }
+  function cycloneSourceStatusLabel(source){
+    if(source?.status==='auth_required')return 'AUTH REQUIRED';
+    if(source?.status==='auth_error')return 'AUTH ERROR';
+    if(source?.status==='timeout')return 'TIMED OUT';
+    return source?.ok?'CONNECTED':'UNAVAILABLE';
+  }
   function cyclonePage() {
     const records=state.cycloneRecords||[];
     const official=records.filter(r=>r.kind==='official_alert');
@@ -1755,7 +1761,7 @@ function renderNoaaRawReportCharts(station) {
     const active=records.filter(r=>r.status==='active'||r.status==='event record · verify latest bulletin');
     const expired=records.filter(r=>r.status==='expired');
     const rows=records.map((r,i)=>`<tr><td><strong>${escapeHTML(r.title)}</strong><div class="cyclone-row-sub">${escapeHTML(r.event||'Tropical cyclone')} · ${escapeHTML(r.source)}${r.kind==='historical_track'?' · '+(Array.isArray(r.track)?r.track.length:0)+' observed track points · max wind '+(r.maxWindKt??'not reported')+' kt · min pressure '+(r.minPressureHpa??'not reported')+' hPa':''}</div></td><td>${escapeHTML(r.kind==='historical_track'?'Historical best track':(r.severity||'Not specified'))}</td><td>${escapeHTML(r.area||'Not specified')}</td><td>${r.issuedAt?escapeHTML(new Date(r.issuedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not supplied'}</td><td><span class="status-pill ${r.status==='expired'?'off':r.status==='active'?'warn':'off'}">${escapeHTML(r.status||'Unknown')}</span></td><td><a class="text-link" href="${escapeHTML(r.url)}" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>`).join('');
-    const sourceRows=(state.cycloneSources||[]).map(s=>`<div class="list-row"><span>${escapeHTML(s.name)}</span><strong class="${s.ok?'':'cyclone-source-error'}">${s.ok?'CONNECTED':'UNAVAILABLE'}${s.error?' · '+escapeHTML(s.error):''}</strong></div>`).join('');
+    const sourceRows=(state.cycloneSources||[]).map(s=>`<div class="list-row"><span>${escapeHTML(s.name)}</span><strong class="${s.ok?'':'cyclone-source-error'}">${cycloneSourceStatusLabel(s)}${s.error?' · '+escapeHTML(s.error):''}</strong></div>`).join('');
     const dateDefault=isoDate();
     return `${pageHeading('Cyclone Intelligence','Multi-source tropical cyclone monitoring · official alerts · global events · offline cache',`<button class="primary-btn" id="refreshCyclone">↻ Refresh sources</button>`)}
       <div class="cyclone-hero">
@@ -1804,18 +1810,20 @@ function renderNoaaRawReportCharts(station) {
     try{
       const {data,error}=await state.supabase.functions.invoke('forecastra-cyclone-intel',{body:{mode,from,to}});
       if(error)throw new Error(error.message||'Cyclone intelligence request failed.');
+      if(Array.isArray(data?.sources))state.cycloneSources=data.sources;
+      if(data?.failed)throw new Error(data.error||'Live cyclone feeds are unavailable; cached records are being preserved.');
       if(data?.error)throw new Error(data.error);
       state.cycloneRecords=Array.isArray(data.records)?data.records:[];
       state.cycloneSources=Array.isArray(data.sources)?data.sources:[];
       state.cycloneFetchedAt=data.fetchedAt||new Date().toISOString();state.cycloneOffline=false;
       try{localStorage.setItem('forecastraCycloneCache',JSON.stringify({records:state.cycloneRecords,sources:state.cycloneSources,fetchedAt:state.cycloneFetchedAt}));}catch(e){console.warn('Cyclone cache could not be saved',e);}
       if(status){const ok=state.cycloneSources.filter(s=>s.ok).length;status.textContent=ok+' / '+state.cycloneSources.length+' FEEDS ONLINE';status.className='status-pill '+(ok?'':'off');}
-      if(sources)sources.innerHTML=state.cycloneSources.map(s=>'<div class="list-row"><span>'+escapeHTML(s.name)+'</span><strong class="'+(s.ok?'':'cyclone-source-error')+'">'+(s.ok?'CONNECTED':'UNAVAILABLE')+(s.error?' · '+escapeHTML(s.error):'')+'</strong></div>').join('');
+      if(sources)sources.innerHTML=state.cycloneSources.map(s=>'<div class="list-row"><span>'+escapeHTML(s.name)+'</span><strong class="'+(s.ok?'':'cyclone-source-error')+'">'+(cycloneSourceStatusLabel(s))+(s.error?' · '+escapeHTML(s.error):'')+'</strong></div>').join('');
       renderCycloneRows();drawCycloneEntities();
       const foot=$('cycloneMapFoot');if(foot)foot.textContent='FEED RETRIEVAL · '+new Date(state.cycloneFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST';
     }catch(error){
       console.error('Cyclone feed refresh failed',error);
-      try{const cache=JSON.parse(localStorage.getItem('forecastraCycloneCache')||'null');if(cache?.records){state.cycloneRecords=cache.records;state.cycloneSources=cache.sources||[];state.cycloneFetchedAt=cache.fetchedAt;state.cycloneOffline=true;renderCycloneRows();drawCycloneEntities();if(sources)sources.innerHTML='<div class="info-strip warning-strip">Live refresh failed. Showing this browser’s previously cached records.</div>';if(status){status.textContent='OFFLINE · CACHED DATA';status.className='status-pill off';}return;}}catch(cacheError){console.warn(cacheError);}
+      try{const cache=JSON.parse(localStorage.getItem('forecastraCycloneCache')||'null');if(cache?.records){state.cycloneRecords=cache.records;if(!state.cycloneSources.length)state.cycloneSources=cache.sources||[];state.cycloneFetchedAt=cache.fetchedAt;state.cycloneOffline=true;renderCycloneRows();drawCycloneEntities();if(sources)sources.innerHTML='<div class="info-strip warning-strip">Live refresh failed. Showing this browser’s previously cached records.</div>';if(status){status.textContent='OFFLINE · CACHED DATA';status.className='status-pill off';}return;}}catch(cacheError){console.warn(cacheError);}
       if(status){status.textContent='FEED ERROR';status.className='status-pill off';}
       if(rows)rows.innerHTML='<tr><td colspan="6" class="empty-cell">'+escapeHTML(error.message)+'</td></tr>';
       if(sources)sources.innerHTML='<div class="info-strip warning-strip">'+escapeHTML(error.message)+'</div>';
@@ -1917,7 +1925,7 @@ function renderNoaaRawReportCharts(station) {
       <div class="metric-grid cyclone-metrics">${metric('ALL EVENTS',records.length,'','Selected date range')}${metric('EARTHQUAKES',counts.Earthquake||0,'','USGS observed events')}${metric('FLOOD EVENTS',counts.Flood||0,'','GDACS records')}${metric('WILDFIRES',counts.Wildfire||0,'','GDACS records')}</div>
       <div class="content-card cyclone-toolbar"><div class="cyclone-dates"><label>From <input type="date" id="hazardFrom" value="${state.hazardFrom||dateAgo(30)}"></label><label>To <input type="date" id="hazardTo" value="${state.hazardTo||isoDate(new Date())}"></label><button class="secondary-btn" id="loadHazardHistory">Load date range</button></div><span class="text-muted">Up to 10 years per query</span></div>
       <div class="two-col cyclone-grid"><div class="content-card"><div class="cyclone-section-head"><h3>GLOBAL MULTI-HAZARD EVENT REGISTER</h3><span id="hazardRecordCount">${records.length} records</span></div><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>EVENT / SOURCE</th><th>LEVEL / MAGNITUDE</th><th>AREA</th><th>EVENT TIME (IST)</th><th>DETAILS</th></tr></thead><tbody id="hazardRows">${rows||'<tr><td colspan="5" class="empty-cell">Select Refresh all hazards to retrieve records.</td></tr>'}</tbody></table></div></div>
-      <div class="side-stack"><div class="content-card"><h3>OFFICIAL INDIA WARNING PORTALS</h3>${links.map(x=>`<div class="list-row"><span>${escapeHTML(x[0])}</span><a class="text-link" href="${x[1]}" target="_blank" rel="noopener noreferrer">Open ↗</a></div>`).join('')}</div><div class="content-card"><h3>FEED CONNECTIVITY</h3><div id="hazardSources">${(state.hazardSources||[]).map(s=>`<div class="list-row"><span>${escapeHTML(s.name)}</span><strong>${s.ok?'CONNECTED':'UNAVAILABLE'}</strong></div>`).join('')||'Refresh to test each source.'}</div></div></div></div>
+      <div class="side-stack"><div class="content-card"><h3>OFFICIAL INDIA WARNING PORTALS</h3>${links.map(x=>`<div class="list-row"><span>${escapeHTML(x[0])}</span><a class="text-link" href="${x[1]}" target="_blank" rel="noopener noreferrer">Open ↗</a></div>`).join('')}</div><div class="content-card"><h3>FEED CONNECTIVITY</h3><div id="hazardSources">${(state.hazardSources||[]).map(s=>`<div class="list-row"><span>${escapeHTML(s.name)}</span><strong>${cycloneSourceStatusLabel(s)}</strong></div>`).join('')||'Refresh to test each source.'}</div></div></div></div>
       <div class="info-strip">Connected event feeds currently include GDACS categories and USGS earthquakes. Direct official India CAP alerts and long-term historical archives still require additional source-specific integration.</div>`;
   }
   async function loadMultiHazards(){
@@ -1937,7 +1945,7 @@ function renderNoaaRawReportCharts(station) {
       try{localStorage.setItem('forecastraHazardCache',JSON.stringify({records:state.hazardRecords,sources:state.hazardSources,fetchedAt:state.hazardFetchedAt}));}catch(e){console.warn('Hazard cache write failed',e);}
       renderHazardRows();
       if(status){const ok=state.hazardSources.filter(s=>s.ok).length;status.textContent=ok+'/'+state.hazardSources.length+' SOURCES ONLINE';status.className='status-pill '+(ok?'':'off');}
-      if(sources)sources.innerHTML=state.hazardSources.map(s=>'<div class="list-row"><span>'+escapeHTML(s.name)+'</span><strong class="'+(s.ok?'':'cyclone-source-error')+'">'+(s.ok?'CONNECTED':'UNAVAILABLE')+(s.error?' · '+escapeHTML(s.error):'')+'</strong></div>').join('');
+      if(sources)sources.innerHTML=state.hazardSources.map(s=>'<div class="list-row"><span>'+escapeHTML(s.name)+'</span><strong class="'+(s.ok?'':'cyclone-source-error')+'">'+(cycloneSourceStatusLabel(s))+(s.error?' · '+escapeHTML(s.error):'')+'</strong></div>').join('');
     }catch(error){
       console.error('Multi-hazard refresh failed',error);
       try{const cache=JSON.parse(localStorage.getItem('forecastraHazardCache')||'null');if(cache?.records){state.hazardRecords=cache.records;state.hazardSources=cache.sources||[];state.hazardFetchedAt=cache.fetchedAt;state.hazardOffline=true;renderHazardRows();if(status){status.textContent='OFFLINE · CACHED DATA';status.className='status-pill off';}if(sources)sources.innerHTML='<div class="info-strip warning-strip">Showing previously cached records; live refresh failed.</div>';return;}}catch{}
