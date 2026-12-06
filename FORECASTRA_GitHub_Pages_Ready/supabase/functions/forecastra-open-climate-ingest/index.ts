@@ -342,6 +342,240 @@ async function ingestEra5Daily(db: ReturnType<typeof createClient>) {
   };
 }
 
+async function ingestEra5Land(db: ReturnType<typeof createClient>) {
+  const datasetKey = "open-meteo-era5-land-chennai-daily";
+  if (await shouldSkipRecent(db, datasetKey, 7)) {
+    return { dataset: datasetKey, status: "skipped_recently_ingested", inserted_or_updated: 0 };
+  }
+  const latestAvailableDay = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
+  const requestedEndDate = latestAvailableDay.toISOString().slice(0, 10);
+  const startDate = "1991-01-01";
+  const variableInfo = [
+    ["temperature_2m_mean", "temperature_2m_mean", "°C"],
+    ["temperature_2m_max", "temperature_2m_max", "°C"],
+    ["temperature_2m_min", "temperature_2m_min", "°C"],
+    ["precipitation_sum", "precipitation_sum", "mm"],
+    ["wind_speed_10m_max", "wind_speed_10m_max", "km/h"],
+    ["wind_gusts_10m_max", "wind_gusts_10m_max", "km/h"],
+    ["et0_fao_evapotranspiration", "et0_fao_evapotranspiration", "mm"],
+    ["soil_moisture_0_to_7cm_mean", "soil_moisture_0_to_7cm_mean", "m³/m³"],
+    ["soil_moisture_7_to_28cm_mean", "soil_moisture_7_to_28cm_mean", "m³/m³"],
+    ["soil_moisture_28_to_100cm_mean", "soil_moisture_28_to_100cm_mean", "m³/m³"],
+    ["soil_moisture_0_to_100cm_mean", "soil_moisture_0_to_100cm_mean", "m³/m³"],
+    ["soil_temperature_0_to_7cm_mean", "soil_temperature_0_to_7cm_mean", "°C"],
+  ] as const;
+  const params = new URLSearchParams({
+    latitude: String(POWER_LAT),
+    longitude: String(POWER_LON),
+    start_date: startDate,
+    end_date: requestedEndDate,
+    daily: variableInfo.map(([variable]) => variable).join(","),
+    timezone: "UTC",
+    models: "era5_land",
+    wind_speed_unit: "kmh",
+    precipitation_unit: "mm",
+  });
+  const raw = await fetchText(
+    "https://archive-api.open-meteo.com/v1/archive?" + params.toString(),
+    35_000_000,
+    "application/json",
+  );
+  const payload = JSON.parse(raw);
+  const daily = payload?.daily;
+  if (!Array.isArray(daily?.time) || !daily.time.length) {
+    throw new Error("Open-Meteo ERA5-Land returned no daily date axis.");
+  }
+  const rows: Record<string, unknown>[] = [];
+  let missingVariableDays = 0;
+  for (let index = 0; index < daily.time.length; index++) {
+    const date = String(daily.time[index] || "");
+    if (!isIsoDate(date)) continue;
+    for (const [variable, field, unit] of variableInfo) {
+      const value = safeNumber(daily[field]?.[index]);
+      if (value === null) {
+        missingVariableDays++;
+        continue;
+      }
+      rows.push({
+        dataset_key: datasetKey,
+        region_key: "chennai_reference_13.082_80.271",
+        variable,
+        observed_at: date + "T00:00:00.000Z",
+        value,
+        unit,
+        data_kind: "ECMWF ERA5-Land daily land reanalysis through Open-Meteo Historical Weather API",
+        source_version: "ERA5-Land",
+        source_record_id: date + "-" + variable,
+        raw_row: {
+          provider: "Open-Meteo Historical Weather API",
+          model: "ERA5-Land",
+          latitude: Number(payload.latitude ?? POWER_LAT),
+          longitude: Number(payload.longitude ?? POWER_LON),
+          valid_date: date,
+          note: "Approximately 0.1-degree land reanalysis grid; not a ground weather station, soil probe or direct local measurement.",
+        },
+      });
+    }
+  }
+  if (!rows.length) throw new Error("Open-Meteo ERA5-Land returned no numeric daily values.");
+  const written = await upsertBatches(
+    db,
+    "historical_climate_observations",
+    rows,
+    "dataset_key,region_key,variable,observed_at",
+    1000,
+  );
+  const availableDates = [...new Set(rows.map((row) => String(row.observed_at).slice(0, 10)))].sort();
+  const firstDate = availableDates[0];
+  const lastDate = availableDates[availableDates.length - 1];
+  await updateCatalog(db, datasetKey, {
+    status: "available",
+    temporal_start: firstDate,
+    temporal_end: lastDate,
+    spatial_coverage: "ERA5-Land grid cell nearest Chennai reference point (13.082 N, 80.271 E)",
+    metadata: {
+      record_count: written,
+      numeric_variable_days: written,
+      missing_variable_days: missingVariableDays,
+      requested_start_date: startDate,
+      requested_end_date: requestedEndDate,
+      first_available_date: firstDate,
+      last_available_date: lastDate,
+      model: "ERA5-Land",
+      spatial_resolution: "0.1 degree (~11 km)",
+      temporal_resolution: "daily aggregates",
+      variables: variableInfo.map(([variable]) => variable),
+      source: "Open-Meteo Historical Weather API",
+      update_policy: "Weekly refresh; request end date is six UTC days behind run time to respect provider latency.",
+      note: "ERA5-Land is gridded land reanalysis, not local station or soil-probe data. Soil moisture is a model estimate useful for regional context, not a direct assessment of a field or property.",
+    },
+  });
+  return {
+    dataset: datasetKey,
+    status: "ingested",
+    inserted_or_updated: written,
+    daily_dates: daily.time.length,
+    variables: variableInfo.length,
+    missing_variable_days: missingVariableDays,
+    start: firstDate,
+    end: lastDate,
+    requested_end: requestedEndDate,
+    model: "ERA5-Land",
+  };
+}
+
+async function ingestMarineModel(db: ReturnType<typeof createClient>) {
+  const datasetKey = "open-meteo-marine-chennai-hourly";
+  if (await shouldSkipRecent(db, datasetKey, 1)) {
+    return { dataset: datasetKey, status: "skipped_recently_ingested", inserted_or_updated: 0 };
+  }
+  const retrievedAt = new Date();
+  const params = new URLSearchParams({
+    latitude: String(POWER_LAT),
+    longitude: String(POWER_LON),
+    hourly: "wave_height,wave_period,wave_direction,sea_surface_temperature,wind_wave_height,swell_wave_height",
+    past_days: "7",
+    forecast_days: "7",
+    timezone: "UTC",
+    timeformat: "iso8601",
+    cell_selection: "sea",
+    models: "best_match",
+  });
+  const raw = await fetchText(
+    "https://marine-api.open-meteo.com/v1/marine?" + params.toString(),
+    5_000_000,
+    "application/json",
+  );
+  const payload = JSON.parse(raw);
+  const hourly = payload?.hourly;
+  if (!Array.isArray(hourly?.time) || !hourly.time.length) {
+    throw new Error("Open-Meteo Marine API returned no hourly time axis.");
+  }
+  const variableInfo = [
+    ["wave_height", "m"],
+    ["wave_period", "s"],
+    ["wave_direction", "°"],
+    ["sea_surface_temperature", "°C"],
+    ["wind_wave_height", "m"],
+    ["swell_wave_height", "m"],
+  ] as const;
+  const rows: Record<string, unknown>[] = [];
+  let missingValues = 0;
+  for (let index = 0; index < hourly.time.length; index++) {
+    const validAtRaw = String(hourly.time[index] || "");
+    const validAt = new Date(validAtRaw);
+    if (!Number.isFinite(validAt.getTime())) continue;
+    for (const [variable, unit] of variableInfo) {
+      const value = safeNumber(hourly[variable]?.[index]);
+      if (value === null) {
+        missingValues++;
+        continue;
+      }
+      rows.push({
+        dataset_key: datasetKey,
+        region_key: "chennai_nearshore_sea_grid",
+        model_name: String(payload?.model || "best_match"),
+        variable,
+        valid_at: validAt.toISOString(),
+        value,
+        unit,
+        record_kind: validAt.getTime() <= retrievedAt.getTime() ? "recent_model_archive" : "forecast",
+        latitude: Number(payload.latitude ?? POWER_LAT),
+        longitude: Number(payload.longitude ?? POWER_LON),
+        source_run_at: retrievedAt.toISOString(),
+        raw_data: {
+          provider: "Open-Meteo Marine API",
+          model_selection: "best_match",
+          returned_grid_latitude: payload.latitude ?? null,
+          returned_grid_longitude: payload.longitude ?? null,
+          generationtime_ms: payload.generationtime_ms ?? null,
+          utc_offset_seconds: payload.utc_offset_seconds ?? 0,
+          note: "Model output. Recent archive is not a direct buoy observation; forward hours are forecasts. Coastal resolution and variable coverage depend on the underlying model.",
+        },
+      });
+    }
+  }
+  if (!rows.length) throw new Error("Open-Meteo Marine API returned no numeric marine values for the selected cell.");
+  const written = await upsertBatches(
+    db,
+    "marine_model_observations",
+    rows,
+    "dataset_key,region_key,model_name,variable,valid_at",
+    800,
+  );
+  const validTimes = [...new Set(rows.map((row) => String(row.valid_at)))].sort();
+  await updateCatalog(db, datasetKey, {
+    status: "available",
+    temporal_start: validTimes[0],
+    temporal_end: validTimes[validTimes.length - 1],
+    spatial_coverage: "Open-Meteo marine sea-grid cell selected near Chennai (provider-returned coordinates stored per row)",
+    metadata: {
+      record_count: written,
+      numeric_values: written,
+      missing_variable_values: missingValues,
+      latest_source_run_at: retrievedAt.toISOString(),
+      first_valid_time: validTimes[0],
+      last_valid_time: validTimes[validTimes.length - 1],
+      record_kinds: ["recent_model_archive", "forecast"],
+      model_selection: "best_match",
+      variables: variableInfo.map(([variable]) => variable),
+      source: "Open-Meteo Marine API",
+      note: "Past hours are archived model output and future hours are forecast output. Neither is a direct buoy measurement, tide-gauge observation or tsunami warning.",
+    },
+  });
+  return {
+    dataset: datasetKey,
+    status: "ingested",
+    inserted_or_updated: written,
+    missing_variable_values: missingValues,
+    valid_times: validTimes.length,
+    first_valid_time: validTimes[0],
+    last_valid_time: validTimes[validTimes.length - 1],
+    returned_grid: { latitude: payload.latitude ?? null, longitude: payload.longitude ?? null },
+    model: "best_match",
+  };
+}
+
 async function ingestGistemp(db: ReturnType<typeof createClient>) {
   const datasetKey = "nasa-gistemp-v4";
   if (await shouldSkipRecent(db, datasetKey, 7)) {
@@ -674,6 +908,8 @@ Deno.serve(async (req: Request) => {
       async () => await ingestGistemp(db),
       async () => await ingestPsmslChennai(db),
       async () => await ingestEra5Daily(db),
+      async () => await ingestEra5Land(db),
+      async () => await ingestMarineModel(db),
     ];
     for (const job of jobs) {
       try {
