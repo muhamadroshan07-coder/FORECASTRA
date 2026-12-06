@@ -704,7 +704,7 @@ function renderNoaaRawReportCharts(station) {
   }
   function pageQualityNoticeMarkup() {
     const page=state.page;
-    if(!['Flood Intelligence','Ocean & Tsunami','Thermal Satellite','Cyclone Tracking','Disaster Monitoring','Climate Analytics','Historical Explorer','Global Climate','Global Rainfall','Ocean & Sea Level','Air Quality','Earth Observation','Research AI','Data Laboratory','Notification','Reports'].includes(page))return '';
+    if(!['Flood Intelligence','Ocean & Tsunami','Thermal Satellite','Cyclone Tracking','Disaster Monitoring','Climate Analytics','Historical Explorer','Research AI','Data Laboratory','Notification','Reports'].includes(page))return '';
     const currentKey=state.location?`${state.location.lat.toFixed(4)},${state.location.lon.toFixed(4)}`:'';
     const weatherMatches=!!state.weather&&!!state.weatherLocationKey&&state.weatherLocationKey===currentKey;
     const timeLabel=value=>{
@@ -745,14 +745,9 @@ function renderNoaaRawReportCharts(station) {
     }else if(page==='Climate Analytics'){
       add('Climate data products','Long-term historical and gridded products; product-specific baselines and quality checks apply',historicalCatalogCache?.length?'catalogue returned source records':'catalogue not loaded');
       note='A climate trend requires a sufficiently long, quality-controlled record, a stated reference baseline and consistent spatial coverage. Forecasts and short-term weather anomalies are not climate trends.';
-    }else if(page==='Historical Explorer'||['Global Climate','Global Rainfall','Ocean & Sea Level','Air Quality','Earth Observation'].includes(page)){
+    }else if(page==='Historical Explorer'){
       add('FORECASTRA historical catalogue','Provider catalogue metadata and Supabase import counts',historicalCatalogCache?.length?historicalCatalogCache.length+' provider records loaded':'catalogue not loaded',historicalCatalogCheckedAt);
       note='A source registered in the catalogue is not proof that observations are downloaded. Reference images are not numerical time series; charts should use imported data with stated units, coverage and quality flags.';
-      if(page==='Global Climate')note='GISTEMP is a global temperature-anomaly record relative to its stated baseline; local gridded weather and global anomalies are not interchangeable.';
-      if(page==='Global Rainfall')note='IMERG satellite precipitation estimates, reanalysis rainfall and local gauge measurements are different products. Rainfall rates and accumulated millimetres must not be mixed.';
-      if(page==='Ocean & Sea Level')note='SST grids, altimetry and coastal tide-gauge observations use different spatial coverage and reference frames. A station identity and datum are required for local sea-level trends.';
-      if(page==='Air Quality')note='Ground pollutant concentrations and satellite aerosol optical depth are different quantities. Missing station measurements do not imply clean air.';
-      if(page==='Earth Observation')note='Optical, radar and thermal products have different acquisition times, units and quality masks. Missing or cloud-covered pixels are not zero observations.';
     }else if(page==='Research AI'){
       add('Research AI evidence context','Selected-location forecast, relevant stored observations, CAP records and uploaded data','assembled for each question',state.weatherFetchedAt);
       note='The AI explains available evidence; it is not an independent sensor, warning authority or source of new measurements. Graphs are generated only when requested and only from a valid supplied series.';
@@ -2825,11 +2820,6 @@ function renderNoaaRawReportCharts(station) {
       'Climate Analytics': climatePage,
       'Disaster Monitoring': disasterPage,
       'Historical Explorer': historicalPage,
-      'Global Climate': () => historicalTopicPage('Global Climate'),
-      'Global Rainfall': () => historicalTopicPage('Global Rainfall'),
-      'Ocean & Sea Level': () => historicalTopicPage('Ocean & Sea Level'),
-      'Air Quality': () => historicalTopicPage('Air Quality'),
-      'Earth Observation': () => historicalTopicPage('Earth Observation'),
       'Research AI': chatMarkup,
       'Data Laboratory': dataLabPage,
       'Reports': reportsPage,
@@ -2846,12 +2836,7 @@ function renderNoaaRawReportCharts(station) {
     }
     document.body.classList.toggle('research-ai-active',state.page==='Research AI');
     $('topTitle').textContent = state.page;
-    $('topKicker').textContent = ({'Global Intelligence':'WORLDWIDE SITUATIONAL PICTURE','3D Earth':'GLOBAL OBSERVATION','Thermal Satellite':'SATELLITE IMAGERY WORKSPACE','Research AI':'ENVIRONMENTAL RESEARCH ASSISTANT',
-      'Global Climate':'GLOBAL CLIMATE DATA',
-      'Global Rainfall':'GLOBAL PRECIPITATION DATA',
-      'Ocean & Sea Level':'OCEAN AND SEA-LEVEL DATA',
-      'Air Quality':'AIR QUALITY OBSERVATIONS',
-      'Earth Observation':'SATELLITE EARTH OBSERVATIONS','Data Laboratory':'DATA ANALYSIS WORKSPACE','API Management':'CONNECTED SERVICES','Settings':'WORKSPACE CONFIGURATION'}[state.page] || 'ENVIRONMENTAL INTELLIGENCE WORKSPACE');
+    $('topKicker').textContent = ({'Global Intelligence':'WORLDWIDE SITUATIONAL PICTURE','3D Earth':'GLOBAL OBSERVATION','Thermal Satellite':'SATELLITE IMAGERY WORKSPACE','Research AI':'ENVIRONMENTAL RESEARCH ASSISTANT','Data Laboratory':'DATA ANALYSIS WORKSPACE','API Management':'CONNECTED SERVICES','Settings':'WORKSPACE CONFIGURATION'}[state.page] || 'ENVIRONMENTAL INTELLIGENCE WORKSPACE');
     document.querySelectorAll('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.page === state.page));
     bindPageEvents();
     if (state.page === 'Overview') refreshAdditionalWeatherProviders();
@@ -3347,7 +3332,7 @@ function renderNoaaRawReportCharts(station) {
     document.querySelector('[data-start-talk]')?.addEventListener('click',toggleTalkMode);
   }
   function navigate(page) {
-    if (!['Overview','Global Intelligence','3D Earth','Weather','Rainfall','Flood Intelligence','Cyclone Tracking','Ocean & Tsunami','Thermal Satellite','Global Climate','Global Rainfall','Ocean & Sea Level','Air Quality','Earth Observation','Climate Analytics','Disaster Monitoring','Historical Explorer','Research AI','Data Laboratory','Reports','Notification','API Management','Settings'].includes(page)) return;
+    if (!['Overview','Global Intelligence','3D Earth','Weather','Rainfall','Flood Intelligence','Cyclone Tracking','Ocean & Tsunami','Thermal Satellite','Climate Analytics','Disaster Monitoring','Historical Explorer','Research AI','Data Laboratory','Reports','Notification','API Management','Settings'].includes(page)) return;
     state.page=page; renderPage();
     $('sidebar').classList.remove('open'); $('mobileScrim').classList.remove('show');
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
