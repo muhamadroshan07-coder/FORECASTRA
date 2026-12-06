@@ -111,8 +111,8 @@ The following persistence layer was added for the newer research workspaces:
 
 | Table | Purpose | Verified records in the first test |
 |---|---|---:|
-| `global_hazard_events` | Deduplicated GDACS / USGS event archive with source ID, issue time, location, source URL and raw source payload | 0 |
-| `global_hazard_feed_checks` | Per-source retrieval success/failure, time window, record count and error metadata | 0 |
+| `global_hazard_events` | Deduplicated GDACS / USGS event archive with source ID, issue time, location, source URL and raw source payload | 496 |
+| `global_hazard_feed_checks` | Per-source retrieval success/failure, time window, record count and error metadata | 7 |
 | `weather_radar_frames` | RainViewer past-frame metadata and tile paths; imagery itself remains hosted by RainViewer | 13 |
 | `ensemble_forecast_runs` | Per-model 48-hour hourly summaries, ensemble member counts, coordinates and retrieval metadata | 3 |
 
@@ -120,7 +120,7 @@ All four tables have RLS enabled. Browser roles receive read-only access; Edge F
 
 RainViewer's current frame paths use hashed identifiers (for example, `/v2/radar/<hash>`), not numeric frame IDs. The app and archive function now accept the provider's hash format. Thirteen past-frame metadata records were successfully stored; image tiles continue to be served by RainViewer.
 
-The first GDACS/USGS archive attempt returned Supabase Edge Runtime HTTP 546 (`WORKER_RESOURCE_LIMIT`), so no event rows or source-check rows were confirmed in this initial test. The multi-hazard function was updated to fetch sources in batches of three and to record accurate per-source counts. Re-test the Event Intelligence refresh before describing this archive as populated. A failed event-feed retrieval is not an all-clear.
+The first GDACS/USGS archive attempt returned Supabase Edge Runtime HTTP 546 (`WORKER_RESOURCE_LIMIT`). The function was then changed to fetch sources sequentially with bounded per-source result counts. The subsequent test stored 496 records and seven source checks: GDACS earthquake (100), flood (38), tropical cyclone (8), wildfire (100), USGS earthquakes (250), and successful empty GDACS drought (0). The GDACS volcano request failed with `SyntaxError: Unexpected end of JSON input`; its feed is marked unavailable rather than treated as an all-clear. Re-check source freshness on each refresh.
 
 ## Remaining new-tab data gaps
 
