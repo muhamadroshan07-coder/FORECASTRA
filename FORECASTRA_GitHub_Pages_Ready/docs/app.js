@@ -2209,52 +2209,75 @@ function renderNoaaRawReportCharts(station) {
   async function refreshAdditionalWeatherProviders() {
     const weatherApiTarget = $('forecastProviderWeatherApi');
     const openWeatherTarget = $('forecastProviderOpenWeather');
-    const button = $('refreshProviders') || $('refreshWeatherProviders');
+    const button = $('refreshWeatherProviders') || $('refreshProviders');
     if (!weatherApiTarget && !openWeatherTarget && !button) return;
-    if(button){button.disabled=true;button.textContent='Checking…';}
+    if (button) { button.disabled = true; button.textContent = 'Checking…'; }
     renderSecondaryProvider('forecastProviderWeatherApi','Checking WeatherAPI.com…');
     renderSecondaryProvider('forecastProviderOpenWeather','Checking OpenWeather…');
-    const coordinates = `lat=${encodeURIComponent(state.location.lat)}&lon=${encodeURIComponent(state.location.lon)}`;
     try {
-      const data = await getJSON(`/api/weather-sources?${coordinates}`);
+      if (!state.supabase?.functions?.invoke) {
+        throw new Error('Supabase is not connected. Provider checks require the configured Supabase project.');
+      }
+      const { data, error } = await state.supabase.functions.invoke('forecastra-weather-sources', {
+        body: { lat: Number(state.location.lat), lon: Number(state.location.lon) }
+      });
+      if (error) {
+        let detail = '';
+        try {
+          const response = error.context;
+          if (response && typeof response.clone === 'function') {
+            const payload = await response.clone().json();
+            detail = payload?.error || payload?.message || '';
+          }
+        } catch (_) {}
+        throw new Error(detail || error.message || 'Weather provider Edge Function request failed.');
+      }
+      if (data?.error) throw new Error(data.error);
       state.weatherSources = data;
       state.weatherSourcesFetchedAt = data.retrievedAt || new Date().toISOString();
       state.weatherSourcesError = null;
       state.config.weatherApi2Configured = Boolean(data.weatherapi?.configured);
       state.config.weatherApi3Configured = Boolean(data.openweather?.configured);
 
-      const a = data.weatherapi || {};
-      if (a.temperature !== null && a.temperature !== undefined && !a.error) {
+      const weatherApi = data.weatherapi || {};
+      if (weatherApi.temperature !== null && weatherApi.temperature !== undefined && !weatherApi.error) {
         renderSecondaryProvider('forecastProviderWeatherApi','', {
-          temperature: num(a.temperature,1),
-          condition: a.condition || 'Condition unavailable',
-          humidity: num(a.humidity,0),
-          wind: num(a.windKph,1),
-          observedAt:a.observedAt || null,
-          location:a.location || null
+          temperature: num(weatherApi.temperature,1),
+          condition: weatherApi.condition || 'Condition unavailable',
+          humidity: num(weatherApi.humidity,0),
+          wind: num(weatherApi.windKph,1),
+          observedAt: weatherApi.observedAt || null,
+          location: weatherApi.location || null
         });
-      } else renderSecondaryProvider('forecastProviderWeatherApi',a.error || 'WeatherAPI.com is not configured.',null,true);
+      } else {
+        renderSecondaryProvider('forecastProviderWeatherApi',
+          weatherApi.error || 'WeatherAPI.com is not configured in Supabase Edge Function secrets.', null, true);
+      }
 
-      const o = data.openweather || {};
-      if (o.temperature !== null && o.temperature !== undefined && !o.error) {
+      const openWeather = data.openweather || {};
+      if (openWeather.temperature !== null && openWeather.temperature !== undefined && !openWeather.error) {
         renderSecondaryProvider('forecastProviderOpenWeather','', {
-          temperature: num(o.temperature,1),
-          condition: o.condition || 'Condition unavailable',
-          humidity: num(o.humidity,0),
-          wind: num(o.windKph,1),
-          observedAt:o.observedAt || null,
-          location:o.location || null
+          temperature: num(openWeather.temperature,1),
+          condition: openWeather.condition || 'Condition unavailable',
+          humidity: num(openWeather.humidity,0),
+          wind: num(openWeather.windKph,1),
+          observedAt: openWeather.observedAt || null,
+          location: openWeather.location || null
         });
-      } else renderSecondaryProvider('forecastProviderOpenWeather',o.error || 'OpenWeather is not configured.',null,true);
-
-      if (state.page === 'API Management') renderPage();
+      } else {
+        renderSecondaryProvider('forecastProviderOpenWeather',
+          openWeather.error || 'OpenWeather is not configured in Supabase Edge Function secrets.', null, true);
+      }
     } catch (error) {
       state.weatherSourcesError = error?.message || 'Weather provider request failed.';
       renderSecondaryProvider('forecastProviderWeatherApi',state.weatherSourcesError,null,true);
       renderSecondaryProvider('forecastProviderOpenWeather',state.weatherSourcesError,null,true);
     } finally {
-      const currentButton = $('refreshProviders') || $('refreshWeatherProviders');
-      if(currentButton){currentButton.disabled=false;currentButton.textContent='Check weather providers ↻';}
+      const currentButton = $('refreshWeatherProviders') || $('refreshProviders');
+      if (currentButton) {
+        currentButton.disabled = false;
+        currentButton.textContent = '↻ Test providers';
+      }
     }
   }
 
