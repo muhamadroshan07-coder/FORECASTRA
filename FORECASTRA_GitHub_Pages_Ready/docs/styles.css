@@ -415,6 +415,8 @@ button,input,select,textarea{font-family:inherit}
 .overview-heading-actions{display:flex;align-items:center;gap:13px}
 .overview-live{display:flex;align-items:center;gap:7px;color:#88c6b2;font:8px "IBM Plex Mono",monospace;letter-spacing:1px;white-space:nowrap}
 .overview-live i{width:6px;height:6px;border-radius:50%;background:#69c5a6;box-shadow:0 0 0 4px rgba(105,197,166,.12)}
+.overview-live.is-stale{color:#e8b66f}
+.overview-live.is-stale i{background:#e5a13b;box-shadow:0 0 0 4px rgba(229,161,59,.14)}
 .weather-hero{position:relative;isolation:isolate;overflow:hidden;min-height:490px;padding:19px 23px 0;border:1px solid rgba(166,205,221,.35);border-radius:13px;background:linear-gradient(112deg,rgba(35,76,105,.97) 0%,rgba(70,112,145,.93) 44%,rgba(114,150,178,.92) 100%);box-shadow:0 19px 44px rgba(0,0,0,.22)}
 .weather-hero:before{content:"";position:absolute;z-index:-1;top:8px;left:38%;width:320px;height:290px;border-radius:50%;background:radial-gradient(circle,rgba(255,249,223,.98) 0,rgba(255,239,192,.58) 15%,rgba(255,239,207,.19) 39%,transparent 70%);filter:blur(8px);pointer-events:none}
 .weather-hero:after{content:"";position:absolute;z-index:-1;left:-7%;right:-5%;bottom:72px;height:280px;opacity:.7;background:radial-gradient(ellipse at 22% 80%,rgba(238,247,250,.83) 0 12%,transparent 38%),radial-gradient(ellipse at 40% 77%,rgba(246,250,251,.87) 0 17%,transparent 40%),radial-gradient(ellipse at 64% 87%,rgba(226,239,246,.74) 0 19%,transparent 43%),radial-gradient(ellipse at 85% 80%,rgba(234,244,249,.74) 0 13%,transparent 37%);filter:blur(23px);pointer-events:none}
