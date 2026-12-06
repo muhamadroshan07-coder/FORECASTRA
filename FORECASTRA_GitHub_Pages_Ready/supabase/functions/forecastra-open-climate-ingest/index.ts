@@ -301,15 +301,33 @@ async function ingestGistemp(db: ReturnType<typeof createClient>) {
   };
 }
 
+function isIsoDate(value: string): boolean {
+  if (value.length !== 10 || value[4] !== "-" || value[7] !== "-") return false;
+  for (let index = 0; index < value.length; index++) {
+    if (index === 4 || index === 7) continue;
+    const code = value.charCodeAt(index);
+    if (code < 48 || code > 57) return false;
+  }
+  return true;
+}
+
+function findIsoDate(value: string): string | null {
+  for (let index = 0; index <= value.length - 10; index++) {
+    const candidate = value.slice(index, index + 10);
+    if (isIsoDate(candidate)) return candidate;
+  }
+  return null;
+}
+
 function parseErddapPointCsv(csv: string) {
   const rows: { date: string; value: number | null }[] = [];
-  for (const line of csv.split(/\\r?\\n/)) {
+  for (const line of csv.split(String.fromCharCode(10))) {
     const trimmed = line.trim();
-    if (!/^"?\\d{4}-\\d{2}-\\d{2}T/.test(trimmed)) continue;
-    const fields = trimmed.split(",").map((field) => field.trim().replace(/^"|"$/g, ""));
-    if (fields.length < 4) continue;
-    const date = fields[0].slice(0, 10);
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) continue;
+    if (!trimmed) continue;
+    const fields = trimmed.split(",").map((field) => field.trim().replaceAll('"', ""));
+    if (fields.length < 5) continue;
+    const date = findIsoDate(fields[0]);
+    if (!date) continue;
     rows.push({ date, value: safeNumber(fields[fields.length - 1]) });
   }
   return rows;
@@ -331,12 +349,11 @@ async function ingestNoaaOisst(db: ReturnType<typeof createClient>) {
   const metadataText = typeof parsedInfo === "string" ? parsedInfo : infoJson;
   const coverageIndex = metadataText.indexOf("time_coverage_end");
   const coverageSnippet = coverageIndex >= 0 ? metadataText.slice(coverageIndex, coverageIndex + 700) : "";
-  const coverageMatch = coverageSnippet.match(/(\\d{4}-\\d{2}-\\d{2})T\\d{2}:\\d{2}:\\d{2}Z/);
-  if (!coverageMatch) {
+  const endDate = findIsoDate(coverageSnippet);
+  if (!endDate) {
     throw new Error("NOAA OISST time_coverage_end was not found in structured metadata. " +
       coverageSnippet.slice(0, 180));
   }
-  const endDate = coverageMatch[1];
   const startDate = "1981-09-01";
   // OISST is daily at 12Z and the gridded sst variable has a depth dimension.
   // The nearest documented 0.25-degree ocean cell east of Chennai is selected.
