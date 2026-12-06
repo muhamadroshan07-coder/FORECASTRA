@@ -1793,17 +1793,17 @@ function renderNoaaRawReportCharts(station) {
     const forecastRainTotal = dailyForecastIndices(daily,7).reduce((sum,index)=>sum+(Number(daily.precipitation_sum?.[index])||0),0);
     const forecastMaxWind = Math.max(0,...dailyForecastIndices(daily,7).map(index=>Number(daily.wind_speed_10m_max?.[index])).filter(Number.isFinite));
     return `${pageHeading('Climate Analytics','Compare current forecast context with stored historical weather and global climate archives')}
-      <div class="info-strip climate-study-note"><strong>FORECAST CONTEXT AND HISTORICAL ARCHIVES</strong><p>The headline metrics and first charts show short-range weather forecast context, not a climate normal.</p><p>The historical panels below use NASA POWER daily gridded/derived data at the Chennai reference point (1981–latest available) and a separate NASA GISTEMP v4 global land–ocean temperature-anomaly series (1880–latest ingested; 1951–1980 baseline). NASA POWER is not a station-gauge record, and GISTEMP is not a local Chennai series.</p><p>These longer archives support historical exploration, but they do not by themselves establish formal local climate trends or attribution. Check spatial support, missingness, quality controls, reference periods and methods before drawing conclusions.</p></div>
+      <div class="info-strip climate-study-note"><strong>FORECAST CONTEXT AND HISTORICAL ARCHIVES</strong><p>The headline metrics and first charts show short-range weather forecast context, not a climate normal.</p><p>The historical panels compare two separate Chennai-reference gridded products: NASA POWER daily data (1981–latest available) and ECMWF ERA5 daily reanalysis (2020–latest available). A third, separate series is NASA GISTEMP v4 global land–ocean temperature anomaly (1880–latest ingested; 1951–1980 baseline). None is a direct ground-station record.</p><p>The POWER and ERA5 graphs share units and calendar months, but the products use different models, grid resolutions and processing methods. Compare their differences; do not average them. These archives do not by themselves establish formal local climate trends or attribution.</p></div>
       <div class="metric-grid">${metric('DAILY MAX TEMP',num(todayMax),'°C','Today forecast')}${metric('DAILY MIN TEMP',num(todayMin),'°C','Today forecast')}${metric('WEEK RAIN TOTAL',num(forecastRainTotal),'mm','Today and next six forecast days')}${metric('MAX WIND',num(forecastMaxWind),'km/h','Today and next six forecast days')}</div>
       <div class="two-col">${panel('TEMPERATURE RANGE','Daily forecast · °C',`<div class="chart-box"><canvas id="climateTempChart"></canvas></div>`)}${panel('PRECIPITATION PATTERN','Daily forecast · mm',`<div class="chart-box"><canvas id="climateRainChart"></canvas></div>`)}</div>
       <h3 class="climate-section-title">HISTORICAL CLIMATE ARCHIVE · REAL STORED RECORDS</h3>
       <div id="climateArchiveStatus" class="info-strip">Loading the stored NASA POWER and GISTEMP archives…</div>
       <div class="two-col">
-        ${panel('CHENNAI MONTHLY MEAN TEMPERATURE','NASA POWER daily grid · 1981–latest available day · °C',`<div class="chart-box"><canvas id="climateHistoricalTempChart"></canvas></div>`)}
-        ${panel('CHENNAI MONTHLY PRECIPITATION','NASA POWER daily precipitation summed by calendar month · mm/month',`<div class="chart-box"><canvas id="climateHistoricalRainChart"></canvas></div>`)}
+        ${panel('CHENNAI MONTHLY MEAN TEMPERATURE','NASA POWER vs ECMWF ERA5 · two separate daily grid products · °C',`<div class="chart-box"><canvas id="climateHistoricalTempChart"></canvas></div>`)}
+        ${panel('CHENNAI MONTHLY PRECIPITATION','NASA POWER vs ECMWF ERA5 · monthly sum of daily precipitation · mm/month',`<div class="chart-box"><canvas id="climateHistoricalRainChart"></canvas></div>`)}
       </div>
       ${panel('GLOBAL MONTHLY TEMPERATURE ANOMALY','NASA GISTEMP v4 · global land–ocean average · °C relative to 1951–1980',`<div class="chart-box"><canvas id="climateGlobalAnomalyChart"></canvas></div>`)}
-      <p class="metric-foot">The Chennai NASA POWER series is gridded/derived data, not a station thermometer. GISTEMP is a global aggregate, not a local Chennai series. These series are separate and must not be directly compared as if they measured the same spatial scale.</p>
+      <p class="metric-foot">NASA POWER and ERA5 are gridded estimates at nearby reference cells, not station thermometers. Differences can arise from grid resolution, model physics and data assimilation. Their units match, but they must remain separate datasets. GISTEMP is a global aggregate, not a local Chennai series.</p>
       <h3 class="climate-section-title">CLIMATE INTELLIGENCE · SCIENTIFIC ANALYSIS FRAMEWORK</h3>
       <div class="two-col">
       <div class="content-card"><h3>TEMPERATURE & HEAT EXTREMES</h3><ul><li><strong>Mean temperature:</strong> annual and seasonal averages.</li><li><strong>Temperature anomalies:</strong> departures from a defined climatological normal.</li><li><strong>Hot days and warm nights:</strong> frequency above locally appropriate thresholds.</li><li><strong>Heatwaves:</strong> duration, intensity, frequency and spatial extent using documented definitions.</li><li><strong>Cold extremes:</strong> cold spells and cold-night frequency where relevant.</li><li><strong>Urban heat:</strong> assess land-cover and urbanisation effects separately.</li></ul></div>
@@ -1889,6 +1889,7 @@ function renderNoaaRawReportCharts(station) {
           <div class="metric-card"><div class="metric-label">RIVER LEVEL RECORDS</div><div class="metric-value">98,196</div><div class="metric-foot">4 Tamil Nadu stations</div></div>
           <div class="metric-card"><div class="metric-label">INDIA FLOOD EVENTS</div><div class="metric-value">6,876</div><div class="metric-foot">IIT Delhi inventory</div></div>
           <div class="metric-card"><div class="metric-label">MODIS LST RECORDS</div><div class="metric-value">68</div><div class="metric-foot">Terra + Aqua · 2015 archive</div></div>
+          <div class="metric-card"><div class="metric-label">ERA5 DAILY VARIABLE VALUES</div><div class="metric-value">12,628</div><div class="metric-foot">Open-Meteo / ECMWF · 2020–2026</div></div>
           <div class="metric-card"><div class="metric-label">GLOBAL CLIMATE MONTHS</div><div class="metric-value">1,762</div><div class="metric-foot">NASA GISTEMP v4 · 1880–2026</div></div>
           <div class="metric-card"><div class="metric-label">CHENNAI TIDE-GAUGE MONTHS</div><div class="metric-value">1,295</div><div class="metric-foot">PSMSL station 205 · 1916–2023</div></div>
         </div>
@@ -4272,22 +4273,68 @@ function renderNoaaRawReportCharts(station) {
     const status=$('climateArchiveStatus');
     if(!status)return;
     if(!state.supabase){status.textContent='Supabase is not configured; historical archive charts could not be loaded.';return;}
-    status.textContent='Reading the full NASA POWER daily archive and NASA GISTEMP monthly index…';
+    status.textContent='Reading NASA POWER, ERA5 and GISTEMP archives…';
     try{
       const weatherRows=await loadMonthlyWeatherRows();
-      const temperature=monthlyAggregate(weatherRows,'temperature_mean_c','mean');
-      const rainfall=monthlyAggregate(weatherRows,'precipitation_mm_day','sum');
-      if(temperature.labels.length){
-        chart('climateHistoricalTempChart','line',temperature.labels,[{
-          label:'Chennai monthly mean temperature (°C) · NASA POWER',
-          data:temperature.values,borderColor:'#45b9d6',pointRadius:0,tension:.15
-        }],{scales:{y:{title:{display:true,text:'°C'}},x:{ticks:{maxTicksLimit:10}}}});
+      const powerTemperature=monthlyAggregate(weatherRows,'temperature_mean_c','mean');
+      const powerRainfall=monthlyAggregate(weatherRows,'precipitation_mm_day','sum');
+
+      const loadEra5Variable=async variable=>{
+        const rows=[];
+        const pageSize=1000;
+        for(let offset=0;offset<5000;offset+=pageSize){
+          const {data,error}=await state.supabase.from('historical_climate_observations')
+            .select('observed_at,value')
+            .eq('dataset_key','open-meteo-era5-chennai-daily')
+            .eq('region_key','chennai_reference_13.082_80.271')
+            .eq('variable',variable)
+            .order('observed_at',{ascending:true})
+            .range(offset,offset+pageSize-1);
+          if(error)throw error;
+          if(!Array.isArray(data)||!data.length)break;
+          rows.push(...data);
+          if(data.length<pageSize)break;
+        }
+        return rows;
+      };
+      const [era5TemperatureRows,era5RainRows]=await Promise.all([
+        loadEra5Variable('temperature_2m_mean'),
+        loadEra5Variable('precipitation_sum')
+      ]);
+      const era5Monthly=(rows,mode)=>{
+        const groups=new Map();
+        rows.forEach(row=>{
+          const raw=row.value;
+          const value=raw===null||raw===undefined||raw===''?NaN:Number(raw);
+          if(!row.observed_at||!Number.isFinite(value))return;
+          const month=String(row.observed_at).slice(0,7);
+          if(!groups.has(month))groups.set(month,{sum:0,count:0});
+          const group=groups.get(month);
+          group.sum+=value;
+          group.count++;
+        });
+        const labels=[...groups.keys()].sort();
+        return {labels,values:labels.map(label=>mode==='sum'?groups.get(label).sum:groups.get(label).sum/groups.get(label).count)};
+      };
+      const era5Temperature=era5Monthly(era5TemperatureRows,'mean');
+      const era5Rainfall=era5Monthly(era5RainRows,'sum');
+      const align=(labels,series)=>{
+        const values=new Map(series.labels.map((label,index)=>[label,series.values[index]]));
+        return labels.map(label=>values.has(label)?values.get(label):null);
+      };
+      const tempLabels=[...new Set([...powerTemperature.labels,...era5Temperature.labels])].sort();
+      const rainLabels=[...new Set([...powerRainfall.labels,...era5Rainfall.labels])].sort();
+      if(tempLabels.length){
+        chart('climateHistoricalTempChart','line',tempLabels,[
+          {label:'NASA POWER · monthly mean (°C)',data:align(tempLabels,powerTemperature),borderColor:'#45b9d6',pointRadius:0,tension:.15},
+          {label:'ECMWF ERA5 · monthly mean (°C)',data:align(tempLabels,era5Temperature),borderColor:'#f0a35c',pointRadius:0,tension:.15}
+        ],{scales:{y:{title:{display:true,text:'°C'}},x:{ticks:{maxTicksLimit:10}}}});
       }
-      if(rainfall.labels.length){
-        chart('climateHistoricalRainChart','bar',rainfall.labels,[{
-          label:'Chennai monthly precipitation total (mm) · NASA POWER',
-          data:rainfall.values,backgroundColor:'rgba(53,181,220,.62)',borderColor:'#35b5dc',borderWidth:1
-        }],{scales:{y:{beginAtZero:true,title:{display:true,text:'mm/month'}},x:{ticks:{maxTicksLimit:10}}}});
+      if(rainLabels.length){
+        chart('climateHistoricalRainChart','bar',rainLabels,[
+          {label:'NASA POWER · monthly precipitation (mm)',data:align(rainLabels,powerRainfall),backgroundColor:'rgba(53,181,220,.58)',borderColor:'#35b5dc',borderWidth:1},
+          {label:'ECMWF ERA5 · monthly precipitation (mm)',data:align(rainLabels,era5Rainfall),backgroundColor:'rgba(240,163,92,.58)',borderColor:'#f0a35c',borderWidth:1}
+        ],{scales:{y:{beginAtZero:true,title:{display:true,text:'mm/month'}},x:{ticks:{maxTicksLimit:10}}}});
       }
       const {data,error}=await state.supabase.from('historical_climate_observations')
         .select('observed_at,value').eq('dataset_key','nasa-gistemp-v4')
@@ -4301,14 +4348,17 @@ function renderNoaaRawReportCharts(station) {
           data:globalRows.map(row=>Number(row.value)),borderColor:'#f0a35c',pointRadius:0,tension:.15
         }],{scales:{y:{title:{display:true,text:'°C anomaly · 1951–1980 baseline'}},x:{ticks:{maxTicksLimit:10}}}});
       }
-      status.textContent=weatherRows.length.toLocaleString('en-IN')+' NASA POWER daily rows · '+(weatherRows[0]?.observation_date||'')+' to '+(weatherRows[weatherRows.length-1]?.observation_date||'')+
-        ' · '+temperature.labels.length+' monthly temperature means · '+rainfall.labels.length+' monthly rainfall totals · '+
-        globalRows.length.toLocaleString('en-IN')+' GISTEMP global months ('+(globalRows[0]?.observed_at?.slice(0,7)||'')+' to '+(globalRows[globalRows.length-1]?.observed_at?.slice(0,7)||'')+').';
+      const powerDateEnd=weatherRows[weatherRows.length-1]?.observation_date||'unknown';
+      const era5DateEnd=era5TemperatureRows[era5TemperatureRows.length-1]?.observed_at?.slice(0,10)||'not loaded';
+      status.textContent=
+        weatherRows.length.toLocaleString('en-IN')+' NASA POWER daily rows · 1981 to '+powerDateEnd+
+        ' · '+era5TemperatureRows.length.toLocaleString('en-IN')+' ERA5 temperature days and '+
+        era5RainRows.length.toLocaleString('en-IN')+' ERA5 rainfall days · 2020 to '+era5DateEnd+
+        ' · '+globalRows.length.toLocaleString('en-IN')+' global GISTEMP months.';
     }catch(error){
       status.innerHTML='<span class="warning-text">Historical climate archive could not be loaded: '+escapeHTML(error?.message||String(error))+'</span>';
     }
   }
-
   async function loadTimelineData(){
     const status=$('intelTimelineStatus');if(!status)return;status.textContent='Loading stored NASA POWER daily rows…';
     try{const rows=await loadMonthlyWeatherRows(),temp=monthlyAggregate(rows,'temperature_mean_c','mean'),rain=monthlyAggregate(rows,'precipitation_mm_day','sum');
