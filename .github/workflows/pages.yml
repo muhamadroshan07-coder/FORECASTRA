@@ -27,7 +27,7 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
-          grep -q "20261206-flood-weather-context-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261206-intelligence-lab-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "topicModisVegetationQaChart" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Kelvin values converted" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "MODIS vegetation charts blocked until location provenance is reconciled" FORECASTRA_GitHub_Pages_Ready/docs/app.js
@@ -53,6 +53,17 @@ jobs:
           grep -q "rawReportSeries" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-noaa-ghcnh-station/index.ts
           grep -q "No GPM IMERG values are stored" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Choose the correct IMERG run" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+
+          grep -q "Environmental Intelligence Lab" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "Data Trust Centre" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "Weather Radar Intelligence" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "Ensemble Forecasting" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "Flood Inundation Mapping" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "Forecast Validation Centre" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "historical imported datasets" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "forecastra-intelligence-hub" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-intelligence-hub/index.ts
+
   deploy:
     name: Deploy GitHub Pages
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
