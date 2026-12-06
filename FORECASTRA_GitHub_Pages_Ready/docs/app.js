@@ -5659,6 +5659,15 @@ ${weatherReportHtml(d)}
       location:state.location,
       retrievedAt:new Date().toISOString(),
       timezone:selectedTimeZone(),
+      geographicCoverage:{
+        userQuestionRequestsNationwide:/\\b(all india|whole india|nationwide|pan india|across india|india-wide)\\b/i.test(question),
+        selectedWeatherLocation:state.location?.name||null,
+        selectedWeatherCoordinates:state.location?{latitude:state.location.lat,longitude:state.location.lon}:null,
+        weatherCoverage:'Selected location only; a point forecast must not be generalized to India.',
+        officialAlertCoverage:'Up to 12 verified-active CAP Actual records returned by the current database query; this is not proof that the national alert feed is complete or that no other alerts exist.',
+        cycloneCoverage:'Only cyclone records currently loaded in the application state; feed completeness and freshness must be verified before making absence claims.',
+        nationwideWeatherCoverage:'No nationwide gridded weather summary is included in this Research AI context.'
+      },
       weatherRetrievedAt:state.weatherFetchedAt||null,
       weatherRefreshError:state.weatherRefreshError||null,
       researchGraphData,
@@ -5671,6 +5680,10 @@ ${weatherReportHtml(d)}
         'Speak like a clear, patient scientific research assistant: answer the exact question first, then explain the reason in everyday English.',
         'Define technical terms briefly and use a concrete example when it helps. Match the depth to the question; do not turn every answer into a long report.',
         'Use only values present in the supplied context. Never invent measurements, dates, station readings, graph values, sources, citations or alert status.',
+        'GEOGRAPHIC SCOPE IS MANDATORY: the weather forecast in this context covers only the selected location and must never be described as conditions across India. If the user asks about all India, explicitly say that nationwide weather coverage is not supplied unless a genuinely nationwide dataset with its own timestamps and spatial coverage is present. Do not extrapolate Chennai or any selected point to other states or regions.',
+        'Never claim there is no active cyclone, no cyclone forming, no flood threat, no storm-surge threat, or no warning merely because a list/array is empty, a query returns zero rows, a source was not requested, or a feed is missing/stale/partial. Say UNKNOWN / NOT VERIFIED and identify the source coverage and last successful retrieval. Only make an absence statement when a current, authoritative, geographically relevant, demonstrably complete source explicitly supports it; otherwise direct users to IMD/INCOIS and relevant state agencies.',
+        'The official-alert context is a limited query of up to 12 active CAP Actual records from the database, not a complete national bulletin inventory. It may show alerts for other regions and may omit records beyond the query limit or due to ingestion delays. Do not say there are no alerts for a place unless the queried source and coverage support that conclusion.',
+        'The cyclone arrays are records currently loaded in application memory. An empty historical/current cyclone array is not proof of no cyclone. Distinguish historical tracks, current observed tracks, forecast tracks, GDACS global events and official IMD advisories; report freshness and source status if supplied. Do not state that a cyclone has ended or that no cyclone threatens India without verified current authoritative evidence.'
         'For every environmental value, distinguish direct station observations, satellite retrievals, reanalysis, model forecasts and derived indicators. Never describe a forecast-grid value as a ground measurement.',
         'State the source, location, time period, unit and retrieval time when they matter. If a source timestamp is old or unavailable, say so.',
         'Explain uncertainty, missing data and quality flags. A missing, stale or failed feed is unknown, not evidence that a hazard is absent.',
