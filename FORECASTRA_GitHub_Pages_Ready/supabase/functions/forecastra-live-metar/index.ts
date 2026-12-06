@@ -13,7 +13,7 @@ const LOCATION_NAME = STATION.name + " · " +
   STATION.latitude.toFixed(4) + "," + STATION.longitude.toFixed(4);
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": ORIGIN,
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
