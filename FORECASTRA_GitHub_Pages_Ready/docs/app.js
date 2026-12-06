@@ -3555,7 +3555,7 @@ function renderNoaaRawReportCharts(station) {
     calculateRainScenario();
   }
   function renderPage() {
-    if (state.thermalMap) { state.thermalMap.remove(); state.thermalMap = null; state.thermalOverlay = null; state.thermalBaseLayer = null; state.thermalStreetLayer = null; state.thermalLocationMarker = null; state.thermalLayerControl = null; state.thermalAuxiliaryLayers = {}; state.thermalRequestToken = (state.thermalRequestToken || 0) + 1; }
+    if (state.thermalMap) { state.thermalMap.remove(); state.thermalMap = null; state.thermalOverlay = null; state.thermalBaseLayer = null; state.thermalStreetLayer = null; state.thermalLocationMarker = null; state.thermalLayerControl = null; state.thermalAuxiliaryLayers = {}; state.vegetationOverlay = null; state.thermalRequestToken = (state.thermalRequestToken || 0) + 1; }
     (state.intelMaps || []).forEach(map => { try { map.remove(); } catch (_) {} }); state.intelMaps=[]; state.radarOverlay=null;
     destroyCharts(); destroyGlobe();
     const view = $('pageView');
