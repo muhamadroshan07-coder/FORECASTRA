@@ -4668,34 +4668,49 @@ function renderNoaaRawReportCharts(station) {
           data:globalRows.map(row=>Number(row.value)),borderColor:'#f0a35c',pointRadius:0,tension:.15
         }],{scales:{y:{title:{display:true,text:'°C anomaly · 1951–1980 baseline'}},x:{ticks:{maxTicksLimit:10}}}});
       }
-      const {data:ghcndRows,error:ghcndError}=await state.supabase
-        .from('ghcnd_chennai_monthly_summary')
-        .select('station_id,station_name,observation_month,daily_records,days_with_average_temperature,days_with_maximum_temperature,days_with_minimum_temperature,days_with_precipitation,mean_daily_average_temperature_c,mean_daily_maximum_temperature_c,mean_daily_minimum_temperature_c,monthly_precipitation_mm')
-        .order('observation_month',{ascending:true})
-        .limit(1600);
-      if(ghcndError)throw ghcndError;
-      const stationRows=Array.isArray(ghcndRows)?ghcndRows:[];
-      if(stationRows.length){
-        const stationLabels=stationRows.map(row=>String(row.observation_month).slice(0,7));
-        chart('ghcndStationTempChart','line',stationLabels,[
-          {label:'TAVG · monthly mean of daily averages (°C)',data:stationRows.map(row=>row.mean_daily_average_temperature_c===null?null:Number(row.mean_daily_average_temperature_c)),borderColor:'#45b9d6',pointRadius:0,tension:.12,spanGaps:false},
-          {label:'TMAX · monthly mean of daily maxima (°C)',data:stationRows.map(row=>row.mean_daily_maximum_temperature_c===null?null:Number(row.mean_daily_maximum_temperature_c)),borderColor:'#e5a13b',pointRadius:0,tension:.12,spanGaps:false},
-          {label:'TMIN · monthly mean of daily minima (°C)',data:stationRows.map(row=>row.mean_daily_minimum_temperature_c===null?null:Number(row.mean_daily_minimum_temperature_c)),borderColor:'#65c98f',pointRadius:0,tension:.12,spanGaps:false}
-        ],{scales:{y:{title:{display:true,text:'°C'}},x:{ticks:{maxTicksLimit:10}}}});
-        chart('ghcndStationRainChart','bar',stationLabels,[{
-          label:'Reported daily precipitation summed within month (mm)',
-          data:stationRows.map(row=>row.monthly_precipitation_mm===null?null:Number(row.monthly_precipitation_mm)),
-          backgroundColor:'rgba(53,181,220,.58)',borderColor:'#35b5dc',borderWidth:1
-        }],{scales:{y:{beginAtZero:true,title:{display:true,text:'mm/month'}},x:{ticks:{maxTicksLimit:10}}}});
+      // NOAA's monthly summary is a view over the daily archive. Keep its read
+      // isolated so a slow view query cannot prevent the independent ERA5-Land
+      // soil-moisture and soil-temperature charts below from rendering.
+      let stationRows=[],stationError=null;
+      try{
+        const {data:ghcndRows,error:ghcndError}=await state.supabase
+          .from('ghcnd_chennai_monthly_summary')
+          .select('observation_month,daily_records,mean_daily_average_temperature_c,mean_daily_maximum_temperature_c,mean_daily_minimum_temperature_c,monthly_precipitation_mm')
+          .eq('station_id','IN020040900')
+          .order('observation_month',{ascending:true})
+          .limit(1600);
+        if(ghcndError)throw ghcndError;
+        stationRows=Array.isArray(ghcndRows)?ghcndRows:[];
+        if(stationRows.length){
+          const stationLabels=stationRows.map(row=>String(row.observation_month).slice(0,7));
+          chart('ghcndStationTempChart','line',stationLabels,[
+            {label:'TAVG · monthly mean of daily averages (°C)',data:stationRows.map(row=>row.mean_daily_average_temperature_c===null?null:Number(row.mean_daily_average_temperature_c)),borderColor:'#45b9d6',pointRadius:0,tension:.12,spanGaps:false},
+            {label:'TMAX · monthly mean of daily maxima (°C)',data:stationRows.map(row=>row.mean_daily_maximum_temperature_c===null?null:Number(row.mean_daily_maximum_temperature_c)),borderColor:'#e5a13b',pointRadius:0,tension:.12,spanGaps:false},
+            {label:'TMIN · monthly mean of daily minima (°C)',data:stationRows.map(row=>row.mean_daily_minimum_temperature_c===null?null:Number(row.mean_daily_minimum_temperature_c)),borderColor:'#65c98f',pointRadius:0,tension:.12,spanGaps:false}
+          ],{scales:{y:{title:{display:true,text:'°C'}},x:{ticks:{maxTicksLimit:10}}}});
+          chart('ghcndStationRainChart','bar',stationLabels,[{
+            label:'Reported daily precipitation summed within month (mm)',
+            data:stationRows.map(row=>row.monthly_precipitation_mm===null?null:Number(row.monthly_precipitation_mm)),
+            backgroundColor:'rgba(53,181,220,.58)',borderColor:'#35b5dc',borderWidth:1
+          }],{scales:{y:{beginAtZero:true,title:{display:true,text:'mm/month'}},x:{ticks:{maxTicksLimit:10}}}});
+        }else{
+          chart('ghcndStationTempChart','line',[],[]);
+          chart('ghcndStationRainChart','bar',[],[]);
+        }
+      }catch(error){
+        stationError=error?.message||String(error);
+        chart('ghcndStationTempChart','line',[],[]);
+        chart('ghcndStationRainChart','bar',[],[]);
       }
       const stationDays=stationRows.reduce((sum,row)=>sum+Number(row.daily_records||0),0);
       const stationStart=stationRows[0]?.observation_month||'not available';
       const stationEnd=stationRows[stationRows.length-1]?.observation_month||'not available';
       const stationStatus=$('ghcndStationStatus');
-      if(stationStatus)stationStatus.textContent=
-        'NOAA station IN020040900 · '+stationRows.length.toLocaleString('en-IN')+' monthly groups · '+
-        stationDays.toLocaleString('en-IN')+' daily station-date records · '+stationStart+' to '+stationEnd+
-        ' · daily series are incomplete by variable and have not been gap-filled.';
+      if(stationStatus)stationStatus.textContent=stationError
+        ? 'NOAA GHCN-Daily monthly summary is temporarily unavailable: '+stationError+'. The other NASA POWER, GISTEMP, ERA5 and ERA5-Land graphs are loaded independently; this station source can be retried later.'
+        : 'NOAA station IN020040900 · '+stationRows.length.toLocaleString('en-IN')+' monthly groups · '+
+          stationDays.toLocaleString('en-IN')+' daily station-date records · '+stationStart+' to '+stationEnd+
+          ' · daily series are incomplete by variable and have not been gap-filled.';
       const soilLabels=[...new Set(soilMonthly.flatMap(item=>item.series.labels))].sort();
       if(soilLabels.length){
         const soilNames={
