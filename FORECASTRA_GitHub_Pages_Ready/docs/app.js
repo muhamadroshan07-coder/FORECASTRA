@@ -1148,7 +1148,7 @@ function renderNoaaRawReportCharts(station) {
       'Rain, flood and cyclone mobility context · live route estimate and manual event observations',
       '<button class="small-btn" data-go="3D Earth">⌖ &nbsp;Choose map point</button>'
     ) +
-    '<div class="info-strip">Traffic estimates are route-specific. Google Maps can compare a traffic-aware journey time with a historical-traffic baseline. The difference is an estimated congestion delay for this route now, not the duration of a road closure or a past disaster traffic jam.</div>' +
+    '<div class="info-strip">Traffic estimates are route-specific. Google Maps can compare a traffic-aware journey time with a without-live-traffic estimate. The difference is an estimated congestion delay for this route now, not the duration of a road closure or a past disaster traffic jam.</div>' +
     '<section class="content-card">' +
       '<div class="api-diagnostics-head"><div><h2>GOOGLE MAPS · TRAFFIC-AWARE ROUTE</h2><p>Calculate one route on demand. Starting point and destination are sent to Google Routes for this request.</p></div><span class="status-pill off" id="trafficProviderStatus">PROVIDER KEY REQUIRED</span></div>' +
       '<form id="trafficRouteForm" class="traffic-route-form"><div class="form-grid">' +
@@ -1192,8 +1192,8 @@ function renderNoaaRawReportCharts(station) {
     const distance = Number(result.distanceMeters);
     return '<div class="traffic-result-grid">' +
       '<div class="metric-card"><div class="metric-label">TRAFFIC-AWARE JOURNEY</div><div class="metric-value">' + formatTrafficDuration(result.trafficDurationSeconds) + '</div><div class="metric-foot">Google live traffic estimate</div></div>' +
-      '<div class="metric-card"><div class="metric-label">HISTORICAL-TRAFFIC BASELINE</div><div class="metric-value">' + formatTrafficDuration(result.historicalBaselineSeconds) + '</div><div class="metric-foot">Typical traffic baseline for this route</div></div>' +
-      '<div class="metric-card"><div class="metric-label">ESTIMATED TRAFFIC DELAY</div><div class="metric-value ' + (delay > 0 ? 'amber' : 'cyan') + '">' + delayLabel + '</div><div class="metric-foot">Difference between the two route estimates</div></div>' +
+      '<div class="metric-card"><div class="metric-label">WITHOUT-LIVE-TRAFFIC ESTIMATE</div><div class="metric-value">' + formatTrafficDuration(result.noTrafficDurationSeconds) + '</div><div class="metric-foot">Google route estimate without live traffic</div></div>' +
+      '<div class="metric-card"><div class="metric-label">ESTIMATED TRAFFIC DELAY</div><div class="metric-value ' + (delay > 0 ? 'amber' : 'cyan') + '">' + delayLabel + '</div><div class="metric-foot">Difference versus the route estimate without live traffic</div></div>' +
       '<div class="metric-card"><div class="metric-label">ROUTE DISTANCE</div><div class="metric-value">' + (Number.isFinite(distance) ? (distance / 1000).toFixed(1) + ' km' : '—') + '</div><div class="metric-foot">Calculated for this request</div></div>' +
     '</div><p class="metric-foot">Checked ' + escapeHTML(new Date(result.checkedAt || Date.now()).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})) + '. This is a route travel-time estimate, not a measured queue duration or past event record.</p>';
   }
