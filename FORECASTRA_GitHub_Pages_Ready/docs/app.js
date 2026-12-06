@@ -160,22 +160,18 @@
     const nextRain=futureValues.length?futureValues.reduce((sum,value)=>sum+value,0):null;
     const maxWind=futureWinds.length?Math.max(...futureWinds):null;
     const complete=[pastRain,nextRain,maxWind].every(value=>value!==null&&Number.isFinite(value));
-    const indicators=[];
-    if((pastRain!==null&&pastRain>=100)||(nextRain!==null&&nextRain>=150)||(maxWind!==null&&maxWind>=90)){
-      indicators.push({level:'red',title:'Elevated environmental indicator',detail:'One or more available rainfall or wind screening thresholds were crossed.'});
-    }else if((pastRain!==null&&pastRain>=50)||(nextRain!==null&&nextRain>=75)||(maxWind!==null&&maxWind>=60)){
-      indicators.push({level:'orange',title:'Watch-level environmental indicator',detail:'One or more available rainfall or wind screening thresholds were crossed.'});
-    }
+    // Weather-derived thresholds are analytical context, not official hazard warnings.
+    // The notification badge is reserved for verified, active CAP bulletins only.
     const available=pastRain!==null||nextRain!==null||maxWind!==null;
     state.alertMetrics={
       available,complete,
       missingInputs:[pastRain===null?'recent rainfall':null,nextRain===null?'forecast rainfall':null,maxWind===null?'forecast wind':null].filter(Boolean),
-      red:indicators.filter(v=>v.level==='red').length,orange:indicators.filter(v=>v.level==='orange').length,
-      total:indicators.length,pastRain,nextRain,maxWind
+      red:0,orange:0,total:0,pastRain,nextRain,maxWind
     };
-    state.notifications=indicators;
-    if($('navAlertCount'))$('navAlertCount').textContent=available?String(indicators.length):'—';
-    $('bellDot')?.parentElement?.classList.toggle('has-alert',indicators.length>0);
+    state.notifications=[];
+    const officialCount=(state.officialAlerts||[]).filter(item=>item.status==='active').length;
+    if($('navAlertCount'))$('navAlertCount').textContent=String(officialCount);
+    $('bellDot')?.parentElement?.classList.toggle('has-alert',officialCount>0);
   }
   function getResearchOwnerToken() {
     try {
@@ -1927,6 +1923,7 @@
       }
       if (error) throw error;
       state.officialAlerts=(data||[]).map(item=>({...item,status:classifyOfficialCapRecord(item)}));
+      computeMetrics();
       notifyNewOfficialAlerts();
       const meta=state.indiaWarningMeta||{};
       state.officialAlertFeedStatus=meta.ok?'All-India SACHET feed checked · '+(meta.recordsUpserted??0)+' records processed'+(meta.stale?' · cached feed is stale':'')+'.':'National feed check failed; showing saved official records where available.';
@@ -1992,8 +1989,7 @@
   }
 
   function notificationsPage() {
-    const a = state.alertMetrics;
-    const body = !a.available ? '<div class="coverage">Local screening indicators are unavailable because the required weather inputs were not returned. This is not an all-clear.</div>' : state.notifications.length ? state.notifications.map(item=>'<div class="list-row"><span><span class="status-pill '+(item.level==='red'?'warn':'')+'">'+escapeHTML(item.level.toUpperCase())+'</span> &nbsp;'+escapeHTML(item.title)+'<div class="metric-foot">'+escapeHTML(item.detail)+'</div></span><strong>'+escapeHTML(state.location.name)+'</strong></div>').join('') : '<div class="coverage">No threshold-based screening indicators are currently active for the selected location. This does not mean hazards are impossible.</div>';
+    const body = '<div class="coverage">FORECASTRA does not issue independent disaster warnings. This page displays official CAP bulletins retrieved from NDMA SACHET, preserving the issuing agency’s original message. Forecast thresholds and model outputs are not government warnings.</div>';
     const official=state.officialAlerts||[];
     const formatTime=value=>value?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'Not supplied by issuer';
     const officialCards=official.length?official.map(item=>{
@@ -2001,12 +1997,13 @@
       const message=item.original_message||item.headline||'Original message not supplied by the source';
       const extra=(label,value)=>value?'<div class="official-original-extra"><strong>'+label+'</strong><p>'+escapeHTML(value)+'</p></div>':'';
       const link=item.source_url&&/^https:\/\/sachet\.ndma\.gov\.in\//.test(item.source_url)?item.source_url:'https://sachet.ndma.gov.in/';
-      return '<article class="content-card official-alert-card"><div class="api-diagnostics-head"><div><span class="status-pill '+(item.status==='active'?'good':'warn')+'">'+statusLabel+'</span><h3>'+escapeHTML(item.event_name||item.hazard_type||'Official warning')+'</h3></div><span class="metric-foot">'+escapeHTML(item.source_agency||'Issuing authority')+'</span></div><section class="official-original-message"><div class="eyebrow">ORIGINAL ISSUER MESSAGE · VERBATIM</div><p class="official-original-copy">'+escapeHTML(message)+'</p></section><div class="coverage"><div class="list-row"><span>ISSUING SENDER</span><strong>'+escapeHTML(item.source_sender||'Not supplied')+'</strong></div><div class="list-row"><span>AREA</span><strong>'+escapeHTML(item.affected_area||'Not supplied')+'</strong></div><div class="list-row"><span>SEVERITY / URGENCY / CERTAINTY</span><strong>'+escapeHTML([item.severity,item.urgency,item.certainty].filter(Boolean).join(' · ')||'Not supplied')+'</strong></div><div class="list-row"><span>ISSUED</span><strong>'+escapeHTML(formatTime(item.source_sent_at||item.issued_at))+'</strong></div><div class="list-row"><span>ONSET</span><strong>'+escapeHTML(formatTime(item.onset_at))+'</strong></div><div class="list-row"><span>EXPIRES</span><strong>'+escapeHTML(formatTime(item.expires_at))+'</strong></div></div>'+extra('ORIGINAL DESCRIPTION',item.original_description||item.description)+extra('ISSUER INSTRUCTION',item.original_instruction)+extra('ISSUER NOTE',item.original_note)+'<a class="text-link" href="'+escapeHTML(link)+'" target="_blank" rel="noopener noreferrer">Open original SACHET bulletin ↗</a></article>';
+      const authority=officialAuthorityPortal(item);
+      return '<article class="content-card official-alert-card"><div class="api-diagnostics-head"><div><span class="status-pill '+(item.status==='active'?'good':'warn')+'">'+statusLabel+'</span><h3>'+escapeHTML(item.event_name||item.hazard_type||'Official warning')+'</h3></div><span class="metric-foot">'+escapeHTML(item.source_agency||'Issuing authority')+'</span></div><section class="official-original-message"><div class="eyebrow">ORIGINAL ISSUER MESSAGE · VERBATIM</div><p class="official-original-copy">'+escapeHTML(message)+'</p></section><div class="coverage"><div class="list-row"><span>ISSUING SENDER</span><strong>'+escapeHTML(item.source_sender||'Not supplied')+'</strong></div><div class="list-row"><span>AREA</span><strong>'+escapeHTML(item.affected_area||'Not supplied')+'</strong></div><div class="list-row"><span>SEVERITY / URGENCY / CERTAINTY</span><strong>'+escapeHTML([item.severity,item.urgency,item.certainty].filter(Boolean).join(' · ')||'Not supplied')+'</strong></div><div class="list-row"><span>ISSUED</span><strong>'+escapeHTML(formatTime(item.source_sent_at||item.issued_at))+'</strong></div><div class="list-row"><span>ONSET</span><strong>'+escapeHTML(formatTime(item.onset_at))+'</strong></div><div class="list-row"><span>EXPIRES</span><strong>'+escapeHTML(formatTime(item.expires_at))+'</strong></div></div>'+extra('ORIGINAL DESCRIPTION',item.original_description||item.description)+extra('ISSUER INSTRUCTION',item.original_instruction)+extra('ISSUER NOTE',item.original_note)+'<div class="official-warning-links"><a href="'+escapeHTML(link)+'" target="_blank" rel="noopener noreferrer">Original CAP bulletin · NDMA SACHET ↗</a>'+(authority?' · <a href="'+escapeHTML(authority.url)+'" target="_blank" rel="noopener noreferrer">Issuing authority portal · '+escapeHTML(authority.name)+' ↗</a>':'')+'</div></article>';
     }).join(''):'<div class="coverage">No official CAP records are currently stored. This is not evidence that no warning exists; check the issuing authority directly.</div>';
     const counts={active:official.filter(x=>x.status==='active').length,expired:official.filter(x=>x.status==='expired').length,cancelled:official.filter(x=>x.status==='cancelled').length,unknown:official.filter(x=>x.status==='unknown').length};
     const officialPanel=panel('OFFICIAL WARNINGS · ORIGINAL AUTHORITY TEXT',counts.active+' active · '+counts.expired+' expired · '+counts.cancelled+' cancelled · '+counts.unknown+' validity unknown · '+(state.officialAlertFeedStatus||'National feed has not been checked in this session.'),'<div class="report-actions"><button class="secondary-btn" id="refreshIndiaWarnings">↻ Check India official warnings</button></div>'+officialCards);
     const browserPanel=panel('BROWSER NOTIFICATIONS','Optional desktop notifications for newly ingested, verified active CAP warnings','<div class="report-actions"><button class="secondary-btn" id="toggleBrowserNotifications">Enable browser notifications</button></div><p class="metric-foot" id="browserNotificationStatus" role="status" aria-live="polite">Permission is requested only after you enable it.</p><p class="metric-foot">FORECASTRA checks the official feed every five minutes while this app is open and notifications are enabled. Delivery after the browser is closed requires a separate Web Push service and is not enabled by this setting.</p>');
-    return pageHeading('Notification','India-wide official CAP warnings plus local environmental screening indicators')+panel('LOCAL SCREENING NOTIFICATIONS',a.total+' indicator(s) · generated from current selected-location weather',body)+officialPanel+browserPanel+officialWarningStatusNotice();
+    return pageHeading('Notification','Official government bulletins · original issuer wording · source links')+panel('WARNING SOURCE AND LIMITATIONS','Only active, expiry-verified CAP bulletins are treated as current warnings',body)+officialPanel+browserPanel+officialWarningStatusNotice();
   }
   function renderSecondaryProvider(targetId, stateText, values = null, error = false) {
     const target = $(targetId); if (!target) return;
