@@ -8,6 +8,8 @@ const cors = {
   "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-forecastra-cron-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "600",
+  "Vary": "Origin, Access-Control-Request-Headers",
   "Content-Type": "application/json",
   "Cache-Control": "no-store",
 };
@@ -410,7 +412,12 @@ async function runScan(admin: any) {
   return {subscriptions:subs.length,eventsFound:candidates.length,matchedEvents:created,notificationsSent:sent,notificationsFailed:failed,sources,results:results.slice(0,100),checkedAt:new Date().toISOString()};
 }
 Deno.serve(async(req:Request)=>{
-  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
+  if(req.method==="OPTIONS"){
+      const requestedHeaders=req.headers.get("access-control-request-headers");
+      const headers=new Headers(cors);
+      if(requestedHeaders)headers.set("Access-Control-Allow-Headers",requestedHeaders);
+      return new Response("ok",{headers});
+    }
   if(req.method!=="POST")return json({error:"Use POST."},405);
   let body:any={};
   try{const raw=await req.text();if(raw.length>20000)return json({error:"Request too large."},413);body=JSON.parse(raw||"{}");}
