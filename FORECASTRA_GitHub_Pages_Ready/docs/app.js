@@ -137,7 +137,14 @@
   function computeMetrics() {
     const weather=state.weather;
     if(!weather?.hourly||!weather?.current){
-      state.alertMetrics={available:false,complete:false,red:0,orange:0,total:0,pastRain:null,nextRain:null,maxWind:null,pastRainCoverage:{valid:0,expected:24},nextRainCoverage:{valid:0,expected:72},windCoverage:{valid:0,expected:120}};
+      state.alertMetrics={
+        available:false,complete:false,red:0,orange:0,total:0,
+        pastRain:null,nextRain:null,maxWind:null,
+        pastRainCoverage:{valid:0,expected:24},nextRainCoverage:{valid:0,expected:72},windCoverage:{valid:0,expected:120},
+        antecedent72Rain:null,forecast24MaxRain:null,peakForecastHourly:null,
+        soilMoistureTop:null,soilMoistureSub:null,
+        floodScreeningScore:null,floodScreeningClass:'UNAVAILABLE',rainfall24Score:null,hourlyBurstScore:null
+      };
       state.notifications=[];
       const officialCount=(state.officialAlerts||[]).filter(item=>item.status==='active').length;
       if($('navAlertCount'))$('navAlertCount').textContent=String(officialCount);
@@ -147,12 +154,15 @@
     const nowIndex=currentHourlyIndex(weather);
     const precipitation=Array.isArray(weather.hourly.precipitation)?weather.hourly.precipitation:[];
     const windSeries=Array.isArray(weather.hourly.wind_speed_10m)?weather.hourly.wind_speed_10m:[];
+    const soilTopSeries=Array.isArray(weather.hourly.soil_moisture_0_to_7cm)?weather.hourly.soil_moisture_0_to_7cm:[];
+    const soilSubSeries=Array.isArray(weather.hourly.soil_moisture_7_to_28cm)?weather.hourly.soil_moisture_7_to_28cm:[];
     const pastWindow=precipitation.slice(Math.max(0,nowIndex-24),nowIndex);
+    const past72Window=precipitation.slice(Math.max(0,nowIndex-72),nowIndex);
     const futureWindow=precipitation.slice(nowIndex,nowIndex+72);
     const windWindow=windSeries.slice(nowIndex,nowIndex+120);
-    // Do not coerce null or blank hourly values to zero. A total is published
-    // only when every expected hour in the requested window is present.
-    const finiteValues=values=>values.filter(value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))).map(Number);
+    const isFiniteValue=value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value));
+    const finiteValues=values=>values.filter(isFiniteValue).map(Number);
+    const sumComplete=values=>values.length>0&&values.every(isFiniteValue)?values.reduce((sum,value)=>sum+Number(value),0):null;
     const pastValues=finiteValues(pastWindow);
     const futureValues=finiteValues(futureWindow);
     const futureWinds=finiteValues(windWindow);
@@ -160,16 +170,55 @@
     const nextRainCoverage={valid:futureValues.length,expected:72};
     const windCoverage={valid:futureWinds.length,expected:120};
     const pastRain=pastWindow.length===24&&pastValues.length===24?pastValues.reduce((sum,value)=>sum+value,0):null;
+    const antecedent72Rain=past72Window.length===72?sumComplete(past72Window):null;
     const nextRain=futureWindow.length===72&&futureValues.length===72?futureValues.reduce((sum,value)=>sum+value,0):null;
     const maxWind=windWindow.length===120&&futureWinds.length===120?Math.max(...futureWinds):null;
+    const peakForecastHourly=futureWindow.length===72&&futureValues.length===72?Math.max(...futureValues):null;
+    let forecast24MaxRain=null,forecast24CompleteWindows=0;
+    for(let start=nowIndex;start+24<=Math.min(precipitation.length,nowIndex+72);start++){
+      const window=precipitation.slice(start,start+24);
+      const total=sumComplete(window);
+      if(total===null)continue;
+      forecast24CompleteWindows++;
+      if(forecast24MaxRain===null||total>forecast24MaxRain)forecast24MaxRain=total;
+    }
+    const soilTop=isFiniteValue(soilTopSeries[nowIndex])?Number(soilTopSeries[nowIndex]):null;
+    const soilSub=isFiniteValue(soilSubSeries[nowIndex])?Number(soilSubSeries[nowIndex]):null;
+    const interpolate=(value,points)=>{
+      if(!Number.isFinite(value))return null;
+      if(value<=points[0][0])return points[0][1];
+      for(let i=1;i<points.length;i++){
+        const left=points[i-1],right=points[i];
+        if(value<=right[0]){
+          const fraction=(value-left[0])/(right[0]-left[0]);
+          return left[1]+fraction*(right[1]-left[1]);
+        }
+      }
+      return points[points.length-1][1];
+    };
+    const reference24hRain=pastRain===null||forecast24MaxRain===null?null:Math.max(pastRain,forecast24MaxRain);
+    const rainfall24Score=reference24hRain===null?null:interpolate(reference24hRain,[[0,0],[15.6,15],[64.5,35],[115.6,65],[204.5,100]]);
+    const hourlyBurstScore=peakForecastHourly===null?null:interpolate(peakForecastHourly,[[0,0],[10,20],[20,45],[30,65],[50,85],[100,100]]);
+    const floodScreeningScore=rainfall24Score===null||hourlyBurstScore===null?null:Math.round(Math.max(0,Math.min(100,(rainfall24Score*.75)+(hourlyBurstScore*.25))));
+    let floodScreeningClass='UNAVAILABLE';
+    if(floodScreeningScore!==null){
+      floodScreeningClass=floodScreeningScore<20?'LOW':floodScreeningScore<40?'GUARDED':floodScreeningScore<60?'ELEVATED':floodScreeningScore<80?'HIGH':'VERY HIGH';
+    }
     const complete=[pastRain,nextRain,maxWind].every(value=>value!==null&&Number.isFinite(value));
-    // These are gridded weather-context values, not a calibrated flood model.
-    // The notification badge is reserved for verified, active CAP bulletins only.
     const available=pastRain!==null||nextRain!==null||maxWind!==null;
     state.alertMetrics={
       available,complete,
-      missingInputs:[pastRain===null?'complete recent 24-hour precipitation window':null,nextRain===null?'complete forecast 72-hour precipitation window':null,maxWind===null?'complete next-120-hour wind window':null].filter(Boolean),
+      missingInputs:[
+        pastRain===null?'complete recent 24-hour precipitation window':null,
+        nextRain===null?'complete forecast 72-hour precipitation window':null,
+        maxWind===null?'complete next-120-hour wind window':null,
+        forecast24MaxRain===null?'at least one complete forecast 24-hour rainfall window':null,
+        peakForecastHourly===null?'complete next-72-hour hourly rainfall window':null
+      ].filter(Boolean),
       pastRainCoverage,nextRainCoverage,windCoverage,
+      antecedent72Rain,forecast24MaxRain,forecast24CompleteWindows,peakForecastHourly,
+      soilMoistureTop:soilTop,soilMoistureSub:soilSub,
+      reference24hRain,rainfall24Score,hourlyBurstScore,floodScreeningScore,floodScreeningClass,
       red:0,orange:0,total:0,pastRain,nextRain,maxWind
     };
     state.notifications=[];
@@ -297,9 +346,9 @@
     const params = new URLSearchParams({
       latitude: lat, longitude: lon,
       current: 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,showers,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m',
-      hourly: 'temperature_2m,precipitation,precipitation_probability,wind_speed_10m,relative_humidity_2m,cloud_cover',
+      hourly: 'temperature_2m,precipitation,precipitation_probability,wind_speed_10m,relative_humidity_2m,cloud_cover,soil_moisture_0_to_7cm,soil_moisture_7_to_28cm',
       daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,relative_humidity_2m_mean,cloud_cover_mean,weather_code,sunrise,sunset',
-      past_days: '2', forecast_days: String([7,14].includes(Number(state.settings.forecastDays)) ? Number(state.settings.forecastDays) : 7), timezone: 'auto'
+      past_days: '2', past_hours: '168', forecast_hours: '168', forecast_days: String([7,14].includes(Number(state.settings.forecastDays)) ? Number(state.settings.forecastDays) : 7), timezone: 'auto'
     });
     const weather = await getJSON(`https://api.open-meteo.com/v1/forecast?${params}`);
     if(!weather?.current||!Array.isArray(weather?.hourly?.time)||!Array.isArray(weather?.daily?.time)){
@@ -1537,12 +1586,15 @@ function renderNoaaRawReportCharts(station) {
   }
   function floodPage() {
     const a=state.alertMetrics;
+    const scoreReady=a.floodScreeningScore!==null&&Number.isFinite(a.floodScreeningScore);
+    const screeningPanel='<section class="content-card" style="margin:14px 0"><div class="api-diagnostics-head"><div><h2>PRELIMINARY FLOOD SCREENING INDEX</h2><p>Rainfall-trigger screening only · selected coordinate · 0–100 heuristic scale</p></div><div style="text-align:right"><div class="metric-value" style="font-size:30px">'+(scoreReady?num(a.floodScreeningScore,0)+'/100':'—')+'</div><div class="metric-foot">'+(scoreReady?escapeHTML(a.floodScreeningClass):'INCOMPLETE INPUTS')+'</div></div></div><div class="metric-grid">'+metric('MAX RECENT 24 H RAIN',a.pastRain===null?'INCOMPLETE':num(a.pastRain),'mm','Previous 24 h · gridded estimate')+metric('MAX FORECAST 24 H RAIN',a.forecast24MaxRain===null?'INCOMPLETE':num(a.forecast24MaxRain),'mm','Highest rolling 24 h total in next 72 h')+metric('PEAK FORECAST HOUR',a.peakForecastHourly===null?'INCOMPLETE':num(a.peakForecastHourly),'mm/h','Largest hourly amount in next 72 h')+metric('ANTECEDENT 72 H RAIN',a.antecedent72Rain===null?'INCOMPLETE':num(a.antecedent72Rain),'mm','Previous 72 h · context, not separately weighted')+metric('SOIL MOISTURE · 0–7 CM',a.soilMoistureTop===null?'—':num(a.soilMoistureTop,3),'m³/m³','Modelled soil wetness · context only')+metric('SOIL MOISTURE · 7–28 CM',a.soilMoistureSub===null?'—':num(a.soilMoistureSub,3),'m³/m³','Modelled soil wetness · context only')+'</div><div class="coverage" style="margin-top:12px"><div class="list-row"><span>24-hour rainfall component · 75% weight</span><strong>'+(a.rainfall24Score===null?'Unavailable':num(a.rainfall24Score,0)+'/100')+'</strong></div><div class="list-row"><span>Hourly rainfall-burst component · 25% weight</span><strong>'+(a.hourlyBurstScore===null?'Unavailable':num(a.hourlyBurstScore,0)+'/100')+'</strong></div></div><div class="info-strip warning-strip" style="margin-top:12px"><strong>Interpretation:</strong> '+(scoreReady?'This is a preliminary rainfall-trigger index, not a 0–100% flood probability. The class bands and weighted formula are experimental and have not been calibrated against held-out flood observations.':'A score is withheld because one or more complete rainfall windows are missing. Missing data are never treated as zero.')+' The index does not estimate flood depth or street-level inundation and does not yet include catchment routing, local drainage capacity, calibrated terrain susceptibility, river danger levels or coastal tide/surge. Do not use it to make safety decisions.</div><p class="metric-foot" style="margin-top:10px">Rainfall references: IMD 24-hour rainfall categories and hourly spell-intensity bands. These are weather-intensity references, not flood thresholds. <a href="https://mausam.imd.gov.in/imd_latest/contents/pdf/forecasting_sop.pdf" target="_blank" rel="noreferrer">IMD forecasting SOP ↗</a> · <a href="https://open-meteo.com/en/docs" target="_blank" rel="noreferrer">Open-Meteo variable documentation ↗</a></p></section>';
     const coverageText=(coverage)=>coverage?String(coverage.valid)+'/'+String(coverage.expected)+' valid hours':'coverage not reported';
     const missing=[a.pastRain===null?'complete previous 24-hour precipitation':null,a.nextRain===null?'complete next 72-hour forecast precipitation':null,a.maxWind===null?'complete next 120-hour wind series':null].filter(Boolean);
-    return `${pageHeading('Flood Intelligence','Weather context for flood research · no calibrated flood model')}
-      <div class="info-strip warning-strip"><strong>No flood-risk score is calculated.</strong> This page shows weather context only. Open-Meteo provides gridded model data: the previous 24-hour precipitation is a recent grid estimate, the next 72-hour precipitation is a forecast, and peak wind is weather context for the next 120 hours. These values are not rain-gauge measurements and do not establish flood probability, flood depth or local safety. Elevation is shown as geographic context only; it is not used in a flood model.</div>
+    return `${pageHeading('Flood Intelligence','Preliminary rainfall-driven flood screening · not a calibrated inundation model')}
+      <div class="info-strip warning-strip"><strong>Important:</strong> The index below screens rainfall pressure at the selected weather-grid coordinate. Open-Meteo supplies gridded model estimates and forecasts, not local rain-gauge measurements. The index is not a flood probability, flood depth, street-level inundation map or local safety determination. Elevation remains geographic context and is not used in this first score.</div>
+      ${screeningPanel}
       <div class="metric-grid">${metric('PREVIOUS 24 H GRID RAIN',a.pastRain===null?'INCOMPLETE':num(a.pastRain),'mm',coverageText(a.pastRainCoverage))}${metric('NEXT 72 H FORECAST RAIN',a.nextRain===null?'INCOMPLETE':num(a.nextRain),'mm',coverageText(a.nextRainCoverage))}${metric('PEAK WIND · NEXT 120 H',a.maxWind===null?'INCOMPLETE':num(a.maxWind),'km/h',coverageText(a.windCoverage))}${metric('ELEVATION',state.elevation==null?'—':num(state.elevation,0),'m','Open-Meteo elevation grid · context only')}</div>
-      <div class="two-col">${panel('PRECIPITATION CONTEXT','Recent gridded estimate compared with forecast accumulation',`<div class="chart-box"><canvas id="floodChart"></canvas></div>`)}${panel('WEATHER INPUT COVERAGE','No weighted score or flood-probability class',`<div class="coverage"><div class="list-row"><span>Previous 24-hour precipitation</span><strong>${coverageText(a.pastRainCoverage)}</strong></div><div class="list-row"><span>Next 72-hour forecast precipitation</span><strong>${coverageText(a.nextRainCoverage)}</strong></div><div class="list-row"><span>Next 120-hour wind series</span><strong>${coverageText(a.windCoverage)}</strong></div><div class="list-row"><span>Elevation</span><strong>${state.elevation==null?'Not available':num(state.elevation,0)+' m · context only'}</strong></div><p style="margin-top:12px">${missing.length?'Unavailable inputs: '+missing.join('; ')+'. Incomplete hourly windows are withheld rather than treated as zero.':'All displayed hourly windows are complete for their stated periods. Completeness does not establish that the weather is locally representative or that a flood will occur.'} Flood prediction requires location-matched flood-event labels and independent held-out validation, alongside relevant terrain, drainage, land-cover and river evidence. FORECASTRA currently has no demonstrated flood-model skill score.</p></div>`)}</div>
+      <div class="two-col">${panel('PRECIPITATION CONTEXT','Recent gridded estimate compared with forecast accumulation',`<div class="chart-box"><canvas id="floodChart"></canvas></div>`)}${panel('WEATHER INPUT COVERAGE','Completeness checks for rainfall screening inputs',`<div class="coverage"><div class="list-row"><span>Previous 24-hour precipitation</span><strong>${coverageText(a.pastRainCoverage)}</strong></div><div class="list-row"><span>Next 72-hour forecast precipitation</span><strong>${coverageText(a.nextRainCoverage)}</strong></div><div class="list-row"><span>Next 120-hour wind series</span><strong>${coverageText(a.windCoverage)}</strong></div><div class="list-row"><span>Elevation</span><strong>${state.elevation==null?'Not available':num(state.elevation,0)+' m · context only'}</strong></div><p style="margin-top:12px">${missing.length?'Unavailable inputs: '+missing.join('; ')+'. Incomplete hourly windows are withheld rather than treated as zero.':'All displayed hourly windows are complete for their stated periods. Completeness does not establish that the weather is locally representative or that a flood will occur.'} Flood prediction requires location-matched flood-event labels and independent held-out validation, alongside relevant terrain, drainage, land-cover and river evidence. FORECASTRA currently has no demonstrated flood-model skill score.</p></div>`)}</div>
       <section class="content-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h2>SUPABASE RIVER OBSERVATIONS</h2><p>Stored Tamil Nadu station records · source agency labels retained</p></div><button class="secondary-btn" id="refreshFloodDb">↻ Refresh</button></div><div id="floodDbRows" class="coverage">Loading stored river observations…</div></section>
       <section class="content-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h2>OFFICIAL FLOOD & DISASTER WARNINGS</h2><p>Open issuing-agency bulletins; FORECASTRA does not create official alerts</p></div></div><div id="officialAlertRows" class="coverage">Checking official alert records…</div>
       <div class="report-actions" style="margin-top:12px"><a class="secondary-btn" href="https://sachet.ndma.gov.in/" target="_blank" rel="noreferrer">NDMA SACHET live alerts ↗</a><a class="secondary-btn" href="https://mausam.imd.gov.in/responsive/districtWiseWarningGIS.php" target="_blank" rel="noreferrer">IMD district warnings ↗</a><a class="secondary-btn" href="https://ffs.india-water.gov.in/" target="_blank" rel="noreferrer">CWC flood forecasts ↗</a><a class="secondary-btn" href="https://aff.india-water.gov.in/home.php" target="_blank" rel="noreferrer">CWC 7-day flood advisories ↗</a></div></section>`;
