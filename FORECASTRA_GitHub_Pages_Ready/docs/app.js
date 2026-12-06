@@ -3705,9 +3705,10 @@ function renderNoaaRawReportCharts(station) {
     if(!status||!select)return;
     status.textContent='Retrieving RainViewer radar frame index…';
     try{
-      const response=await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'});
-      if(!response.ok)throw new Error('Radar service returned HTTP '+response.status);
-      const payload=await response.json();
+      if(!state.supabase?.functions?.invoke)throw new Error('Supabase is not connected; radar frame metadata cannot be archived.');
+      const {data:payload,error:archiveError}=await state.supabase.functions.invoke('forecastra-research-cache',{body:{action:'radar'}});
+      if(archiveError)throw new Error(archiveError.message||'Radar archive request failed.');
+      if(payload?.error)throw new Error(payload.error);
       const host=String(payload?.host||'').replace(/\/+$/,'');
       let hostUrl;
       try{hostUrl=new URL(host);}catch{throw new Error('Radar service returned an invalid tile host.');}
@@ -3757,7 +3758,7 @@ function renderNoaaRawReportCharts(station) {
         overlay.on('load',()=>{
           if(state.radarOverlay!==overlay)return;
           if(tilesLoaded>0&&tilesFailed===0){
-            status.textContent='Radar imagery loaded · '+tilesLoaded+' map tiles · '+new Date(Number(frame.time)*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST.';
+            status.textContent='Radar imagery loaded · '+tilesLoaded+' map tiles · frame metadata archived in Supabase · '+new Date(Number(frame.time)*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST.';
           }else if(tilesLoaded>0){
             status.textContent='Partial radar imagery · '+tilesLoaded+' tiles loaded · '+tilesFailed+' tiles failed. Some areas may not have radar coverage.';
           }else if(tilesFailed>0){
@@ -3786,50 +3787,14 @@ function renderNoaaRawReportCharts(station) {
       {id:'ncep_gefs025',name:'NCEP GEFS 0.25°'},
       {id:'dwd_icon_global_eps',name:'DWD ICON Global EPS'}
     ];
-    const results=await Promise.allSettled(models.map(async model=>{
-      const p=new URLSearchParams({
-        latitude:String(state.location.lat),
-        longitude:String(state.location.lon),
-        models:model.id,
-        hourly:'temperature_2m,precipitation,wind_speed_10m',
-        forecast_hours:'48',
-        timezone:'Asia/Kolkata',
-        wind_speed_unit:'kmh',
-        precipitation_unit:'mm'
-      });
-      const response=await fetch('https://ensemble-api.open-meteo.com/v1/ensemble?'+p.toString(),{
-        cache:'no-store',
-        signal:AbortSignal.timeout(20000)
-      });
-      const body=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(body.reason||body.message||'HTTP '+response.status);
-      if(!Array.isArray(body.hourly?.time))throw new Error('Hourly ensemble time axis missing');
-      const hourly=body.hourly;
-      const collect=field=>Object.keys(hourly)
-        .filter(key=>new RegExp('^'+field+'_member\\d+$').test(key))
-        .sort()
-        .map(key=>hourly[key]);
-      const temperatureMembers=collect('temperature_2m');
-      const rainMembers=collect('precipitation');
-      const windMembers=collect('wind_speed_10m');
-      if(!temperatureMembers.length)throw new Error('No temperature ensemble-member arrays were returned');
-      const calculate=members=>hourly.time.map((_,index)=>{
-        const values=members.map(member=>Number(member?.[index])).filter(Number.isFinite).sort((a,b)=>a-b);
-        if(!values.length)return {mean:null,p10:null,p50:null,p90:null,count:0};
-        const q=quantile=>values[Math.min(values.length-1,Math.max(0,Math.ceil(quantile*values.length)-1))];
-        return {mean:values.reduce((total,value)=>total+value,0)/values.length,p10:q(.1),p50:q(.5),p90:q(.9),count:values.length};
-      });
-      return {
-        ...model,
-        payload:body,
-        members:{temperature:temperatureMembers.length,precipitation:rainMembers.length,wind:windMembers.length},
-        temperature:calculate(temperatureMembers),
-        precipitation:calculate(rainMembers),
-        wind:calculate(windMembers)
-      };
-    }));
-    const success=results.filter(result=>result.status==='fulfilled').map(result=>result.value);
-    const failures=results.map((result,index)=>result.status==='rejected'?models[index].name+': '+(result.reason?.message||'unavailable'):null).filter(Boolean);
+    if(!state.supabase?.functions?.invoke)throw new Error('Supabase is not connected; ensemble results cannot be archived.');
+    const {data:archive,error:archiveError}=await state.supabase.functions.invoke('forecastra-research-cache',{
+      body:{action:'ensemble',lat:state.location.lat,lon:state.location.lon,locationName:state.location.name}
+    });
+    if(archiveError)throw new Error(archiveError.message||'Ensemble archive request failed.');
+    if(archive?.error)throw new Error(archive.error);
+    const success=Array.isArray(archive?.models)?archive.models:[];
+    const failures=Array.isArray(archive?.failures)?archive.failures:[];
     state.ensembleData=success;
     if(!success.length){
       status.innerHTML='<span class="warning-text">No ensemble model returned usable member output. '+escapeHTML(failures.join(' · '))+'</span>';
@@ -3860,7 +3825,7 @@ function renderNoaaRawReportCharts(station) {
       const failure=failures.find(item=>item.startsWith(model.name));
       return '<div><strong>'+escapeHTML(model.name)+'</strong><span>'+(returned?'Temperature '+returned.members.temperature+' · precipitation '+returned.members.precipitation+' · wind '+returned.members.wind+' members':escapeHTML(failure||'Unavailable'))+'</span></div>';
     }).join('')+'</div></section>';
-    status.textContent='Retrieved '+success.length+' of '+models.length+' ensemble-model feeds at '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.'+(failures.length?' Some feeds were unavailable.':'');
+    status.textContent='Retrieved '+success.length+' of '+models.length+' ensemble-model feeds · '+(archive?.persistence?.modelsSaved||0)+' model runs archived in Supabase · '+new Date(archive?.retrievedAt||Date.now()).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.'+(failures.length?' Some feeds were unavailable.':'');
   }
   async function loadLiveMetar(){
     const status=$('liveMetarStatus'),metrics=$('liveMetarMetrics'),raw=$('liveMetarRaw');if(!status)return;
