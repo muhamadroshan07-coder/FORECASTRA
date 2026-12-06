@@ -354,7 +354,9 @@ async function ingestNoaaOisst(db: ReturnType<typeof createClient>) {
     throw new Error("NOAA OISST time_coverage_end was not found in structured metadata. " +
       coverageSnippet.slice(0, 180));
   }
-  const startDate = "1981-09-01";
+  // Start with the recent daily archive to keep the first backfill bounded.
+  // Earlier OISST years can be added later in smaller year-by-year batches.
+  const startDate = "2020-01-01";
   // OISST is daily at 12Z and the gridded sst variable has a depth dimension.
   // The nearest documented 0.25-degree ocean cell east of Chennai is selected.
   const cellLatitude = 13.125;
