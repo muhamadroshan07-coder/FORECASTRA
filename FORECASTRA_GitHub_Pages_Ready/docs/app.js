@@ -773,11 +773,13 @@ function renderNoaaRawReportCharts(station) {
       const imageryLayer=viewer.imageryLayers.addImageryProvider(provider);
       imageryLayer.alpha=definition.opacity;
       state.globeOverlayLayers[layerKey]=imageryLayer;
+      // A Cesium layer being added is not proof that NASA returned usable image tiles.
+      // Keep the status explicit until tile errors or user-visible imagery can be assessed.
       provider.errorEvent?.addEventListener(error=>{
-        if(state.globeOverlayLayers[layerKey]!==imageryLayer)return;
-        globeLayerStatus(definition.name+' tile request reported an error: '+String(error?.message||error).slice(0,180),true);
+        if(state.globeOverlayLayers[layerKey]!==imageryLayer||state.globeLayerRequests[layerKey]!==requestToken)return;
+        globeLayerStatus(definition.name+' NASA tile request failed: '+String(error?.message||error).slice(0,180),true);
       });
-      globeLayerStatus(definition.name+' layer added. Blank areas can indicate no valid retrieval or no coverage for the selected date.');
+      globeLayerStatus(definition.name+' overlay enabled · waiting for NASA imagery tiles. Blank areas may indicate no swath, masking or missing coverage.');
     }catch(error){
       state.globeLayerEnabled[layerKey]=false;
       globeLayerStatus(definition.name+' could not be added: '+(error?.message||String(error)),true);
@@ -2634,21 +2636,29 @@ function renderNoaaRawReportCharts(station) {
       return;
     }
     const requestedDate=$('thermalDate')?.value||'default';
-    const opacity=Number($('thermalAuxOpacity')?.value||70)/100;
-    if(status)status.textContent='Loading NASA GIBS imagery…';
+    const opacityValue=Number($('thermalAuxOpacity')?.value);
+    const opacity=Number.isFinite(opacityValue)?Math.max(0,Math.min(1,opacityValue/100)):.70;
+    if(status)status.textContent='Requesting NASA GIBS tiles…';
     const overlay=thermalWmsLayer(definition.layer,requestedDate,{
       format:'image/png',transparent:true,opacity,
       maxZoom:9,updateWhenIdle:true,keepBuffer:2,
       attribution:'Vegetation index browse imagery © NASA EOSDIS GIBS'
     });
     let loadedTiles=0,failedTiles=0;
+    overlay.on('loading',()=>{
+      if(state.thermalAuxiliaryLayers[key]===overlay&&status)status.textContent='Loading NASA GIBS imagery…';
+    });
     overlay.on('tileload',()=>{loadedTiles+=1;});
-    overlay.on('tileerror',()=>{failedTiles+=1;});
+    overlay.on('tileerror',()=>{
+      failedTiles+=1;
+      if(state.thermalAuxiliaryLayers[key]===overlay&&status&&loadedTiles===0)status.textContent='NASA returned a tile error · checking remaining tiles…';
+    });
     overlay.on('load',()=>{
       if(state.thermalAuxiliaryLayers[key]!==overlay)return;
-      if(loadedTiles>0&&failedTiles===0){if(status)status.textContent='Loaded · '+loadedTiles+' image tiles · requested '+(requestedDate==='default'?'NASA default date':requestedDate);}
-      else if(loadedTiles>0){if(status)status.textContent='Partially loaded · '+loadedTiles+' tiles succeeded, '+failedTiles+' failed.';}
-      else if(status){status.textContent='No image tiles returned for this area/date. Try another date or zoom out.';}
+      const dateLabel=requestedDate==='default'?'NASA latest available date':('requested '+requestedDate);
+      if(loadedTiles>0&&failedTiles===0){if(status)status.textContent='Tiles loaded · '+loadedTiles+' successful · '+dateLabel+'.';}
+      else if(loadedTiles>0){if(status)status.textContent='Partial imagery · '+loadedTiles+' tiles loaded, '+failedTiles+' failed · '+dateLabel+'.';}
+      else if(status){status.textContent='No usable image tiles returned · check date, zoom or NASA layer availability.';}
     });
     overlay.addTo(map);
     state.thermalAuxiliaryLayers[key]=overlay;
