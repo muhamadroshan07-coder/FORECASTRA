@@ -8,6 +8,7 @@
     config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, weatherSources: null, weatherSourcesFetchedAt: null, weatherSourcesError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
     trafficLastResult: null,
+    trafficContext:null,trafficHistory:null,trafficContextLoading:false,trafficContextLocationKey:null,trafficContextError:null,trafficHistoryError:null,trafficFetchedAt:null,trafficRouteResult:null,
     notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
@@ -1139,163 +1140,102 @@ function renderNoaaRawReportCharts(station) {
       body + '</tbody></table></div><p class="metric-foot">These are manually entered journey observations stored only in this browser. Context labels are user-reported, not independently verified.</p>';
   }
   function trafficImpactPage() {
-    const origin = escapeHTML(Number(state.location.lat).toFixed(5) + ', ' + Number(state.location.lon).toFixed(5));
-    const resultMarkup = state.trafficLastResult ? trafficResultMarkup(state.trafficLastResult) :
-      '<div class="info-strip">Enter a starting point and destination, then request a live traffic-aware route estimate. No traffic value is shown until the provider returns one.</div>';
-    const observations = getManualTrafficObservations();
-    return pageHeading(
-      'Traffic Impact',
-      'Rain, flood and cyclone mobility context · live route estimate and manual event observations',
-      '<button class="small-btn" data-go="3D Earth">⌖ &nbsp;Choose map point</button>'
-    ) +
-    '<div class="info-strip">Traffic estimates are route-specific. Google Maps can compare a traffic-aware journey time with a without-live-traffic estimate. The difference is an estimated congestion delay for this route now, not the duration of a road closure or a past disaster traffic jam.</div>' +
-    '<section class="content-card">' +
-      '<div class="api-diagnostics-head"><div><h2>GOOGLE MAPS · TRAFFIC-AWARE ROUTE</h2><p>Calculate one route on demand. Starting point and destination are sent to Google Routes for this request.</p></div><span class="status-pill off" id="trafficProviderStatus">PROVIDER KEY REQUIRED</span></div>' +
-      '<form id="trafficRouteForm" class="traffic-route-form"><div class="form-grid">' +
-        '<div class="field"><label for="trafficOrigin">STARTING POINT · ADDRESS OR COORDINATES</label><input id="trafficOrigin" name="origin" maxlength="180" required value="' + origin + '" placeholder="e.g. 13.0827, 80.2707"></div>' +
-        '<div class="field"><label for="trafficDestination">DESTINATION · ADDRESS OR COORDINATES</label><input id="trafficDestination" name="destination" maxlength="180" required placeholder="Enter destination"></div>' +
-      '</div>' +
-      '<div class="traffic-actions"><button class="small-btn" id="trafficUseSelectedPoint" type="button">Use selected map point</button><button class="small-btn" id="trafficUseCurrentLocation" type="button">Use my location</button><button class="primary-btn" id="trafficCalculate" type="submit">Calculate live traffic</button><a class="small-btn" id="trafficOpenGoogleMaps" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Open Google Maps</a></div></form>' +
-      '<div id="trafficResult" class="traffic-result">' + resultMarkup + '</div>' +
-      '<p class="metric-foot">Google Maps Routes API attribution: Google Maps. Route results are displayed for this session and are not stored in FORECASTRA historical records.</p>' +
-    '</section>' +
-    '<section class="content-card" style="margin-top:12px">' +
-      '<h3>BUILD A LOCAL RAIN / FLOOD / CYCLONE TRAFFIC RECORD</h3>' +
-      '<p>Google Maps does not provide FORECASTRA with a replay of the exact traffic conditions during a past cyclone or rainfall event. To build an evidence base, manually record the journey time you actually observed. These records stay in this browser and are not collected in the background.</p>' +
-      '<form id="trafficObservationForm" class="traffic-log-form"><div class="form-grid">' +
-        '<div class="field"><label for="trafficObservationRoute">ROUTE LABEL · AVOID PERSONAL ADDRESSES</label><input id="trafficObservationRoute" maxlength="100" required placeholder="e.g. OMR · Perungudi to Sholinganallur"></div>' +
-        '<div class="field"><label for="trafficObservationContext">OBSERVATION CONTEXT</label><select id="trafficObservationContext"><option>Normal conditions</option><option>Rain</option><option>Waterlogging / flooding</option><option>Cyclone-related disruption</option><option>Other disruption</option></select></div>' +
-        '<div class="field"><label for="trafficObservationMinutes">ACTUAL JOURNEY TIME · MINUTES</label><input id="trafficObservationMinutes" type="number" min="1" max="1440" step="1" required placeholder="e.g. 85"></div>' +
-        '<div class="field"><label for="trafficObservationDate">WHEN WAS IT OBSERVED?</label><input id="trafficObservationDate" type="datetime-local" required></div>' +
-      '</div>' +
-      '<label class="traffic-consent"><input id="trafficObservationConsent" type="checkbox" required><span>Save this manually entered observation only in this browser. I will not enter private home or school addresses.</span></label>' +
-      '<div class="traffic-actions"><button class="primary-btn" type="submit">Save manual observation</button><button class="small-btn" type="button" id="clearTrafficObservations">Clear this browser manual log</button></div></form>' +
-      '<div id="trafficManualHistory">' + (observations.length ? '<div class="info-strip">Loading saved manual observations…</div>' : '<div class="empty-cell">No manual journey observations have been logged in this browser yet.</div>') + '</div>' +
-    '</section>' +
-    '<div class="two-col" style="margin-top:12px">' +
-      '<section class="content-card"><h3>LOCATION & SIM PRIVACY</h3><p>A website cannot read a SIM card carrier location or private network movement history. FORECASTRA only uses browser location after the user presses “Use my location” and grants permission, or a point/address entered manually. There is no continuous background tracking.</p></section>' +
-      '<section class="content-card"><h3>HISTORICAL EVENT LIMITATION</h3><p>Past event traffic hours cannot be reconstructed from a current route request. The manual log becomes useful only after observations are recorded during or after real journeys; it does not imply complete city-wide traffic coverage.</p></section>' +
-    '</div>';
+    const origin=Number(state.location.lat).toFixed(5)+', '+Number(state.location.lon).toFixed(5);
+    const fetched=state.trafficFetchedAt?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(state.trafficFetchedAt))+' IST':'Not refreshed yet';
+    const routeResult=state.trafficRouteResult?trafficRouteResultMarkup(state.trafficRouteResult):'<div class="info-strip">Enter a destination and calculate a road-network route. The route ETA is separate from live congestion observations.</div>';
+    return pageHeading('Traffic Impact','Keyless traffic intelligence · police alerts, observed bus speeds, past disruption reports and road routing','<button class="small-btn" data-go="3D Earth">⌖ &nbsp;Choose map point</button><button class="small-btn" id="refreshTrafficContext">↻ &nbsp;Refresh traffic</button>')+
+    '<div class="info-strip">No Google API key is required. FORECASTRA reads public traffic observations and uses the OpenStreetMap road network for route estimates. Bus speeds are measured from public buses and are not direct measurements of every car.</div>'+
+    '<section class="content-card traffic-source-card"><div class="api-diagnostics-head"><div><h2>LIVE TRAFFIC AROUND THE SELECTED LOCATION</h2><p id="trafficSelectedPlace">'+escapeHTML(state.location.name)+' · '+escapeHTML(origin)+'</p></div><span class="status-pill off" id="trafficProviderStatus">NOT YET REFRESHED</span></div><div id="trafficLiveContent"><div class="info-strip">Loading nearby police alerts and observed bus speeds…</div></div><p class="metric-foot">Source: Reclaim Chennai public traffic API · observed public-bus speeds and traffic-police alerts · last checked '+escapeHTML(fetched)+'. Coverage varies by city and road.</p></section>'+
+    '<section class="content-card" style="margin-top:12px"><div class="api-diagnostics-head"><div><h2>PAST TRAFFIC / WATERLOGGING ALERTS NEAR THIS POINT</h2><p>Historical police advisories and their published or expected alert windows</p></div><span class="status-pill off" id="trafficHistoryStatus">HISTORY NOT LOADED</span></div><div id="trafficHistoryContent"><div class="info-strip">Historical local alerts will appear after the live lookup identifies the covered city.</div></div><p class="metric-foot">An alert end time can be an expected clearing time, not proof that traffic remained blocked for the entire period. Historical coverage differs by city.</p></section>'+
+    '<section class="content-card" style="margin-top:12px"><h2>KEYLESS ROUTE ESTIMATE</h2><p class="metric-foot">OpenStreetMap / OSRM route distance and routing-engine journey time. This is not a live congestion-adjusted car ETA.</p><form id="trafficRouteForm" class="traffic-route-form"><div class="form-grid"><div class="field"><label for="trafficOrigin">START · ADDRESS OR COORDINATES</label><input id="trafficOrigin" maxlength="180" required value="'+escapeHTML(origin)+'" placeholder="e.g. 13.0827, 80.2707"></div><div class="field"><label for="trafficDestination">DESTINATION · ADDRESS OR COORDINATES</label><input id="trafficDestination" maxlength="180" required placeholder="e.g. Anna Nagar or 13.0878, 80.2101"></div></div><div class="traffic-actions"><button class="small-btn" id="trafficUseSelectedPoint" type="button">Use selected map point</button><button class="small-btn" id="trafficUseCurrentLocation" type="button">Use my location</button><button class="primary-btn" id="trafficCalculate" type="submit">Calculate route</button><a class="small-btn" id="trafficOpenGoogleMaps" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Open Google Maps</a></div></form><div id="trafficResult" class="traffic-result">'+routeResult+'</div></section>'+
+    '<section class="content-card" style="margin-top:12px"><h2>BUILD A LOCAL RAIN / FLOOD / CYCLONE JOURNEY RECORD</h2><p class="metric-foot">Public alert history is not a complete traffic-time history. Record a real journey you observed to build a local comparison set. These entries stay in this browser only.</p><form id="trafficObservationForm" class="traffic-log-form"><div class="form-grid"><div class="field"><label for="trafficObservationRoute">ROUTE LABEL · DO NOT ENTER PRIVATE ADDRESSES</label><input id="trafficObservationRoute" maxlength="100" required placeholder="e.g. OMR · Perungudi to Sholinganallur"></div><div class="field"><label for="trafficObservationContext">OBSERVATION CONTEXT</label><select id="trafficObservationContext"><option>Normal conditions</option><option>Rain</option><option>Waterlogging / flooding</option><option>Cyclone-related disruption</option><option>Other disruption</option></select></div><div class="field"><label for="trafficObservationMinutes">ACTUAL JOURNEY TIME · MINUTES</label><input id="trafficObservationMinutes" type="number" min="1" max="1440" step="1" required placeholder="e.g. 85"></div><div class="field"><label for="trafficObservationDate">WHEN WAS IT OBSERVED?</label><input id="trafficObservationDate" type="datetime-local" required></div></div><label class="traffic-consent"><input id="trafficObservationConsent" type="checkbox" required><span>Save this manually entered observation only in this browser. I will not enter private home or school addresses.</span></label><div class="traffic-actions"><button class="primary-btn" type="submit">Save manual observation</button><button class="small-btn" type="button" id="clearTrafficObservations">Clear this browser manual log</button></div></form><div id="trafficManualHistory"></div></section>'+
+    '<div class="two-col" style="margin-top:12px"><section class="content-card"><h3>WHAT THE LIVE DATA REPRESENTS</h3><p>Police alerts are published advisories. Bus speeds describe the stop-to-stop roads used by the measured public-bus sample, with a last-hour speed and typical-hour comparison. They do not reveal each private vehicle speed or a complete city-wide queue.</p></section><section class="content-card"><h3>LOCATION & SIM PRIVACY</h3><p>A website cannot read a SIM card carrier location or private network history. FORECASTRA uses only a location manually selected or explicitly shared through browser permission. It does not track people in the background.</p></section></div>';
   }
-  function formatTrafficDuration(seconds) {
-    const minutes = Math.max(0, Math.round(Number(seconds) / 60));
-    if (!Number.isFinite(minutes)) return '—';
-    return minutes >= 60 ? Math.floor(minutes / 60) + ' h ' + (minutes % 60) + ' min' : minutes + ' min';
+  function trafficFeatureList(value){if(Array.isArray(value))return value;if(value&&Array.isArray(value.features))return value.features;return [];}
+  function trafficTimeLabel(value){const seconds=Number(value);if(!Number.isFinite(seconds)||seconds<=0)return 'Time not supplied';return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(seconds*1000))+' IST';}
+  function trafficDurationLabel(seconds){const value=Number(seconds);if(!Number.isFinite(value)||value<0)return 'Not supplied';const minutes=Math.round(value/60);return minutes>=60?Math.floor(minutes/60)+' h '+(minutes%60)+' min':minutes+' min';}
+  function trafficDistanceLabel(metres){const value=Number(metres);return !Number.isFinite(value)?'—':value>=1000?(value/1000).toFixed(2)+' km':Math.round(value)+' m';}
+  function trafficRouteResultMarkup(result){
+    if(!result||result.ok!==true)return '<div class="info-strip warning-strip">'+escapeHTML(result&&result.message||'The route could not be calculated.')+'</div>';
+    const alternatives=(result.alternatives||[]).map((item,index)=>'<tr><td>Alternative '+(index+1)+'</td><td>'+trafficDistanceLabel(item.distance)+'</td><td>'+trafficDurationLabel(item.duration)+'</td></tr>').join('');
+    return '<div class="traffic-result-grid"><div class="metric-card"><div class="metric-label">ROUTING-ENGINE TIME</div><div class="metric-value">'+trafficDurationLabel(result.duration)+'</div><div class="metric-foot">OSRM road-network estimate · not live traffic</div></div><div class="metric-card"><div class="metric-label">ROUTE DISTANCE</div><div class="metric-value">'+trafficDistanceLabel(result.distance)+'</div><div class="metric-foot">OpenStreetMap road network</div></div></div>'+(alternatives?'<div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>ALTERNATIVE</th><th>DISTANCE</th><th>ROUTING TIME</th></tr></thead><tbody>'+alternatives+'</tbody></table></div>':'')+'<p class="metric-foot">Route calculated '+escapeHTML(new Date(result.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+' IST. Live congestion and past-event duration are not inferred from this route estimate.</p>';
   }
-  function trafficResultMarkup(result) {
-    if (!result || result.ok !== true) {
-      return '<div class="info-strip warning-strip">' + escapeHTML(result && (result.message || result.error) || 'Live traffic route data is unavailable.') + '</div>';
-    }
-    const delay = Number(result.delaySeconds);
-    const delayLabel = !Number.isFinite(delay) ? '—' :
-      delay >= 0 ? '+' + formatTrafficDuration(delay) : formatTrafficDuration(Math.abs(delay)) + ' faster than baseline';
-    const distance = Number(result.distanceMeters);
-    return '<div class="traffic-result-grid">' +
-      '<div class="metric-card"><div class="metric-label">TRAFFIC-AWARE JOURNEY</div><div class="metric-value">' + formatTrafficDuration(result.trafficDurationSeconds) + '</div><div class="metric-foot">Google live traffic estimate</div></div>' +
-      '<div class="metric-card"><div class="metric-label">WITHOUT-LIVE-TRAFFIC ESTIMATE</div><div class="metric-value">' + formatTrafficDuration(result.noTrafficDurationSeconds) + '</div><div class="metric-foot">Google route estimate without live traffic</div></div>' +
-      '<div class="metric-card"><div class="metric-label">ESTIMATED TRAFFIC DELAY</div><div class="metric-value ' + (delay > 0 ? 'amber' : 'cyan') + '">' + delayLabel + '</div><div class="metric-foot">Difference versus the route estimate without live traffic</div></div>' +
-      '<div class="metric-card"><div class="metric-label">ROUTE DISTANCE</div><div class="metric-value">' + (Number.isFinite(distance) ? (distance / 1000).toFixed(1) + ' km' : '—') + '</div><div class="metric-foot">Calculated for this request</div></div>' +
-    '</div><p class="metric-foot">Checked ' + escapeHTML(new Date(result.checkedAt || Date.now()).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})) + '. This is a route travel-time estimate, not a measured queue duration or past event record.</p>';
+  async function resolveTrafficPoint(value){
+    const textValue=String(value||'').trim(),match=textValue.match(/^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/);
+    if(match){const lat=Number(match[1]),lon=Number(match[2]);if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180)throw new Error('Coordinates are outside valid latitude / longitude ranges.');return {lat:lat,lon:lon,name:textValue};}
+    const data=await getJSON('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(textValue)+'&count=1&language=en&format=json'),place=data.results&&data.results[0];
+    if(!place)throw new Error('Destination not found. Try a more specific place name or enter latitude, longitude.');
+    return {lat:Number(place.latitude),lon:Number(place.longitude),name:[place.name,place.admin1,place.country].filter(Boolean).join(', ')};
   }
-  function updateGoogleMapsTrafficLink() {
-    const link = $('trafficOpenGoogleMaps');
-    if (!link) return;
-    const origin = $('trafficOrigin') ? $('trafficOrigin').value.trim() : '';
-    const destination = $('trafficDestination') ? $('trafficDestination').value.trim() : '';
-    const params = new URLSearchParams({api:'1',travelmode:'driving'});
-    if (origin) params.set('origin',origin);
-    if (destination) params.set('destination',destination);
-    link.href = 'https://www.google.com/maps/dir/?' + params.toString();
+  async function loadTrafficContext(force){
+    const output=$('trafficLiveContent');if(!output||state.page!=='Traffic Impact'||state.trafficContextLoading)return;
+    const key=Number(state.location.lat).toFixed(5)+','+Number(state.location.lon).toFixed(5);
+    if(!force&&state.trafficContext&&state.trafficContextLocationKey===key){renderTrafficContext();return;}
+    state.trafficContextLoading=true;state.trafficContextError=null;output.innerHTML='<div class="info-strip">Checking public traffic alerts and bus-speed observations near '+escapeHTML(key)+'…</div>';
+    const status=$('trafficProviderStatus');if(status){status.textContent='FETCHING PUBLIC OBSERVATIONS';status.className='status-pill warn';}
+    try{
+      const data=await getJSON('https://api.reclaim.city/traffic/v1/near?lat='+encodeURIComponent(state.location.lat)+'&lon='+encodeURIComponent(state.location.lon)+'&radius=2000');
+      if(!data||data.error)throw new Error(data&&data.error||'Traffic service returned an empty response.');
+      if(state.page!=='Traffic Impact'||key!==Number(state.location.lat).toFixed(5)+','+Number(state.location.lon).toFixed(5))return;
+      state.trafficContext=data;state.trafficContextLocationKey=key;state.trafficFetchedAt=new Date().toISOString();state.trafficContextError=null;renderTrafficContext();
+      if(data.city)loadTrafficAlertHistory(data.city,key).catch(error=>{state.trafficHistoryError=error.message||'Historical traffic alerts unavailable';renderTrafficHistory();});
+      if(status){status.textContent='PUBLIC TRAFFIC DATA CONNECTED';status.className='status-pill';}
+    }catch(error){state.trafficContextError=error.message||'Public traffic data unavailable.';output.innerHTML='<div class="info-strip warning-strip">'+escapeHTML(state.trafficContextError)+'<br>Traffic information may not be published for this city or area. The route planner can still work separately.</div>';if(status){status.textContent='TRAFFIC DATA UNAVAILABLE';status.className='status-pill off';}}
+    finally{state.trafficContextLoading=false;}
   }
-  function bindTrafficPageEvents() {
-    const form = $('trafficRouteForm');
-    if (form) {
-      ['trafficOrigin','trafficDestination'].forEach(id => $(id)?.addEventListener('input',updateGoogleMapsTrafficLink));
-      updateGoogleMapsTrafficLink();
-      $('trafficUseSelectedPoint')?.addEventListener('click',() => {
-        const input = $('trafficOrigin');
-        if (input) input.value = state.location.lat.toFixed(5) + ', ' + state.location.lon.toFixed(5);
-        updateGoogleMapsTrafficLink();
-        statusToast('Selected 3D Earth point added as the route origin.');
-      });
-      $('trafficUseCurrentLocation')?.addEventListener('click',() => {
-        if (!navigator.geolocation) { statusToast('This browser does not support location access.',true); return; }
-        const button = $('trafficUseCurrentLocation');
-        button.disabled = true; button.textContent = 'Requesting permission…';
-        navigator.geolocation.getCurrentPosition(position => {
-          if (button) { button.disabled = false; button.textContent = 'Use my location'; }
-          const input = $('trafficOrigin');
-          if (input) input.value = position.coords.latitude.toFixed(5) + ', ' + position.coords.longitude.toFixed(5);
-          updateGoogleMapsTrafficLink();
-          statusToast('Browser location added as route origin. Reported accuracy ±' + Math.round(position.coords.accuracy) + ' m.');
-        },error => {
-          if (button) { button.disabled = false; button.textContent = 'Use my location'; }
-          statusToast(error.code === 1 ? 'Location permission was denied. Enter the starting point manually.' : 'Current browser location is unavailable. Enter the starting point manually.',true);
-        },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
-      });
-      form.addEventListener('submit',async event => {
-        event.preventDefault();
-        const origin = $('trafficOrigin') ? $('trafficOrigin').value.trim() : '';
-        const destination = $('trafficDestination') ? $('trafficDestination').value.trim() : '';
-        if (!origin || !destination) { statusToast('Enter both a starting point and destination.',true); return; }
-        const result = $('trafficResult'),button = $('trafficCalculate'),status = $('trafficProviderStatus');
-        if (!state.supabase) {
-          if (result) result.innerHTML = '<div class="info-strip warning-strip">Supabase is not connected. The Google Routes proxy is unavailable; use Open Google Maps for directions.</div>';
-          return;
-        }
-        if (button) { button.disabled = true; button.textContent = 'Calculating…'; }
-        if (status) { status.textContent = 'REQUESTING GOOGLE TRAFFIC'; status.className = 'status-pill warn'; }
-        if (result) result.innerHTML = '<div class="info-strip">Requesting a current traffic-aware route estimate…</div>';
-        try {
-          const response = await state.supabase.functions.invoke('forecastra-google-traffic',{body:{origin:origin,destination:destination}});
-          if (response.error) throw response.error;
-          if (!response.data || response.data.ok !== true) throw new Error(response.data && (response.data.error || response.data.message) || 'Google Routes did not return a usable route.');
-          state.trafficLastResult = response.data;
-          if (result) result.innerHTML = trafficResultMarkup(response.data);
-          if (status) { status.textContent = 'GOOGLE ROUTES CONNECTED'; status.className = 'status-pill'; }
-        } catch(error) {
-          const message = error && error.message ? error.message : 'Traffic service request failed.';
-          if (result) result.innerHTML = trafficResultMarkup({ok:false,message:message});
-          if (status) { status.textContent = /not configured|API key/i.test(message) ? 'PROVIDER KEY REQUIRED' : 'TRAFFIC UNAVAILABLE'; status.className = 'status-pill off'; }
-        } finally {
-          if (button) { button.disabled = false; button.textContent = 'Calculate live traffic'; }
-        }
-      });
-    }
-    const logForm = $('trafficObservationForm');
-    if (logForm) {
-      const dateInput = $('trafficObservationDate');
-      if (dateInput && !dateInput.value) {
-        const now = new Date(),local = new Date(now.getTime() - now.getTimezoneOffset()*60000);
-        dateInput.value = local.toISOString().slice(0,16);
-      }
-      logForm.addEventListener('submit',event => {
-        event.preventDefault();
-        if (!$('trafficObservationConsent')?.checked) { statusToast('Confirm local-only storage before saving this observation.',true); return; }
-        const route = $('trafficObservationRoute') ? $('trafficObservationRoute').value.trim() : '';
-        const minutes = Number($('trafficObservationMinutes')?.value);
-        const observedValue = $('trafficObservationDate')?.value || '';
-        if (!route || !Number.isFinite(minutes) || minutes < 1 || minutes > 1440 || !observedValue) {
-          statusToast('Enter a route label, valid journey minutes and observation date.',true); return;
-        }
-        const observations = getManualTrafficObservations();
-        observations.unshift({route:route.slice(0,100),minutes:minutes,context:$('trafficObservationContext')?.value || 'Not stated',observedAt:observedValue.replace('T',' ')});
-        try {
-          localStorage.setItem('forecastraManualTrafficObservations',JSON.stringify(observations.slice(0,50)));
-          logForm.reset();
-          const now = new Date(),local = new Date(now.getTime() - now.getTimezoneOffset()*60000);
-          if ($('trafficObservationDate')) $('trafficObservationDate').value = local.toISOString().slice(0,16);
-          renderManualTrafficObservations();
-          statusToast('Manual journey observation saved in this browser only.');
-        } catch(error) { statusToast('Could not save the manual observation in this browser.',true); }
-      });
-      $('clearTrafficObservations')?.addEventListener('click',() => {
-        if (!getManualTrafficObservations().length) { statusToast('There are no manual observations to clear.'); return; }
-        if (!window.confirm('Clear all manually entered traffic observations stored in this browser?')) return;
-        localStorage.removeItem('forecastraManualTrafficObservations');
-        renderManualTrafficObservations();
-        statusToast('Manual traffic log cleared from this browser.');
-      });
+  function renderTrafficContext(){
+    const output=$('trafficLiveContent'),data=state.trafficContext;if(!output||!data)return;
+    const alerts=trafficFeatureList(data.alerts),speeds=trafficFeatureList(data.speeds).slice().sort((a,b)=>Number((b.properties||{}).congestion||0)-Number((a.properties||{}).congestion||0)),hotspots=trafficFeatureList(data.hotspots);
+    const city=escapeHTML(data.city||'Coverage area not supplied');
+    const metrics='<div class="traffic-result-grid"><div class="metric-card"><div class="metric-label">CITY / NETWORK</div><div class="metric-value traffic-small-value">'+city+'</div><div class="metric-foot">Traffic feed matched to selected point</div></div><div class="metric-card"><div class="metric-label">NEARBY ACTIVE ALERTS</div><div class="metric-value">'+alerts.length+'</div><div class="metric-foot">Police-published events in returned radius</div></div><div class="metric-card"><div class="metric-label">OBSERVED BUS ROAD SEGMENTS</div><div class="metric-value">'+speeds.length+'</div><div class="metric-foot">Speed sample from public buses</div></div><div class="metric-card"><div class="metric-label">CITY MEDIAN BUS SPEED</div><div class="metric-value">'+(Number.isFinite(Number(data.city_median_kmph_now))?Number(data.city_median_kmph_now).toFixed(1)+' km/h':'—')+'</div><div class="metric-foot">Last-hour bus observations</div></div></div>';
+    const alertRows=alerts.slice(0,12).map(feature=>{const p=feature.properties||{},source=p.source_url?'<a href="'+escapeHTML(p.source_url)+'" target="_blank" rel="noopener noreferrer">Source</a>':'—';return '<tr><td>'+escapeHTML(p.type||'alert')+'</td><td>'+escapeHTML(p.place||p.text||'Location not described')+'</td><td>'+trafficTimeLabel(p.start)+'</td><td>'+source+'</td></tr>';}).join('')||'<tr><td colspan="4" class="empty-cell">No current police alert was returned in this radius. This does not mean all roads are clear.</td></tr>';
+    const speedRows=speeds.slice(0,12).map(feature=>{const p=feature.properties||{},now=Number(p.speed_kmph_now),typical=Number(p.speed_kmph_typical),change=Number.isFinite(now)&&Number.isFinite(typical)&&typical>0?Math.round((1-now/typical)*100):null;return '<tr><td>'+escapeHTML((p.from_stop||'Road segment')+' → '+(p.to_stop||''))+'</td><td>'+(Number.isFinite(now)?now.toFixed(1)+' km/h':'—')+'</td><td>'+(Number.isFinite(typical)?typical.toFixed(1)+' km/h':'—')+'</td><td>'+(change===null?'—':(change>0?change+'% slower':Math.abs(change)+'% faster'))+'</td><td>'+num(p.buses_last_hour,0)+'</td><td>'+trafficDistanceLabel(p.distance_m)+'</td></tr>';}).join('')||'<tr><td colspan="6" class="empty-cell">No measured bus road segment was returned near this point. Bus-speed coverage is not available on every road.</td></tr>';
+    const hotspotRows=hotspots.slice(0,10).map(feature=>{const p=feature.properties||{};return '<tr><td>'+escapeHTML(p.name||p.place||'Congestion location')+'</td><td>'+escapeHTML(p.corridor||p.police_station||'—')+'</td><td>'+(p.jam_share_pct==null?'—':num(p.jam_share_pct,0)+'%')+'</td><td>'+trafficDistanceLabel(p.distance_m)+'</td></tr>';}).join('');
+    const fresh=data.freshness||{},updated=fresh.source_updated?trafficTimeLabel(fresh.source_updated):'Provider update time not supplied';
+    output.innerHTML=metrics+'<section class="content-card" style="margin-top:12px"><h3>POLICE ALERTS NEAR THIS LOCATION</h3><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>TYPE</th><th>PLACE / DESCRIPTION</th><th>STARTED</th><th>REFERENCE</th></tr></thead><tbody>'+alertRows+'</tbody></table></div></section><section class="content-card" style="margin-top:12px"><h3>OBSERVED BUS SPEEDS · LAST HOUR</h3><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>ROAD / STOPS</th><th>NOW</th><th>TYPICAL</th><th>CHANGE</th><th>BUSES</th><th>DISTANCE</th></tr></thead><tbody>'+speedRows+'</tbody></table></div><p class="metric-foot">Typical speed is the feed normal speed for the same road at this hour. It is not a car-speed measurement. A small bus sample can be noisy.</p></section>'+(hotspotRows?'<section class="content-card" style="margin-top:12px"><h3>KNOWN CONGESTION LOCATIONS</h3><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>LOCATION</th><th>CORRIDOR / STATION</th><th>HISTORIC JAM SHARE</th><th>DISTANCE</th></tr></thead><tbody>'+hotspotRows+'</tbody></table></div></section>':'')+'<p class="metric-foot">Traffic feed last updated: '+escapeHTML(updated)+'. The provider may return its last successful cached snapshot if a refresh fails.</p>';
+  }
+  async function loadTrafficAlertHistory(city,key){
+    const output=$('trafficHistoryContent');if(!output||!city)return;
+    output.innerHTML='<div class="info-strip">Loading published traffic-history records near this point…</div>';
+    const today=new Date(),sinceDate=new Date(today.getTime()-180*86400000).toISOString().slice(0,10),untilDate=today.toISOString().slice(0,10);
+    const params=new URLSearchParams({lat:String(state.location.lat),lon:String(state.location.lon),radius:'2500',since:sinceDate,until:untilDate,limit:'100',type:'waterlogging,congestion,breakdown,accident,closure,diversion,tree_fall,event'});
+    const data=await getJSON('https://api.reclaim.city/traffic/v1/'+encodeURIComponent(city)+'/alerts/history?'+params.toString());
+    if(!data||data.error)throw new Error(data&&data.error||'Historical traffic service returned no records.');
+    if(key!==Number(state.location.lat).toFixed(5)+','+Number(state.location.lon).toFixed(5))return;
+    state.trafficHistory=data;state.trafficHistoryError=null;renderTrafficHistory();
+  }
+  function renderTrafficHistory(){
+    const output=$('trafficHistoryContent'),status=$('trafficHistoryStatus'),data=state.trafficHistory;if(!output)return;
+    if(state.trafficHistoryError){output.innerHTML='<div class="info-strip warning-strip">'+escapeHTML(state.trafficHistoryError)+' Historical source coverage varies by city.</div>';if(status){status.textContent='HISTORY UNAVAILABLE';status.className='status-pill off';}return;}
+    if(!data)return;
+    const features=trafficFeatureList(data.features);
+    const rows=features.slice(0,100).map(feature=>{const p=feature.properties||{},start=Number(p.start),end=Number(p.end),hours=Number.isFinite(start)&&Number.isFinite(end)&&end>=start?(end-start)/3600:null,ref=p.source_url?'<a href="'+escapeHTML(p.source_url)+'" target="_blank" rel="noopener noreferrer">Source</a>':'—';return '<tr><td>'+trafficTimeLabel(p.start)+'</td><td>'+escapeHTML(p.type||'alert')+'</td><td>'+escapeHTML(p.place||p.text||'Published traffic advisory')+'</td><td>'+(hours===null?'—':hours.toFixed(1)+' h')+'</td><td>'+ref+'</td></tr>';}).join('')||'<tr><td colspan="5" class="empty-cell">No geolocated alert-history records were returned near this point for the available period.</td></tr>';
+    const fresh=data.freshness||{},when=fresh.source_updated?trafficTimeLabel(fresh.source_updated):'provider update time not supplied';
+    output.innerHTML='<p class="metric-foot">'+num(data.count??features.length,0)+' published alert records returned · '+escapeHTML(data.city||'')+' · '+escapeHTML(data.since||'last 180 days')+' to '+escapeHTML(data.until||'today')+'</p><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>STARTED</th><th>TYPE</th><th>PLACE / DESCRIPTION</th><th>PUBLISHED / EXPECTED WINDOW</th><th>REFERENCE</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="metric-foot">Duration is calculated from alert start/end timestamps. An end time can be an expected clearing time, not a verified measured traffic-jam duration. Source updated: '+escapeHTML(when)+'.</p>';
+    if(status){status.textContent=features.length+' RECORDS RETURNED';status.className='status-pill';}
+  }
+  function bindTrafficPageEvents(){
+    const origin=$('trafficOrigin');
+    const updateMapsLink=()=>{const destination=$('trafficDestination')?.value?.trim()||'',from=origin?.value?.trim()||'',params=new URLSearchParams({api:'1',travelmode:'driving'});if(from)params.set('origin',from);if(destination)params.set('destination',destination);const link=$('trafficOpenGoogleMaps');if(link)link.href='https://www.google.com/maps/dir/?'+params.toString();};
+    ['trafficOrigin','trafficDestination'].forEach(id=>$(id)?.addEventListener('input',updateMapsLink));updateMapsLink();
+    $('trafficUseSelectedPoint')?.addEventListener('click',()=>{if(origin)origin.value=Number(state.location.lat).toFixed(5)+', '+Number(state.location.lon).toFixed(5);updateMapsLink();statusToast('Selected 3D Earth point added as the route origin.');});
+    $('trafficUseCurrentLocation')?.addEventListener('click',()=>{
+      const button=$('trafficUseCurrentLocation');if(!navigator.geolocation){statusToast('This browser does not support location access.',true);return;}if(button){button.disabled=true;button.textContent='Requesting permission…';}
+      navigator.geolocation.getCurrentPosition(position=>{if(button){button.disabled=false;button.textContent='Use my location';}if(origin)origin.value=position.coords.latitude.toFixed(5)+', '+position.coords.longitude.toFixed(5);updateMapsLink();statusToast('Browser location added as route origin · accuracy ±'+Math.round(position.coords.accuracy)+' m.');},error=>{if(button){button.disabled=false;button.textContent='Use my location';}statusToast(error.code===1?'Location permission was denied. Enter the starting point manually.':'Current browser location is unavailable.',true);},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+    });
+    $('refreshTrafficContext')?.addEventListener('click',()=>loadTrafficContext(true));
+    $('trafficRouteForm')?.addEventListener('submit',async event=>{
+      event.preventDefault();const originValue=$('trafficOrigin')?.value?.trim()||'',destinationValue=$('trafficDestination')?.value?.trim()||'',output=$('trafficResult'),button=$('trafficCalculate');
+      if(!originValue||!destinationValue){statusToast('Enter a starting point and destination.',true);return;}if(button){button.disabled=true;button.textContent='Resolving route…';}if(output)output.innerHTML='<div class="info-strip">Resolving the two locations and calculating an OpenStreetMap route…</div>';
+      try{const [from,to]=await Promise.all([resolveTrafficPoint(originValue),resolveTrafficPoint(destinationValue)]),coords=from.lon+','+from.lat+';'+to.lon+','+to.lat,url='https://router.project-osrm.org/route/v1/driving/'+coords+'?overview=false&alternatives=2&steps=false',response=await getJSON(url);if(response.code!=='Ok'||!Array.isArray(response.routes)||!response.routes.length)throw new Error(response.message||'The routing service did not find a route.');const best=response.routes[0];state.trafficRouteResult={ok:true,distance:best.distance,duration:best.duration,alternatives:response.routes.slice(1).map(route=>({distance:route.distance,duration:route.duration})),checkedAt:new Date().toISOString(),origin:from,destination:to};if(output)output.innerHTML=trafficRouteResultMarkup(state.trafficRouteResult);}
+      catch(error){if(output)output.innerHTML='<div class="info-strip warning-strip">'+escapeHTML(error.message||'Route calculation failed.')+'</div>';}
+      finally{if(button){button.disabled=false;button.textContent='Calculate route';}updateMapsLink();}
+    });
+    const logForm=$('trafficObservationForm');
+    if(logForm){
+      const dateInput=$('trafficObservationDate');if(dateInput&&!dateInput.value){const now=new Date(),local=new Date(now.getTime()-now.getTimezoneOffset()*60000);dateInput.value=local.toISOString().slice(0,16);}
+      logForm.addEventListener('submit',event=>{event.preventDefault();if(!$('trafficObservationConsent')?.checked){statusToast('Confirm local-only storage before saving this observation.',true);return;}const route=$('trafficObservationRoute')?.value?.trim()||'',minutes=Number($('trafficObservationMinutes')?.value),observedValue=$('trafficObservationDate')?.value||'';if(!route||!Number.isFinite(minutes)||minutes<1||minutes>1440||!observedValue){statusToast('Enter a route label, valid journey minutes and observation date.',true);return;}const observations=getManualTrafficObservations();observations.unshift({route:route.slice(0,100),minutes:minutes,context:$('trafficObservationContext')?.value||'Not stated',observedAt:observedValue.replace('T',' ')});try{localStorage.setItem('forecastraManualTrafficObservations',JSON.stringify(observations.slice(0,50)));logForm.reset();const now=new Date(),local=new Date(now.getTime()-now.getTimezoneOffset()*60000);if($('trafficObservationDate'))$('trafficObservationDate').value=local.toISOString().slice(0,16);renderManualTrafficObservations();statusToast('Manual journey observation saved in this browser only.');}catch(error){statusToast('Could not save the manual observation in this browser.',true);}});
+      $('clearTrafficObservations')?.addEventListener('click',()=>{if(!getManualTrafficObservations().length){statusToast('There are no manual observations to clear.');return;}if(!window.confirm('Clear all manually entered traffic observations stored in this browser?'))return;localStorage.removeItem('forecastraManualTrafficObservations');renderManualTrafficObservations();statusToast('Manual traffic log cleared from this browser.');});
       renderManualTrafficObservations();
     }
   }
@@ -3905,6 +3845,7 @@ function renderNoaaRawReportCharts(station) {
     bindPageEvents();
     bindIntelligencePageEvents();
     if(state.page==='Traffic Impact')bindTrafficPageEvents();
+    if(state.page==='Traffic Impact')loadTrafficContext(false);
     if (state.page === 'Ocean & Tsunami' && !state.ocean && !state.oceanError) loadOceanData();
     if (state.page === 'Global Intelligence') { createGlobe('globalGlobe'); loadGlobalIntelligenceFeeds(); }
     if (state.page === '3D Earth' || state.page === 'Cyclone Tracking') { createGlobe(state.page==='3D Earth'?'earthGlobe':'cycloneGlobe', true); }
