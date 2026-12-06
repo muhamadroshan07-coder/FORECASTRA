@@ -1996,7 +1996,7 @@
     const matches=item=>{
       const area=String(item.affected_area||'').toLowerCase();
       const city=place.toLowerCase(),stateName=region.toLowerCase();
-      const nationwide=/\\ball india\\b|\\bnationwide\\b|\\bindia\\b/.test(area);
+      const nationwide=area.includes('all india')||area.includes('nationwide')||area.trim()==='india';
       return nationwide||(city.length>=4&&area.includes(city))||(stateName.length>=4&&area.includes(stateName));
     };
     const relevant=active.filter(matches).slice(0,8);
