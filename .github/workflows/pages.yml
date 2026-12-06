@@ -133,6 +133,9 @@ jobs:
           grep -q "Device registered, but the test push failed" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "push" FORECASTRA_GitHub_Pages_Ready/docs/service-worker.js
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-india-warnings/index.ts
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-cyclone-intel/index.ts
+          grep -q "IMD_API_AUTH_HEADER" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-cyclone-intel/index.ts
+          grep -q "function cycloneSourceStatusLabel" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-sachet-feed/index.ts
           grep -q "access-control-request-headers" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-hazard-push/index.ts
           grep -q "access-control-request-headers" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-india-warnings/index.ts
