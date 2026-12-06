@@ -1135,11 +1135,13 @@ function renderNoaaRawReportCharts(station) {
       '<div class="api-diagnostics-head"><div><h2>LOCATION OBSERVATIONS & WATERLOGGING CONTEXT</h2><p>Choose a point in 3D Earth or use the global location search to update this workspace</p></div><span class="status-pill warn">SCREENING ONLY</span></div>' +
       '<div id="locationImpactContent"><div class="info-strip">Loading the selected location rainfall and nearby infrastructure observations…</div></div>' +
     '</section>' +
+    '<section class="content-card" style="margin-top:12px"><h3>ANTECEDENT SOIL-MOISTURE CONTEXT · ERA5-LAND</h3><div id="waterloggingSoilStatus" class="info-strip">Loading recent daily soil-moisture model context…</div><div class="chart-box"><canvas id="waterloggingSoilMoistureChart"></canvas></div><p class="data-note">Regional gridded reanalysis only. It is not a site soil probe, drainage-capacity test, flood-depth observation or validated waterlogging probability.</p></section>' +
     '<div class="two-col" style="margin-top:12px">' +
       '<section class="content-card"><h3>WHAT THE CURRENT EVIDENCE CAN TELL US</h3><p>Rainfall forecasts indicate possible water input. Elevation, mapped drains, river-level records and historical district summaries provide surrounding context. Each source has its own spatial resolution and observation time.</p></section>' +
       '<section class="content-card"><h3>WHAT IS STILL REQUIRED</h3><p>High-resolution terrain, surveyed drainage capacity and condition, soil infiltration, impervious land cover, and location-matched observed flood extent are required before a calibrated waterlogging probability, depth or duration can be estimated.</p></section>' +
     '</div>';
   }
+
   function getManualTrafficObservations() {
     try {
       const rows = JSON.parse(localStorage.getItem('forecastraManualTrafficObservations') || '[]');
@@ -1793,17 +1795,21 @@ function renderNoaaRawReportCharts(station) {
     const forecastRainTotal = dailyForecastIndices(daily,7).reduce((sum,index)=>sum+(Number(daily.precipitation_sum?.[index])||0),0);
     const forecastMaxWind = Math.max(0,...dailyForecastIndices(daily,7).map(index=>Number(daily.wind_speed_10m_max?.[index])).filter(Number.isFinite));
     return `${pageHeading('Climate Analytics','Compare current forecast context with stored historical weather and global climate archives')}
-      <div class="info-strip climate-study-note"><strong>FORECAST CONTEXT AND HISTORICAL ARCHIVES</strong><p>The headline metrics and first charts show short-range weather forecast context, not a climate normal.</p><p>The historical panels compare two separate Chennai-reference gridded products: NASA POWER daily data (1981–latest available) and ECMWF ERA5 daily reanalysis (2020–latest available). A third, separate series is NASA GISTEMP v4 global land–ocean temperature anomaly (1880–latest ingested; 1951–1980 baseline). None is a direct ground-station record.</p><p>The POWER and ERA5 graphs share units and calendar months, but the products use different models, grid resolutions and processing methods. Compare their differences; do not average them. These archives do not by themselves establish formal local climate trends or attribution.</p></div>
+      <div class="info-strip climate-study-note"><strong>FORECAST CONTEXT AND HISTORICAL ARCHIVES</strong><p>The headline metrics and first charts show short-range weather forecast context, not a climate normal.</p><p>The historical panels compare NASA POWER (1981–latest available), ECMWF ERA5 (2020–latest available) and the finer ERA5-Land grid (1991–latest available) at the Chennai reference location. ERA5-Land also provides modelled soil-moisture and soil-temperature context. A separate NASA GISTEMP v4 global land–ocean anomaly series covers 1880–latest ingested. None of these gridded products is a direct ground-station or soil-probe record.</p><p>These products have different resolutions and methods. Compare their outputs separately; do not average them or treat modelled soil moisture as a local field measurement. They support historical exploration, not a validated local climate-trend or landslide-probability claim.</p></div>
       <div class="metric-grid">${metric('DAILY MAX TEMP',num(todayMax),'°C','Today forecast')}${metric('DAILY MIN TEMP',num(todayMin),'°C','Today forecast')}${metric('WEEK RAIN TOTAL',num(forecastRainTotal),'mm','Today and next six forecast days')}${metric('MAX WIND',num(forecastMaxWind),'km/h','Today and next six forecast days')}</div>
       <div class="two-col">${panel('TEMPERATURE RANGE','Daily forecast · °C',`<div class="chart-box"><canvas id="climateTempChart"></canvas></div>`)}${panel('PRECIPITATION PATTERN','Daily forecast · mm',`<div class="chart-box"><canvas id="climateRainChart"></canvas></div>`)}</div>
       <h3 class="climate-section-title">HISTORICAL CLIMATE ARCHIVE · REAL STORED RECORDS</h3>
       <div id="climateArchiveStatus" class="info-strip">Loading the stored NASA POWER and GISTEMP archives…</div>
       <div class="two-col">
-        ${panel('CHENNAI MONTHLY MEAN TEMPERATURE','NASA POWER vs ECMWF ERA5 · two separate daily grid products · °C',`<div class="chart-box"><canvas id="climateHistoricalTempChart"></canvas></div>`)}
+        ${panel('CHENNAI MONTHLY MEAN TEMPERATURE','NASA POWER vs ERA5 vs ERA5-Land · separate gridded products · °C',`<div class="chart-box"><canvas id="climateHistoricalTempChart"></canvas></div>`)}
         ${panel('CHENNAI MONTHLY PRECIPITATION','NASA POWER vs ECMWF ERA5 · monthly sum of daily precipitation · mm/month',`<div class="chart-box"><canvas id="climateHistoricalRainChart"></canvas></div>`)}
       </div>
       ${panel('GLOBAL MONTHLY TEMPERATURE ANOMALY','NASA GISTEMP v4 · global land–ocean average · °C relative to 1951–1980',`<div class="chart-box"><canvas id="climateGlobalAnomalyChart"></canvas></div>`)}
-      <p class="metric-foot">NASA POWER and ERA5 are gridded estimates at nearby reference cells, not station thermometers. Differences can arise from grid resolution, model physics and data assimilation. Their units match, but they must remain separate datasets. GISTEMP is a global aggregate, not a local Chennai series.</p>
+      <div class="two-col">
+        ${panel('CHENNAI SOIL MOISTURE PROFILE','ERA5-Land daily model mean · volumetric water content · m³/m³',`<div class="chart-box"><canvas id="climateSoilMoistureChart"></canvas></div>`)}
+        ${panel('NEAR-SURFACE SOIL TEMPERATURE','ERA5-Land daily model mean · 0–7 cm layer · °C',`<div class="chart-box"><canvas id="climateSoilTemperatureChart"></canvas></div>`)}
+      </div>
+      <p class="metric-foot">NASA POWER, ERA5 and ERA5-Land are gridded estimates, not station thermometers. ERA5-Land soil moisture and soil temperature are model estimates, not probe readings or a direct measurement of a specific property. Differences can arise from grid resolution, model physics and data assimilation. GISTEMP is a global aggregate, not a local Chennai series.</p>
       <h3 class="climate-section-title">CLIMATE INTELLIGENCE · SCIENTIFIC ANALYSIS FRAMEWORK</h3>
       <div class="two-col">
       <div class="content-card"><h3>TEMPERATURE & HEAT EXTREMES</h3><ul><li><strong>Mean temperature:</strong> annual and seasonal averages.</li><li><strong>Temperature anomalies:</strong> departures from a defined climatological normal.</li><li><strong>Hot days and warm nights:</strong> frequency above locally appropriate thresholds.</li><li><strong>Heatwaves:</strong> duration, intensity, frequency and spatial extent using documented definitions.</li><li><strong>Cold extremes:</strong> cold spells and cold-night frequency where relevant.</li><li><strong>Urban heat:</strong> assess land-cover and urbanisation effects separately.</li></ul></div>
@@ -3592,7 +3598,7 @@ function renderNoaaRawReportCharts(station) {
       <section class="content-card warning-strip" role="note" aria-label="Ocean data limitations" style="margin-top:14px"><h3>OCEAN DATA LIMITATIONS · READ BEFORE INTERPRETING</h3><ul><li>Wave height, wave period, currents and model sea level are numerical model estimates, not official tsunami warnings or certified local tide predictions.</li><li>The INCOIS tide-gauge directory lists station metadata and reported timestamps; it is not a measured sea-level time series. No station reading is shown unless a timestamped measurement feed is verified.</li><li>The INCOIS / NOAA daily SST product is a daily 0.25° gridded sea-surface temperature analysis, not an hourly local ocean thermometer or a tsunami indicator.</li><li>INSAT thermal imagery shows thermal-infrared surface information; it cannot detect or rule out a tsunami.</li><li>USGS earthquake events are seismic catalogue records. An earthquake feed alone does not establish whether a tsunami was generated or whether a coast is safe.</li><li>Missing, delayed, stale or inaccessible sources must remain UNKNOWN / UNAVAILABLE, never interpreted as zero, no event or all-clear.</li></ul><p><strong>For protective action, use current INCOIS bulletins and instructions from local authorities. Do not wait for FORECASTRA.</strong></p></section>
       <div class="two-col ocean-observation-grid">
         ${panel('INCOIS TIDE-GAUGE DIRECTORY · REPORT TIMESTAMP CHECK','Official directory response · parsed report timestamps where available · not a sea-level time series',`<div class="ocean-freshness-summary"><strong>${escapeHTML(tideFreshnessLabel)}</strong><span>${Number.isFinite(Number(tideAge))?'Newest report '+Math.round(Number(tideAge))+' minutes old':'No verified station timestamp'}</span><span>${Number(tideGauge.stationCount)||0} stations with readable report timestamps</span></div><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>DIRECTORY RECORD</th><th>REPORTED FIELDS AS PUBLISHED</th></tr></thead><tbody>${tideGaugeRows||'<tr><td colspan="2">The INCOIS tide-gauge directory could not be read.</td></tr>'}</tbody></table></div><p class="data-note">${escapeHTML(tideGauge.note||'The INCOIS station directory is not a live sea-level measurement series.')}</p><a class="text-link" href="https://tsunami.incois.gov.in/TEWS/Link.do?function=tgStationList" target="_blank" rel="noopener noreferrer">Open official tide-gauge list ↗</a>`)}
-        ${panel('INCOIS / NOAA DAILY SEA-SURFACE TEMPERATURE DATA','Daily gridded product · 0.25° spatial grid · not minute-by-minute',`<p class="data-note">INCOIS ERDDAP hosts the Daily-OI-V2 sea-surface temperature and anomaly dataset (ship, buoy and satellite inputs including AVHRR/AMSR). Its time step is daily, so it complements—not replaces—the INSAT thermal viewer.</p><div class="list-row"><span>Variable</span><strong>Daily SST (°C)</strong></div><div class="list-row"><span>Second variable</span><strong>SST anomaly (°C)</strong></div><div class="list-row"><span>Grid spacing</span><strong>0.25°</strong></div><a class="text-link" href="https://erddap.incois.gov.in/erddap/griddap/NOAA_AVHRR_AMSR_datasets.html" target="_blank" rel="noopener noreferrer">Open INCOIS ERDDAP data access ↗</a>`)}
+        ${panel('INCOIS / NOAA DAILY SEA-SURFACE TEMPERATURE DATA','Daily gridded product · 0.25° spatial grid · not minute-by-minute',`<p class="data-note">INCOIS ERDDAP lists the Daily-OI-V2 sea-surface temperature and anomaly dataset (ship, buoy and satellite inputs including AVHRR/AMSR). FORECASTRA has not successfully ingested that daily grid yet; the link is provided for direct source inspection. The separate Open-Meteo marine model series above is model output, not a replacement for OISST.</p><div class="list-row"><span>Variable</span><strong>Daily SST (°C)</strong></div><div class="list-row"><span>Second variable</span><strong>SST anomaly (°C)</strong></div><div class="list-row"><span>Grid spacing</span><strong>0.25°</strong></div><a class="text-link" href="https://erddap.incois.gov.in/erddap/griddap/NOAA_AVHRR_AMSR_datasets.html" target="_blank" rel="noopener noreferrer">Open INCOIS ERDDAP data access ↗</a>`)}
       </div>
       <div class="metric-grid">
         ${metric('SIGNIFICANT WAVE HEIGHT',num(cur.wave_height),'m','Modelled significant sea state')}
@@ -3612,6 +3618,7 @@ function renderNoaaRawReportCharts(station) {
       </div>
       ${panel('SEA-SURFACE TEMPERATURE · MARINE MODEL','Hourly gridded model estimate · separate from INSAT thermal imagery and in-situ buoy measurements','<div class="chart-box"><canvas id="oceanSstChart"></canvas></div>')}
       <section class="content-card ocean-psmsl-card"><div class="cyclone-section-head"><h3>CHENNAI HISTORICAL TIDE GAUGE · PSMSL STATION 205</h3><a class="text-link" href="https://psmsl.org/data/obtaining/stations/205.php" target="_blank" rel="noopener noreferrer">Official PSMSL station record ↗</a></div><div class="info-strip" id="psmslChennaiStatus">Loading official monthly gauge records…</div><div class="chart-box"><canvas id="psmslChennaiChart"></canvas></div><p class="data-note">Monthly Revised Local Reference (RLR) sea-level values in millimetres, relative to the station's local datum. The source reports about 63% completeness; missing months remain gaps and flagged months are retained. This is a historical tide-gauge archive, not a live tide reading, tsunami sensor or tsunami warning.</p></section>
+      <section class="content-card" style="margin-top:12px"><div class="cyclone-section-head"><h3>STORED CHENNAI MARINE MODEL SERIES · OPEN-METEO</h3><span>Recent model archive + forecast</span></div><div id="marineModelEvidenceStatus" class="info-strip">Loading stored hourly marine model values…</div><div class="two-col"><div><h4>HOURLY WAVE HEIGHT · METRES</h4><div class="chart-box"><canvas id="marineModelWaveChart"></canvas></div></div><div><h4>HOURLY SEA-SURFACE TEMPERATURE · °C</h4><div class="chart-box"><canvas id="marineModelSstChart"></canvas></div></div></div><p class="data-note">The stored series uses the provider-selected sea-grid cell near Chennai. Past hours are archived model output and future hours are forecast output. Neither is a direct buoy measurement, verified tide-gauge record or tsunami warning.</p></section>
       ${panel('7-DAY DAILY SEA-STATE OUTLOOK','Daily maxima from the selected marine model · not an official warning', '<div class="table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Wave max</th><th>Wind-wave max</th><th>Swell max</th><th>Wave period max</th></tr></thead><tbody>'+(dailyRows||'<tr><td colspan="5">Daily marine outlook unavailable.</td></tr>')+'</tbody></table></div>')}
       <div class="two-col">
         ${panel('OCEAN CURRENTS & WAVE DIRECTIONS','Directions use degrees clockwise from north',`<div class="coverage"><div class="hazard-row"><span>Current speed</span><strong>${num(cur.ocean_current_velocity)} km/h</strong></div><div class="hazard-row"><span>Current direction</span><strong>${num(cur.ocean_current_direction,0)}°</strong></div><div class="hazard-row"><span>Wave direction (from)</span><strong>${num(cur.wave_direction,0)}°</strong></div><div class="hazard-row"><span>Wind-wave direction (from)</span><strong>${num(cur.wind_wave_direction,0)}°</strong></div><div class="hazard-row"><span>Swell direction (from)</span><strong>${num(cur.swell_wave_direction,0)}°</strong></div><div class="hazard-row"><span>Swell period</span><strong>${num(cur.swell_wave_period)} s</strong></div><div class="hazard-row"><span>Swell peak period</span><strong>${num(cur.swell_wave_peak_period)} s</strong></div><div class="hazard-row"><span>Wind-wave period</span><strong>${num(cur.wind_wave_period)} s</strong></div><div class="hazard-row"><span>Wave peak period</span><strong>${num(cur.wave_peak_period)} s</strong></div><div class="hazard-row"><span>Secondary swell</span><strong>${num(hour.secondary_swell_wave_height?.[idx])} m</strong></div></div>`)}
@@ -3627,13 +3634,67 @@ function renderNoaaRawReportCharts(station) {
         <div class="list-row"><span>USGS earthquake catalogue</span><strong>${state.oceanQuakesFetchedAt?'CONNECTED · 24-HOUR FEED':'NOT VERIFIED'}</strong></div>
         <div class="list-row"><span>INSAT-3D/3DR thermal imagery</span><strong>MOSDAC VIEWER LINKED · HALF-HOURLY PRODUCT</strong></div>
         <div class="list-row"><span>INCOIS tide-gauge station directory</span><strong>${tideGauge.pageReachable?'DIRECTORY CONNECTED · '+(Number(tideGauge.stationCount)||0)+' TIMESTAMPED STATIONS':'NOT VERIFIED'}</strong></div>
-        <div class="list-row"><span>INCOIS / NOAA daily SST gridded dataset</span><strong>OFFICIAL ERDDAP DATASET LINKED · DAILY</strong></div>
+        <div class="list-row"><span>NOAA / INCOIS daily OISST gridded archive</span><strong>CATALOGUED · NOT INGESTED</strong></div><div class="list-row"><span>Open-Meteo marine hourly model archive / forecast</span><strong>STORED · 6 VARIABLES</strong></div>
         <div class="list-row"><span>INCOIS BPR live pressure series</span><strong>NOT CONNECTED</strong></div>
         <p class="data-note">The MOSDAC viewer supplies thermal infrared imagery; imagery is not itself a tsunami sensor. INCOIS tide-gauge information displayed here is station-directory metadata with last-reported times, not the measured sea-level values. The ERDDAP SST dataset is daily gridded data. The historical Chennai PSMSL station 205 monthly tide-gauge series is now ingested (1916–2023; about 63% source completeness). It is not a live gauge feed; live BPR measurements are still not connected. Model sea level is not a certified local tide prediction.</p>
         <p><a class="text-link" href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener noreferrer">Marine API documentation ↗</a> · <a class="text-link" href="https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson" target="_blank" rel="noopener noreferrer">USGS earthquake feed ↗</a> · <a class="text-link" href="https://worldview.earthdata.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA Worldview ↗</a> · <a class="text-link" href="https://tsunami.incois.gov.in/TEWS/" target="_blank" rel="noopener noreferrer">INCOIS tsunami warning ↗</a></p>
       </section>
 `;
   }
+  async function loadMarineModelEvidence() {
+    const status=$('marineModelEvidenceStatus');
+    if(!status)return;
+    if(!state.supabase){
+      status.textContent='Supabase is not connected; stored hourly marine model data could not be read.';
+      return;
+    }
+    status.textContent='Loading stored Open-Meteo marine model values…';
+    try{
+      const {data,error}=await state.supabase.from('marine_model_observations')
+        .select('valid_at,value,variable,record_kind,model_name,source_run_at,latitude,longitude')
+        .eq('dataset_key','open-meteo-marine-chennai-hourly')
+        .eq('region_key','chennai_nearshore_sea_grid')
+        .in('variable',['wave_height','sea_surface_temperature'])
+        .order('valid_at',{ascending:true})
+        .limit(1000);
+      if(error)throw error;
+      const rows=Array.isArray(data)?data:[];
+      if(!rows.length){
+        status.textContent='No stored hourly marine model rows were returned. This is not evidence of calm seas or safe coastal conditions.';
+        return;
+      }
+      const validTimes=[...new Set(rows.map(row=>String(row.valid_at)))].sort();
+      const makeSeries=(variable,kind)=>{
+        const byTime=new Map(rows.filter(row=>row.variable===variable&&row.record_kind===kind)
+          .map(row=>[String(row.valid_at),Number(row.value)]));
+        return validTimes.map(time=>byTime.has(time)?byTime.get(time):null);
+      };
+      if(rows.some(row=>row.variable==='wave_height')){
+        chart('marineModelWaveChart','line',validTimes.map(time=>time.slice(5,16)),[
+          {label:'Recent archived model output · wave height (m)',data:makeSeries('wave_height','recent_model_archive'),borderColor:'#45b9d6',pointRadius:0,tension:.12,spanGaps:false},
+          {label:'Forecast · wave height (m)',data:makeSeries('wave_height','forecast'),borderColor:'#e5a13b',pointRadius:0,tension:.12,spanGaps:false}
+        ],{scales:{y:{beginAtZero:true,title:{display:true,text:'Wave height (m)'}},x:{ticks:{maxTicksLimit:10}}}});
+      }
+      if(rows.some(row=>row.variable==='sea_surface_temperature')){
+        chart('marineModelSstChart','line',validTimes.map(time=>time.slice(5,16)),[
+          {label:'Recent archived model output · SST (°C)',data:makeSeries('sea_surface_temperature','recent_model_archive'),borderColor:'#45b9d6',pointRadius:0,tension:.12,spanGaps:false},
+          {label:'Forecast · SST (°C)',data:makeSeries('sea_surface_temperature','forecast'),borderColor:'#e5a13b',pointRadius:0,tension:.12,spanGaps:false}
+        ],{scales:{y:{title:{display:true,text:'Sea-surface temperature (°C)'}},x:{ticks:{maxTicksLimit:10}}}});
+      }
+      const grid=rows[0];
+      const latestRun=rows.map(row=>row.source_run_at).filter(Boolean).sort().at(-1)||'unknown';
+      const kinds=new Set(rows.map(row=>row.record_kind));
+      status.textContent=rows.length.toLocaleString('en-IN')+' stored hourly values · '+validTimes.length+' timestamps · '+
+        (kinds.has('recent_model_archive')?'recent archive':'')+
+        (kinds.has('recent_model_archive')&&kinds.has('forecast')?' + ':'')+
+        (kinds.has('forecast')?'forecast':'')+
+        ' · selected sea-grid '+Number(grid.latitude).toFixed(4)+', '+Number(grid.longitude).toFixed(4)+
+        ' · retrieved '+(latestRun==='unknown'?'unknown':new Date(latestRun).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+' IST.';
+    }catch(error){
+      status.innerHTML='<span class="warning-text">Stored marine model series could not be loaded: '+escapeHTML(error?.message||String(error))+'</span>';
+    }
+  }
+
   async function loadOceanData() {
     if(!state.supabase){state.oceanError='Supabase is not configured';statusToast('Supabase is required for the official-source check. Marine data may still load.',true);}
     const params=new URLSearchParams({
@@ -3746,10 +3807,12 @@ function renderNoaaRawReportCharts(station) {
     intelNotice('An event is mapped only when its source record contains verified latitude and longitude. Un-geocoded events and district aggregates remain tables; no location is invented. The page does not contain satellite-derived flood boundaries, live inundation or flood depth.','warning');
   }
   function landslideScreeningPage(){
-    return pageHeading('Landslide Susceptibility Screening','Review rainfall context and a local elevation-gradient sample before building a validated susceptibility model')+
-    '<div id="landslideTerrainStatus" class="info-strip">Sampling a small local elevation grid…</div><div id="landslideTerrainMetrics"></div><div class="intel-evidence-grid"><section class="content-card"><h3>RAINFALL CONTEXT · NEXT 7 DAYS</h3><div class="chart-box"><canvas id="landslideRainChart"></canvas></div></section><section class="content-card"><h3>MODEL INPUT READINESS</h3><div class="intel-list"><div><strong>Rainfall forecast</strong><span>'+((state.weather?.daily?.precipitation_sum||[]).length?'Available · gridded forecast':'Not loaded')+'</span></div><div><strong>Terrain slope / aspect</strong><span>Not connected as a validated raster</span></div><div><strong>Soil / geology</strong><span>Not connected or spatially matched</span></div><div><strong>Land cover / vegetation</strong><span>Needs provenance and spatial QC</span></div><div><strong>Historical landslide labels</strong><span>Not prepared as geocoded validation data</span></div></div></section></div>'+
+    return pageHeading('Landslide Susceptibility Screening','Review rainfall context, terrain sample and ERA5-Land soil-moisture history before building a validated susceptibility model')+
+    '<div id="landslideTerrainStatus" class="info-strip">Sampling a small local elevation grid…</div><div id="landslideTerrainMetrics"></div><div class="intel-evidence-grid"><section class="content-card"><h3>RAINFALL CONTEXT · NEXT 7 DAYS</h3><div class="chart-box"><canvas id="landslideRainChart"></canvas></div></section><section class="content-card"><h3>MODEL INPUT READINESS</h3><div class="intel-list"><div><strong>Rainfall forecast</strong><span>'+((state.weather?.daily?.precipitation_sum||[]).length?'Available · gridded forecast':'Not loaded')+'</span></div><div><strong>Terrain slope / aspect</strong><span>Not connected as a validated raster</span></div><div><strong>Soil moisture context</strong><span>ERA5-Land daily model estimates available; not in-situ probes</span></div><div><strong>Soil / geology</strong><span>Not connected or spatially matched</span></div><div><strong>Land cover / vegetation</strong><span>Needs provenance and spatial QC</span></div><div><strong>Historical landslide labels</strong><span>Not prepared as geocoded validation data</span></div></div></section></div>'+
+    '<section class="content-card" style="margin-top:12px"><h3>RECENT SOIL-MOISTURE CONTEXT · ERA5-LAND</h3><div id="landslideSoilStatus" class="info-strip">Loading daily soil-moisture model context…</div><div class="chart-box"><canvas id="landslideSoilMoistureChart"></canvas></div><p class="data-note">Daily gridded model estimates at about 0.1° resolution near the selected location. They are not field soil probes, do not represent slope stability, and are not a landslide probability.</p></section>'+
     intelNotice('The local slope approximation is calculated from a small elevation grid and is not a susceptibility raster. No landslide probability is produced. A defensible model still needs validated terrain, geology, soil, land-cover, drainage and geocoded event labels.','warning');
   }
+
   function riverIntelligencePage(){
     return pageHeading('River Intelligence','Inspect source water-level reports around the selected location, including timestamps and quality-review metadata','<button class="secondary-btn" id="refreshRiverIntel">↻ Load nearby river records</button>')+
     '<div id="riverIntelStatus" class="info-strip">Loading nearby river records…</div><div id="riverIntelMetrics"></div><div class="content-card" style="margin-top:14px"><h3>RECORDED WATER LEVEL · METRES</h3><div class="chart-box"><canvas id="riverLevelChart"></canvas></div></div><div id="riverIntelTable" style="margin-top:14px"></div>'+
@@ -4269,6 +4332,68 @@ function renderNoaaRawReportCharts(station) {
     }
   }
 
+  async function loadSoilWetnessContext(statusId, chartId) {
+    const status=$(statusId);
+    if(!status)return;
+    if(!state.supabase){
+      status.textContent='Supabase is not connected; ERA5-Land soil-moisture context is unavailable.';
+      return;
+    }
+    status.textContent='Loading recent ERA5-Land daily soil-moisture estimates…';
+    try{
+      const variables=[
+        'soil_moisture_0_to_7cm_mean',
+        'soil_moisture_7_to_28cm_mean',
+        'soil_moisture_28_to_100cm_mean',
+        'soil_moisture_0_to_100cm_mean'
+      ];
+      const since=new Date(Date.now()-180*24*60*60*1000).toISOString().slice(0,10)+'T00:00:00.000Z';
+      const {data,error}=await state.supabase.from('historical_climate_observations')
+        .select('observed_at,value,variable')
+        .eq('dataset_key','open-meteo-era5-land-chennai-daily')
+        .eq('region_key','chennai_reference_13.082_80.271')
+        .in('variable',variables)
+        .gte('observed_at',since)
+        .order('observed_at',{ascending:true})
+        .order('variable',{ascending:true})
+        .limit(1000);
+      if(error)throw error;
+      const rows=Array.isArray(data)?data:[];
+      if(!rows.length){
+        status.textContent='No ERA5-Land soil-moisture rows were returned for the recent 180-day window.';
+        return;
+      }
+      const labels=[...new Set(rows.map(row=>String(row.observed_at).slice(0,10)))].sort();
+      const valuesByVariable=new Map(variables.map(variable=>[variable,new Map()]));
+      rows.forEach(row=>{
+        const value=row.value===null||row.value===undefined?NaN:Number(row.value);
+        if(Number.isFinite(value)&&valuesByVariable.has(row.variable)){
+          valuesByVariable.get(row.variable).set(String(row.observed_at).slice(0,10),value);
+        }
+      });
+      const labelsText={
+        soil_moisture_0_to_7cm_mean:'0–7 cm surface',
+        soil_moisture_7_to_28cm_mean:'7–28 cm shallow',
+        soil_moisture_28_to_100cm_mean:'28–100 cm deeper',
+        soil_moisture_0_to_100cm_mean:'0–100 cm bulk layer'
+      };
+      const palette=['#3cb5d2','#5fc79c','#e5a13b','#a88ce0'];
+      const datasets=variables.map((variable,index)=>({
+        label:labelsText[variable],
+        data:labels.map(day=>valuesByVariable.get(variable).has(day)?valuesByVariable.get(variable).get(day):null),
+        borderColor:palette[index],pointRadius:0,tension:.12,spanGaps:false
+      })).filter(dataset=>dataset.data.some(value=>value!==null));
+      if(datasets.length){
+        chart(chartId,'line',labels,datasets,{
+          scales:{y:{beginAtZero:true,title:{display:true,text:'Volumetric soil water content (m³/m³)'}},x:{ticks:{maxTicksLimit:8}}}
+        });
+      }
+      status.textContent=rows.length.toLocaleString('en-IN')+' stored daily variable rows · '+labels.length+' distinct dates · latest '+labels[labels.length-1]+'. ERA5-Land ~0.1° gridded reanalysis; not a ground soil probe.';
+    }catch(error){
+      status.innerHTML='<span class="warning-text">Soil-moisture context unavailable: '+escapeHTML(error?.message||String(error))+'</span>';
+    }
+  }
+
   async function loadClimateArchiveEvidence(){
     const status=$('climateArchiveStatus');
     if(!status)return;
@@ -4484,7 +4609,12 @@ function renderNoaaRawReportCharts(station) {
       'Settings': settingsPage
     };
     view.innerHTML = (templates[state.page] || globalIntelligencePage)();
-    if(state.page==='Ocean & Tsunami')loadPsmSlChennai();
+    if(state.page==='Ocean & Tsunami'){
+      loadPsmSlChennai();
+      loadMarineModelEvidence();
+    }
+    if(state.page==='Landslide Susceptibility Screening')loadSoilWetnessContext('landslideSoilStatus','landslideSoilMoistureChart');
+    if(state.page==='Waterlogging & Stagnant Water')loadSoilWetnessContext('waterloggingSoilStatus','waterloggingSoilMoistureChart');
     const qualityMarkup=pageQualityNoticeMarkup();
     if(qualityMarkup){
       const primaryHeading=view.querySelector('.page-heading, .overview-heading, .api-page-heading');
