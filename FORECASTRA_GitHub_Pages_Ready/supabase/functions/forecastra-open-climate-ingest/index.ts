@@ -1,0 +1,439 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2.120.0/cors";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const ORIGIN = "https://muhamadroshan07-coder.github.io";
+const HEADERS = {
+  ...supabaseCorsHeaders,
+  "Access-Control-Allow-Origin": ORIGIN,
+  "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"],
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "86400",
+  "Vary": "Origin",
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: HEADERS });
+
+const POWER_LAT = 13.082;
+const POWER_LON = 80.271;
+const POWER_SOURCE = "NASA POWER native daily CSV";
+const PSMSL_SOURCE = "PSMSL RLR monthly data · station 205";
+const GISTEMP_SOURCE = "NASA GISTEMP v4 global L-OTI monthly CSV";
+
+function safeNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const result = Number(value);
+  return Number.isFinite(result) && result > -900 ? result : null;
+}
+
+function getPublishableKeys(): string[] {
+  const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.filter((value): value is string => typeof value === "string" && value.length > 0);
+      }
+      if (parsed && typeof parsed === "object") {
+        return Object.values(parsed).filter((value): value is string =>
+          typeof value === "string" && value.length > 0
+        );
+      }
+    } catch {
+      console.error("Could not parse SUPABASE_PUBLISHABLE_KEYS.");
+    }
+  }
+  return [
+    Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "",
+    Deno.env.get("SUPABASE_ANON_KEY") || "",
+  ].filter(Boolean);
+}
+
+function constantTimeMatch(candidate: string, expected: string): boolean {
+  if (!candidate || candidate.length !== expected.length) return false;
+  let difference = 0;
+  for (let index = 0; index < candidate.length; index++) {
+    difference |= candidate.charCodeAt(index) ^ expected.charCodeAt(index);
+  }
+  return difference === 0;
+}
+
+function hasValidPublishableKey(req: Request): boolean {
+  const supplied = req.headers.get("apikey") || "";
+  return getPublishableKeys().some((key) => constantTimeMatch(supplied, key));
+}
+
+function getDb() {
+  const url = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !serviceKey) throw new Error("Server database configuration is missing.");
+  return createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+async function fetchText(url: string, maximumBytes: number, accept: string): Promise<string> {
+  const response = await fetch(url, {
+    headers: { Accept: accept, "User-Agent": "FORECASTRA/1.0 (public environmental research)" },
+    signal: AbortSignal.timeout(90_000),
+    redirect: "follow",
+  });
+  if (!response.ok) throw new Error("Source returned HTTP " + response.status + ".");
+  const text = await response.text();
+  if (new TextEncoder().encode(text).length > maximumBytes) {
+    throw new Error("Source response exceeded the configured import limit.");
+  }
+  return text;
+}
+
+async function shouldSkipRecent(db: ReturnType<typeof createClient>, datasetKey: string, days: number) {
+  const { data, error } = await db
+    .from("historical_dataset_catalog")
+    .select("last_ingested_at")
+    .eq("dataset_key", datasetKey)
+    .maybeSingle();
+  if (error) throw new Error("Could not check the previous ingestion timestamp for " + datasetKey + ".");
+  if (!data?.last_ingested_at) return false;
+  const last = new Date(data.last_ingested_at).getTime();
+  return Number.isFinite(last) && Date.now() - last < days * 24 * 60 * 60 * 1000;
+}
+
+async function upsertBatches(
+  db: ReturnType<typeof createClient>,
+  table: string,
+  rows: Record<string, unknown>[],
+  onConflict: string,
+  batchSize = 400,
+) {
+  let written = 0;
+  for (let offset = 0; offset < rows.length; offset += batchSize) {
+    const batch = rows.slice(offset, offset + batchSize);
+    const { error } = await db.from(table).upsert(batch, { onConflict });
+    if (error) {
+      throw new Error("Could not upsert " + table + " rows " + offset + "–" +
+        (offset + batch.length - 1) + ": " + error.message);
+    }
+    written += batch.length;
+  }
+  return written;
+}
+
+async function updateCatalog(
+  db: ReturnType<typeof createClient>,
+  datasetKey: string,
+  update: Record<string, unknown>,
+) {
+  const { error } = await db.from("historical_dataset_catalog")
+    .update({ ...update, last_ingested_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq("dataset_key", datasetKey);
+  if (error) throw new Error("Could not update dataset provenance for " + datasetKey + ".");
+}
+
+async function ingestNasaPower(db: ReturnType<typeof createClient>) {
+  const datasetKey = "nasa-power-chennai-daily";
+  if (await shouldSkipRecent(db, datasetKey, 30)) {
+    return { dataset: datasetKey, status: "skipped_recently_ingested", inserted_or_updated: 0 };
+  }
+  const params = new URLSearchParams({
+    parameters: "T2M,T2M_MAX,T2M_MIN,PRECTOTCORR,RH2M,WS10M",
+    community: "AG",
+    longitude: String(POWER_LON),
+    latitude: String(POWER_LAT),
+    start: "19810101",
+    end: "20191231",
+    format: "JSON",
+    "time-standard": "UTC",
+  });
+  const raw = await fetchText(
+    "https://power.larc.nasa.gov/api/temporal/daily/point?" + params.toString(),
+    15_000_000,
+    "application/json",
+  );
+  const payload = JSON.parse(raw);
+  const parameters = payload?.properties?.parameter || {};
+  const dateKeys = Object.keys(parameters.T2M || {}).filter((key) => /^\d{8}$/.test(key)).sort();
+  if (!dateKeys.length) throw new Error("NASA POWER returned no daily temperature date keys.");
+  const rows = dateKeys.map((key) => {
+    const at = (name: string) => safeNumber(parameters[name]?.[key]);
+    return {
+      observation_date: key.slice(0, 4) + "-" + key.slice(4, 6) + "-" + key.slice(6, 8),
+      precipitation_mm_day: at("PRECTOTCORR"),
+      temperature_mean_c: at("T2M"),
+      temperature_max_c: at("T2M_MAX"),
+      temperature_min_c: at("T2M_MIN"),
+      relative_humidity_percent: at("RH2M"),
+      wind_speed_m_s: at("WS10M"),
+      latitude: POWER_LAT,
+      longitude: POWER_LON,
+      elevation_m: null,
+      source_dataset: POWER_SOURCE,
+    };
+  }).filter((row) =>
+    row.precipitation_mm_day !== null ||
+    row.temperature_mean_c !== null ||
+    row.temperature_max_c !== null ||
+    row.temperature_min_c !== null ||
+    row.relative_humidity_percent !== null ||
+    row.wind_speed_m_s !== null
+  );
+  const written = await upsertBatches(
+    db,
+    "historical_weather",
+    rows,
+    "observation_date,source_dataset,latitude,longitude",
+  );
+  const lastDate = rows[rows.length - 1]?.observation_date || "2019-12-31";
+  await updateCatalog(db, datasetKey, {
+    status: "available",
+    temporal_start: rows[0]?.observation_date || "1981-01-01",
+    metadata: {
+      latitude: POWER_LAT,
+      longitude: POWER_LON,
+      data_kind: "NASA POWER gridded/derived daily data; not ground-station measurements",
+      source_dataset: POWER_SOURCE,
+      source_api: "NASA POWER Daily Point API",
+      source_time_standard: "UTC",
+      parameter_units: {
+        T2M: "°C",
+        T2M_MAX: "°C",
+        T2M_MIN: "°C",
+        PRECTOTCORR: "mm/day",
+        RH2M: "%",
+        WS10M: "m/s",
+      },
+      historical_backfill_start: rows[0]?.observation_date || "1981-01-01",
+      historical_backfill_end: lastDate,
+      backfill_rows: written,
+      note: "Historical extension of the existing fixed Chennai reference-point series. Data are gridded/derived and are not airport station observations.",
+    },
+  });
+  return {
+    dataset: datasetKey,
+    status: "ingested",
+    inserted_or_updated: written,
+    start: rows[0]?.observation_date,
+    end: lastDate,
+    reference_point: { latitude: POWER_LAT, longitude: POWER_LON },
+  };
+}
+
+async function ingestGistemp(db: ReturnType<typeof createClient>) {
+  const datasetKey = "nasa-gistemp-v4";
+  if (await shouldSkipRecent(db, datasetKey, 7)) {
+    return { dataset: datasetKey, status: "skipped_recently_ingested", inserted_or_updated: 0 };
+  }
+  const csv = await fetchText(
+    "https://data.giss.nasa.gov/gistemp/tabledata_v4/GLB.Ts+dSST.csv",
+    2_000_000,
+    "text/csv,text/plain",
+  );
+  const lines = csv.replace(/^\uFEFF/, "").split(/\r?\n/);
+  const headerIndex = lines.findIndex((line) => /^\s*Year\s*,/i.test(line));
+  if (headerIndex < 0) throw new Error("NASA GISTEMP CSV header was not recognised.");
+  const rows: Record<string, unknown>[] = [];
+  const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  for (const line of lines.slice(headerIndex + 1)) {
+    if (!line.trim()) continue;
+    const fields = line.split(",").map((field) => field.trim());
+    const year = Number(fields[0]);
+    if (!Number.isInteger(year) || year < 1880) continue;
+    for (let monthIndex = 0; monthIndex < 12; monthIndex++) {
+      const sourceValue = fields[monthIndex + 1];
+      if (!sourceValue || sourceValue === "***") continue;
+      const value = Number(sourceValue);
+      if (!Number.isFinite(value)) continue;
+      const month = String(monthIndex + 1).padStart(2, "0");
+      rows.push({
+        dataset_key: datasetKey,
+        region_key: "global",
+        variable: "global_mean_surface_temperature_anomaly",
+        observed_at: year + "-" + month + "-01T00:00:00.000Z",
+        value,
+        unit: "°C",
+        data_kind: "NASA GISTEMP v4 estimated global land-ocean temperature anomaly",
+        anomaly_baseline: "1951-1980",
+        source_version: "GISTEMP v4",
+        source_record_id: year + "-" + month,
+        raw_row: { year, month, month_name: monthNames[monthIndex], source_value: sourceValue },
+      });
+    }
+  }
+  if (!rows.length) throw new Error("NASA GISTEMP contained no valid monthly anomaly rows.");
+  const written = await upsertBatches(
+    db,
+    "historical_climate_observations",
+    rows,
+    "dataset_key,region_key,variable,observed_at",
+  );
+  const last = String(rows[rows.length - 1].observed_at).slice(0, 10);
+  await updateCatalog(db, datasetKey, {
+    status: "available",
+    temporal_start: "1880-01-01",
+    temporal_end: last,
+    metadata: {
+      version: "GISTEMP v4",
+      baseline: "1951-1980",
+      spatial_support: "global land-ocean aggregate",
+      source_kind: "monthly global temperature anomaly estimate",
+      unit: "°C anomaly",
+      source_csv: "GLB.Ts+dSST.csv",
+      rows_imported: written,
+      latest_month: last,
+      note: "This is a global anomaly index, not a local Chennai temperature series or a ground-station observation.",
+    },
+  });
+  return {
+    dataset: datasetKey,
+    status: "ingested",
+    inserted_or_updated: written,
+    start: String(rows[0].observed_at).slice(0, 10),
+    end: last,
+  };
+}
+
+function monthFromDecimalYear(decimal: number) {
+  const year = Math.floor(decimal);
+  const month = Math.round((decimal - year) * 12 + 0.5);
+  if (month < 1 || month > 12) return null;
+  return { year, month };
+}
+
+async function ingestPsmslChennai(db: ReturnType<typeof createClient>) {
+  const datasetKey = "psmsl-chennai-205";
+  if (await shouldSkipRecent(db, datasetKey, 30)) {
+    return { dataset: datasetKey, status: "skipped_recently_ingested", inserted_or_updated: 0 };
+  }
+  const textBody = await fetchText(
+    "https://psmsl.org/data/obtaining/rlr.monthly.data/205.rlrdata",
+    500_000,
+    "text/plain",
+  );
+  const rows: Record<string, unknown>[] = [];
+  let missingMonths = 0;
+  let attentionRows = 0;
+  for (const line of textBody.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const parts = line.split(";").map((value) => value.trim());
+    if (parts.length < 4) continue;
+    const decimalYear = Number(parts[0]);
+    const level = Number(parts[1]);
+    const missingDays = Number(parts[2]);
+    const attentionFlag = parts[3];
+    if (!Number.isFinite(decimalYear) || decimalYear < 1800 || !Number.isFinite(level)) continue;
+    const monthParts = monthFromDecimalYear(decimalYear);
+    if (!monthParts) continue;
+    const month = String(monthParts.month).padStart(2, "0");
+    const observationMonth = monthParts.year + "-" + month;
+    const hasValue = level !== -99999;
+    if (!hasValue) missingMonths++;
+    if (attentionFlag && attentionFlag !== "000") attentionRows++;
+    rows.push({
+      decimal_year: decimalYear,
+      observation_month: observationMonth,
+      relative_sea_level_mm: hasValue ? level : null,
+      missing_days: Number.isFinite(missingDays) ? missingDays : null,
+      attention_flag: attentionFlag || null,
+      station_id: "205",
+      station_identity_status: "verified_psmsl_station_205",
+      source_dataset: PSMSL_SOURCE,
+    });
+  }
+  if (!rows.length) throw new Error("PSMSL returned no parsable monthly station rows.");
+  const written = await upsertBatches(
+    db,
+    "psmsl_observations",
+    rows,
+    "station_id,observation_month",
+  );
+  const numericRows = rows.filter((row) => row.relative_sea_level_mm !== null).length;
+  const first = String(rows[0].observation_month);
+  const last = String(rows[rows.length - 1].observation_month);
+  await updateCatalog(db, datasetKey, {
+    status: "available",
+    temporal_start: first + "-01",
+    temporal_end: last + "-01",
+    spatial_coverage: "Chennai tide gauge (PSMSL station 205; 13.1 N, 80.3 E)",
+    metadata: {
+      station_id: "205",
+      station_name: "CHENNAI",
+      latitude: 13.1,
+      longitude: 80.3,
+      source_series: "RLR monthly",
+      unit: "mm relative to PSMSL Revised Local Reference (RLR)",
+      reported_completeness_percent: 63,
+      total_month_rows: written,
+      numeric_month_rows: numericRows,
+      missing_month_rows: missingMonths,
+      attention_flag_rows: attentionRows,
+      time_start: first,
+      time_end: last,
+      source_dataset_url: "https://psmsl.org/data/obtaining/rlr.monthly.data/205.rlrdata",
+      station_page: "https://psmsl.org/data/obtaining/stations/205.php",
+      note: "This is a historical monthly tide-gauge series. RLR is a station reference datum, not absolute sea-surface height. Missing months and attention flags must remain visible. Not a real-time tsunami warning source.",
+    },
+  });
+  return {
+    dataset: datasetKey,
+    status: "ingested",
+    inserted_or_updated: written,
+    numeric_months: numericRows,
+    missing_months: missingMonths,
+    attention_flag_rows: attentionRows,
+    start: first,
+    end: last,
+  };
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("origin");
+  if (req.method === "OPTIONS") {
+    if (origin && origin !== ORIGIN) return new Response("Origin is not allowed.", { status: 403 });
+    return new Response(null, { status: 204, headers: HEADERS });
+  }
+  if (req.method !== "POST") return json({ error: "Use POST for fixed public-data ingestion." }, 405);
+  if (origin && origin !== ORIGIN) return json({ error: "Origin is not allowed." }, 403);
+  if (!hasValidPublishableKey(req)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
+
+  let body: Record<string, unknown>;
+  try {
+    const raw = await req.text();
+    if (new TextEncoder().encode(raw).length > 1_000) return json({ error: "Request is too large." }, 413);
+    body = raw ? JSON.parse(raw) : {};
+  } catch {
+    return json({ error: "The request body must be valid JSON." }, 400);
+  }
+  if (body.action !== "ingest_all") return json({ error: "Unsupported ingestion action." }, 400);
+
+  try {
+    const db = getDb();
+    const results: Record<string, unknown>[] = [];
+    const jobs = [
+      async () => await ingestNasaPower(db),
+      async () => await ingestGistemp(db),
+      async () => await ingestPsmslChennai(db),
+    ];
+    for (const job of jobs) {
+      try {
+        results.push(await job());
+      } catch (error) {
+        results.push({
+          status: "error",
+          message: error instanceof Error ? error.message.slice(0, 240) : "Dataset ingestion failed.",
+        });
+      }
+    }
+    const failures = results.filter((item) => item.status === "error").length;
+    return json({
+      ok: failures === 0,
+      checkedAt: new Date().toISOString(),
+      results,
+      note: "All imports are idempotent. Global, local gridded and tide-gauge datasets remain separate; no missing values are interpolated.",
+    }, failures === results.length ? 502 : 200);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Public data ingestion failed.";
+    console.error("forecastra-open-climate-ingest:", message);
+    return json({ error: message.slice(0, 260) }, 500);
+  }
+});
