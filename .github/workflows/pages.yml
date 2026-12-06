@@ -27,7 +27,7 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
-          grep -q "20261206-intelligence-lab-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261206-layer-audit-v3" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "topicModisVegetationQaChart" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Kelvin values converted" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "MODIS vegetation charts blocked until location provenance is reconciled" FORECASTRA_GitHub_Pages_Ready/docs/app.js
@@ -55,20 +55,53 @@ jobs:
           grep -q "Choose the correct IMERG run" FORECASTRA_GitHub_Pages_Ready/docs/app.js
 
           grep -q "Environmental Intelligence Lab" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "Data Trust Centre" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          ! grep -q 'data-page="Data Trust Centre"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "Weather Radar Intelligence" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Ensemble Forecasting" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Flood Inundation Mapping" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Forecast Validation Centre" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "not satellite-derived flood boundaries" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "does not contain satellite-derived flood boundaries" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "forecastra-intelligence-hub" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-intelligence-hub/index.ts
-          grep -q "function dataTrustCentrePage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          ! grep -q "function dataTrustCentrePage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function loadEnsembleModels" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function loadRiverIntelligence" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function loadFloodMapping" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function calculateRainScenario" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "data-globe-layer" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function toggleGlobeWmsLayer" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "MODIS_Terra_NDVI_8Day" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "MODIS_Combined_Thermal_Anomalies_All" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "data-thermal-aux-layer" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function setThermalAuxiliaryLayer" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "globe-layer-panel" FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           grep -q "forecast_verification_results" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-intelligence-hub/index.ts
+          grep -q 'data-page="Event Intelligence"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "function eventIntelligencePage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "ensemble-api.open-meteo.com/v1/ensemble" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "Landsat_WELD_NDVI_Global_Monthly" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function setThermalAuxiliaryLayer" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function loadMultiHazardWorkspace" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function loadLandslideTerrainContext" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function loadScientificReportEvidence" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function weatherProviderCrossCheckPanel" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "forecastra-weather-sources" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          ! grep -q "/api/weather-sources" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "forecastra-live-metar" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-live-metar/index.ts
+          grep -q "fetchOpenStreetMapContext" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-intelligence-hub/index.ts
+          grep -q "ungeocodedEvents" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-intelligence-hub/index.ts
+          node <<'NODE'
+          const fs = require('node:fs');
+          const source = fs.readFileSync('FORECASTRA_GitHub_Pages_Ready/docs/app.js', 'utf8');
+          const start = source.indexOf('function overviewPage()');
+          const end = source.indexOf('function apiStatusCompact()', start);
+          if (start < 0 || end < 0) throw new Error('Overview function boundaries not found');
+          const overview = source.slice(start, end);
+          for (const token of ['officialForecastWarningsMarkup()', 'overview-provider-section', 'overviewProvider2', 'overviewProvider3']) {
+            if (overview.includes(token)) throw new Error('Overview still contains removed element: ' + token);
+          }
+          NODE
 
   deploy:
     name: Deploy GitHub Pages
