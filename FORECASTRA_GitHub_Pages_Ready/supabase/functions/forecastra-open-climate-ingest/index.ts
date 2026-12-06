@@ -331,12 +331,11 @@ async function ingestNoaaOisst(db: ReturnType<typeof createClient>) {
     line.includes("time_coverage_end")
   );
   if (!coverageLine) throw new Error("NOAA OISST metadata did not publish a time_coverage_end value.");
-  const coverageFields = coverageLine.split(",").map((field) => field.trim().replace(/^"|"$/g, ""));
-  const coverageEnd = coverageFields[coverageFields.length - 1];
-  const endDate = coverageEnd.slice(0, 10);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate)) {
-    throw new Error("NOAA OISST coverage end date could not be parsed.");
+  const coverageMatch = coverageLine.match(/(\\d{4}-\\d{2}-\\d{2})T\\d{2}:\\d{2}:\\d{2}Z/);
+  if (!coverageMatch) {
+    throw new Error("NOAA OISST coverage end date could not be parsed from provider metadata.");
   }
+  const endDate = coverageMatch[1];
   const startDate = "1981-09-01";
   // OISST is daily at 12Z and the gridded sst variable has a depth dimension.
   // The nearest documented 0.25-degree ocean cell east of Chennai is selected.
