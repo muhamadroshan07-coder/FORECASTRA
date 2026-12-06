@@ -2278,7 +2278,7 @@ function renderNoaaRawReportCharts(station) {
       {name:'RainViewer',kind:'Radar tile overlay',status:'Optional',detail:'Public radar tiles. Availability can vary by provider.',symbol:'⌁'},
       {name:'Cesium ion',kind:'Globe assets · Terrain',status:state.config.cesiumToken?'Configured':'Optional',detail:state.config.cesiumToken?'A browser-visible token is configured; restrict it to this site.':'The globe can use its available fallback without a Cesium token.',symbol:'◎'}
     ];
-    const configuredCount=services.filter(s=>['Configured','Fetched this session'].includes(s.status)).length;
+    const configuredCount=services.filter(s=>['Configured','Fetched this session','Connected this session'].includes(s.status)).length;
     const cards=services.map(service=>`
       <article class="api-service-card"><div class="api-service-icon" aria-hidden="true">${service.symbol}</div>
         <div class="api-service-main"><div class="api-service-top"><h3>${service.name}</h3><span class="status-pill">${service.status}</span></div>
