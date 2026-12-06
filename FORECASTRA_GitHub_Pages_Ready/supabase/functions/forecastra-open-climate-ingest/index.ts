@@ -325,6 +325,10 @@ async function ingestEra5Daily(db: ReturnType<typeof createClient>) {
       spatial_resolution: "0.25 degree (~25 km)",
       temporal_resolution: "daily aggregates",
       variables: variableInfo.map(([variable]) => variable),
+      variables_not_returned_by_selected_product: [
+        "precipitation_sum", "wind_speed_10m_max",
+        "wind_gusts_10m_max", "et0_fao_evapotranspiration"
+      ],
       source: "Open-Meteo Historical Weather API",
       update_policy: "Weekly refresh; request end date is six UTC days behind run date to respect provider latency.",
       note: "ERA5 is a global atmospheric reanalysis. Missing variable-days are omitted because the destination value column is NOT NULL; their total is recorded here. Values are gridded estimates, not station measurements. Keep ERA5 separate from NASA POWER.",
@@ -354,10 +358,6 @@ async function ingestEra5Land(db: ReturnType<typeof createClient>) {
     ["temperature_2m_mean", "temperature_2m_mean", "°C"],
     ["temperature_2m_max", "temperature_2m_max", "°C"],
     ["temperature_2m_min", "temperature_2m_min", "°C"],
-    ["precipitation_sum", "precipitation_sum", "mm"],
-    ["wind_speed_10m_max", "wind_speed_10m_max", "km/h"],
-    ["wind_gusts_10m_max", "wind_gusts_10m_max", "km/h"],
-    ["et0_fao_evapotranspiration", "et0_fao_evapotranspiration", "mm"],
     ["soil_moisture_0_to_7cm_mean", "soil_moisture_0_to_7cm_mean", "m³/m³"],
     ["soil_moisture_7_to_28cm_mean", "soil_moisture_7_to_28cm_mean", "m³/m³"],
     ["soil_moisture_28_to_100cm_mean", "soil_moisture_28_to_100cm_mean", "m³/m³"],
@@ -447,7 +447,7 @@ async function ingestEra5Land(db: ReturnType<typeof createClient>) {
       variables: variableInfo.map(([variable]) => variable),
       source: "Open-Meteo Historical Weather API",
       update_policy: "Weekly refresh; request end date is six UTC days behind run time to respect provider latency.",
-      note: "ERA5-Land is gridded land reanalysis, not local station or soil-probe data. Soil moisture is a model estimate useful for regional context, not a direct assessment of a field or property.",
+      note: "ERA5-Land is gridded land reanalysis, not local station or soil-probe data. The stored fields are daily temperature and soil moisture/temperature; precipitation, wind and ET0 were not returned by the selected API product request and are not claimed here. Soil moisture is a model estimate, not a direct assessment of a field or property.",
     },
   });
   return {
