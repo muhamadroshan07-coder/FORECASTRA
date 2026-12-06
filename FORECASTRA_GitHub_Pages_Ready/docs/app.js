@@ -1937,7 +1937,7 @@
   function notifyNewOfficialAlerts(){
     const meta=state.indiaWarningMeta||{};
     if(!meta.ok||meta.stale)return;
-    const active=(state.officialAlerts||[]).filter(item=>item.status==='active');
+    const active=(state.officialAlerts||[]).filter(item=>item.status==='active'||item.status==='unknown');
     const idOf=item=>String(item.source_identifier||item.source_id||[item.source_sender,item.issued_at,item.headline].join('|'));
     const ids=active.map(idOf),key='forecastraSeenOfficialAlertIds';
     let seen;try{seen=JSON.parse(localStorage.getItem(key)||'null');}catch{seen=null;}
@@ -1996,7 +1996,7 @@
     const place=parts[0]||state.location.name||'selected location';
     const region=parts.slice(1).filter(value=>!/^india$/i.test(value)).join(' ');
     const matches=item=>{
-      const area=String(item.affected_area||'').toLowerCase();
+      const area=[item.affected_area,item.original_message,item.original_description,item.original_instruction].filter(Boolean).join(' ').toLowerCase();
       const city=place.toLowerCase(),stateName=region.toLowerCase();
       const nationwide=area.includes('all india')||area.includes('nationwide')||area.trim()==='india';
       return nationwide||(city.length>=4&&area.includes(city))||(stateName.length>=4&&area.includes(stateName));
@@ -2010,7 +2010,8 @@
       const message=item.original_message||item.headline||'Original issuer message not supplied';
       const link=item.source_url&&/^https:\/\/sachet\.ndma\.gov\.in\//.test(item.source_url)?item.source_url:'https://sachet.ndma.gov.in/';
       const time=value=>value?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'Not supplied';
-      return '<article class="forecast-official-card"><div class="forecast-official-meta"><strong>'+escapeHTML(item.hazard_type||item.event_name||'Official warning')+'</strong><span>'+escapeHTML(item.severity||'Severity not specified')+'</span></div><p class="forecast-official-message">'+escapeHTML(message)+'</p>'+(item.original_description?'<p>'+escapeHTML(item.original_description)+'</p>':'')+(item.original_instruction?'<p class="forecast-official-instruction"><strong>ISSUER INSTRUCTION:</strong> '+escapeHTML(item.original_instruction)+'</p>':'')+'<div class="forecast-official-details"><span>Issuer: '+escapeHTML(item.source_sender||item.source_agency||'NDMA SACHET')+'</span><span>Area: '+escapeHTML(item.affected_area||'Not specified')+'</span><span>Issued: '+escapeHTML(time(item.source_sent_at||item.issued_at))+'</span><span>Expires: '+escapeHTML(time(item.expires_at))+'</span></div><a class="text-link" href="'+escapeHTML(link)+'" target="_blank" rel="noopener noreferrer">Original official bulletin ↗</a></article>';
+      const validity=item.status==='active'?'ACTIVE · EXPIRY VERIFIED':'VALIDITY NOT VERIFIED';
+      return '<article class="forecast-official-card"><div class="forecast-official-meta"><strong>'+escapeHTML(item.hazard_type||item.event_name||'Official warning')+'</strong><span>'+escapeHTML(validity)+' · '+escapeHTML(item.severity||'Severity not specified')+'</span></div><p class="forecast-official-message">'+escapeHTML(message)+'</p>'+(item.original_description?'<p>'+escapeHTML(item.original_description)+'</p>':'')+(item.original_instruction?'<p class="forecast-official-instruction"><strong>ISSUER INSTRUCTION:</strong> '+escapeHTML(item.original_instruction)+'</p>':'')+'<div class="forecast-official-details"><span>Issuer: '+escapeHTML(item.source_sender||item.source_agency||'NDMA SACHET')+'</span><span>Area: '+escapeHTML(item.affected_area||'Not specified')+'</span><span>Issued: '+escapeHTML(time(item.source_sent_at||item.issued_at))+'</span><span>Expires: '+escapeHTML(time(item.expires_at))+'</span></div><a class="text-link" href="'+escapeHTML(link)+'" target="_blank" rel="noopener noreferrer">Original official bulletin ↗</a></article>';
     }).join('');
     return '<section class="forecast-official-section"><div class="forecast-official-heading"><span>ACTIVE OFFICIAL WARNINGS · MATCHED TO '+escapeHTML(place.toUpperCase())+'</span><a href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener noreferrer">All India SACHET ↗</a></div>'+cards+'</section>';
   }
