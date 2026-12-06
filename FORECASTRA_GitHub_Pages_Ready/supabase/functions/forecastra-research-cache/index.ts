@@ -38,7 +38,7 @@ async function radar(db: ReturnType<typeof createClient>) {
     throw new Error("RainViewer returned an untrusted tile host.");
   }
   const frames = (Array.isArray(payload?.radar?.past) ? payload.radar.past : [])
-    .filter((frame: any) => Number.isFinite(Number(frame?.time)) && /^\/v\d+\/radar\/\d+$/.test(String(frame?.path || "")))
+    .filter((frame: any) => Number.isFinite(Number(frame?.time)) && /^\/v\d+\/radar\/[a-f0-9]+$/.test(String(frame?.path || "")))
     .slice(-48);
   if (!frames.length) throw new Error("No valid past radar frames are available.");
   const fetchedAt = new Date().toISOString();
