@@ -2962,24 +2962,87 @@ function renderNoaaRawReportCharts(station) {
   }
   async function loadEnsembleModels(){
     const status=$('ensembleStatus'),metrics=$('ensembleMetrics'),table=$('ensembleTable');if(!status)return;
-    status.textContent='Requesting model output for '+state.location.name+'…';
-    const models=[{id:'ecmwf_ifs025',name:'ECMWF IFS 0.25°'},{id:'ncep_gfs_global',name:'NCEP GFS Global'},{id:'icon_global',name:'DWD ICON Global'}];
-    const result=await Promise.allSettled(models.map(async model=>{
-      const p=new URLSearchParams({latitude:String(state.location.lat),longitude:String(state.location.lon),models:model.id,hourly:'temperature_2m,precipitation,wind_speed_10m',forecast_hours:'48',timezone:'auto',wind_speed_unit:'kmh',precipitation_unit:'mm'});
-      const r=await fetch('https://api.open-meteo.com/v1/forecast?'+p.toString(),{cache:'no-store'}),body=await r.json().catch(()=>({}));
-      if(!r.ok)throw new Error(body.reason||'HTTP '+r.status);if(!Array.isArray(body.hourly?.time))throw new Error('Hourly output missing');return {...model,payload:body};
+    status.textContent='Requesting ensemble-member output for '+state.location.name+'…';
+    const models=[
+      {id:'ecmwf_ifs025_ensemble',name:'ECMWF IFS Ensemble'},
+      {id:'ncep_gefs025',name:'NCEP GEFS 0.25°'},
+      {id:'dwd_icon_global_eps',name:'DWD ICON Global EPS'}
+    ];
+    const results=await Promise.allSettled(models.map(async model=>{
+      const p=new URLSearchParams({
+        latitude:String(state.location.lat),
+        longitude:String(state.location.lon),
+        models:model.id,
+        hourly:'temperature_2m,precipitation,wind_speed_10m',
+        forecast_hours:'48',
+        timezone:'Asia/Kolkata',
+        wind_speed_unit:'kmh',
+        precipitation_unit:'mm'
+      });
+      const response=await fetch('https://ensemble-api.open-meteo.com/v1/ensemble?'+p.toString(),{
+        cache:'no-store',
+        signal:AbortSignal.timeout(20000)
+      });
+      const body=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(body.reason||body.message||'HTTP '+response.status);
+      if(!Array.isArray(body.hourly?.time))throw new Error('Hourly ensemble time axis missing');
+      const hourly=body.hourly;
+      const collect=field=>Object.keys(hourly)
+        .filter(key=>new RegExp('^'+field+'_member\\d+$').test(key))
+        .sort()
+        .map(key=>hourly[key]);
+      const temperatureMembers=collect('temperature_2m');
+      const rainMembers=collect('precipitation');
+      const windMembers=collect('wind_speed_10m');
+      if(!temperatureMembers.length)throw new Error('No temperature ensemble-member arrays were returned');
+      const calculate=members=>hourly.time.map((_,index)=>{
+        const values=members.map(member=>Number(member?.[index])).filter(Number.isFinite).sort((a,b)=>a-b);
+        if(!values.length)return {mean:null,p10:null,p50:null,p90:null,count:0};
+        const q=quantile=>values[Math.min(values.length-1,Math.max(0,Math.ceil(quantile*values.length)-1))];
+        return {mean:values.reduce((total,value)=>total+value,0)/values.length,p10:q(.1),p50:q(.5),p90:q(.9),count:values.length};
+      });
+      return {
+        ...model,
+        payload:body,
+        members:{temperature:temperatureMembers.length,precipitation:rainMembers.length,wind:windMembers.length},
+        temperature:calculate(temperatureMembers),
+        precipitation:calculate(rainMembers),
+        wind:calculate(windMembers)
+      };
     }));
-    const success=result.filter(r=>r.status==='fulfilled').map(r=>r.value),failures=result.map((r,i)=>r.status==='rejected'?models[i].name+': '+(r.reason?.message||'unavailable'):null).filter(Boolean);state.ensembleData=success;
-    if(!success.length){status.innerHTML='<span class="warning-text">No model returned usable output. '+escapeHTML(failures.join(' · '))+'</span>';return;}
+    const success=results.filter(result=>result.status==='fulfilled').map(result=>result.value);
+    const failures=results.map((result,index)=>result.status==='rejected'?models[index].name+': '+(result.reason?.message||'unavailable'):null).filter(Boolean);
+    state.ensembleData=success;
+    if(!success.length){
+      status.innerHTML='<span class="warning-text">No ensemble model returned usable member output. '+escapeHTML(failures.join(' · '))+'</span>';
+      metrics.innerHTML='';
+      table.innerHTML='';
+      return;
+    }
     const times=success[0].payload.hourly.time;
-    const series=field=>success.map(m=>{const lookup=new Map(m.payload.hourly.time.map((t,i)=>[t,m.payload.hourly[field]?.[i]??null]));return {label:m.name,data:times.map(t=>lookup.has(t)?lookup.get(t):null),borderWidth:2,pointRadius:0,tension:.15};});
-    chart('ensembleTemperatureChart','line',times.map(t=>String(t).slice(5,16)),series('temperature_2m'),{scales:{y:{title:{display:true,text:'Temperature (°C)'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:8}}}});
-    chart('ensembleRainChart','line',times.map(t=>String(t).slice(5,16)),series('precipitation'),{scales:{y:{beginAtZero:true,title:{display:true,text:'Precipitation (mm/hour)'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:8}}}});
-    const spread=times.map(t=>success.map(m=>{const i=m.payload.hourly.time.indexOf(t);return Number(m.payload.hourly.temperature_2m?.[i]);}).filter(Number.isFinite)).filter(v=>v.length>1).map(v=>Math.max(...v)-Math.min(...v));
-    const avg=spread.length?spread.reduce((a,b)=>a+b,0)/spread.length:null;
-    metrics.innerHTML='<div><span>MODELS RETURNED</span><strong>'+success.length+' / '+models.length+'</strong></div><div><span>LOCATION</span><strong>'+escapeHTML(state.location.name)+'</strong></div><div><span>MEAN TEMPERATURE SPREAD</span><strong>'+(avg===null?'Not available':avg.toFixed(2)+' °C')+'</strong></div><div><span>HORIZON</span><strong>48 hourly steps</strong></div>';
-    table.innerHTML='<section class="content-card"><h3>MODEL RESPONSE STATUS</h3><div class="intel-list">'+models.map(m=>{const ok=success.find(s=>s.id===m.id),fail=failures.find(s=>s.startsWith(m.name));return '<div><strong>'+escapeHTML(m.name)+'</strong><span>'+(ok?'Returned '+ok.payload.hourly.time.length+' hourly steps':escapeHTML(fail||'Unavailable'))+'</span></div>';}).join('')+'</div></section>';
-    status.textContent='Retrieved '+success.length+' of '+models.length+' model streams at '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.'+(failures.length?' Some models were unavailable.':'');
+    const makeSeries=field=>success.map(model=>({
+      label:model.name+' · member mean',
+      data:model[field].map(point=>point.mean),
+      borderWidth:2,
+      pointRadius:0,
+      tension:.15
+    }));
+    chart('ensembleTemperatureChart','line',times.map(value=>String(value).slice(5,16)),makeSeries('temperature'),{
+      scales:{y:{title:{display:true,text:'Temperature (°C)'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:8}}}
+    });
+    chart('ensembleRainChart','line',times.map(value=>String(value).slice(5,16)),makeSeries('precipitation'),{
+      scales:{y:{beginAtZero:true,title:{display:true,text:'Precipitation (mm/hour)'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:8}}}
+    });
+    const spread=success.flatMap(model=>model.temperature.map(point=>point.p90!==null&&point.p10!==null?point.p90-point.p10:null)).filter(Number.isFinite);
+    const averageSpread=spread.length?spread.reduce((total,value)=>total+value,0)/spread.length:null;
+    const totalMembers=success.reduce((total,model)=>total+model.members.temperature,0);
+    metrics.innerHTML='<div><span>MODELS RETURNED</span><strong>'+success.length+' / '+models.length+'</strong></div><div><span>LOCATION</span><strong>'+escapeHTML(state.location.name)+'</strong></div><div><span>TEMPERATURE MEMBERS</span><strong>'+totalMembers+'</strong></div><div><span>MEAN WITHIN-MODEL P10–P90 SPREAD</span><strong>'+(averageSpread===null?'Not available':averageSpread.toFixed(2)+' °C')+'</strong></div>';
+    table.innerHTML='<section class="content-card"><h3>ENSEMBLE MEMBER COVERAGE</h3><div class="intel-list">'+models.map(model=>{
+      const returned=success.find(item=>item.id===model.id);
+      const failure=failures.find(item=>item.startsWith(model.name));
+      return '<div><strong>'+escapeHTML(model.name)+'</strong><span>'+(returned?'Temperature '+returned.members.temperature+' · precipitation '+returned.members.precipitation+' · wind '+returned.members.wind+' members':escapeHTML(failure||'Unavailable'))+'</span></div>';
+    }).join('')+'</div></section>';
+    status.textContent='Retrieved '+success.length+' of '+models.length+' ensemble-model feeds at '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.'+(failures.length?' Some feeds were unavailable.':'');
   }
   async function loadFloodMapping(){
     const status=$('floodMapStatus'),metrics=$('floodMapMetrics'),table=$('floodEventTable');if(!status)return;status.textContent='Retrieving geocoded historical flood inventory…';
