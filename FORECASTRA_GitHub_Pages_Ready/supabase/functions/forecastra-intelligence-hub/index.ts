@@ -92,31 +92,85 @@ async function river(db: ReturnType<typeof createClient>, lat: number, lon: numb
   return { location: { latitude: lat, longitude: lon }, records: data || [], note: "Raw source records within a 1.25° bounding box. Records may contain repeated runs or quality-review flags; no flood threshold is inferred." };
 }
 async function flood(db: ReturnType<typeof createClient>) {
-  const [events, area, impact] = await Promise.all([
+  const selection = "uei,start_date,end_date,duration_days,main_cause,location,districts,state,latitude,longitude,severity,area_affected,event_source,event_source_id";
+  const [geocoded, unlocated, area, impact, inventoryCount, geocodedCount] = await Promise.all([
     db.from("india_flood_inventory")
-      .select("uei,start_date,end_date,duration_days,main_cause,location,districts,state,latitude,longitude,severity,area_affected,event_source,event_source_id")
+      .select(selection)
       .not("latitude", "is", null).not("longitude", "is", null)
-      .order("created_at", { ascending: false }).limit(500),
+      .order("start_date", { ascending: false, nullsFirst: false }).limit(500),
+    db.from("india_flood_inventory")
+      .select(selection)
+      .or("latitude.is.null,longitude.is.null")
+      .order("start_date", { ascending: false, nullsFirst: false }).limit(100),
     db.from("district_flooded_area")
       .select("Dist_Name,Percent_Flooded_Area,Parmanent_Water,Corrected_Percent_Flooded_Area,import_source")
       .order("Corrected_Percent_Flooded_Area", { ascending: false, nullsFirst: true }).limit(100),
     db.from("district_flood_impact")
       .select("Dist_Name,Human_fatality,Human_injured,Population,Mean_Flood_Duration,import_source")
-      .limit(100)
+      .order("Dist_Name").limit(100),
+    exactCount(db, "india_flood_inventory"),
+    db.from("india_flood_inventory").select("*", { count: "exact", head: true })
+      .not("latitude", "is", null).not("longitude", "is", null)
   ]);
-  if (events.error) throw new Error("Flood inventory request failed: " + events.error.message);
+  if (geocoded.error) throw new Error("Geocoded flood inventory request failed: " + geocoded.error.message);
+  if (unlocated.error) throw new Error("Un-geocoded flood inventory request failed: " + unlocated.error.message);
   if (area.error) throw new Error("District flooded-area request failed: " + area.error.message);
   if (impact.error) throw new Error("District flood-impact request failed: " + impact.error.message);
+  if (geocodedCount.error) throw new Error("Could not count geocoded flood records: " + geocodedCount.error.message);
+  const geocodedRows = geocoded.data || [];
+  const unlocatedRows = unlocated.data || [];
   return {
-    events: events.data || [],
+    inventoryCount,
+    geocodedCount: Number(geocodedCount.count || 0),
+    ungeocodedCount: Math.max(0, inventoryCount - Number(geocodedCount.count || 0)),
+    events: geocodedRows,
+    ungeocodedEvents: unlocatedRows,
     districtArea: area.data || [],
     districtImpact: impact.data || [],
-    note: "Inventory records and district summary tables are historical imported datasets. Points are event locations, not remotely sensed flood boundaries or live inundation."
+    note: "India Flood Inventory and district summaries are historical imported datasets. Only records with source coordinates are mapped; un-geocoded records are shown in tables, not assigned inferred points. No remote-sensing flood boundaries or live inundation are included."
   };
+}async function fetchOpenStreetMapContext(lat: number, lon: number) {
+  const query = `[out:json][timeout:12];(way(around:2500,${lat},${lon})["highway"~"motorway|trunk|primary|secondary|tertiary|residential|unclassified|service"];way(around:2500,${lat},${lon})["bridge"];);out center tags;`;
+  try {
+    const response = await fetch("https://overpass-api.de/api/interpreter", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", Accept: "application/json" },
+      body: new URLSearchParams({ data: query }).toString(),
+      signal: AbortSignal.timeout(15_000)
+    });
+    if (!response.ok) throw new Error("Overpass returned HTTP " + response.status);
+    const payload = await response.json();
+    const features = (Array.isArray(payload?.elements) ? payload.elements : []).flatMap((element: any) => {
+      const latitude = finite(element?.center?.lat);
+      const longitude = finite(element?.center?.lon);
+      if (latitude === null || longitude === null) return [];
+      const tags = element?.tags || {};
+      return [{
+        osmId: element.id ?? null,
+        latitude,
+        longitude,
+        name: tags.name || tags.ref || null,
+        highway: tags.highway || null,
+        bridge: tags.bridge || null,
+        surface: tags.surface || null,
+        lanes: tags.lanes || null,
+        access: tags.access || null
+      }];
+    }).slice(0, 250);
+    return { status: features.length ? "retrieved" : "no_tagged_features_returned", features, checkedAt: new Date().toISOString() };
+  } catch (error) {
+    return {
+      status: "unavailable",
+      features: [],
+      checkedAt: new Date().toISOString(),
+      error: String(error instanceof Error ? error.message : error).slice(0, 180)
+    };
+  }
 }
+
 async function infrastructure(db: ReturnType<typeof createClient>, lat: number, lon: number) {
   const delta = 0.20;
-  const [waterways, waterBodies, drainageCount] = await Promise.all([
+  const [waterways, waterBodies, drainageCount, osm] = await Promise.all([
     db.from("waterway_vertices")
       .select("source_row_number,feature_id,waterway_type,name,latitude,longitude,geometry_note")
       .gte("latitude", lat - delta).lte("latitude", lat + delta)
@@ -125,7 +179,8 @@ async function infrastructure(db: ReturnType<typeof createClient>, lat: number, 
       .select("source_row_number,feature_id,natural,water,name,latitude,longitude,geometry_note")
       .gte("latitude", lat - delta).lte("latitude", lat + delta)
       .gte("longitude", lon - delta).lte("longitude", lon + delta).limit(350),
-    exactCount(db, "drainage_infrastructure")
+    exactCount(db, "drainage_infrastructure"),
+    fetchOpenStreetMapContext(lat, lon)
   ]);
   if (waterways.error) throw new Error("Waterway vertex request failed: " + waterways.error.message);
   if (waterBodies.error) throw new Error("Water-feature vertex request failed: " + waterBodies.error.message);
@@ -135,10 +190,13 @@ async function infrastructure(db: ReturnType<typeof createClient>, lat: number, 
     waterways: waterways.data || [],
     waterBodies: waterBodies.data || [],
     drainageRecords: drainageCount,
-    note: "Waterway and water-body records are source geometry vertices, not complete connected network lines. Drainage records are counted but not mapped because their source geometry needs a reviewed geometry-export pipeline."
+    osmFeatures: osm.features,
+    osmStatus: osm.status,
+    osmError: osm.error || null,
+    osmCheckedAt: osm.checkedAt,
+    note: "Waterway and water-body records are source geometry vertices, not connected network lines. OpenStreetMap results are tagged road/bridge feature centroids, not engineering condition inspections. The drainage count is an imported inventory total; it is not a mapped or capacity-checked drainage network."
   };
-}
-Deno.serve(async (req: Request) => {
+}Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return json({ error: "POST required." }, 405);
   try {
