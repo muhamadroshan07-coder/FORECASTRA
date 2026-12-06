@@ -2946,6 +2946,35 @@ function renderNoaaRawReportCharts(station) {
       status.textContent='Database counts checked '+new Date(data.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST. Empty validation tables mean not evaluated, not zero error.';
     }catch(error){status.innerHTML='<span class="warning-text">Could not read validation counts: '+escapeHTML(error?.message||String(error))+'</span>';}
   }
+  async function loadEventIntelligence(){
+    const status=$('eventIntelligenceStatus'),metrics=$('eventIntelligenceMetrics'),sources=$('eventIntelligenceSources'),table=$('eventIntelligenceTable');
+    if(!status)return;
+    if(!state.supabase?.functions?.invoke){status.textContent='Supabase is not connected; global event feeds cannot be requested.';return;}
+    status.textContent='Requesting the current 30-day global event register…';
+    try{
+      const {data,error}=await state.supabase.functions.invoke('forecastra-multihazard',{body:{mode:'current'}});
+      if(error)throw new Error(error.message||'Global event request failed.');
+      if(data?.error)throw new Error(data.error);
+      state.eventIntelData=data;
+      const records=Array.isArray(data.records)?data.records:[],feed=Array.isArray(data.sources)?data.sources:[];
+      const byHazard=data.summary?.byHazard||{};
+      metrics.innerHTML='<div class="metric-grid">'+metric('EVENT RECORDS',records.length,'','Selected 30-day window')+metric('SOURCES RETURNED',feed.filter(x=>x.ok).length+'/'+feed.length,'','Source retrieval checks')+metric('EARTHQUAKES',byHazard.Earthquake||0,'','USGS event records')+metric('FLOOD EVENTS',byHazard.Flood||0,'','GDACS event records')+'</div>';
+      const map=intelMapCreate('eventIntelligenceMap',[20,78],4);
+      if(map){
+        records.forEach(record=>{
+          const geometry=record.geometry;
+          if(!geometry||!Number.isFinite(Number(geometry.lat))||!Number.isFinite(Number(geometry.lon)))return;
+          L.circleMarker([Number(geometry.lat),Number(geometry.lon)],{radius:5,color:'#39b9db',weight:1,fillOpacity:.75})
+            .addTo(map).bindPopup('<strong>'+escapeHTML(record.title||record.hazard||'Event')+'</strong><br>'+escapeHTML(record.source||'Source unavailable')+'<br>'+escapeHTML(record.area||'Area not supplied'));
+        });
+      }
+      sources.innerHTML='<h3>FEED CONNECTIVITY</h3><div class="intel-list">'+feed.map(source=>'<div><strong>'+escapeHTML(source.name)+'</strong><span>'+(source.ok?'Retrieved successfully':'Unavailable')+(source.error?' · '+escapeHTML(source.error):'')+'</span></div>').join('')+'</div>';
+      const rows=records.slice(0,100).map(record=>'<tr><td>'+escapeHTML(record.title||record.hazard||'Event')+'</td><td>'+escapeHTML(record.hazard||'—')+'</td><td>'+escapeHTML(record.source||'—')+'</td><td>'+escapeHTML(record.severity||'Not supplied')+'</td><td>'+escapeHTML(record.area||'Not supplied')+'</td><td>'+(record.issuedAt?escapeHTML(new Date(record.issuedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not supplied')+'</td><td><a class="text-link" href="'+escapeHTML(record.url||'https://www.gdacs.org/')+'" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>').join('');
+      table.innerHTML='<section class="content-card"><h3>EVENT REGISTER · FIRST 100</h3><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>EVENT</th><th>HAZARD</th><th>SOURCE</th><th>SEVERITY</th><th>AREA</th><th>TIME · IST</th><th>LINK</th></tr></thead><tbody>'+(rows||'<tr><td colspan="7" class="empty-cell">No records returned in this window. This is not an all-clear.</td></tr>')+'</tbody></table></div></section>';
+      status.textContent='Event register retrieved '+(data.from||'')+' to '+(data.to||'')+' · checked '+new Date(data.fetchedAt||Date.now()).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.';
+    }catch(error){status.innerHTML='<span class="warning-text">Event intelligence unavailable: '+escapeHTML(error?.message||String(error))+'</span>';}
+  }
+
   async function loadWeatherRadar(){
     const status=$('weatherRadarStatus'),select=$('radarFrameSelect'),time=$('radarFrameTime');if(!status||!select)return;
     status.textContent='Retrieving RainViewer radar frame index…';
