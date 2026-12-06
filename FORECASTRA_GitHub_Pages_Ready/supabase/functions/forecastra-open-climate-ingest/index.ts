@@ -880,19 +880,28 @@ async function ingestPsmslChennai(db: ReturnType<typeof createClient>) {
   };
 }
 
-async function ingestNoaaGhcnDaily(db: ReturnType<typeof createClient>) {
+async function ingestNoaaGhcnDaily(
+  db: ReturnType<typeof createClient>,
+  requestedStartYear = 2016,
+  requestedEndYear: number | null = null,
+  skipIfRecentlyIngested = true,
+) {
   const datasetKey = "noaa-ghcnd-madras-minambakkam";
-  if (await shouldSkipRecent(db, datasetKey, 7)) {
+  if (skipIfRecentlyIngested && await shouldSkipRecent(db, datasetKey, 7)) {
     return { dataset: datasetKey, status: "skipped_recently_ingested", inserted_or_updated: 0 };
   }
   const stationId = "IN020040900";
   const stationName = "MADRAS MINAMBAKKAM";
   const latitude = 13.0;
   const longitude = 80.183;
-  const firstYear = 1901;
   const latestAllowedDay = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000);
-  const requestedEndDate = latestAllowedDay.toISOString().slice(0, 10);
-  const lastRequestedYear = Number(requestedEndDate.slice(0, 4));
+  const providerRequestEnd = latestAllowedDay.toISOString().slice(0, 10);
+  const startYear = Math.max(1901, Math.min(2026, Number(requestedStartYear)));
+  const endYear = Math.max(startYear, Math.min(2026, Number(requestedEndYear ?? Number(providerRequestEnd.slice(0, 4)))));
+  if (!Number.isInteger(startYear) || !Number.isInteger(endYear) || endYear - startYear > 10) {
+    throw new Error("NOAA GHCNd windows must be valid years from 1901 to 2026 and no longer than 11 calendar years.");
+  }
+
   const numericCounts: Record<string, number> = { PRCP: 0, TAVG: 0, TMAX: 0, TMIN: 0 };
   const qualityExcludedCounts: Record<string, number> = { PRCP: 0, TAVG: 0, TMAX: 0, TMIN: 0 };
   const firstDateByElement: Record<string, string> = {};
@@ -901,12 +910,17 @@ async function ingestNoaaGhcnDaily(db: ReturnType<typeof createClient>) {
   let totalWritten = 0;
   let missingElementSlots = 0;
   let tracePrecipitationRows = 0;
+  let firstAvailableDate = "";
+  let lastAvailableDate = "";
 
-  for (let windowYear = firstYear; windowYear <= lastRequestedYear; windowYear += 10) {
+  for (let windowYear = startYear; windowYear <= endYear; windowYear += 10) {
     const windowStart = String(windowYear) + "-01-01";
     const calendarEnd = new Date(Date.UTC(windowYear + 10, 0, 1) - 24 * 60 * 60 * 1000)
       .toISOString().slice(0, 10);
-    const windowEnd = calendarEnd < requestedEndDate ? calendarEnd : requestedEndDate;
+    const requestedWindowEnd = calendarEnd < providerRequestEnd ? calendarEnd : providerRequestEnd;
+    const windowEnd = endYear < Number(providerRequestEnd.slice(0, 4)) && windowYear + 9 >= endYear
+      ? String(endYear) + "-12-31"
+      : requestedWindowEnd;
     const params = new URLSearchParams({
       dataset: "daily-summaries",
       stations: stationId,
@@ -936,12 +950,10 @@ async function ingestNoaaGhcnDaily(db: ReturnType<typeof createClient>) {
 
       for (const element of elements) {
         const rawValue = safeNumber(record[element]);
-        const attributes = String(record[element + "_ATTRIBUTES"] || "");
-        const flagParts = attributes.split(",");
+        const flagParts = String(record[element + "_ATTRIBUTES"] || "").split(",");
         const measurementFlag = String(flagParts[0] || "").trim();
         const qualityFlag = String(flagParts[1] || "").trim();
         const sourceFlag = String(flagParts[2] || "").trim();
-
         if (measurementFlag) measurementFlags[element] = measurementFlag;
         if (qualityFlag) qualityFlags[element] = qualityFlag;
         if (sourceFlag) sourceFlags[element] = sourceFlag;
@@ -966,8 +978,8 @@ async function ingestNoaaGhcnDaily(db: ReturnType<typeof createClient>) {
         }
         measurements[element] = convertedValue;
       }
-
       if (!hasNumericMeasurement) continue;
+
       rows.push({
         station_id: stationId,
         station_name: stationName,
@@ -999,14 +1011,16 @@ async function ingestNoaaGhcnDaily(db: ReturnType<typeof createClient>) {
       );
       totalWritten += written;
       dailyDatesWritten += rows.length;
+      const windowFirst = rows.map(row => String(row.observation_date)).sort()[0];
+      const windowLast = rows.map(row => String(row.observation_date)).sort().at(-1) || windowEnd;
+      if (!firstAvailableDate || windowFirst < firstAvailableDate) firstAvailableDate = windowFirst;
+      if (!lastAvailableDate || windowLast > lastAvailableDate) lastAvailableDate = windowLast;
     }
   }
 
   if (!totalWritten) {
-    throw new Error("NOAA NCEI returned no valid station-date measurements after element-flag screening.");
+    throw new Error("NOAA NCEI returned no valid station-date measurements in " + startYear + "–" + endYear + ".");
   }
-  const firstAvailableDate = Object.values(firstDateByElement).sort()[0] || "1901-01-01";
-  const lastAvailableDate = Object.values(lastDateByElement).sort().at(-1) || requestedEndDate;
   await updateCatalog(db, datasetKey, {
     status: "available",
     temporal_start: firstAvailableDate,
@@ -1020,8 +1034,9 @@ async function ingestNoaaGhcnDaily(db: ReturnType<typeof createClient>) {
       latitude,
       longitude,
       provider: "NOAA NCEI Global Historical Climatology Network - Daily v3",
-      requested_start_date: String(firstYear) + "-01-01",
-      requested_end_date: requestedEndDate,
+      window_start_year: startYear,
+      window_end_year: endYear,
+      requested_end_date: providerRequestEnd,
       first_available_date: firstAvailableDate,
       last_available_date: lastAvailableDate,
       numeric_value_counts: numericCounts,
@@ -1036,10 +1051,10 @@ async function ingestNoaaGhcnDaily(db: ReturnType<typeof createClient>) {
       },
       units: { PRCP: "mm/day", TAVG: "°C", TMAX: "°C", TMIN: "°C" },
       source_value_scaling: "NOAA source values divided by 10 for tenths-of-units elements",
-      quality_policy: "Values with non-empty NCEI Q_FLAG are not placed in numeric columns. All measurement, quality and source flags and original source records are retained. Trace precipitation is stored in the raw record and not converted to a numeric zero.",
+      quality_policy: "Values with non-empty NCEI Q_FLAG are not placed in numeric columns. Measurement, quality and source flags and original station records are retained. Trace precipitation is preserved as a flag/raw record and not converted to a numeric zero.",
       source_url: "https://www.ncei.noaa.gov/access/services/data/v1",
       ingest_window_years: 10,
-      note: "Station observations for Madras Minambakkam, not gridded NASA POWER or ERA5 estimates. Element coverage differs by date; missing values are not interpolated.",
+      note: "Daily station observations for Madras Minambakkam, not gridded NASA POWER or ERA5 estimates. Element coverage differs by date; missing values are not interpolated.",
     },
   });
   return {
@@ -1054,6 +1069,7 @@ async function ingestNoaaGhcnDaily(db: ReturnType<typeof createClient>) {
     last_date: lastAvailableDate,
     station_id: stationId,
     station_name: stationName,
+    window: { start_year: startYear, end_year: endYear },
   };
 }
 
@@ -1075,7 +1091,7 @@ Deno.serve(async (req: Request) => {
   } catch {
     return json({ error: "The request body must be valid JSON." }, 400);
   }
-  const allowedActions = new Set(["ingest_all", "ingest_era5_land", "ingest_marine_model", "ingest_noaa_ghcnd_chennai"]);
+  const allowedActions = new Set(["ingest_all", "ingest_era5_land", "ingest_marine_model", "ingest_noaa_ghcnd_chennai", "ingest_noaa_ghcnd_window"]);
   if (typeof body.action !== "string" || !allowedActions.has(body.action)) {
     return json({ error: "Unsupported ingestion action." }, 400);
   }
@@ -1100,6 +1116,14 @@ Deno.serve(async (req: Request) => {
       jobs = [async () => await ingestMarineModel(db)];
     } else if (body.action === "ingest_noaa_ghcnd_chennai") {
       jobs = [async () => await ingestNoaaGhcnDaily(db)];
+    } else if (body.action === "ingest_noaa_ghcnd_window") {
+      const startYear = Number(body.start_year);
+      const endYear = Number(body.end_year);
+      if (!Number.isInteger(startYear) || !Number.isInteger(endYear) ||
+          startYear < 1901 || endYear > 2026 || endYear < startYear || endYear - startYear > 10) {
+        return json({ error: "Supply a valid NOAA GHCNd year window (1901–2026, up to 11 calendar years)." }, 400);
+      }
+      jobs = [async () => await ingestNoaaGhcnDaily(db, startYear, endYear, false)];
     }
     for (const job of jobs) {
       try {
