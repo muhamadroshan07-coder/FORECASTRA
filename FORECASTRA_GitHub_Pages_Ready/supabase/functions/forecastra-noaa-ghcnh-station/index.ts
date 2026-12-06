@@ -308,12 +308,48 @@ async function exactCount(query: any): Promise<number> {
   return Number(count ?? 0);
 }
 
+async function rawStationReportSeries(db: ReturnType<typeof createClient>) {
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const { data, error } = await db
+    .from("live_observations")
+    .select("observed_at,raw_data")
+    .eq("location_name", LOCATION_NAME)
+    .eq("provider", PROVIDER)
+    .gte("observed_at", since)
+    .order("observed_at", { ascending: true })
+    .limit(240);
+  if (error) {
+    return { records: [], error: "The protected NOAA archive query failed." };
+  }
+  const bounded = (value: unknown, minimum: number, maximum: number): number | null => {
+    const parsed = finite(value);
+    return parsed !== null && parsed >= minimum && parsed <= maximum ? parsed : null;
+  };
+  const records = (data ?? []).map((row: any) => {
+    const variables = row.raw_data?.variables ?? {};
+    const temperature = variables.temperature ?? {};
+    const wind = variables.wind_speed ?? {};
+    const humidity = variables.relative_humidity ?? {};
+    return {
+      observedAt: row.observed_at,
+      temperatureC: bounded(temperature.raw, -90, 65),
+      windSpeedMs: bounded(wind.raw, 0, 100),
+      relativeHumidityPercent: bounded(humidity.raw, 0, 100),
+      sourceCode: temperature.sourceCode ?? wind.sourceCode ?? humidity.sourceCode ?? null,
+      qualityCode: temperature.qualityCode ?? wind.qualityCode ?? humidity.qualityCode ?? null,
+      reportType: temperature.reportType ?? wind.reportType ?? humidity.reportType ?? null,
+    };
+  }).filter((row: any) => row.observedAt);
+  return { records, error: null };
+}
+
 async function readinessStatus(db: ReturnType<typeof createClient>) {
   const count = (table: string, configure?: (query: any) => any) => {
     let query = db.from(table).select("*", { count: "exact", head: true });
     if (configure) query = configure(query);
     return exactCount(query);
   };
+  const rawSeries = await rawStationReportSeries(db);
   const [
     stationRows,
     eligibleStationRows,
@@ -351,6 +387,9 @@ async function readinessStatus(db: ReturnType<typeof createClient>) {
       forecastArchiveRuns: airportArchiveRuns,
       weatherVerificationMatches: stationVerificationRows,
       qualityPolicy: "Source-specific QC code 1 only; unknown source codes are retained but excluded.",
+      rawReportSeries: rawSeries.records,
+      rawReportSeriesError: rawSeries.error,
+      rawReportRowsReturned: rawSeries.records.length,
     },
     floodDataset: {
       totalEvents: floodEvents,

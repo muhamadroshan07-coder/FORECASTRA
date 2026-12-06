@@ -68,3 +68,11 @@ These are database counts observed during this review, not claims that every dat
 - A successful empty feed means “no matching bulletin found in this feed,” not “no hazard.”
 - A failed/stale feed means “official feed not verified,” not “no warning.”
 - Keep model thresholds and forecast indicators separate from government warnings.
+
+
+## Targeted thermal / NOAA / IMERG re-audit — 6 December 2026
+
+- **MODIS Terra/Aqua thermal archive:** 68 rows, dated 4 November–31 December 2015. The stored `lst_day` / `lst_night` values are physical Kelvin summaries (approximately 285–308 K), not raw uint16 digital numbers; the app converts K to °C once and does not multiply by the product's 0.02 scale factor again. All 68 day QC and all 68 night QC fields are null. Original file metadata says the values are means of valid sampled pixels for tile H25V07, not a complete raster. The chart is explicitly exploratory and not QA-screened; the table preserves original units and missing QC.
+- **NOAA GHCNh Chennai station:** 343 stored fixed-station reports in the reviewed snapshot, from 25 November–2 December 2026. All 343 have raw source code 413 METAR values, while accepted temperature, wind and humidity columns are empty and source quality flags are null. The source-specific QC allowlist is intentionally unchanged; no raw METAR value is promoted into verification columns. The Data Laboratory now renders a bounded raw-context series through the server-side Edge Function, with UTC times and explicit QC warnings. This is not live weather or forecast verification.
+- **NASA GPM IMERG:** catalogue key `nasa-gpm-imerg` is `auth_required`; `last_verified_at` and `last_ingested_at` are null. No IMERG observation table or ingested IMERG file was present. The global time-series chart stays empty until genuine V07B files are imported. The separate Chennai chart is derived from NASA POWER daily precipitation and is not IMERG. IMERG has Early (minimum about 4 h), Late (minimum about 12 h; commonly about 14 h processing) and Final (about 3.5 months) runs; preserve run/version and distinguish rate (mm h⁻¹) from accumulation (mm).
+- **Remaining prerequisite:** configure an authorised NASA Earthdata credential in Supabase Edge Function secrets, then implement and test a named IMERG run/region/file parser before claiming GPM data coverage.

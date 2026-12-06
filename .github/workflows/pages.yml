@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: true
+  group: pages-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   validate:
@@ -49,6 +49,10 @@ jobs:
           grep -q "forecastra-forecast-archive" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "forecast_verification_results" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-forecast-archive/index.ts
           grep -q "NOAA GHCNh" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-noaa-ghcnh-station/index.ts
+          grep -q "noaaTemperatureChart" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "rawReportSeries" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-noaa-ghcnh-station/index.ts
+          grep -q "No GPM IMERG values are stored" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "Choose the correct IMERG run" FORECASTRA_GitHub_Pages_Ready/docs/app.js
   deploy:
     name: Deploy GitHub Pages
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
