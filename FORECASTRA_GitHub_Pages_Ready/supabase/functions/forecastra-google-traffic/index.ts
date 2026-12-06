@@ -45,6 +45,19 @@ async function enforceRateLimit(ip: string): Promise<boolean> {
   return data === true;
 }
 
+function waypoint(value: string): Record<string, unknown> {
+  const coordinates = value.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+  if (coordinates) {
+    const latitude = Number(coordinates[1]);
+    const longitude = Number(coordinates[2]);
+    if (Number.isFinite(latitude) && Number.isFinite(longitude) &&
+        latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180) {
+      return { location: { latLng: { latitude, longitude } } };
+    }
+  }
+  return { address: value };
+}
+
 Deno.serve(async (req: Request) => {
   const requestOrigin = req.headers.get("origin") || "";
   const corsOrigin = ALLOWED_ORIGINS.has(requestOrigin) ? requestOrigin : MAIN_ORIGIN;
@@ -106,8 +119,8 @@ Deno.serve(async (req: Request) => {
         "X-Goog-FieldMask": "routes.duration,routes.staticDuration,routes.distanceMeters",
       },
       body: JSON.stringify({
-        origin: { address: origin },
-        destination: { address: destination },
+        origin: waypoint(origin),
+        destination: waypoint(destination),
         travelMode: "DRIVE",
         routingPreference: "TRAFFIC_AWARE_OPTIMAL",
         departureTime: new Date().toISOString(),
