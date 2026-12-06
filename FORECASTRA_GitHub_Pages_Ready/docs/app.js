@@ -3222,6 +3222,63 @@ function renderNoaaRawReportCharts(station) {
       '</section>';
   }
 
+  function setThermalMapContext(productDate = 'default') {
+    const map = state.thermalMap;
+    if (!map || !window.L) return;
+
+    const context = $('thermalMapContext')?.value || 'street';
+    const requestedTime = productDate && productDate !== 'default' ? productDate : 'default';
+    const removeFromMap = layer => {
+      if (layer && map.hasLayer(layer)) map.removeLayer(layer);
+    };
+
+    if (context === 'truecolor') {
+      removeFromMap(state.thermalStreetLayer);
+
+      // The NASA true-colour basemap is date-aware. Rebuild it only when its
+      // requested date changes; keep it underneath the thermal science layer.
+      if (state.thermalBaseLayer && state.thermalBaseLayer._forecastraTime !== requestedTime) {
+        removeFromMap(state.thermalBaseLayer);
+        state.thermalBaseLayer = null;
+      }
+      if (!state.thermalBaseLayer) {
+        state.thermalBaseLayer = L.tileLayer.wms(THERMAL_WMS_URL, {
+          layers: 'MODIS_Terra_CorrectedReflectance_TrueColor',
+          styles: '',
+          format: 'image/jpeg',
+          transparent: false,
+          version: '1.1.1',
+          uppercase: true,
+          time: requestedTime,
+          maxZoom: 9,
+          tileSize: 256,
+          crossOrigin: true,
+          attribution: 'Satellite true-colour imagery © NASA EOSDIS GIBS / MODIS'
+        });
+        state.thermalBaseLayer._forecastraTime = requestedTime;
+      }
+      if (!map.hasLayer(state.thermalBaseLayer)) state.thermalBaseLayer.addTo(map);
+      state.thermalBaseLayer.bringToBack();
+    } else {
+      removeFromMap(state.thermalBaseLayer);
+      if (!state.thermalStreetLayer) {
+        state.thermalStreetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          crossOrigin: true,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        });
+      }
+      if (!map.hasLayer(state.thermalStreetLayer)) state.thermalStreetLayer.addTo(map);
+      state.thermalStreetLayer.bringToBack();
+    }
+
+    // Keep the selected scientific raster above whichever reference basemap is active.
+    if (state.thermalOverlay && map.hasLayer(state.thermalOverlay)) state.thermalOverlay.bringToFront();
+    Object.values(state.thermalAuxiliaryLayers || {}).forEach(layer => {
+      if (layer && map.hasLayer(layer)) layer.bringToFront();
+    });
+  }
+
   function setThermalMapStatus(message, isError = false) {
     const node = $('thermalMapStatus');
     if (node) {
