@@ -1598,17 +1598,23 @@
       if (page === 'Earth Observation') {
         const {data,error,count} = await state.supabase.from('modis_thermal_daily')
           .select('observation_date,satellite,product_id,lst_day,lst_night,lst_unit,qc_day,qc_night',{count:'exact'})
-          .order('observation_date',{ascending:true}).limit(200);
+          .order('observation_date',{ascending:true}).limit(1000);
         if (error) throw error;
         const rows = Array.isArray(data) ? data.filter(r=>r.observation_date) : [];
         if (rows.length) {
-          const labels = rows.map(r=>r.observation_date+' '+(r.satellite||''));
-          chart('topicModisChart','line',labels,[
-            {label:'Day land-surface temperature (K)',data:rows.map(r=>r.lst_day===null?null:Number(r.lst_day)),borderColor:'#ffb35b',pointRadius:0,tension:.1},
-            {label:'Night land-surface temperature (K)',data:rows.map(r=>r.lst_night===null?null:Number(r.lst_night)),borderColor:'#56b9e9',pointRadius:0,tension:.1}
-          ],{scales:{y:{title:{display:true,text:'Stored temperature value (K)'},ticks:{color:'#90a4b8'}}}});
+          const dates=[...new Set(rows.map(r=>String(r.observation_date)))].sort();
+          const platforms=[...new Set(rows.map(r=>String(r.satellite||'Unknown')))].sort();
+          const series=[];
+          platforms.forEach(platform=>{
+            const platformRows=rows.filter(r=>String(r.satellite||'Unknown')===platform);
+            const byDate=new Map(platformRows.map(r=>[String(r.observation_date),r]));
+            series.push({label:platform+' day LST (K)',data:dates.map(date=>{const value=byDate.get(date)?.lst_day;return value===null||value===undefined?null:Number(value);}),borderColor:platform.toLowerCase()==='terra'?'#ffb35b':'#e6c66b',pointRadius:2,tension:.08});
+            series.push({label:platform+' night LST (K)',data:dates.map(date=>{const value=byDate.get(date)?.lst_night;return value===null||value===undefined?null:Number(value);}),borderColor:platform.toLowerCase()==='terra'?'#56b9e9':'#9b8be8',pointRadius:2,tension:.08,borderDash:[5,3]});
+          });
+          chart('topicModisChart','line',dates,series,{scales:{y:{title:{display:true,text:'Stored land-surface temperature (K)'},ticks:{color:'#90a4b8'}}}});
           const missingQc=rows.filter(r=>r.qc_day===null||r.qc_night===null).length;
-          setArchiveChartMessage('topicModisChart',(count??rows.length)+' stored MODIS summary rows · '+rows[0].observation_date+' to '+rows[rows.length-1].observation_date+' · '+missingQc+' rows have missing day or night QC flags. Exploratory only; not QA-screened.');
+          const unitSet=[...new Set(rows.map(r=>String(r.lst_unit||'').trim()).filter(Boolean))];
+          setArchiveChartMessage('topicModisChart',(count??rows.length)+' stored MODIS records · '+dates[0]+' to '+dates[dates.length-1]+' · '+platforms.join(' / ')+' · '+missingQc+' records have missing day or night QC flags. Units: '+(unitSet.join(', ')||'not supplied')+'. Exploratory only; not QA-screened.');
         } else setArchiveChartMessage('topicModisChart','No MODIS thermal records were returned.',false);
         const vegetation=await state.supabase.from('modis_vegetation_summary_stats')
           .select('date,product,band,mean,percent_pixels_pass_qa,tile,location_flag')
@@ -2695,18 +2701,53 @@
       loadSupabaseResearchHistory();
     }
   }
+  function renderChartSvgFallback(canvas,type,labels,datasets){
+    const container=canvas?.parentElement;
+    if(!container)return;
+    container.querySelectorAll('.chart-empty-state,.chart-svg-fallback').forEach(node=>node.remove());
+    if(state.charts[canvas.id]){try{state.charts[canvas.id].destroy();}catch(_){}delete state.charts[canvas.id];}
+    const safeLabels=Array.isArray(labels)?labels.map(value=>String(value??'')):[];
+    const safeSets=(Array.isArray(datasets)?datasets:[]).map(set=>({
+      label:String(set.label||'Series'),
+      color:/^(#[0-9a-f]{3,8}|rgba?\([0-9.,% ]+\))$/i.test(String(set.borderColor||set.backgroundColor||''))?String(set.borderColor||set.backgroundColor):'#45b9d6',
+      values:(Array.isArray(set.data)?set.data:[]).map(value=>value===null||value===undefined||value===''?null:Number(value))
+    }));
+    const all=safeSets.flatMap(set=>set.values).filter(Number.isFinite);
+    if(!safeLabels.length||!all.length){
+      canvas.hidden=true;
+      const empty=document.createElement('div');empty.className='chart-empty-state';empty.textContent='No valid source values are available. Missing data is not zero.';container.append(empty);return;
+    }
+    const W=760,H=270,L=62,R=18,T=16,B=48,PW=W-L-R,PH=H-T-B;
+    let min=Math.min(...all),max=Math.max(...all);if(min===max){min-=1;max+=1;}const pad=(max-min)*.08;min-=pad;max+=pad;
+    const x=i=>L+(safeLabels.length<2?PW/2:(i/(safeLabels.length-1))*PW);
+    const y=v=>T+((max-v)/(max-min))*PH;
+    const esc=value=>escapeHTML(String(value));
+    let svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Data chart fallback" preserveAspectRatio="none">';
+    for(let tick=0;tick<=4;tick++){const v=max-(max-min)*tick/4,yy=y(v);svg+='<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" class="svg-chart-grid"/><text x="'+(L-9)+'" y="'+(yy+4)+'" text-anchor="end" class="svg-chart-axis">'+esc(v.toFixed(1))+'</text>';}
+    const tickCount=Math.min(6,safeLabels.length);
+    for(let i=0;i<tickCount;i++){const index=tickCount===1?0:Math.round(i*(safeLabels.length-1)/(tickCount-1));svg+='<text x="'+x(index)+'" y="'+(H-22)+'" text-anchor="middle" class="svg-chart-axis">'+esc(safeLabels[index].slice(0,16))+'</text>';}
+    safeSets.forEach((set,si)=>{
+      if(type==='bar'&&safeSets.length===1){
+        const barW=Math.max(2,Math.min(24,PW/safeLabels.length*.62));
+        set.values.forEach((value,i)=>{if(!Number.isFinite(value))return;const yy=y(value),zero=y(Math.max(min,Math.min(max,0)));svg+='<rect x="'+(x(i)-barW/2)+'" y="'+Math.min(yy,zero)+'" width="'+barW+'" height="'+Math.max(1,Math.abs(zero-yy))+'" fill="'+set.color+'" opacity=".78"><title>'+esc(safeLabels[i])+': '+esc(value)+'</title></rect>';});
+      }else{
+        let segment=[];
+        const flush=()=>{if(segment.length>1)svg+='<polyline points="'+segment.join(' ')+'" fill="none" stroke="'+set.color+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';segment=[];};
+        set.values.forEach((value,i)=>{if(!Number.isFinite(value)){flush();return;}segment.push(x(i)+','+y(value));});flush();
+      }
+    });
+    const legendY=H-4;let legendX=L;
+    safeSets.forEach(set=>{svg+='<line x1="'+legendX+'" y1="'+legendY+'" x2="'+(legendX+17)+'" y2="'+legendY+'" stroke="'+set.color+'" stroke-width="3"/><text x="'+(legendX+22)+'" y="'+(legendY+4)+'" class="svg-chart-legend">'+esc(set.label.slice(0,34))+'</text>';legendX+=Math.min(230,Math.max(100,set.label.length*5.2+35));});
+    svg+='</svg>';
+    const wrapper=document.createElement('div');wrapper.className='chart-svg-fallback';wrapper.setAttribute('role','img');wrapper.setAttribute('aria-label','Chart.js unavailable; showing a basic chart from the same stored values');wrapper.innerHTML=svg;
+    canvas.hidden=true;container.append(wrapper);
+  }
+
   function chart(id, type, labels, datasets, options = {}) {
     const canvas=$(id);
     if(!canvas)return null;
     if(!window.Chart){
-      const container=canvas.parentElement;
-      if(container&&!container.querySelector('.chart-empty-state')){
-        const empty=document.createElement('div');
-        empty.className='chart-empty-state';
-        empty.setAttribute('role','status');
-        empty.textContent='Chart.js did not load. This chart is unavailable; no substitute values have been drawn.';
-        container.append(empty);
-      }
+      renderChartSvgFallback(canvas,type,labels,datasets);
       return null;
     }
     if (state.charts[id]) {
@@ -2729,7 +2770,7 @@
     });
     const hasValues = safeDatasets.some(dataset => dataset.data.some(value => Number.isFinite(value)));
     const container = canvas.parentElement;
-    container?.querySelectorAll('.chart-empty-state').forEach(node => node.remove());
+    container?.querySelectorAll('.chart-empty-state,.chart-svg-fallback').forEach(node => node.remove());
     if (!safeLabels.length || !hasValues) {
       canvas.hidden = true;
       if (container) {
@@ -2795,13 +2836,19 @@
       scales,
       data:undefined
     };
-    const ctx = canvas.getContext('2d');
-    state.charts[id] = new Chart(ctx, {
-      type:type || 'line',
-      data:{labels:safeLabels,datasets:safeDatasets},
-      options:config
-    });
-    return state.charts[id];
+    try{
+      const ctx = canvas.getContext('2d');
+      state.charts[id] = new Chart(ctx, {
+        type:type || 'line',
+        data:{labels:safeLabels,datasets:safeDatasets},
+        options:config
+      });
+      return state.charts[id];
+    }catch(error){
+      console.warn('Chart.js render failed for '+id+'; using the source-value SVG fallback.',error);
+      renderChartSvgFallback(canvas,type,safeLabels,safeDatasets);
+      return null;
+    }
   }
   function renderChartsForPage() {
     const weather = state.weather;
