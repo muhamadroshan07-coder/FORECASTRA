@@ -2003,7 +2003,7 @@
     };
     const relevant=active.filter(matches).slice(0,8);
     if(!relevant.length){
-      const status=state.indiaWarningMeta?.ok?'No active SACHET bulletin matched '+place+' in the latest stored feed.':'Official SACHET warnings have not been verified in this session.';
+      const status=state.indiaWarningMeta?.ok?'No active or validity-unverified SACHET bulletin matched '+place+' in the latest stored feed.':'Official SACHET warnings have not been verified in this session.';
       return '<section class="forecast-official-section"><div class="forecast-official-heading"><span>OFFICIAL GOVERNMENT WARNINGS</span><a href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener noreferrer">Open SACHET ↗</a></div><p class="forecast-official-empty">'+escapeHTML(status)+' Check the issuing authority for the latest instructions.</p></section>';
     }
     const cards=relevant.map(item=>{
@@ -2013,7 +2013,7 @@
       const validity=item.status==='active'?'ACTIVE · EXPIRY VERIFIED':'VALIDITY NOT VERIFIED';
       return '<article class="forecast-official-card"><div class="forecast-official-meta"><strong>'+escapeHTML(item.hazard_type||item.event_name||'Official warning')+'</strong><span>'+escapeHTML(validity)+' · '+escapeHTML(item.severity||'Severity not specified')+'</span></div><p class="forecast-official-message">'+escapeHTML(message)+'</p>'+(item.original_description?'<p>'+escapeHTML(item.original_description)+'</p>':'')+(item.original_instruction?'<p class="forecast-official-instruction"><strong>ISSUER INSTRUCTION:</strong> '+escapeHTML(item.original_instruction)+'</p>':'')+'<div class="forecast-official-details"><span>Issuer: '+escapeHTML(item.source_sender||item.source_agency||'NDMA SACHET')+'</span><span>Area: '+escapeHTML(item.affected_area||'Not specified')+'</span><span>Issued: '+escapeHTML(time(item.source_sent_at||item.issued_at))+'</span><span>Expires: '+escapeHTML(time(item.expires_at))+'</span></div><a class="text-link" href="'+escapeHTML(link)+'" target="_blank" rel="noopener noreferrer">Original official bulletin ↗</a></article>';
     }).join('');
-    return '<section class="forecast-official-section"><div class="forecast-official-heading"><span>ACTIVE OFFICIAL WARNINGS · MATCHED TO '+escapeHTML(place.toUpperCase())+'</span><a href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener noreferrer">All India SACHET ↗</a></div>'+cards+'</section>';
+    return '<section class="forecast-official-section"><div class="forecast-official-heading"><span>OFFICIAL WARNINGS · MATCHED TO '+escapeHTML(place.toUpperCase())+'</span><a href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener noreferrer">All India SACHET ↗</a></div>'+cards+'</section>';
   }
 
   function notificationsPage() {
