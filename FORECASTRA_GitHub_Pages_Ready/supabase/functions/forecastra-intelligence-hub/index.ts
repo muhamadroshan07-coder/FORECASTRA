@@ -132,7 +132,7 @@ async function flood(db: ReturnType<typeof createClient>) {
 }async function fetchOpenStreetMapContext(lat: number, lon: number) {
   const query = `[out:json][timeout:12];(way(around:2500,${lat},${lon})["highway"~"motorway|trunk|primary|secondary|tertiary|residential|unclassified|service"];way(around:2500,${lat},${lon})["bridge"];);out center tags;`;
   try {
-    const response = await fetch("https://overpass-api.de/api/interpreter", {
+    const response = await fetch("https://overpass.private.coffee/api/interpreter", {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
