@@ -1937,7 +1937,7 @@
   function notifyNewOfficialAlerts(){
     const meta=state.indiaWarningMeta||{};
     if(!meta.ok||meta.stale)return;
-    const active=(state.officialAlerts||[]).filter(item=>item.status==='active'||item.status==='unknown');
+    const active=(state.officialAlerts||[]).filter(item=>item.status==='active');
     const idOf=item=>String(item.source_identifier||item.source_id||[item.source_sender,item.issued_at,item.headline].join('|'));
     const ids=active.map(idOf),key='forecastraSeenOfficialAlertIds';
     let seen;try{seen=JSON.parse(localStorage.getItem(key)||'null');}catch{seen=null;}
@@ -1991,7 +1991,7 @@
   }
 
   function officialForecastWarningsMarkup(){
-    const active=(state.officialAlerts||[]).filter(item=>item.status==='active');
+    const active=(state.officialAlerts||[]).filter(item=>item.status==='active'||item.status==='unknown');
     const parts=String(state.location.name||'').split(',').map(value=>value.trim()).filter(Boolean);
     const place=parts[0]||state.location.name||'selected location';
     const region=parts.slice(1).filter(value=>!/^india$/i.test(value)).join(' ');
