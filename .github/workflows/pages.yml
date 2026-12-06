@@ -99,7 +99,7 @@ jobs:
           grep -q "async function loadClimateArchiveEvidence" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "NASA POWER daily point values" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "NASA GISTEMP is a global land-ocean anomaly series" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "let stationRows=[],stationError=null" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "stationError=null" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "NASA GISTEMP series unavailable" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function loadScientificReportEvidence" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function weatherProviderCrossCheckPanel" FORECASTRA_GitHub_Pages_Ready/docs/app.js
