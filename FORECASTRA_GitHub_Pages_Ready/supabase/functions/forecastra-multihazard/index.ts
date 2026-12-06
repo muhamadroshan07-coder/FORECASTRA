@@ -137,11 +137,11 @@ Deno.serve(async (request: Request) => {
         eventlist: type, fromdate: fromISO, todate: toISO, alertlevel: "red;orange;green"
       }).toString();
       const data = await fetchJSON(url.href);
-      return (data.features || []).map(gdacs);
+      return (data.features || []).slice(0, 120).map(gdacs);
     }),
     async () => {
       const data = await fetchJSON("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_month.geojson");
-      return (data.features || []).map((feature: any) => {
+      return (data.features || []).slice(0, 250).map((feature: any) => {
         const properties = feature.properties || {};
         const coordinates = feature.geometry?.coordinates || [];
         return {
@@ -158,8 +158,8 @@ Deno.serve(async (request: Request) => {
     }
   ];
   const jobs: PromiseSettledResult<any[]>[] = [];
-  for (let index = 0; index < tasks.length; index += 3) {
-    jobs.push(...await Promise.allSettled(tasks.slice(index, index + 3).map(task => task())));
+  for (const task of tasks) {
+    jobs.push(...await Promise.allSettled([task()]));
   }
 
   const sourceNames = [
@@ -187,7 +187,8 @@ Deno.serve(async (request: Request) => {
     })
     .sort((a: any, b: any) =>
       Date.parse(b.issuedAt || "") - Date.parse(a.issuedAt || "")
-    );
+    )
+    .slice(0, 700);
 
   const fetchedAt = new Date().toISOString();
   let persistence: Record<string, unknown> = { status: "not_configured", saved: 0 };
