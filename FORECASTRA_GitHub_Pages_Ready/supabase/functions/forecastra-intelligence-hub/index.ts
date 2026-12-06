@@ -196,9 +196,49 @@ async function infrastructure(db: ReturnType<typeof createClient>, lat: number, 
     osmCheckedAt: osm.checkedAt,
     note: "Waterway and water-body records are source geometry vertices, not connected network lines. OpenStreetMap results are tagged road/bridge feature centroids, not engineering condition inspections. The drainage count is an imported inventory total; it is not a mapped or capacity-checked drainage network."
   };
-}Deno.serve(async (req: Request) => {
+}
+function allowedPublishableKeys(): string[] {
+  const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (raw) {
+    try {
+      const values = JSON.parse(raw);
+      if (values && typeof values === "object") {
+        return Object.values(values).filter((value): value is string => typeof value === "string" && value.length > 0);
+      }
+    } catch {
+      console.error("Could not parse SUPABASE_PUBLISHABLE_KEYS.");
+    }
+  }
+  const singleKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+  return singleKey ? [singleKey] : [];
+}
+
+function constantTimeKeyMatch(candidate: string, expected: string): boolean {
+  if (!candidate || candidate.length !== expected.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < candidate.length; i++) {
+    mismatch |= candidate.charCodeAt(i) ^ expected.charCodeAt(i);
+  }
+  return mismatch === 0;
+}
+
+function hasValidPublishableKey(req: Request, keys: string[]): boolean {
+  const supplied = req.headers.get("apikey") || "";
+  return keys.some((key) => constantTimeKeyMatch(supplied, key));
+}
+
+Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return json({ error: "POST required." }, 405);
+  if (req.headers.get("origin") !== ORIGIN) return json({ error: "Origin not allowed." }, 403);
+  const publishableKeys = allowedPublishableKeys();
+  if (!publishableKeys.length) {
+    console.error("Supabase publishable-key configuration is unavailable.");
+    return json({ error: "The intelligence service cannot validate the browser client." }, 503);
+  }
+  if (!hasValidPublishableKey(req, publishableKeys)) {
+    return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
+  }
   try {
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action || "status");
