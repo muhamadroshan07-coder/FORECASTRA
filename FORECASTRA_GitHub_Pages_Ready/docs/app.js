@@ -2847,9 +2847,24 @@ function renderNoaaRawReportCharts(station) {
     return '<section class="forecast-official-section"><div class="forecast-official-heading"><span>OFFICIAL WARNINGS · MATCHED TO '+escapeHTML(place.toUpperCase())+'</span><a href="https://sachet.ndma.gov.in/" target="_blank" rel="noopener noreferrer">All India SACHET ↗</a></div>'+cards+'</section>';
   }
 
+  const DISMISSED_NOTIFICATION_KEY='forecastraDismissedOfficialNotifications';
+  function notificationRecordKey(item){
+    return String(item?.id||item?.cap_identifier||item?.source_url||[item?.source_sent_at||item?.issued_at||'',item?.source_sender||item?.source_agency||'',item?.original_message||item?.headline||''].join('|'));
+  }
+  function dismissedNotificationKeys(){
+    try{const value=JSON.parse(localStorage.getItem(DISMISSED_NOTIFICATION_KEY)||'[]');return new Set(Array.isArray(value)?value:[]);}catch{return new Set();}
+  }
+  function clearDisplayedOfficialNotifications(){
+    const keys=dismissedNotificationKeys();
+    (state.officialAlerts||[]).forEach(item=>keys.add(notificationRecordKey(item)));
+    try{localStorage.setItem(DISMISSED_NOTIFICATION_KEY,JSON.stringify([...keys]));}catch(error){statusToast('Could not save the cleared-notification list in this browser.',true);return;}
+    renderPage();
+    statusToast('Displayed official notification records cleared. New official records will still arrive.');
+  }
   function notificationsPage() {
     const body='<div class="coverage">FORECASTRA keeps original source labels and distinguishes official bulletins, global event feeds and model-based forecast watches. This app is an information and research aid, not an emergency warning authority.</div>';
-    const official=state.officialAlerts||[];
+    const dismissed=dismissedNotificationKeys();
+    const official=(state.officialAlerts||[]).filter(item=>!dismissed.has(notificationRecordKey(item)));
     const formatTime=value=>value?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'Not supplied by issuer';
     const officialCards=official.length?official.map(item=>{
       const statusLabel=item.status==='active'?'ACTIVE · EXPIRY VERIFIED':item.status==='expired'?'EXPIRED · HISTORICAL':item.status==='cancelled'?'CANCELLED BY ISSUER':'VALIDITY UNKNOWN';
@@ -2864,7 +2879,7 @@ function renderNoaaRawReportCharts(station) {
     const radiusOptions=[25,50,100,250,500].map(value=>'<option value="'+value+'" '+(Number(preferences.radiusKm||100)===value?'selected':'')+'>'+value+' km</option>').join('');
     const forecastOn=preferences.forecastWatches!==false;
     const phonePanel=panel('PHONE PUSH NOTIFICATIONS','Opt in on this device to receive new hazards even when FORECASTRA is closed','<div class="content-card"><div class="report-actions"><button class="primary-btn" id="toggleBrowserNotifications">Enable + test this phone</button><button class="secondary-btn" id="testPushNotification" disabled>Send test notification</button></div><p class="metric-foot" id="browserNotificationStatus" role="status" aria-live="polite">Tap Enable + test, then allow notifications when your browser asks.</p><div class="form-grid" style="margin-top:14px"><div class="field"><label for="pushRadius">ALERT RADIUS FROM SELECTED LOCATION</label><select id="pushRadius">'+radiusOptions+'</select></div><div class="field"><label for="pushForecastWatches">MODEL-BASED WEATHER WATCHES</label><select id="pushForecastWatches"><option value="on" '+(forecastOn?'selected':'')+'>Enabled · clearly labelled forecast watch</option><option value="off" '+(!forecastOn?'selected':'')+'>Disabled · source alerts only</option></select></div></div><div class="report-actions" style="margin-top:14px"><button class="secondary-btn" id="savePushPreferences" disabled>Update location and alert preferences</button><button class="secondary-btn" id="refreshPushStatus">Refresh device status</button></div><p class="metric-foot">Selected location: '+escapeHTML(state.location.name)+' · '+num(state.location.lat,4)+', '+num(state.location.lon,4)+'. The area and radius are stored to match alerts; coordinates are rounded before storage.</p><p class="metric-foot">Forecast watches use simple rainfall / wind thresholds and are not official warnings or validated impact predictions. Delivery depends on device, browser and network availability.</p></div>');
-    const officialPanel=panel('OFFICIAL WARNING RECORDS',counts.active+' active · '+counts.expired+' expired · '+counts.cancelled+' cancelled · '+counts.unknown+' validity unknown · '+(state.officialAlertFeedStatus||'National feed has not been checked in this session.'),'<div class="report-actions"><button class="secondary-btn" id="refreshIndiaWarnings">↻ Refresh official records</button></div>'+officialCards);
+    const officialPanel=panel('OFFICIAL WARNING RECORDS',counts.active+' active · '+counts.expired+' expired · '+counts.cancelled+' cancelled · '+counts.unknown+' validity unknown · '+(state.officialAlertFeedStatus||'National feed has not been checked in this session.'),'<div class="report-actions"><button class="secondary-btn" id="refreshIndiaWarnings">↻ Refresh official records</button><button class="secondary-btn" id="clearOfficialNotifications" '+(official.length?'':'disabled')+'>Clear displayed notifications</button></div>'+officialCards);
     return pageHeading('Notification','Phone push preferences · nearby hazard events · source-separated records')+phonePanel+panel('HOW DELIVERY WORKS','Server-side checks run every 10 minutes. New, matched events are deduplicated before one push is sent to each subscribed device.','<div class="list-row"><span>Hazard event feeds</span><strong>IMD cyclone tracks · GDACS · USGS · SACHET</strong></div><div class="list-row"><span>Forecast watches</span><strong>Open-Meteo rainfall / wind thresholds</strong></div><div class="list-row"><span>Duplicate control</span><strong>Event and device delivery ledger</strong></div><div class="list-row"><span>Device control</span><strong>Enable, update preferences, test and disable</strong></div>')+officialPanel+panel('SAFETY AND SOURCE LIMITATIONS','FORECASTRA notifications are informational and may be delayed, incomplete or incorrect. A missing notification never means an area is safe.','<p class="coverage">For urgent decisions, follow the relevant official authority and local emergency services. Model-based weather watches are labelled separately from official messages. Do not use this app as the sole basis for evacuation or safety decisions.</p>');
   }
     function renderSecondaryProvider(targetId, stateText, values = null, error = false) {
@@ -4650,6 +4665,10 @@ function renderNoaaRawReportCharts(station) {
       $('testPushNotification')?.addEventListener('click',sendPushTest);
       $('savePushPreferences')?.addEventListener('click',updatePushPreferences);
       $('refreshPushStatus')?.addEventListener('click',refreshPushStatus);
+      $('clearOfficialNotifications')?.addEventListener('click',()=>{
+        if(!confirm('Clear all currently displayed official notification records from this browser? This will not delete source records or affect future alerts.'))return;
+        clearDisplayedOfficialNotifications();
+      });
       $('refreshIndiaWarnings')?.addEventListener('click',async()=>{
         const button=$('refreshIndiaWarnings');if(button){button.disabled=true;button.textContent='Refreshing…';}
         await refreshIndiaOfficialWarnings(true);
