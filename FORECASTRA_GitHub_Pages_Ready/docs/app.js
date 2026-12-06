@@ -456,7 +456,7 @@ function renderNoaaRawReportCharts(station) {
     notes.push('NOAA GHCNh is a delayed historical station archive, not a real-time warning feed. Weather-station forecast verification is separate from flood-event model validation.');
     const notice = $('scienceReadinessNotice');
     if (notice) notice.innerHTML = notes.map(note => '<p>' + escapeHTML(note) + '</p>').join('');
-    const badge = $('scienceReadinessStatus');
+    const badge = $('scienceReadinessStatus') || $('stationNetworkStatus');
     if (badge) {
       badge.textContent = 'DATABASE STATUS LOADED';
       badge.classList.remove('off');
@@ -475,7 +475,7 @@ function renderNoaaRawReportCharts(station) {
   async function loadScienceReadiness() {
     const target = $('scienceReadinessMetrics');
     if (!target) return;
-    const button = $('refreshScienceReadiness');
+    const button = $('refreshScienceReadiness') || $('refreshStationNetwork');
     const badge = $('scienceReadinessStatus');
     if (!state.supabase?.functions?.invoke) {
       state.scienceReadinessError = 'Supabase is not connected in this browser.';
@@ -2852,7 +2852,7 @@ function renderNoaaRawReportCharts(station) {
   }
   function weatherStationNetworkPage(){
     return pageHeading('Weather Station Network','Inspect station archive coverage, accepted-quality rows and forecast-reference readiness','<button class="secondary-btn" id="refreshStationNetwork">↻ Refresh station status</button>')+
-    '<div class="intel-status-row"><span class="status-pill warn" id="stationNetworkStatus">CHECKING</span><span class="intel-muted">NOAA GHCNh is a delayed historical archive, not a live station feed.</span></div><div id="scienceReadinessMetrics"></div><div id="scienceReadinessNotice" class="content-card" style="margin-top:14px"></div><div id="noaaRawReportCharts" style="margin-top:14px"></div>'+
+    '<div class="intel-status-row"><span class="status-pill warn" id="stationNetworkStatus">CHECKING</span><span class="intel-muted">NOAA GHCNh is a delayed historical archive, not a live station feed.</span></div><div id="scienceReadinessMetrics"></div><div id="scienceReadinessNotice" class="content-card" style="margin-top:14px"></div><section class="content-card" style="margin-top:14px"><div class="intel-status-row"><span id="noaaRawQualityBadge" class="status-pill warn">RAW ARCHIVE</span><span id="noaaRawStationStatus" class="intel-muted">Raw NOAA report series are being checked.</span></div><div class="noaa-archive-chart-grid"><div class="content-card"><h3>TEMPERATURE · °C</h3><div class="chart-box"><canvas id="noaaTemperatureChart"></canvas></div></div><div class="content-card"><h3>WIND · m/s</h3><div class="chart-box"><canvas id="noaaWindChart"></canvas></div></div><div class="content-card"><h3>HUMIDITY · %</h3><div class="chart-box"><canvas id="noaaHumidityChart"></canvas></div></div></div></section>'+
     intelNotice('Raw METAR report strings are not automatically accepted as numerical observations. Source-specific quality rules stay separate from raw archive context.','warning');
   }
   function floodMappingPage(){
