@@ -17,14 +17,14 @@ A source listed in this file is not automatically ingested, locally complete, or
 
 ## Current registry snapshot
 
-Supabase `historical_dataset_catalog` contains **46 source records across 15 topic categories**.
+Supabase `historical_dataset_catalog` contains **49 source records across 15 topic categories**.
 
 | Registry measure | Verified count |
 |---|---:|
-| Registered source records | 46 |
+| Registered source records | 49 |
 | Scientific topic categories | 15 |
 | Catalogue status marked available | 17 |
-| Records requiring provider credentials / account access | 12 |
+| Records requiring provider credentials / account access | 13 |
 | Sources with an existing archive or integrated application path | 17 |
 
 These counts describe catalogue and integration status; they are not counts of complete national datasets. The Data Laboratory loads the registry directly from Supabase and supports topic and integration-state filters.
@@ -39,14 +39,14 @@ These counts describe catalogue and integration status; they are not counts of c
 | Drought & Soil Moisture | 2 |
 | Earth Observation | 3 |
 | Earthquakes & Volcanoes | 1 |
-| Floods & Hydrology | 12 |
+| Floods & Hydrology | 13 |
 | Geospatial & Reference Data | 1 |
 | Heat & Climate Extremes | 2 |
 | Landslides & Geohazards | 1 |
 | Oceans & Coastal Hazards | 6 |
 | Official Warnings | 4 |
 | Population & Exposure | 1 |
-| Weather & Climate | 7 |
+| Weather & Climate | 8 |
 | Wildfire & Thermal | 2 |
 
 ## Newly added source coverage
@@ -56,6 +56,9 @@ The expanded registry adds sources and products that broaden research beyond wea
 | Research area | Newly registered dataset / source | Intended use | Integration state |
 |---|---|---|---|
 | Population exposure | WorldPop Global2 R2025A | Radial population exposure around reference centres | **1,280 rows ingested** |
+| Rainfall / drought | CHIRPS v2.0 daily precipitation | 0.05° satellite/station-blended rainfall since 1981 | Catalogue only; raster / time-series extraction required |
+| Gauge rainfall analysis | GPCC V2025 / monitoring products | Global monthly and daily precipitation analyses with product-specific grids and periods | Catalogue only; product-specific extraction required |
+| Flood validation | Global Flood Database v1 (MODIS) | 913 mapped events (2000–2018), 250 m extents and duration layers | Earth Engine access / raster processing required |
 | Landslides | NASA Global Landslide Catalog | Reported event inventory and trigger context | Catalogue only; one-time export / reporting bias |
 | Surface water | JRC Global Surface Water | Long-term occurrence, seasonality and water transitions | Catalogue only; raster extraction required |
 | Land cover | ESA WorldCover 2020 / 2021 | Built-up, vegetation, wetland and water context | Catalogue only; raster clipping required |
@@ -112,6 +115,12 @@ The following are exact row counts queried from the current Supabase project on 
 | `nasa-gistemp-v4` | 1,762 | 1 | 1880-01-01 to 2026-10-01 |
 
 These are not one homogeneous time series. NASA POWER and ERA5 / ERA5-Land are gridded or model-derived products, NOAA GHCN-Daily is a station observation series, and GISTEMP is a global land-ocean temperature anomaly index. Preserve dataset key, source variable, spatial support, unit and time standard when comparing them.
+
+## Additional rainfall and historical flood-reference products
+
+- **CHIRPS v2.0:** daily 0.05° rainfall blends satellite infrared information with station observations. The current Google Earth Engine catalogue reports 1981-01-01 to 2026-09-30 availability; preserve product version and exact archive end date when extracting. This is a gridded estimate, not a point rain-gauge observation. <https://developers.google.com/earth-engine/datasets/catalog/UCSB-CHG_CHIRPS_DAILY>
+- **GPCC:** the registry includes the Full Data V2025 monthly product, near-current Monitoring product and First Guess products. The product versions use different station populations, grid resolutions and latency; they must be separate series rather than merged. <https://www.psl.noaa.gov/data/gridded/data.gpcc.html>
+- **Global Flood Database v1:** 913 MODIS-mapped flood events for 2000–2018, with maximum flood extent, inundation duration, permanent-water and cloud-observation quality bands at 250 m. It is an event subset, not a complete flood catalogue. The Earth Engine product is catalogued but no regional raster has been imported into FORECASTRA yet. <https://developers.google.com/earth-engine/datasets/catalog/GLOBAL_FLOOD_DB_MODIS_EVENTS_V1>
 
 ## WorldPop population exposure archive — first successful import
 
