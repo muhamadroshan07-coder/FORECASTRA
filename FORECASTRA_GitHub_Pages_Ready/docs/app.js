@@ -1809,6 +1809,17 @@ function renderNoaaRawReportCharts(station) {
         ${panel('CHENNAI SOIL MOISTURE PROFILE','ERA5-Land daily model mean · volumetric water content · m³/m³',`<div class="chart-box"><canvas id="climateSoilMoistureChart"></canvas></div>`)}
         ${panel('NEAR-SURFACE SOIL TEMPERATURE','ERA5-Land daily model mean · 0–7 cm layer · °C',`<div class="chart-box"><canvas id="climateSoilTemperatureChart"></canvas></div>`)}
       </div>
+      <section class="content-card" style="margin-top:12px">
+        <div class="section-kicker">NOAA GHCN-DAILY · STATION OBSERVATIONS</div>
+        <h3 style="margin:6px 0">MADRAS MINAMBAKKAM · STATION IN020040900</h3>
+        <p class="metric-foot">Actual daily station observations, separate from NASA POWER and ERA5 grid estimates. Temperature and precipitation have different periods of record. The charts show monthly summaries of available daily values; missing days and quality flags are not filled in.</p>
+        <div id="ghcndStationStatus" class="info-strip">Loading the verified NOAA daily station archive…</div>
+        <div class="two-col">
+          ${panel('STATION TEMPERATURE HISTORY','Monthly average of daily TAVG / TMAX / TMIN values · °C',`<div class="chart-box"><canvas id="ghcndStationTempChart"></canvas></div>`)}
+          ${panel('STATION PRECIPITATION HISTORY','Sum of available daily PRCP values per month · mm/month',`<div class="chart-box"><canvas id="ghcndStationRainChart"></canvas></div>`)}
+        </div>
+        <p class="data-note">NOAA source station: MADRAS MINAMBAKKAM, 13.000°N, 80.183°E. Precipitation starts in 1901; temperature series starts in 1957. NOAA quality and measurement flags are retained in the daily table. No missing days are treated as zero rainfall.</p>
+      </section>
       <p class="metric-foot">NASA POWER, ERA5 and ERA5-Land are gridded estimates, not station thermometers. ERA5-Land soil moisture and soil temperature are model estimates, not probe readings or a direct measurement of a specific property. Differences can arise from grid resolution, model physics and data assimilation. GISTEMP is a global aggregate, not a local Chennai series.</p>
       <h3 class="climate-section-title">CLIMATE INTELLIGENCE · SCIENTIFIC ANALYSIS FRAMEWORK</h3>
       <div class="two-col">
@@ -4577,6 +4588,34 @@ function renderNoaaRawReportCharts(station) {
           data:globalRows.map(row=>Number(row.value)),borderColor:'#f0a35c',pointRadius:0,tension:.15
         }],{scales:{y:{title:{display:true,text:'°C anomaly · 1951–1980 baseline'}},x:{ticks:{maxTicksLimit:10}}}});
       }
+      const {data:ghcndRows,error:ghcndError}=await state.supabase
+        .from('ghcnd_chennai_monthly_summary')
+        .select('station_id,station_name,observation_month,daily_records,days_with_average_temperature,days_with_maximum_temperature,days_with_minimum_temperature,days_with_precipitation,mean_daily_average_temperature_c,mean_daily_maximum_temperature_c,mean_daily_minimum_temperature_c,monthly_precipitation_mm')
+        .order('observation_month',{ascending:true})
+        .limit(1600);
+      if(ghcndError)throw ghcndError;
+      const stationRows=Array.isArray(ghcndRows)?ghcndRows:[];
+      if(stationRows.length){
+        const stationLabels=stationRows.map(row=>String(row.observation_month).slice(0,7));
+        chart('ghcndStationTempChart','line',stationLabels,[
+          {label:'TAVG · monthly mean of daily averages (°C)',data:stationRows.map(row=>row.mean_daily_average_temperature_c===null?null:Number(row.mean_daily_average_temperature_c)),borderColor:'#45b9d6',pointRadius:0,tension:.12,spanGaps:false},
+          {label:'TMAX · monthly mean of daily maxima (°C)',data:stationRows.map(row=>row.mean_daily_maximum_temperature_c===null?null:Number(row.mean_daily_maximum_temperature_c)),borderColor:'#e5a13b',pointRadius:0,tension:.12,spanGaps:false},
+          {label:'TMIN · monthly mean of daily minima (°C)',data:stationRows.map(row=>row.mean_daily_minimum_temperature_c===null?null:Number(row.mean_daily_minimum_temperature_c)),borderColor:'#65c98f',pointRadius:0,tension:.12,spanGaps:false}
+        ],{scales:{y:{title:{display:true,text:'°C'}},x:{ticks:{maxTicksLimit:10}}}});
+        chart('ghcndStationRainChart','bar',stationLabels,[{
+          label:'Reported daily precipitation summed within month (mm)',
+          data:stationRows.map(row=>row.monthly_precipitation_mm===null?null:Number(row.monthly_precipitation_mm)),
+          backgroundColor:'rgba(53,181,220,.58)',borderColor:'#35b5dc',borderWidth:1
+        }],{scales:{y:{beginAtZero:true,title:{display:true,text:'mm/month'}},x:{ticks:{maxTicksLimit:10}}}});
+      }
+      const stationDays=stationRows.reduce((sum,row)=>sum+Number(row.daily_records||0),0);
+      const stationStart=stationRows[0]?.observation_month||'not available';
+      const stationEnd=stationRows[stationRows.length-1]?.observation_month||'not available';
+      const stationStatus=$('ghcndStationStatus');
+      if(stationStatus)stationStatus.textContent=
+        'NOAA station IN020040900 · '+stationRows.length.toLocaleString('en-IN')+' monthly groups · '+
+        stationDays.toLocaleString('en-IN')+' daily station-date records · '+stationStart+' to '+stationEnd+
+        ' · daily series are incomplete by variable and have not been gap-filled.';
       const soilLabels=[...new Set(soilMonthly.flatMap(item=>item.series.labels))].sort();
       if(soilLabels.length){
         const soilNames={
@@ -4606,7 +4645,8 @@ function renderNoaaRawReportCharts(station) {
         ' · '+era5TemperatureRows.length.toLocaleString('en-IN')+' ERA5 temperature days and '+
         era5RainRows.length.toLocaleString('en-IN')+' ERA5 rainfall days · 2020 to '+era5DateEnd+
         ' · '+landRows.length.toLocaleString('en-IN')+' ERA5-Land temperature and soil rows since 2017 · latest '+landDateEnd+
-        ' · '+globalRows.length.toLocaleString('en-IN')+' global GISTEMP months.';
+        ' · '+globalRows.length.toLocaleString('en-IN')+' global GISTEMP months · '+
+        stationRows.length.toLocaleString('en-IN')+' NOAA GHCN-Daily station monthly groups ('+stationDays.toLocaleString('en-IN')+' daily records).';
     }catch(error){
       status.innerHTML='<span class="warning-text">Historical climate archive could not be loaded: '+escapeHTML(error?.message||String(error))+'</span>';
     }
