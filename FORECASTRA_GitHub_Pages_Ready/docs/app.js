@@ -4567,62 +4567,85 @@ function renderNoaaRawReportCharts(station) {
     const status=$('climateArchiveStatus');
     if(!status)return;
     if(!state.supabase){status.textContent='Supabase is not configured; historical archive charts could not be loaded.';return;}
-    status.textContent='Reading NASA POWER, ERA5, ERA5-Land and GISTEMP archives…';
+    status.textContent='Reading each NASA, ECMWF and NOAA archive independently…';
+
+    const failures=[];
+    const markFailure=(name,error)=>{
+      const message=error?.message||String(error);
+      failures.push(name+': '+message);
+      console.warn('Climate archive source unavailable ('+name+'):',error);
+    };
+    const emptyChart=(id,type='line')=>chart(id,type,[],[]);
+    const fetchEra5Variable=async variable=>{
+      const rows=[],pageSize=1000;
+      for(let offset=0;offset<5000;offset+=pageSize){
+        const {data,error}=await state.supabase.from('historical_climate_observations')
+          .select('observed_at,value')
+          .eq('dataset_key','open-meteo-era5-chennai-daily')
+          .eq('region_key','chennai_reference_13.082_80.271')
+          .eq('variable',variable)
+          .order('observed_at',{ascending:true})
+          .range(offset,offset+pageSize-1);
+        if(error)throw error;
+        if(!Array.isArray(data)||!data.length)break;
+        rows.push(...data);
+        if(data.length<pageSize)break;
+      }
+      return rows;
+    };
+    const monthlyFromRows=(rows,mode)=>{
+      const groups=new Map();
+      (Array.isArray(rows)?rows:[]).forEach(row=>{
+        const raw=row.value,value=raw===null||raw===undefined||raw===''?NaN:Number(raw);
+        if(!row.observed_at||!Number.isFinite(value))return;
+        const month=String(row.observed_at).slice(0,7);
+        if(!groups.has(month))groups.set(month,{sum:0,count:0});
+        const group=groups.get(month);group.sum+=value;group.count++;
+      });
+      const labels=[...groups.keys()].sort();
+      return {labels,values:labels.map(label=>mode==='sum'?groups.get(label).sum:groups.get(label).sum/groups.get(label).count)};
+    };
+    const align=(labels,series)=>{
+      const values=new Map((series?.labels||[]).map((label,index)=>[label,series.values[index]]));
+      return labels.map(label=>values.has(label)?values.get(label):null);
+    };
+
+    // NASA POWER daily point values. Temperature is averaged by month;
+    // daily precipitation is summed to monthly total. Both remain NASA grid data.
+    let powerRows=[],powerTemperature={labels:[],values:[]},powerRainfall={labels:[],values:[]};
     try{
-      const weatherRows=await loadMonthlyWeatherRows();
-      const powerTemperature=monthlyAggregate(weatherRows,'temperature_mean_c','mean');
-      const powerRainfall=monthlyAggregate(weatherRows,'precipitation_mm_day','sum');
+      powerRows=await loadMonthlyWeatherRows();
+      powerTemperature=monthlyAggregate(powerRows,'temperature_mean_c','mean');
+      powerRainfall=monthlyAggregate(powerRows,'precipitation_mm_day','sum');
+    }catch(error){markFailure('NASA POWER',error);}
 
-      const loadEra5Variable=async variable=>{
-        const rows=[];
-        const pageSize=1000;
-        for(let offset=0;offset<5000;offset+=pageSize){
-          const {data,error}=await state.supabase.from('historical_climate_observations')
-            .select('observed_at,value')
-            .eq('dataset_key','open-meteo-era5-chennai-daily')
-            .eq('region_key','chennai_reference_13.082_80.271')
-            .eq('variable',variable)
-            .order('observed_at',{ascending:true})
-            .range(offset,offset+pageSize-1);
-          if(error)throw error;
-          if(!Array.isArray(data)||!data.length)break;
-          rows.push(...data);
-          if(data.length<pageSize)break;
-        }
-        return rows;
-      };
-      const [era5TemperatureRows,era5RainRows]=await Promise.all([
-        loadEra5Variable('temperature_2m_mean'),
-        loadEra5Variable('precipitation_sum')
-      ]);
+    // ERA5 temperature and precipitation are read independently. One unavailable
+    // variable must not suppress the other variable or the ERA5-Land graphs.
+    let era5TemperatureRows=[],era5RainRows=[];
+    const [era5TempResult,era5RainResult]=await Promise.allSettled([
+      fetchEra5Variable('temperature_2m_mean'),
+      fetchEra5Variable('precipitation_sum')
+    ]);
+    if(era5TempResult.status==='fulfilled')era5TemperatureRows=era5TempResult.value;
+    else markFailure('ERA5 temperature',era5TempResult.reason);
+    if(era5RainResult.status==='fulfilled')era5RainRows=era5RainResult.value;
+    else markFailure('ERA5 precipitation',era5RainResult.reason);
+    const era5Temperature=monthlyFromRows(era5TemperatureRows,'mean');
+    const era5Rainfall=monthlyFromRows(era5RainRows,'sum');
 
-      const era5Monthly=(rows,mode)=>{
-        const groups=new Map();
-        rows.forEach(row=>{
-          const raw=row.value;
-          const value=raw===null||raw===undefined||raw===''?NaN:Number(raw);
-          if(!row.observed_at||!Number.isFinite(value))return;
-          const month=String(row.observed_at).slice(0,7);
-          if(!groups.has(month))groups.set(month,{sum:0,count:0});
-          const group=groups.get(month);
-          group.sum+=value;
-          group.count++;
-        });
-        const labels=[...groups.keys()].sort();
-        return {labels,values:labels.map(label=>mode==='sum'?groups.get(label).sum:groups.get(label).sum/groups.get(label).count)};
-      };
-
-      const landVariables=[
-        'temperature_2m_mean',
-        'soil_moisture_0_to_7cm_mean',
-        'soil_moisture_7_to_28cm_mean',
-        'soil_moisture_28_to_100cm_mean',
-        'soil_moisture_0_to_100cm_mean',
-        'soil_temperature_0_to_7cm_mean'
-      ];
-      const landRows=[];
-      const landPageSize=1000;
-      for(let offset=0;offset<40000;offset+=landPageSize){
+    // ERA5-Land: keep the temperature and soil variables separate from ERA5.
+    const landVariables=[
+      'temperature_2m_mean',
+      'soil_moisture_0_to_7cm_mean',
+      'soil_moisture_7_to_28cm_mean',
+      'soil_moisture_28_to_100cm_mean',
+      'soil_moisture_0_to_100cm_mean',
+      'soil_temperature_0_to_7cm_mean'
+    ];
+    let landRows=[];
+    try{
+      const pageSize=1000;
+      for(let offset=0;offset<40000;offset+=pageSize){
         const {data,error}=await state.supabase.from('historical_climate_observations')
           .select('observed_at,value,variable')
           .eq('dataset_key','open-meteo-era5-land-chennai-daily')
@@ -4631,140 +4654,144 @@ function renderNoaaRawReportCharts(station) {
           .gte('observed_at','2017-01-01T00:00:00.000Z')
           .order('observed_at',{ascending:true})
           .order('variable',{ascending:true})
-          .range(offset,offset+landPageSize-1);
+          .range(offset,offset+pageSize-1);
         if(error)throw error;
         if(!Array.isArray(data)||!data.length)break;
         landRows.push(...data);
-        if(data.length<landPageSize)break;
+        if(data.length<pageSize)break;
       }
-      const landByVariable=new Map(landVariables.map(variable=>[variable,[]]));
-      landRows.forEach(row=>{
-        if(landByVariable.has(row.variable))landByVariable.get(row.variable).push(row);
-      });
-      const landTemperature=era5Monthly(landByVariable.get('temperature_2m_mean')||[],'mean');
-      const soilMonthlyVariables=[
-        'soil_moisture_0_to_7cm_mean',
-        'soil_moisture_7_to_28cm_mean',
-        'soil_moisture_28_to_100cm_mean',
-        'soil_moisture_0_to_100cm_mean'
-      ];
-      const soilMonthly=soilMonthlyVariables.map(variable=>({
-        variable,
-        series:era5Monthly(landByVariable.get(variable)||[],'mean')
-      }));
-      const soilTempMonthly=era5Monthly(landByVariable.get('soil_temperature_0_to_7cm_mean')||[],'mean');
-      const era5Temperature=era5Monthly(era5TemperatureRows,'mean');
-      const era5Rainfall=era5Monthly(era5RainRows,'sum');
-      const align=(labels,series)=>{
-        const values=new Map(series.labels.map((label,index)=>[label,series.values[index]]));
-        return labels.map(label=>values.has(label)?values.get(label):null);
-      };
-      const tempLabels=[...new Set([...powerTemperature.labels,...era5Temperature.labels,...landTemperature.labels])].sort();
-      const rainLabels=[...new Set([...powerRainfall.labels,...era5Rainfall.labels])].sort();
-      if(tempLabels.length){
-        chart('climateHistoricalTempChart','line',tempLabels,[
-          {label:'NASA POWER · monthly mean (°C)',data:align(tempLabels,powerTemperature),borderColor:'#45b9d6',pointRadius:0,tension:.15},
-          {label:'ECMWF ERA5 · monthly mean (°C)',data:align(tempLabels,era5Temperature),borderColor:'#f0a35c',pointRadius:0,tension:.15},
-          {label:'ECMWF ERA5-Land · monthly mean (°C)',data:align(tempLabels,landTemperature),borderColor:'#65c98f',pointRadius:0,tension:.15}
-        ],{scales:{y:{title:{display:true,text:'°C'}},x:{ticks:{maxTicksLimit:10}}}});
-      }
-      if(rainLabels.length){
-        chart('climateHistoricalRainChart','bar',rainLabels,[
-          {label:'NASA POWER · monthly precipitation (mm)',data:align(rainLabels,powerRainfall),backgroundColor:'rgba(53,181,220,.58)',borderColor:'#35b5dc',borderWidth:1},
-          {label:'ECMWF ERA5 · monthly precipitation (mm)',data:align(rainLabels,era5Rainfall),backgroundColor:'rgba(240,163,92,.58)',borderColor:'#f0a35c',borderWidth:1}
-        ],{scales:{y:{beginAtZero:true,title:{display:true,text:'mm/month'}},x:{ticks:{maxTicksLimit:10}}}});
-      }
+    }catch(error){markFailure('ERA5-Land',error);}
 
+    const landByVariable=new Map(landVariables.map(variable=>[variable,[]]));
+    landRows.forEach(row=>{if(landByVariable.has(row.variable))landByVariable.get(row.variable).push(row);});
+    const landTemperature=monthlyFromRows(landByVariable.get('temperature_2m_mean')||[],'mean');
+    const soilMonthlyVariables=[
+      'soil_moisture_0_to_7cm_mean',
+      'soil_moisture_7_to_28cm_mean',
+      'soil_moisture_28_to_100cm_mean',
+      'soil_moisture_0_to_100cm_mean'
+    ];
+    const soilMonthly=soilMonthlyVariables.map(variable=>({
+      variable,series:monthlyFromRows(landByVariable.get(variable)||[],'mean')
+    }));
+    const soilTempMonthly=monthlyFromRows(landByVariable.get('soil_temperature_0_to_7cm_mean')||[],'mean');
+
+    // NASA GISTEMP is a global land-ocean anomaly series, not a Chennai series.
+    let globalRows=[];
+    try{
       const {data,error}=await state.supabase.from('historical_climate_observations')
-        .select('observed_at,value').eq('dataset_key','nasa-gistemp-v4')
-        .eq('region_key','global').eq('variable','global_mean_surface_temperature_anomaly')
+        .select('observed_at,value')
+        .eq('dataset_key','nasa-gistemp-v4')
+        .eq('region_key','global')
+        .eq('variable','global_mean_surface_temperature_anomaly')
         .order('observed_at',{ascending:true}).limit(2500);
       if(error)throw error;
-      const globalRows=Array.isArray(data)?data:[];
-      if(globalRows.length){
-        chart('climateGlobalAnomalyChart','line',globalRows.map(row=>String(row.observed_at).slice(0,7)),[{
-          label:'Global temperature anomaly (°C) · GISTEMP v4',
-          data:globalRows.map(row=>Number(row.value)),borderColor:'#f0a35c',pointRadius:0,tension:.15
-        }],{scales:{y:{title:{display:true,text:'°C anomaly · 1951–1980 baseline'}},x:{ticks:{maxTicksLimit:10}}}});
-      }
-      // NOAA's monthly summary is a view over the daily archive. Keep its read
-      // isolated so a slow view query cannot prevent the independent ERA5-Land
-      // soil-moisture and soil-temperature charts below from rendering.
-      let stationRows=[],stationError=null;
-      try{
-        const {data:ghcndRows,error:ghcndError}=await state.supabase
-          .from('ghcnd_chennai_monthly_summary')
-          .select('observation_month,daily_records,mean_daily_average_temperature_c,mean_daily_maximum_temperature_c,mean_daily_minimum_temperature_c,monthly_precipitation_mm')
-          .eq('station_id','IN020040900')
-          .order('observation_month',{ascending:true})
-          .limit(1600);
-        if(ghcndError)throw ghcndError;
-        stationRows=Array.isArray(ghcndRows)?ghcndRows:[];
-        if(stationRows.length){
-          const stationLabels=stationRows.map(row=>String(row.observation_month).slice(0,7));
-          chart('ghcndStationTempChart','line',stationLabels,[
-            {label:'TAVG · monthly mean of daily averages (°C)',data:stationRows.map(row=>row.mean_daily_average_temperature_c===null?null:Number(row.mean_daily_average_temperature_c)),borderColor:'#45b9d6',pointRadius:0,tension:.12,spanGaps:false},
-            {label:'TMAX · monthly mean of daily maxima (°C)',data:stationRows.map(row=>row.mean_daily_maximum_temperature_c===null?null:Number(row.mean_daily_maximum_temperature_c)),borderColor:'#e5a13b',pointRadius:0,tension:.12,spanGaps:false},
-            {label:'TMIN · monthly mean of daily minima (°C)',data:stationRows.map(row=>row.mean_daily_minimum_temperature_c===null?null:Number(row.mean_daily_minimum_temperature_c)),borderColor:'#65c98f',pointRadius:0,tension:.12,spanGaps:false}
-          ],{scales:{y:{title:{display:true,text:'°C'}},x:{ticks:{maxTicksLimit:10}}}});
-          chart('ghcndStationRainChart','bar',stationLabels,[{
-            label:'Reported daily precipitation summed within month (mm)',
-            data:stationRows.map(row=>row.monthly_precipitation_mm===null?null:Number(row.monthly_precipitation_mm)),
-            backgroundColor:'rgba(53,181,220,.58)',borderColor:'#35b5dc',borderWidth:1
-          }],{scales:{y:{beginAtZero:true,title:{display:true,text:'mm/month'}},x:{ticks:{maxTicksLimit:10}}}});
-        }else{
-          chart('ghcndStationTempChart','line',[],[]);
-          chart('ghcndStationRainChart','bar',[],[]);
-        }
-      }catch(error){
-        stationError=error?.message||String(error);
-        chart('ghcndStationTempChart','line',[],[]);
-        chart('ghcndStationRainChart','bar',[],[]);
-      }
-      const stationDays=stationRows.reduce((sum,row)=>sum+Number(row.daily_records||0),0);
-      const stationStart=stationRows[0]?.observation_month||'not available';
-      const stationEnd=stationRows[stationRows.length-1]?.observation_month||'not available';
-      const stationStatus=$('ghcndStationStatus');
-      if(stationStatus)stationStatus.textContent=stationError
-        ? 'NOAA GHCN-Daily monthly summary is temporarily unavailable: '+stationError+'. The other NASA POWER, GISTEMP, ERA5 and ERA5-Land graphs are loaded independently; this station source can be retried later.'
-        : 'NOAA station IN020040900 · '+stationRows.length.toLocaleString('en-IN')+' monthly groups · '+
-          stationDays.toLocaleString('en-IN')+' daily station-date records · '+stationStart+' to '+stationEnd+
-          ' · daily series are incomplete by variable and have not been gap-filled.';
-      const soilLabels=[...new Set(soilMonthly.flatMap(item=>item.series.labels))].sort();
-      if(soilLabels.length){
-        const soilNames={
-          soil_moisture_0_to_7cm_mean:'0–7 cm surface',
-          soil_moisture_7_to_28cm_mean:'7–28 cm shallow',
-          soil_moisture_28_to_100cm_mean:'28–100 cm deeper',
-          soil_moisture_0_to_100cm_mean:'0–100 cm bulk'
-        };
-        const soilColors=['#3cb5d2','#5fc79c','#e5a13b','#a88ce0'];
-        chart('climateSoilMoistureChart','line',soilLabels,soilMonthly.map((item,index)=>({
-          label:soilNames[item.variable]+' (m³/m³)',
-          data:align(soilLabels,item.series),
-          borderColor:soilColors[index],pointRadius:0,tension:.12,spanGaps:false
-        })),{scales:{y:{beginAtZero:true,title:{display:true,text:'Volumetric soil water content (m³/m³)'}},x:{ticks:{maxTicksLimit:10}}}});
-      }
-      if(soilTempMonthly.labels.length){
-        chart('climateSoilTemperatureChart','line',soilTempMonthly.labels,[{
-          label:'ERA5-Land mean soil temperature · 0–7 cm (°C)',
-          data:soilTempMonthly.values,borderColor:'#e5a13b',pointRadius:0,tension:.12
-        }],{scales:{y:{title:{display:true,text:'°C'}},x:{ticks:{maxTicksLimit:10}}}});
-      }
-      const powerDateEnd=weatherRows[weatherRows.length-1]?.observation_date||'unknown';
-      const era5DateEnd=era5TemperatureRows[era5TemperatureRows.length-1]?.observed_at?.slice(0,10)||'not loaded';
-      const landDateEnd=landRows[landRows.length-1]?.observed_at?.slice(0,10)||'not loaded';
-      status.textContent=
-        weatherRows.length.toLocaleString('en-IN')+' NASA POWER daily rows · 1981 to '+powerDateEnd+
-        ' · '+era5TemperatureRows.length.toLocaleString('en-IN')+' ERA5 temperature days and '+
-        era5RainRows.length.toLocaleString('en-IN')+' ERA5 rainfall days · 2020 to '+era5DateEnd+
-        ' · '+landRows.length.toLocaleString('en-IN')+' ERA5-Land temperature and soil rows since 2017 · latest '+landDateEnd+
-        ' · '+globalRows.length.toLocaleString('en-IN')+' global GISTEMP months · '+
-        stationRows.length.toLocaleString('en-IN')+' NOAA GHCN-Daily station monthly groups ('+stationDays.toLocaleString('en-IN')+' daily records).';
+      globalRows=(Array.isArray(data)?data:[]).filter(row=>row.observed_at&&row.value!==null&&Number.isFinite(Number(row.value)));
+    }catch(error){markFailure('NASA GISTEMP',error);}
+
+    // NOAA monthly view is a separate station-observation graph. It may time out
+    // independently; never let it block the NASA or ERA5-Land charts.
+    let stationRows=[],stationError=null;
+    try{
+      const {data,error}=await state.supabase.from('ghcnd_chennai_monthly_summary')
+        .select('observation_month,daily_records,mean_daily_average_temperature_c,mean_daily_maximum_temperature_c,mean_daily_minimum_temperature_c,monthly_precipitation_mm')
+        .eq('station_id','IN020040900')
+        .order('observation_month',{ascending:true}).limit(1600);
+      if(error)throw error;
+      stationRows=Array.isArray(data)?data:[];
     }catch(error){
-      status.innerHTML='<span class="warning-text">Historical climate archive could not be loaded: '+escapeHTML(error?.message||String(error))+'</span>';
+      stationError=error?.message||String(error);
+      markFailure('NOAA GHCN-Daily monthly summary',error);
     }
+
+    // Render each graph even when its companion archive is unavailable.
+    const tempLabels=[...new Set([...powerTemperature.labels,...era5Temperature.labels,...landTemperature.labels])].sort();
+    if(tempLabels.length){
+      chart('climateHistoricalTempChart','line',tempLabels,[
+        {label:'NASA POWER · monthly mean (°C)',data:align(tempLabels,powerTemperature),borderColor:'#45b9d6',pointRadius:0,tension:.15},
+        {label:'ECMWF ERA5 · monthly mean (°C)',data:align(tempLabels,era5Temperature),borderColor:'#f0a35c',pointRadius:0,tension:.15},
+        {label:'ECMWF ERA5-Land · monthly mean (°C)',data:align(tempLabels,landTemperature),borderColor:'#65c98f',pointRadius:0,tension:.15}
+      ],{scales:{y:{title:{display:true,text:'°C'}},x:{ticks:{maxTicksLimit:10}}}});
+    }else emptyChart('climateHistoricalTempChart');
+
+    const rainLabels=[...new Set([...powerRainfall.labels,...era5Rainfall.labels])].sort();
+    if(rainLabels.length){
+      chart('climateHistoricalRainChart','bar',rainLabels,[
+        {label:'NASA POWER · monthly precipitation (mm)',data:align(rainLabels,powerRainfall),backgroundColor:'rgba(53,181,220,.58)',borderColor:'#35b5dc',borderWidth:1},
+        {label:'ECMWF ERA5 · monthly precipitation (mm)',data:align(rainLabels,era5Rainfall),backgroundColor:'rgba(240,163,92,.58)',borderColor:'#f0a35c',borderWidth:1}
+      ],{scales:{y:{beginAtZero:true,title:{display:true,text:'mm/month'}},x:{ticks:{maxTicksLimit:10}}}});
+    }else emptyChart('climateHistoricalRainChart','bar');
+
+    if(globalRows.length){
+      chart('climateGlobalAnomalyChart','line',globalRows.map(row=>String(row.observed_at).slice(0,7)),[{
+        label:'Global temperature anomaly (°C) · GISTEMP v4',
+        data:globalRows.map(row=>Number(row.value)),borderColor:'#f0a35c',pointRadius:0,tension:.15
+      }],{scales:{y:{title:{display:true,text:'°C anomaly · 1951–1980 baseline'}},x:{ticks:{maxTicksLimit:10}}}});
+    }else emptyChart('climateGlobalAnomalyChart');
+
+    const soilLabels=[...new Set(soilMonthly.flatMap(item=>item.series.labels))].sort();
+    if(soilLabels.length){
+      const soilNames={
+        soil_moisture_0_to_7cm_mean:'0–7 cm surface',
+        soil_moisture_7_to_28cm_mean:'7–28 cm shallow',
+        soil_moisture_28_to_100cm_mean:'28–100 cm deeper',
+        soil_moisture_0_to_100cm_mean:'0–100 cm bulk'
+      };
+      const soilColors=['#3cb5d2','#5fc79c','#e5a13b','#a88ce0'];
+      chart('climateSoilMoistureChart','line',soilLabels,soilMonthly.map((item,index)=>({
+        label:soilNames[item.variable]+' (m³/m³)',data:align(soilLabels,item.series),
+        borderColor:soilColors[index],pointRadius:0,tension:.12,spanGaps:false
+      })),{scales:{y:{beginAtZero:true,title:{display:true,text:'Volumetric soil water content (m³/m³)'}},x:{ticks:{maxTicksLimit:10}}}});
+    }else emptyChart('climateSoilMoistureChart');
+
+    if(soilTempMonthly.labels.length){
+      chart('climateSoilTemperatureChart','line',soilTempMonthly.labels,[{
+        label:'ERA5-Land mean soil temperature · 0–7 cm (°C)',
+        data:soilTempMonthly.values,borderColor:'#e5a13b',pointRadius:0,tension:.12
+      }],{scales:{y:{title:{display:true,text:'°C'}},x:{ticks:{maxTicksLimit:10}}}});
+    }else emptyChart('climateSoilTemperatureChart');
+
+    const stationStatus=$('ghcndStationStatus');
+    if(stationError){
+      emptyChart('ghcndStationTempChart');
+      emptyChart('ghcndStationRainChart','bar');
+      if(stationStatus)stationStatus.textContent='NOAA GHCN-Daily monthly summary is temporarily unavailable: '+stationError+'. Other NASA POWER, GISTEMP, ERA5 and ERA5-Land charts remain independently available.';
+    }else if(stationRows.length){
+      const stationLabels=stationRows.map(row=>String(row.observation_month).slice(0,7));
+      chart('ghcndStationTempChart','line',stationLabels,[
+        {label:'TAVG · monthly mean of daily averages (°C)',data:stationRows.map(row=>row.mean_daily_average_temperature_c===null?null:Number(row.mean_daily_average_temperature_c)),borderColor:'#45b9d6',pointRadius:0,tension:.12,spanGaps:false},
+        {label:'TMAX · monthly mean of daily maxima (°C)',data:stationRows.map(row=>row.mean_daily_maximum_temperature_c===null?null:Number(row.mean_daily_maximum_temperature_c)),borderColor:'#e5a13b',pointRadius:0,tension:.12,spanGaps:false},
+        {label:'TMIN · monthly mean of daily minima (°C)',data:stationRows.map(row=>row.mean_daily_minimum_temperature_c===null?null:Number(row.mean_daily_minimum_temperature_c)),borderColor:'#65c98f',pointRadius:0,tension:.12,spanGaps:false}
+      ],{scales:{y:{title:{display:true,text:'°C'}},x:{ticks:{maxTicksLimit:10}}}});
+      chart('ghcndStationRainChart','bar',stationLabels,[{
+        label:'Reported daily precipitation summed within month (mm)',
+        data:stationRows.map(row=>row.monthly_precipitation_mm===null?null:Number(row.monthly_precipitation_mm)),
+        backgroundColor:'rgba(53,181,220,.58)',borderColor:'#35b5dc',borderWidth:1
+      }],{scales:{y:{beginAtZero:true,title:{display:true,text:'mm/month'}},x:{ticks:{maxTicksLimit:10}}}});
+      const stationDays=stationRows.reduce((sum,row)=>sum+Number(row.daily_records||0),0);
+      if(stationStatus)stationStatus.textContent='NOAA station IN020040900 · '+stationRows.length.toLocaleString('en-IN')+' monthly groups · '+stationDays.toLocaleString('en-IN')+' daily station-date records · '+String(stationRows[0].observation_month)+' to '+String(stationRows[stationRows.length-1].observation_month)+' · daily series are incomplete by variable and have not been gap-filled.';
+    }else{
+      emptyChart('ghcndStationTempChart');
+      emptyChart('ghcndStationRainChart','bar');
+      if(stationStatus)stationStatus.textContent='No monthly NOAA GHCN-Daily summary rows were returned for station IN020040900.';
+    }
+
+    const powerEnd=powerRows[powerRows.length-1]?.observation_date||'not loaded';
+    const era5End=era5TemperatureRows[era5TemperatureRows.length-1]?.observed_at?.slice(0,10)||'not loaded';
+    const landEnd=landRows[landRows.length-1]?.observed_at?.slice(0,10)||'not loaded';
+    const gistempStart=globalRows[0]?.observed_at?.slice(0,7)||'not loaded';
+    const gistempEnd=globalRows[globalRows.length-1]?.observed_at?.slice(0,7)||'not loaded';
+    status.textContent=
+      powerRows.length.toLocaleString('en-IN')+' NASA POWER daily rows · latest '+powerEnd+
+      ' · '+era5TemperatureRows.length.toLocaleString('en-IN')+' ERA5 temperature days / '+
+      era5RainRows.length.toLocaleString('en-IN')+' rainfall days · latest '+era5End+
+      ' · '+landRows.length.toLocaleString('en-IN')+' ERA5-Land daily variable rows since 2017 · latest '+landEnd+
+      ' · '+globalRows.length.toLocaleString('en-IN')+' global GISTEMP months ('+gistempStart+' to '+gistempEnd+')'+
+      ' · '+stationRows.length.toLocaleString('en-IN')+' NOAA monthly station groups'+
+      (failures.length?' · '+failures.length+' source(s) need attention; unaffected graphs were still rendered.':' · all archive source queries completed.');
+    if(failures.length)status.classList.add('warning-strip');else status.classList.remove('warning-strip');
   }
+
   async function loadTimelineData(){
     const status=$('intelTimelineStatus');if(!status)return;status.textContent='Loading stored NASA POWER daily rows…';
     try{const rows=await loadMonthlyWeatherRows(),temp=monthlyAggregate(rows,'temperature_mean_c','mean'),rain=monthlyAggregate(rows,'precipitation_mm_day','sum');
