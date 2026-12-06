@@ -84,18 +84,6 @@
       if (data?.error) throw new Error(data.error);
       return data;
     }
-    if (url.startsWith('/api/weather-sources?')) {
-      if (!state.supabase) throw new Error('Supabase is not configured. Check docs/config.js.');
-      const parsed = new URL(url, window.location.origin);
-      const body = {
-        lat: Number(parsed.searchParams.get('lat')),
-        lon: Number(parsed.searchParams.get('lon'))
-      };
-      const { data, error } = await state.supabase.functions.invoke('forecastra-weather-sources', { body });
-      if (error) throw new Error(error.message || 'Secondary weather sources request failed.');
-      if (data?.error) throw new Error(data.error);
-      return data;
-    }
     if (url.startsWith('/api/')) throw new Error('This optional provider is not connected in the GitHub + Supabase edition.');
     const requestOptions={...options};
     if(!requestOptions.signal&&typeof AbortSignal!=='undefined'&&AbortSignal.timeout)requestOptions.signal=AbortSignal.timeout(15000);
