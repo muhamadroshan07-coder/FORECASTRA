@@ -334,48 +334,17 @@ async function ingestNasaPowerExtendedYear(
     400,
   );
 
-  const [count, first, last] = await Promise.all([
-    db.from("historical_climate_observations")
-      .select("observed_at", { count: "exact", head: true })
-      .eq("dataset_key", datasetKey)
-      .eq("region_key", "chennai_reference_13.082_80.271"),
-    db.from("historical_climate_observations")
-      .select("observed_at")
-      .eq("dataset_key", datasetKey)
-      .eq("region_key", "chennai_reference_13.082_80.271")
-      .order("observed_at", { ascending: true }).limit(1),
-    db.from("historical_climate_observations")
-      .select("observed_at")
-      .eq("dataset_key", datasetKey)
-      .eq("region_key", "chennai_reference_13.082_80.271")
-      .order("observed_at", { ascending: false }).limit(1),
-  ]);
-  if (count.error || first.error || last.error) {
-    throw new Error("Could not verify the complete NASA POWER extended archive coverage.");
+  const catalogUpdate = await db.from("historical_dataset_catalog")
+    .update({
+      status: "available",
+      last_ingested_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("dataset_key", datasetKey);
+  if (catalogUpdate.error) {
+    throw new Error("Could not update NASA POWER extended archive refresh timestamp: " + catalogUpdate.error.message);
   }
-  const fullFirst = first.data?.[0]?.observed_at?.slice(0,10) || yearStart;
-  const fullLast = last.data?.[0]?.observed_at?.slice(0,10) || endDate;
-  await updateCatalog(db, datasetKey, {
-    status: "available",
-    temporal_start: fullFirst,
-    temporal_end: fullLast,
-    spatial_coverage: "NASA POWER grid point near Chennai (13.082 N, 80.271 E)",
-    metadata: {
-      record_count: count.count || 0,
-      last_ingested_year: requestedYear,
-      last_year_rows_written: written,
-      last_year_daily_dates: dateKeys.length,
-      missing_variable_days_in_last_year: missingVariableDays,
-      first_available_date: fullFirst,
-      last_available_date: fullLast,
-      variables: parameterInfo.map(([code, variable, unit, longName]) => ({
-        code, variable, unit, description: longName,
-      })),
-      source_time_standard: "UTC",
-      update_policy: "Year-by-year idempotent backfill; latest year refreshed weekly with a four-day publication delay.",
-      note: "Supplementary series kept separate from base historical_weather values. Surface/root/profile soil wetness are unitless model fractions; they are not direct soil-probe observations. NASA POWER grid estimates are not a ground station.",
-    },
-  });
+
   return {
     dataset: datasetKey,
     status: "ingested",
@@ -384,9 +353,9 @@ async function ingestNasaPowerExtendedYear(
     daily_dates: dateKeys.length,
     variables: parameterInfo.length,
     missing_variable_days: missingVariableDays,
-    archive_rows: count.count || 0,
-    first_available_date: fullFirst,
-    last_available_date: fullLast,
+    archive_rows: "recount_after_backfill",
+    year_start: yearStart,
+    year_end: endDate,
   };
 }
 
