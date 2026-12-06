@@ -12,7 +12,7 @@
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false,
-    supabase: null, authSession: null, authSubscription: null, appStarted: false, globalFeedsLoading: false, globalFeedsFetchedAt: null, airQuality: null, airQualityFetchedAt: null, airQualityError: null, airQualityLocationKey: null, supabaseConversationId: null, researchOwnerToken: null, researchHistoryLoading: false, scienceReadiness: null, scienceReadinessLoading: false, scienceReadinessError: null, alertMetrics: { available:false, complete:false, red:0, orange:0, total:0, pastRain:null, nextRain:null, maxWind:null },
+    supabase: null, authSession: null, authSubscription: null, appStarted: false, globalFeedsLoading: false, globalFeedsFetchedAt: null, airQuality: null, airQualityFetchedAt: null, airQualityError: null, airQualityLocationKey: null, airQualityLoading: false, supabaseConversationId: null, researchOwnerToken: null, researchHistoryLoading: false, scienceReadiness: null, scienceReadinessLoading: false, scienceReadinessError: null, alertMetrics: { available:false, complete:false, red:0, orange:0, total:0, pastRain:null, nextRain:null, maxWind:null },
     settings: { units: 'metric', voice: true, autoSpeak: true, speechVoice: 'auto-female-en-IN', forecastDays: 7 }
   };
   const DAY = 86400000;
@@ -1535,7 +1535,7 @@
     const aqi=Number(current.us_aqi);
     const band=!Number.isFinite(aqi)?'Unavailable':aqi<=50?'Good':aqi<=100?'Moderate':aqi<=150?'Unhealthy for sensitive groups':aqi<=200?'Unhealthy':aqi<=300?'Very unhealthy':'Hazardous';
     const status=state.airQualityError?'Model estimate unavailable for this location.':data?'Retrieved '+new Date(state.airQualityFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST · valid '+(current.time||'time not supplied'):'Loading current model estimate…';
-    return '<section class="archive-section"><div class="archive-section-heading"><div><div class="archive-eyebrow">CURRENT LOCATION · CAMS MODEL</div><h2>Live air-quality estimate</h2><p>Modelled pollutant concentrations and US AQI for the selected coordinate; not a CPCB ground-monitor reading.</p></div></div><div class="info-strip" id="airQualityStatus">'+escapeHTML(status)+'</div><div class="metric-grid" id="airQualityMetrics">'+metric('US AQI',Number.isFinite(aqi)?String(Math.round(aqi)):'—','',band+' · model estimate')+metric('PM2.5',num(current.pm2_5),'µg/m³','Fine particulate matter')+metric('PM10',num(current.pm10),'µg/m³','Coarse particulate matter')+metric('OZONE',num(current.ozone),'µg/m³','O₃ model concentration')+metric('NITROGEN DIOXIDE',num(current.nitrogen_dioxide),'µg/m³','NO₂ model concentration')+metric('SULPHUR DIOXIDE',num(current.sulphur_dioxide),'µg/m³','SO₂ model concentration')+'</div><div class="chart-box"><canvas id="airQualityHourlyChart" aria-label="Hourly modelled PM2.5 and PM10 forecast"></canvas></div><p class="metric-foot">Source: Open-Meteo Air Quality API · Copernicus CAMS global model for this region. US AQI scale is displayed explicitly; this is not the Indian CPCB AQI. Model grid resolution and forecast availability vary by region.</p></section>';
+    return '<section class="archive-section"><div class="archive-section-heading"><div><div class="archive-eyebrow">CURRENT LOCATION · CAMS MODEL</div><h2>Live air-quality estimate</h2><p>Modelled pollutant concentrations and US AQI for the selected coordinate; not a CPCB ground-monitor reading.</p></div><button class="secondary-btn" id="refreshAirQuality" type="button">↻ Refresh estimate</button></div><div class="info-strip" id="airQualityStatus">'+escapeHTML(status)+'</div><div class="metric-grid" id="airQualityMetrics">'+metric('US AQI',Number.isFinite(aqi)?String(Math.round(aqi)):'—','',band+' · model estimate')+metric('PM2.5',num(current.pm2_5),'µg/m³','Fine particulate matter')+metric('PM10',num(current.pm10),'µg/m³','Coarse particulate matter')+metric('OZONE',num(current.ozone),'µg/m³','O₃ model concentration')+metric('NITROGEN DIOXIDE',num(current.nitrogen_dioxide),'µg/m³','NO₂ model concentration')+metric('SULPHUR DIOXIDE',num(current.sulphur_dioxide),'µg/m³','SO₂ model concentration')+'</div><div class="chart-box"><canvas id="airQualityHourlyChart" aria-label="Hourly modelled PM2.5 and PM10 forecast"></canvas></div><p class="metric-foot">Source: Open-Meteo Air Quality API · Copernicus CAMS global model for this region. US AQI scale is displayed explicitly; this is not the Indian CPCB AQI. Model grid resolution and forecast availability vary by region.</p></section>';
   }
 
   function historicalTopicPage(page) {
@@ -1678,10 +1678,11 @@
     }
   }
 
-  async function loadAirQuality(){
+  async function loadAirQuality(force=false){
     const key=state.location.lat.toFixed(4)+','+state.location.lon.toFixed(4);
-    if(state.airQualityLocationKey===key&&state.airQualityFetchedAt)return state.airQuality;
-    state.airQualityLocationKey=key;state.airQualityError=null;
+    if(state.airQualityLoading)return state.airQuality;
+    if(!force&&state.airQualityLocationKey===key&&state.airQualityFetchedAt)return state.airQuality;
+    state.airQualityLocationKey=key;state.airQualityError=null;state.airQualityLoading=true;
     const params=new URLSearchParams({
       latitude:String(state.location.lat),longitude:String(state.location.lon),
       current:'us_aqi,pm2_5,pm10,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,aerosol_optical_depth',
@@ -1694,6 +1695,7 @@
       if(!payload?.current||!Array.isArray(payload?.hourly?.time))throw new Error('Incomplete air-quality response');
       state.airQuality=payload;state.airQualityFetchedAt=new Date().toISOString();state.airQualityError=null;
     }catch(error){state.airQuality=null;state.airQualityError=error?.message||'Air-quality estimate unavailable';}
+    state.airQualityLoading=false;
     if(state.page==='Air Quality'&&state.location.lat.toFixed(4)+','+state.location.lon.toFixed(4)===key)renderPage();
     return state.airQuality;
   }
@@ -3036,6 +3038,7 @@
     if(state.page==='Air Quality'){
       const key=state.location.lat.toFixed(4)+','+state.location.lon.toFixed(4);
       if(state.airQualityLocationKey!==key)loadAirQuality();
+      $('refreshAirQuality')?.addEventListener('click',()=>loadAirQuality(true));
     }
     if (state.page === 'Thermal Satellite') loadThermalArchiveRecords();
     $('historicalCatalogSearch')?.addEventListener('input',renderHistoricalCatalog);
