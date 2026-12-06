@@ -366,7 +366,56 @@
       }
     }
   }
-  function renderScienceReadiness(data) {
+function renderNoaaRawReportCharts(station) {
+    const status=$('noaaRawStationStatus');
+    const badge=$('noaaRawQualityBadge');
+    const series=Array.isArray(station?.rawReportSeries)?station.rawReportSeries:[];
+    if(!series.length){
+      if(status)status.textContent=station?.rawReportSeriesError
+        ? 'NOAA raw-report history could not be loaded: '+station.rawReportSeriesError
+        : 'No NOAA raw reports were returned for the bounded archive window. The graph remains empty; no values are inferred.';
+      ['noaaTemperatureChart','noaaWindChart','noaaHumidityChart'].forEach(id=>chart(id,'line',[],[]));
+      return;
+    }
+    const ordered=series.filter(row=>row?.observedAt).slice().sort((a,b)=>String(a.observedAt).localeCompare(String(b.observedAt)));
+    const labels=ordered.map(row=>String(row.observedAt).replace('T',' ').slice(0,16));
+    const plot=(id,label,field,unit,color)=>{
+      const values=ordered.map(row=>{
+        const value=row[field];
+        return value===null||value===undefined||value===''||!Number.isFinite(Number(value))?null:Number(value);
+      });
+      chart(id,'line',labels,[{
+        label:label+' · raw report, QC not supplied',
+        data:values,
+        borderColor:color,
+        backgroundColor:color+'22',
+        borderDash:[5,4],
+        borderWidth:2,
+        pointRadius:1.5,
+        pointHoverRadius:4,
+        tension:.12,
+        spanGaps:false
+      }],{plugins:{legend:{display:false}},scales:{y:{title:{display:true,text:unit}}}});
+    };
+    plot('noaaTemperatureChart','Raw air temperature','temperatureC','Temperature (°C)','#ffad68');
+    plot('noaaWindChart','Raw wind speed','windSpeedMs','Wind speed (m/s)','#56b9e9');
+    plot('noaaHumidityChart','Raw relative humidity','relativeHumidityPercent','Relative humidity (%)','#71d6b0');
+    const latest=ordered[ordered.length-1];
+    const latestDate=latest?.observedAt?new Date(latest.observedAt).toISOString().replace('T',' ').slice(0,16)+' UTC':'not supplied';
+    const sourceCodes=[...new Set(ordered.map(row=>String(row.sourceCode||'not supplied')))].join(', ');
+    const reportTypes=[...new Set(ordered.map(row=>String(row.reportType||'not supplied')))].join(', ');
+    const missingQc=ordered.filter(row=>!row.qualityCode).length;
+    if(status)status.textContent=ordered.length+' raw NOAA reports plotted · '+numberFormat(station?.observationsStored)+' total reports stored · latest observation '+latestDate+' · source code '+sourceCodes+' · report types '+reportTypes+' · quality flag missing on '+missingQc+'/'+ordered.length+' displayed rows. Raw-only context; none eligible for model scoring.';
+    if(badge){
+      badge.textContent=missingQc===ordered.length?'RAW ONLY · QC MISSING':'RAW SERIES · REVIEW QC';
+      badge.classList.add('warn');
+      badge.classList.remove('off');
+      badge.title='Raw reports are shown separately from source-specific QC-eligible NOAA observations.';
+    }
+  }
+  function numberFormat(value) { return Number(value||0).toLocaleString('en-IN'); }
+
+    function renderScienceReadiness(data) {
     const target = $('scienceReadinessMetrics');
     if (!target) return;
     const station = data?.station || {};
@@ -387,6 +436,7 @@
       '</div><div class="metric-value">' + escapeHTML(item.value) +
       '</div><div class="metric-foot">' + escapeHTML(item.foot) + '</div></div>'
     ).join('') + '</div>';
+    renderNoaaRawReportCharts(station);
 
     const notes = [];
     if (Number(station.qualityEligibleRows || 0) === 0) {
@@ -1432,9 +1482,10 @@
         {title:'What is precipitation?',text:'Precipitation includes rain, snow, sleet and other water that falls from the atmosphere. FORECASTRA must identify whether a product measures rain only or total precipitation.'},
         {title:'How does IMERG work?',text:'IMERG combines measurements from multiple satellite microwave sensors and infrared information to estimate precipitation on a grid. Its half-hourly fields have a nominal 0.1° grid.'},
         {title:'What do the units mean?',text:'A precipitation rate in mm/hour is a rate. An accumulated depth in mm is the amount over a defined period. Do not compare them without converting over the correct time interval.'},
-        {title:'What can affect it?',text:'Satellite retrievals can be uncertain over snow, ice, complex terrain and light rain. IMERG Early, Late and Final runs have different latency and input data.'}
+        {title:'What can affect it?',text:'Satellite retrievals can be uncertain over snow, ice, complex terrain and light rain. IMERG Early, Late and Final runs have different latency and input data.'},
+        {title:'Choose the correct IMERG run',text:'Early Run is the low-latency estimate (minimum about 4 hours); Late Run adds later-arriving information (minimum about 12 hours and commonly described around 14 hours); Final Run incorporates monthly gauge data and is preferred by NASA for research (about 3.5 months latency). Keep run, version and units in the data provenance so different streams are never mixed.'}
       ],
-      charts:[{id:'topicGlobalRainChart',title:'Global IMERG time series',description:'A global or regional IMERG series will appear after the source files have been ingested. The climatology image above is separate from this graph.',empty:'IMERG observations have not yet been imported into Supabase. No global rainfall graph is being fabricated.'},{id:'topicLocalRainChart',title:'Existing Chennai monthly rainfall',description:'Monthly totals calculated from the already stored NASA POWER daily precipitation field at the Chennai reference coordinate.',empty:'No Chennai historical rainfall rows are available from Supabase.'}]
+      charts:[{id:'topicGlobalRainChart',title:'Global IMERG time series',description:'This graph will plot actual IMERG V07B precipitation-rate or accumulation values only after a named run and region are ingested. The climatology image above is a historical reference, not a current rainfall series.',empty:'No GPM IMERG observations are ingested. The catalogue requires NASA Earthdata access, has not been verified, and has no last-ingested timestamp. This graph is intentionally empty rather than fabricated.'},{id:'topicLocalRainChart',title:'Existing Chennai monthly rainfall',description:'Monthly totals calculated from the already stored NASA POWER daily precipitation field at the Chennai reference coordinate.',empty:'No Chennai historical rainfall rows are available from Supabase.'}]
     },
     'Ocean & Sea Level': {
       title:'Ocean & Sea-Level Archive',
@@ -1590,7 +1641,7 @@
         } else setArchiveChartMessage('topicClimateLocalChart','No Chennai historical weather rows were found.',false);
       }
       if (page === 'Global Rainfall') {
-        setArchiveChartMessage('topicGlobalRainChart','IMERG observations have not yet been ingested. The image above is a March 2001–2022 climatology, not the latest rainfall.',false);
+        setArchiveChartMessage('topicGlobalRainChart','No GPM IMERG values are stored in FORECASTRA. The source catalogue is auth_required, last_verified_at and last_ingested_at are empty, and no IMERG observation table exists. NASA lists V07B Early (minimum 4 h), Late (minimum 12 h / commonly about 14 h) and Final (about 3.5 months) products. The March 2001–2022 image is climatology only; the separate Chennai chart below is NASA POWER, not IMERG.',true);
         const weather = await loadMonthlyWeatherRows();
         const monthly = monthlyAggregate(weather,'precipitation_mm_day','sum');
         if (monthly.labels.length) {
@@ -1642,7 +1693,8 @@
             const missingNightQc=rows.filter(row=>row.qc_night===null||row.qc_night===undefined).length;
             const tiles=[...new Set(rows.map(row=>row.extra_data?.source_tile).filter(Boolean))].join(', ')||'not recorded';
             const sourceUnits=[...new Set(rows.map(row=>String(row.lst_unit||'').trim()).filter(Boolean))].join(', ')||'not supplied';
-            setArchiveChartMessage('topicModisChart',(thermal.count??rows.length)+' stored records across '+dates.length+' observation dates · '+dates[0]+' to '+dates[dates.length-1]+' · '+platforms.join(' / ')+' · tile '+tiles+'. Source units: '+sourceUnits+'; Kelvin values converted using °C = K − 273.15. Missing day QC: '+missingDayQc+'/'+rows.length+'; missing night QC: '+missingNightQc+'/'+rows.length+'. '+(unsupportedUnits.length?'Unsupported source units excluded from the graph: '+unsupportedUnits.join(', ')+'. ':'')+'Exploratory only; missing QC means the values are not quality-screened.');
+            const spatialStatistic=[...new Set(rows.map(row=>String(row.extra_data?.spatial_statistic||'').trim()).filter(Boolean))].join('; ')||'spatial statistic not supplied';
+            setArchiveChartMessage('topicModisChart',(thermal.count??rows.length)+' stored records across '+dates.length+' observation dates · '+dates[0]+' to '+dates[dates.length-1]+' · '+platforms.join(' / ')+' · tile '+tiles+'. Source units: '+sourceUnits+'; Kelvin values converted using °C = K − 273.15. Missing day QC: '+missingDayQc+'/'+rows.length+'; missing night QC: '+missingNightQc+'/'+rows.length+'. Spatial summary: '+spatialStatistic+'. These are tile-level sampled-pixel means, not raster pixels. '+(unsupportedUnits.length?'Unsupported source units excluded from the graph: '+unsupportedUnits.join(', ')+'. ':'')+'Exploratory only; values are not QA-screened and are not suitable for validation.',true);
           }else setArchiveChartMessage('topicModisChart','No MODIS thermal records were returned by Supabase.',false);
         }catch(error){
           setArchiveChartMessage('topicModisChart','MODIS thermal query failed: '+error.message+'. Other Earth Observation graphs will still load.',true);
@@ -1838,15 +1890,39 @@
       const commonUnit=unitSet.length===1?unitSet[0]:null;
       table.innerHTML = '<table class="forecast-table"><thead><tr><th>OBSERVATION DATE</th><th>SATELLITE</th><th>PRODUCT</th><th>DAY LST</th><th>NIGHT LST</th><th>DAY QC</th><th>NIGHT QC</th></tr></thead><tbody>'+body+'</tbody></table><p class="metric-foot" style="margin-top:8px">Showing up to 24 most recent stored rows. Stored unit: '+escapeHTML(commonUnit||'missing or mixed across records')+'. No pixel values are inferred from the GIBS map.</p>';
       const chartStatus=$('thermalArchiveChartStatus');
-      if(commonUnit){
-        const chartRows=rows.filter(row=>row.observation_date);
-        chart('thermalArchiveChart','line',chartRows.map(row=>row.observation_date+' '+(row.satellite||'')),[
-          {label:'Day land-surface temperature ('+commonUnit+')',data:chartRows.map(row=>row.lst_day===null||row.lst_day===undefined?null:Number(row.lst_day)),borderColor:'#ffb35b',pointRadius:0,tension:.1},
-          {label:'Night land-surface temperature ('+commonUnit+')',data:chartRows.map(row=>row.lst_night===null||row.lst_night===undefined?null:Number(row.lst_night)),borderColor:'#56b9e9',pointRadius:0,tension:.1}
-        ],{scales:{y:{title:{display:true,text:'Stored land-surface temperature ('+commonUnit+')'}}}});
-        if(chartStatus)chartStatus.textContent='Chronological view of '+chartRows.length+' stored MODIS records. QC flags are displayed in the table; this chart does not apply an undocumented QC filter.';
+      const chartRows=rows.filter(row=>row.observation_date);
+      const toCelsius=(value,unit)=>{
+        if(value===null||value===undefined||value===''||!Number.isFinite(Number(value)))return null;
+        const numeric=Number(value),normalized=String(unit||'').trim().toLowerCase();
+        if(normalized==='k'||normalized==='kelvin')return numeric-273.15;
+        if(['c','°c','degc','celsius'].includes(normalized))return numeric;
+        return null;
+      };
+      const hasValues=chartRows.some(row=>row.lst_day!==null&&row.lst_day!==undefined||row.lst_night!==null&&row.lst_night!==undefined);
+      const unitsRecognized=chartRows.every(row=>
+        (row.lst_day===null||row.lst_day===undefined||toCelsius(row.lst_day,row.lst_unit)!==null) &&
+        (row.lst_night===null||row.lst_night===undefined||toCelsius(row.lst_night,row.lst_unit)!==null)
+      );
+      if(hasValues&&unitsRecognized){
+        const dates=[...new Set(chartRows.map(row=>String(row.observation_date)))].sort();
+        const platforms=[...new Set(chartRows.map(row=>String(row.satellite||'Unknown')))].sort();
+        const series=[];
+        platforms.forEach(platform=>{
+          const platformRows=chartRows.filter(row=>String(row.satellite||'Unknown')===platform);
+          const product=[...new Set(platformRows.map(row=>row.product_id).filter(Boolean))].join('/');
+          const valueFor=(date,field)=>{
+            const values=platformRows.filter(row=>String(row.observation_date)===date)
+              .map(row=>toCelsius(row[field],row.lst_unit)).filter(Number.isFinite);
+            return values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null;
+          };
+          const isTerra=platform.toLowerCase()==='terra';
+          series.push({label:platform+' day LST · '+product+' (°C)',data:dates.map(date=>valueFor(date,'lst_day')),borderColor:isTerra?'#ffb35b':'#e6c66b',pointRadius:2,tension:.1});
+          series.push({label:platform+' night LST · '+product+' (°C)',data:dates.map(date=>valueFor(date,'lst_night')),borderColor:isTerra?'#56b9e9':'#9b8be8',pointRadius:2,tension:.1,borderDash:[5,3]});
+        });
+        chart('thermalArchiveChart','line',dates,series,{scales:{y:{title:{display:true,text:'Land-surface temperature (°C)'}}}});
+        if(chartStatus)chartStatus.textContent='Chronological view of '+chartRows.length+' stored MODIS records in °C. Kelvin values converted once using °C = K − 273.15; the table retains original units. These are tile-level means of sampled pixels, not per-pixel raster values. Day QC is missing on '+chartRows.filter(row=>row.qc_day===null||row.qc_day===undefined).length+'/'+chartRows.length+' rows and night QC is missing on '+chartRows.filter(row=>row.qc_night===null||row.qc_night===undefined).length+'/'+chartRows.length+'. Exploratory only; not QA-screened and not suitable for validation.';
       }else if(chartStatus){
-        chartStatus.textContent=unitSet.length?'Chart withheld because stored records contain mixed units.':'Chart withheld because the stored unit is missing. No conversion or assumed unit is applied.';
+        chartStatus.textContent=!hasValues?'Chart withheld because no numeric LST values are stored.':'Chart withheld because one or more stored rows have an unsupported or missing unit. No scale factor or unit is guessed.';
       }
     } catch(error) {
       summary.textContent = 'Could not read existing MODIS thermal records: ' + error.message;
@@ -1886,6 +1962,16 @@
         <div class="section-heading"><div><div class="eyebrow">INDEPENDENT EVIDENCE PIPELINE</div><h2 id="scienceReadinessTitle">Station & Flood-Event Readiness</h2><p class="muted">NOAA GHCNh station archive · co-located forecast vintages · event inventory</p></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="status-pill off" id="scienceReadinessStatus">CHECKING…</span><button class="secondary-btn" id="refreshScienceReadiness" type="button">↻ Refresh evidence status</button></div></div>
         <div id="scienceReadinessMetrics"><div class="info-strip">Loading scientific evidence counts…</div></div>
         <div class="info-strip warning-strip" id="scienceReadinessNotice" role="note">Counts will be loaded from the server. Archived weather observations are not automatically treated as ground truth, and station checks are not flood-event validation.</div>
+      </section>
+      <section class="content-card" style="margin-top:16px" aria-labelledby="noaaRawArchiveTitle">
+        <div class="section-heading"><div><div class="eyebrow">NOAA GHCNh · CHENNAI AIRPORT</div><h2 id="noaaRawArchiveTitle">Archived raw station reports</h2><p class="muted">Original source values are shown for context. The current METAR source stream has no accepted quality flags, so these graphs are excluded from forecast scoring and model validation.</p></div><span class="status-pill warn" id="noaaRawQualityBadge">RAW ONLY · QC NOT SUPPLIED</span></div>
+        <div id="noaaRawStationStatus" class="info-strip warning-strip" role="status" aria-live="polite">Waiting for NOAA raw-report archive data…</div>
+        <div class="noaa-archive-chart-grid">
+          <article class="content-card noaa-archive-chart-card"><h3>Reported air temperature</h3><div class="chart-box"><canvas id="noaaTemperatureChart"></canvas></div><p class="metric-foot">Dry-bulb temperature · °C · UTC observation time</p></article>
+          <article class="content-card noaa-archive-chart-card"><h3>Reported wind speed</h3><div class="chart-box"><canvas id="noaaWindChart"></canvas></div><p class="metric-foot">Wind speed · m/s · UTC observation time</p></article>
+          <article class="content-card noaa-archive-chart-card"><h3>Reported relative humidity</h3><div class="chart-box"><canvas id="noaaHumidityChart"></canvas></div><p class="metric-foot">Relative humidity · % · UTC observation time</p></article>
+        </div>
+        <p class="metric-foot" style="margin-top:10px">These are delayed NOAA archive reports, not live observations or government warnings. Missing source QC remains missing; raw values are not silently promoted to ground truth.</p>
       </section>
       <section class="content-card" style="margin-top:16px" aria-labelledby="modelComparisonTitle">
         <div class="section-heading"><div><div class="eyebrow">MODEL EVALUATION</div><h2 id="modelComparisonTitle">Fair Flood-Model Comparison</h2><p class="muted">Baseline Model A vs Enhanced Model B · Chennai and Tamil Nadu</p></div><span class="status-pill warn" id="modelComparisonStatus">NOT EVALUATED</span></div>
@@ -2313,7 +2399,7 @@
         '<p class="data-note">This panel is separate from the NASA GIBS browse image above. It shows records already imported into FORECASTRA, not values extracted from map pixels.</p>' +
         '<div id="thermalArchiveSummary" class="coverage" role="status" aria-live="polite">Checking existing MODIS records…</div>' +
         '<div id="thermalArchiveQuality" class="info-strip warning-strip" style="margin-top:8px">Quality flags are being checked.</div>' +
-        '<div class="archive-chart-heading" style="margin-top:16px"><div><div class="eyebrow">STORED VALUES</div><h3>Day and night land-surface temperature</h3><p>Exploratory chart of imported summary values in kelvin. Missing QC flags are not silently treated as valid.</p></div></div>' +
+        '<div class="archive-chart-heading" style="margin-top:16px"><div><div class="eyebrow">STORED VALUES · EXPLORATORY</div><h3>Day and night land-surface temperature</h3><p>Chart values are shown in °C after a single conversion from the stored physical Kelvin summaries. The table keeps original units. These 2015 tile-level sample means have no QC flags and are not QA-screened observations.</p></div></div>' +
         '<div class="chart-box"><canvas id="thermalArchiveChart"></canvas></div>' +
         '<div id="thermalArchiveChartStatus" class="archive-chart-status">Waiting for stored MODIS records…</div>' +
         '<div id="thermalArchiveTable" class="station-table-wrap" style="margin-top:10px"><div class="coverage">Loading stored records…</div></div>' +
