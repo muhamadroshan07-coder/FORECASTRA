@@ -1490,3 +1490,11 @@ body.research-ai-active html{height:auto!important;min-height:100%!important;ove
 .svg-chart-grid{stroke:var(--line,#263b50);stroke-width:1;opacity:.8}
 .svg-chart-axis{fill:var(--muted,#91a4b8);font:10px ui-monospace,monospace}
 .svg-chart-legend{fill:var(--text,#dbe8f4);font:10px ui-monospace,monospace}
+
+/* Evidence graphs: independent axes and responsive layouts for archive-only NOAA reports. */
+.noaa-archive-chart-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:12px}
+.noaa-archive-chart-card{min-width:0;padding:12px}
+.noaa-archive-chart-card h3{font-size:11px;letter-spacing:1px;margin:0 0 6px}
+.noaa-archive-chart-card .chart-box{height:205px;padding:8px 2px 2px}
+@media(max-width:1200px){.noaa-archive-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:780px){.noaa-archive-chart-grid{grid-template-columns:minmax(0,1fr)}}
