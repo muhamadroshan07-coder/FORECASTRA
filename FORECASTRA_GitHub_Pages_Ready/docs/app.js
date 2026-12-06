@@ -718,6 +718,10 @@
     const view=$('pageView'), current=view?.querySelector('.data-quality-panel'), markup=pageQualityNoticeMarkup();
     if(current&&markup) current.outerHTML=markup;
   }
+  function refreshOfficialWarningNotice(){
+    const current=document.querySelector('.official-warning-notice');
+    if(current) current.outerHTML=officialWarningStatusNotice();
+  }
   function currentOrDash(field) { return state.weather?.current?.[field] ?? '—'; }
   function globalIntelligencePage() {
     const weather = state.weather, current = weather?.current, todayMax = weather?.daily?.temperature_2m_max?.[0], todayMin = weather?.daily?.temperature_2m_min?.[0];
@@ -1890,6 +1894,7 @@
     } catch(error) {
       state.officialAlertFeedStatus='Could not refresh official warning records: '+error.message;
     }
+    refreshOfficialWarningNotice();
     if (state.page==='Notification' || state.page==='Disaster Monitoring') renderPage();
   }
 
@@ -3863,6 +3868,7 @@ ${weatherReportHtml(d)}
     restoreCycloneCache();restoreHazardCache();
     await loadConfig();
     if(state.supabase){
+      loadOfficialWarningsForNotifications().catch(error=>console.warn('Initial official-warning check failed:',error));
       setInterval(()=>{
         if(browserNotificationsEnabled()) loadOfficialWarningsForNotifications().catch(error=>console.warn('Scheduled official-warning check failed:',error));
       },5*60*1000);
