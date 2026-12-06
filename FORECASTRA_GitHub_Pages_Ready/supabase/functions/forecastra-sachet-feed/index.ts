@@ -22,6 +22,56 @@ async function hash(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+function decodeHtml(value: string): string {
+  return value
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&#(\d+);/g, (_match, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_match, code) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, "\"")
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// SACHET can serve an HTML feed view instead of RSS. Only accept official CAP XML links.
+function extractFeedItems(payload: string, parser: XMLParser): any[] {
+  if (/<(?:rss|feed|rdf:rdf)\b/i.test(payload)) {
+    const parsed = parser.parse(payload);
+    const items = parsed?.rss?.channel?.item ?? parsed?.feed?.entry ??
+      parsed?.RDF?.item ?? parsed?.["rdf:RDF"]?.item ?? [];
+    return (Array.isArray(items) ? items : [items]).filter(Boolean).slice(0, 100);
+  }
+  if (!/<html\b|<dd\b/i.test(payload)) return [];
+
+  const rows: any[] = [];
+  const anchorPattern = /<a\b[^>]*href\s*=\s*["']([^"']*\/FetchXMLFile\?identifier=[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = anchorPattern.exec(payload)) !== null && rows.length < 100) {
+    let link = match[1].replace(/&amp;/gi, "&");
+    try {
+      const candidate = new URL(link, "https://sachet.ndma.gov.in/");
+      if (candidate.protocol !== "https:" || candidate.hostname !== "sachet.ndma.gov.in" ||
+          candidate.pathname !== "/cap_public_website/FetchXMLFile" ||
+          !candidate.searchParams.has("identifier")) continue;
+      link = candidate.toString();
+    } catch { continue; }
+    const after = payload.slice(anchorPattern.lastIndex, anchorPattern.lastIndex + 700);
+    const dateMatch = after.match(/<span[^>]*class=["'][^"']*\bcomments\b[^"']*["'][^>]*>([\s\S]*?)<\/span>/i);
+    const identifier = new URL(link).searchParams.get("identifier") || "";
+    rows.push({
+      title: decodeHtml(match[2]),
+      link,
+      guid: identifier,
+      pubDate: dateMatch ? decodeHtml(dateMatch[1]) : "",
+    });
+  }
+  return rows;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     const requestedHeaders = req.headers.get("access-control-request-headers");
@@ -61,9 +111,8 @@ Deno.serve(async (req: Request) => {
       htmlEntities: true,
       trimValues: true,
     });
-    const parsed = parser.parse(xml);
-    const items = parsed?.rss?.channel?.item ?? parsed?.feed?.entry ?? parsed?.RDF?.item ?? parsed?.['rdf:RDF']?.item ?? [];
-    const nodes = (Array.isArray(items) ? items : [items]).filter(Boolean).slice(0, 100);
+    const nodes = extractFeedItems(xml, parser);
+    if (!nodes.length) throw new Error("The cached SACHET document contains no recognised CAP feed items.");
 
     const asArray = (value: any): any[] => value == null ? [] : Array.isArray(value) ? value : [value];
     const getText = (value: any): string => {
@@ -202,7 +251,7 @@ Deno.serve(async (req: Request) => {
   if (cached?.xml_content && Date.now() - cachedAt < 10 * 60 * 1000) {
     try {
       const alertResult = await persistAlerts(cached.xml_content);
-      return json({ source: "NDMA SACHET · Tamil Nadu CAP RSS", xml: cached.xml_content, fetchedAt: cached.fetched_at, cached: true, alertsProcessed: alertResult.count, capEnriched: alertResult.enriched, expiredAlerts: alertResult.expired, expiryUnknown: alertResult.unknownExpiry });
+      return json({ source: "NDMA SACHET · Tamil Nadu CAP feed", xml: cached.xml_content, fetchedAt: cached.fetched_at, cached: true, alertsProcessed: alertResult.count, capEnriched: alertResult.enriched, expiredAlerts: alertResult.expired, expiryUnknown: alertResult.unknownExpiry });
     } catch (error) {
       console.error("NDMA alert persistence failed:", error);
       return json({ error: "Feed is cached, but saving official alerts failed. Check Edge Function logs.", details: String(error) }, 500);
@@ -219,19 +268,24 @@ Deno.serve(async (req: Request) => {
       const { error: touchError } = await db.from("official_feed_snapshots").update({ fetched_at: fetchedAt, http_status: 304 }).eq("source_id", SOURCE_ID);
       if (touchError) throw touchError;
       const alertResult = await persistAlerts(cached.xml_content);
-      return json({ source: "NDMA SACHET · Tamil Nadu CAP RSS", xml: cached.xml_content, fetchedAt, cached: true, alertsProcessed: alertResult.count, capEnriched: alertResult.enriched, expiredAlerts: alertResult.expired, expiryUnknown: alertResult.unknownExpiry });
+      return json({ source: "NDMA SACHET · Tamil Nadu CAP feed", xml: cached.xml_content, fetchedAt, cached: true, alertsProcessed: alertResult.count, capEnriched: alertResult.enriched, expiredAlerts: alertResult.expired, expiryUnknown: alertResult.unknownExpiry });
     }
     if (!upstream.ok) {
       if (cached?.xml_content) {
         const alertResult = await persistAlerts(cached.xml_content);
-        return json({ source: "NDMA SACHET · Tamil Nadu CAP RSS", xml: cached.xml_content, fetchedAt: cached.fetched_at, cached: true, stale: true, alertsProcessed: alertResult.count, capEnriched: alertResult.enriched, expiredAlerts: alertResult.expired, expiryUnknown: alertResult.unknownExpiry });
+        return json({ source: "NDMA SACHET · Tamil Nadu CAP feed", xml: cached.xml_content, fetchedAt: cached.fetched_at, cached: true, stale: true, alertsProcessed: alertResult.count, capEnriched: alertResult.enriched, expiredAlerts: alertResult.expired, expiryUnknown: alertResult.unknownExpiry });
       }
       return json({ error: `NDMA SACHET feed returned HTTP ${upstream.status}.` }, 502);
     }
 
     const xml = await upstream.text();
     if (!xml || xml.length > 2_000_000) return json({ error: "The official feed was empty or exceeded the allowed size." }, 502);
-    if (!/<(?:rss|feed|RDF)\b/i.test(xml)) return json({ error: "The NDMA response was not a recognised RSS or Atom feed." }, 502);
+    if (!(/<(?:rss|feed|rdf:rdf)\\b/i.test(xml) || /<html\\b|<dd\\b/i.test(xml))) {
+      return json({ error: "The NDMA response was not a recognised RSS, Atom or official HTML CAP feed view." }, 502);
+    }
+    if (!extractFeedItems(xml, new XMLParser()).length) {
+      return json({ error: "The official Tamil Nadu feed document did not contain recognised CAP XML links or RSS entries." }, 502);
+    }
     const fetchedAt = new Date().toISOString();
     const etag = upstream.headers.get("etag");
     const { error: saveError } = await db.from("official_feed_snapshots").upsert({
@@ -245,13 +299,13 @@ Deno.serve(async (req: Request) => {
     });
     if (saveError) return json({ error: "Feed received, but could not be saved to the FORECASTRA database." }, 503);
     const alertResult = await persistAlerts(xml);
-    return json({ source: "NDMA SACHET · Tamil Nadu CAP RSS", xml, fetchedAt, cached: false, alertsProcessed: alertResult.count, capEnriched: alertResult.enriched, expiredAlerts: alertResult.expired, expiryUnknown: alertResult.unknownExpiry });
+    return json({ source: "NDMA SACHET · Tamil Nadu CAP feed", xml, fetchedAt, cached: false, alertsProcessed: alertResult.count, capEnriched: alertResult.enriched, expiredAlerts: alertResult.expired, expiryUnknown: alertResult.unknownExpiry });
   } catch (error) {
     console.error("NDMA feed refresh failed:", error);
     if (cached?.xml_content) {
       try {
         const alertResult = await persistAlerts(cached.xml_content);
-        return json({ source: "NDMA SACHET · Tamil Nadu CAP RSS", xml: cached.xml_content, fetchedAt: cached.fetched_at, cached: true, stale: true, alertsProcessed: alertResult.count, capEnriched: alertResult.enriched, expiredAlerts: alertResult.expired, expiryUnknown: alertResult.unknownExpiry });
+        return json({ source: "NDMA SACHET · Tamil Nadu CAP feed", xml: cached.xml_content, fetchedAt: cached.fetched_at, cached: true, stale: true, alertsProcessed: alertResult.count, capEnriched: alertResult.enriched, expiredAlerts: alertResult.expired, expiryUnknown: alertResult.unknownExpiry });
       } catch (persistError) {
         console.error("NDMA cached alert persistence failed:", persistError);
         return json({ error: "Could not save alerts from the cached NDMA feed.", details: String(persistError) }, 500);
