@@ -280,7 +280,7 @@ Deno.serve(async (req: Request) => {
 
     const xml = await upstream.text();
     if (!xml || xml.length > 2_000_000) return json({ error: "The official feed was empty or exceeded the allowed size." }, 502);
-    if (!(/<(?:rss|feed|rdf:rdf)\\b/i.test(xml) || /<html\\b|<dd\\b/i.test(xml))) {
+    if (!(/<(?:rss|feed|rdf:rdf)\b/i.test(xml) || /<html\b|<dd\b/i.test(xml))) {
       return json({ error: "The NDMA response was not a recognised RSS, Atom or official HTML CAP feed view." }, 502);
     }
     if (!extractFeedItems(xml, new XMLParser()).length) {
