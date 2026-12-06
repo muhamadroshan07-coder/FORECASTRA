@@ -322,18 +322,20 @@ async function ingestNoaaOisst(db: ReturnType<typeof createClient>) {
   }
   // Read the provider's published coverage end so a delayed ERDDAP mirror
   // is not queried for dates that it has not published yet.
-  const infoCsv = await fetchText(
-    "https://upwell.pfeg.noaa.gov/erddap/info/oisst_rclone/index.csv",
+  const infoJson = await fetchText(
+    "https://upwell.pfeg.noaa.gov/erddap/info/oisst_rclone/index.json",
     500_000,
-    "text/csv,text/plain",
+    "application/json",
   );
-  const coverageLine = infoCsv.split(/\\r?\\n/).find((line) =>
-    line.includes("time_coverage_end")
+  const info = JSON.parse(infoJson);
+  const metadataRows = Array.isArray(info?.table?.rows) ? info.table.rows : [];
+  const coverageRow = metadataRows.find((row: unknown[]) =>
+    row[0] === "attribute" && row[1] === "NC_GLOBAL" && row[2] === "time_coverage_end"
   );
-  if (!coverageLine) throw new Error("NOAA OISST metadata did not publish a time_coverage_end value.");
-  const coverageMatch = coverageLine.match(/(\\d{4}-\\d{2}-\\d{2})T\\d{2}:\\d{2}:\\d{2}Z/);
+  const coverageEnd = String(coverageRow?.[4] || "");
+  const coverageMatch = coverageEnd.match(/(\\d{4}-\\d{2}-\\d{2})T\\d{2}:\\d{2}:\\d{2}Z/);
   if (!coverageMatch) {
-    throw new Error("NOAA OISST coverage end date could not be parsed from provider metadata.");
+    throw new Error("NOAA OISST structured metadata did not contain a valid time_coverage_end value.");
   }
   const endDate = coverageMatch[1];
   const startDate = "1981-09-01";
