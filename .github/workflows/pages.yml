@@ -60,9 +60,15 @@ jobs:
           grep -q "Ensemble Forecasting" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Flood Inundation Mapping" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Forecast Validation Centre" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "historical imported datasets" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "not satellite-derived flood boundaries" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "forecastra-intelligence-hub" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-intelligence-hub/index.ts
+          grep -q "function dataTrustCentrePage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function loadEnsembleModels" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function loadRiverIntelligence" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function loadFloodMapping" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function calculateRainScenario" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "forecast_verification_results" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-intelligence-hub/index.ts
 
   deploy:
     name: Deploy GitHub Pages
