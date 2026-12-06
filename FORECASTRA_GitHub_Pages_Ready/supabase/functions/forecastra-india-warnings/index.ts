@@ -68,33 +68,77 @@ function safeCapUrl(value: string): string | null {
   } catch { /* Reject malformed feed links. */ }
   return null;
 }
-async function fetchCap(db: any, link: string): Promise<{ alert: any | null; xml: string | null }> {
+type CapFetchResult = {
+  alert: any | null;
+  xml: string | null;
+  cacheFallback: boolean;
+  cachedAt: string | null;
+};
+
+async function fetchCap(db: any, link: string): Promise<CapFetchResult> {
+  const empty: CapFetchResult = {
+    alert: null,
+    xml: null,
+    cacheFallback: false,
+    cachedAt: null,
+  };
   const safe = safeCapUrl(link);
-  if (!safe) return { alert: null, xml: null };
+  if (!safe) return empty;
   const identifier = new URL(safe).searchParams.get("identifier");
-  if (!identifier) return { alert: null, xml: null };
+  if (!identifier) return empty;
   const cacheId = "sachet_cap_" + identifier;
+  let cached: any = null;
+
+  const fromCache = (cacheFallback: boolean): CapFetchResult => {
+    if (!cached?.xml_content) return empty;
+    try {
+      const parsed = parser.parse(cached.xml_content);
+      const alert = parsed?.alert ?? null;
+      if (!alert) return empty;
+      return {
+        alert,
+        xml: cached.xml_content,
+        cacheFallback,
+        cachedAt: cached.fetched_at ?? null,
+      };
+    } catch {
+      return empty;
+    }
+  };
+
   try {
     // SACHET's agency integration guide requires ETag for subsequent CAP XML requests.
-    const { data: cached, error: cacheError } = await db.from("official_feed_snapshots")
-      .select("xml_content,etag")
+    const { data, error: cacheError } = await db.from("official_feed_snapshots")
+      .select("xml_content,etag,fetched_at")
       .eq("source_id", cacheId).maybeSingle();
+    cached = data;
     if (cacheError) console.warn("CAP cache read failed:", String(cacheError.message));
+
     const headers: Record<string, string> = { Accept: "application/xml, text/xml" };
     if (cached?.etag) headers["If-None-Match"] = cached.etag;
     const response = await fetch(safe, {
       headers,
       signal: AbortSignal.timeout(6500),
     });
-    if (response.status === 304 && cached?.xml_content) {
-      const parsed = parser.parse(cached.xml_content);
-      return { alert: parsed?.alert ?? null, xml: cached.xml_content };
+
+    if (response.status === 304) {
+      // The upstream has confirmed that our saved CAP document is still current.
+      return fromCache(false);
     }
-    if (!response.ok) return { alert: null, xml: null };
+    if (!response.ok) {
+      // Keep the last successfully retrieved official CAP document during an outage.
+      return fromCache(true);
+    }
+
     const xml = await response.text();
-    if (!xml || xml.length > 500_000 || !/<(?:[\w.-]+:)?alert\b/i.test(xml)) {
-      return { alert: null, xml: null };
+    if (!xml || xml.length > 500_000 || !/<(?:[\\w.-]+:)?alert\\b/i.test(xml)) {
+      return fromCache(true);
     }
+    const parsed = parser.parse(xml);
+    const alert = parsed?.alert ?? null;
+    if (!alert) return fromCache(true);
+
+    const fetchedAt = new Date().toISOString();
     const etag = response.headers.get("etag") || cached?.etag || null;
     const { error: saveError } = await db.from("official_feed_snapshots").upsert({
       source_id: cacheId,
@@ -102,15 +146,17 @@ async function fetchCap(db: any, link: string): Promise<{ alert: any | null; xml
       feed_url: safe,
       xml_content: xml,
       etag,
-      fetched_at: new Date().toISOString(),
+      fetched_at: fetchedAt,
       http_status: response.status,
     }, { onConflict: "source_id" });
     if (saveError) console.warn("CAP cache write failed:", String(saveError.message));
-    const parsed = parser.parse(xml);
-    return { alert: parsed?.alert ?? null, xml };
+    return { alert, xml, cacheFallback: false, cachedAt: fetchedAt };
   } catch (error) {
-    console.warn("CAP detail unavailable for one SACHET item:", String(error));
-    return { alert: null, xml: null };
+    const fallback = fromCache(true);
+    if (fallback.alert) return fallback;
+
+    console.warn("CAP detail unavailable and no valid cached document exists:", String(error));
+    return empty;
   }
 }
 async function runPool<T, R>(items: T[], concurrency: number, task: (item: T) => Promise<R>): Promise<R[]> {
@@ -226,7 +272,13 @@ async function makeRows(db: any, xml: string) {
       expires_at: expires,
       alert_status: validity,
       source_url: safeLink,
-      raw_payload: { feed_scope: "ALL INDIA", rss: node, cap: alert ?? null },
+      raw_payload: {
+        feed_scope: "ALL INDIA",
+        rss: node,
+        cap: alert ?? null,
+        cap_details_cache_fallback: cap.cacheFallback,
+        cap_details_cache_fetched_at: cap.cachedAt,
+      },
       ingested_at: new Date().toISOString(),
       original_message: originalHeadline,
       original_description: originalDescription || null,
@@ -340,6 +392,9 @@ Deno.serve(async (req: Request) => {
       expired: rows.filter((row) => row.alert_status === "expired").length,
       cancelled: rows.filter((row) => row.alert_status === "cancelled").length,
       validityUnknown: rows.filter((row) => row.alert_status === "unknown").length,
+      capDetailsFresh: rows.filter((row) => Boolean(row.raw_payload.cap) && !row.raw_payload.cap_details_cache_fallback).length,
+      capDetailsFromCache: rows.filter((row) => row.raw_payload.cap_details_cache_fallback === true).length,
+      capDetailsUnavailable: rows.filter((row) => !row.raw_payload.cap).length,
     };
     return json({
       ok: true,
