@@ -1,0 +1,62 @@
+# FORECASTRA — Official Sources and Data Readiness
+
+Last reviewed: 6 December 2026
+
+## Product rules
+
+- No Google sign-in gate is required. The public workspace loads without an authenticated user session.
+- Supabase remains the data and Edge Function backend. Keep service-role keys, provider tokens and ingestion keys in Supabase Edge Function secrets only; never place them in `docs/config.js` or browser JavaScript.
+- A missing feed, empty table, stale cache, API failure or unknown validity is a data-coverage state — never convert it into a disaster warning or an all-clear.
+- FORECASTRA displays government-issued warnings; it does not issue or replace them. Original CAP wording must be preserved without rewriting, and every bulletin must show its issuing sender, area, issue time, expiry/validity and source link.
+
+## Official warning sources
+
+| Authority | Official portal / feed | Current integration state |
+|---|---|---|
+| NDMA SACHET | https://sachet.ndma.gov.in/ | All-India CAP/RSS and Tamil Nadu CAP/RSS ingestion functions exist. The SACHET CAP document is the original government bulletin. |
+| India Meteorological Department (IMD) | https://mausam.imd.gov.in/ and https://api.imd.gov.in/public/api_reference.html | Official portal linked. IMD API documentation includes district/subdivision warnings, nowcasts, rainfall and marine bulletins. Direct IMD API ingestion is not yet configured. |
+| Central Water Commission (CWC) | https://ffs.india-water.gov.in/ | Official Flood Forecasting portal linked. Direct CWC data ingestion is not yet configured. |
+| INCOIS | https://tsunami.incois.gov.in/TEWS/ | Official Indian Tsunami Early Warning System linked. Direct bulletin ingestion is not yet configured. |
+| Forest Survey of India (FSI) | https://fsi.nic.in/ | Official portal available; no direct FSI warning ingestion configured. |
+
+SACHET is NDMA's CAP-based public warning portal and disseminates alerts from warning-generating agencies. A SACHET CAP link is therefore a genuine official bulletin source, while the agency portal link provides the original authority context. Do not label a general portal home page as the exact bulletin.
+
+## Data coverage observed in Supabase
+
+These are database counts observed during this review, not claims that every dataset is live or complete.
+
+| Dataset / table | Rows | Coverage / limitation |
+|---|---:|---|
+| `official_alerts` | 102 | NDMA SACHET CAP records. Last stored ingestion was 6 Dec 2026 07:00 UTC in the reviewed snapshot; freshness must be checked at runtime. |
+| `historical_weather` | 2,508 | 1 Jan 2020–12 Nov 2026; daily Chennai reference-point archive, not global climate coverage. |
+| `river_water_levels_raw` | 98,196 | Imported station records; preserve station, agency and quality-review flags. |
+| `cyclone_events` | 1,861 | Historical cyclone event summaries. |
+| `cyclone_track_points` | 62,910 | Historical track points. |
+| `india_flood_inventory` | 6,876 | Historical flood inventory; current coverage ends 12 Sep 2023 in the catalog. |
+| `modis_thermal_daily` | 68 | 4 Nov–31 Dec 2015; day/night QC fields are null. Charts convert source Kelvin to °C but remain exploratory, not QA-screened. |
+| `modis_vegetation_summary_stats` | 1,228 | 614 16-day composite dates from 18 Feb 2000–16 Oct 2026 across NDVI/EVI; product QA-pass percentages are populated, but tile/location identity conflicts with companion pixel metadata (Oak Ridge warning). Do not interpret as Chennai until reconciled. |
+| `modis_ndvi_pixels` | 81 | 1 Nov 2015 only; not a current vegetation time series. |
+| `modis_vegetation_16day` | 0 | No pixel-level 16-day archive rows. |
+| `historical_climate_observations` | 0 | GISTEMP global monthly observations have not been ingested. |
+| `psmsl_observations` | 12 | Station identity remains unverified; do not use as a Chennai sea-level trend. |
+
+## Remaining ingestion work
+
+1. **NASA GISTEMP v4:** the existing `forecastra-historical-data` Edge Function has a source-verification path and an ingestion path protected by `HISTORICAL_INGEST_KEY`. The observations table currently has zero rows. Configure the secret privately in Supabase before running the protected ingestion.
+2. **NASA GPM IMERG:** catalogued, but no IMERG archive is currently populated. NASA Earthdata authentication and a validated product/region/time-window ingestion workflow are required.
+3. **Sentinel-1 / Sentinel-2:** catalogue entries exist, but there are no verified acquisition records or ingested assets. Build the Copernicus Data Space catalogue/download workflow before displaying these as available imagery.
+4. **Direct IMD / CWC / INCOIS feeds:** official portals are linked, but only the NDMA SACHET CAP path is currently ingested for warnings. Add direct feeds only after their access method, terms, response schema and attribution fields are verified.
+5. **MODIS vegetation and thermal:** resolve spatial provenance and QC metadata before using imported summaries as local evidence.
+6. **PSMSL:** confirm the station identifier and metadata before computing sea-level trends.
+7. **Global rainfall and climate:** do not describe the Chennai daily weather archive as global. Populate GPM/ERA5/GISTEMP or another validated global dataset before presenting global time-series statistics.
+
+## Warning acceptance checks
+
+- Source host must be an approved government/official authority domain.
+- Preserve the source's exact original message and instruction text.
+- Validate CAP `status`, `msgType`, issue time, onset and expiry.
+- Show only active, expiry-verified records as current forecast warnings. Show expired/cancelled records only in history; keep unknown validity visibly unverified.
+- Match affected area to the selected district/state where possible. If the area cannot be matched, do not silently claim local relevance.
+- A successful empty feed means “no matching bulletin found in this feed,” not “no hazard.”
+- A failed/stale feed means “official feed not verified,” not “no warning.”
+- Keep model thresholds and forecast indicators separate from government warnings.

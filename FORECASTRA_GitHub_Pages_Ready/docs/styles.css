@@ -1470,3 +1470,23 @@ body.research-ai-active html{height:auto!important;min-height:100%!important;ove
 .forecast-archive-grid strong{display:block;color:var(--text);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 .forecast-archive-caution{border-top:1px solid var(--line);padding-top:11px;margin-top:10px;color:var(--muted);font-size:11px;line-height:1.7}
 @media(max-width:760px){.forecast-archive-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Forecast bulletin cards retain original issuing-authority wording. */
+.forecast-official-section{margin:14px 0;padding:15px;border:1px solid rgba(229,161,59,.38);border-left:3px solid #e5a13b;border-radius:12px;background:rgba(229,161,59,.055)}
+.forecast-official-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;color:#e7b96c;font:700 10px "IBM Plex Mono",monospace;letter-spacing:.7px}
+.forecast-official-heading a{color:var(--accent);font:600 10px "DM Sans",sans-serif;white-space:nowrap}
+.forecast-official-empty{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+.forecast-official-card{padding:13px 0;border-top:1px solid rgba(180,150,90,.18)}
+.forecast-official-meta{display:flex;justify-content:space-between;gap:12px;color:var(--text);font-size:13px}
+.forecast-official-meta span{color:#e7b96c;font-size:10px;text-transform:uppercase}
+.forecast-official-message{margin:9px 0;color:var(--text);font-size:13px;line-height:1.65;font-weight:650}
+.forecast-official-instruction{padding:9px 11px;border-radius:8px;background:rgba(229,161,59,.09);color:var(--text);font-size:12px;line-height:1.6}
+.forecast-official-details{display:flex;flex-wrap:wrap;gap:6px 15px;margin:9px 0;color:var(--muted);font-size:10px}
+
+/* Accessible SVG fallback charts: keep archive graphs visible if Chart.js CDN is unavailable. */
+.chart-svg-fallback{height:100%;min-height:210px;width:100%;overflow:hidden;display:flex;align-items:stretch}
+.chart-svg-fallback svg{display:block;width:100%;height:100%;min-height:210px}
+.svg-chart-grid{stroke:var(--line,#263b50);stroke-width:1;opacity:.8}
+.svg-chart-axis{fill:var(--muted,#91a4b8);font:10px ui-monospace,monospace}
+.svg-chart-legend{fill:var(--text,#dbe8f4);font:10px ui-monospace,monospace}
