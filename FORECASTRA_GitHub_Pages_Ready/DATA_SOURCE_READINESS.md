@@ -33,7 +33,8 @@ These are database counts observed during this review, not claims that every dat
 | `cyclone_events` | 1,861 | Historical cyclone event summaries. |
 | `cyclone_track_points` | 62,910 | Historical track points. |
 | `india_flood_inventory` | 6,876 | Historical flood inventory; current coverage ends 12 Sep 2023 in the catalog. |
-| `modis_thermal_daily` | 68 | 4 Nov–31 Dec 2015; short archive and QC flags need review. |
+| `modis_thermal_daily` | 68 | 4 Nov–31 Dec 2015; day/night QC fields are null. Charts convert source Kelvin to °C but remain exploratory, not QA-screened. |
+| `modis_vegetation_summary_stats` | 1,228 | 614 16-day composite dates from 18 Feb 2000–16 Oct 2026 across NDVI/EVI; product QA-pass percentages are populated, but tile/location identity conflicts with companion pixel metadata (Oak Ridge warning). Do not interpret as Chennai until reconciled. |
 | `modis_ndvi_pixels` | 81 | 1 Nov 2015 only; not a current vegetation time series. |
 | `modis_vegetation_16day` | 0 | No pixel-level 16-day archive rows. |
 | `historical_climate_observations` | 0 | GISTEMP global monthly observations have not been ingested. |
