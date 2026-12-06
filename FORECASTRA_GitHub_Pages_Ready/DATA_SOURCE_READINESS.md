@@ -50,6 +50,14 @@ These are database counts observed during this review, not claims that every dat
 6. **PSMSL:** confirm the station identifier and metadata before computing sea-level trends.
 7. **Global rainfall and climate:** do not describe the Chennai daily weather archive as global. Populate GPM/ERA5/GISTEMP or another validated global dataset before presenting global time-series statistics.
 
+## Flood page interpretation and completeness
+
+- The rainfall/wind display is descriptive weather context only. It does not calculate a weighted flood score, flood probability, flood depth, or a low/moderate/high flood class.
+- Previous 24-hour precipitation is an Open-Meteo gridded recent-weather estimate; next 72-hour precipitation is a forecast-grid accumulation; the peak wind context covers the next 120 hours. These are not local rain-gauge readings.
+- Hourly precipitation and wind windows are displayed as numeric totals/extrema only when all expected hourly values are present (24/24, 72/72 and 120/120). Null or blank values are not coerced to zero; incomplete windows are withheld and accompanied by valid-hour coverage counts.
+- Elevation is displayed as geographic context only and is not part of a flood calculation.
+- Flood-model validation remains NOT DEMONSTRATED: there are no geocoded historical flood events or held-out Model A / Model B event scores in the audited database snapshot. This page must not be used as an operational flood warning or decision tool.
+
 ## Warning acceptance checks
 
 - Source host must be an approved government/official authority domain.

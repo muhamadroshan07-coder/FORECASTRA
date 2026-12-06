@@ -27,12 +27,15 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
-          grep -q "20261206-scientific-provenance-guard-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261206-flood-weather-context-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "topicModisVegetationQaChart" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Kelvin values converted" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "MODIS vegetation charts blocked until location provenance is reconciled" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "forecastra-noaa-ghcnh-station" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Your scope is exclusively weather, meteorology" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/index.ts
+          grep -q "Weather context for flood research" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "complete previous 24-hour precipitation" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          ! grep -q "pastRain/100\\*35" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           ! grep -q "answer other reasonable questions too" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/index.ts
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-forecast-archive/index.ts
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-historical-data/index.ts
