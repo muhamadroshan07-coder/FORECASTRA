@@ -1614,26 +1614,26 @@
         if (Array.isArray(data) && data.length) {
           chart('topicClimateAnomalyChart','line',data.map(row=>String(row.observed_at).slice(0,7)),[{label:'Global temperature anomaly (°C)',data:data.map(row=>Number(row.value)),borderColor:'#ff8b68',pointRadius:0,tension:.18}],{scales:{y:{title:{display:true,text:'Anomaly (°C)'},ticks:{color:'#90a4b8'}}}});
           setArchiveChartMessage('topicClimateAnomalyChart',data.length+' stored GISTEMP observations · baseline 1951–1980 · '+data[0].observed_at.slice(0,7)+' to '+data[data.length-1].observed_at.slice(0,7)+'.');
-        } else setArchiveChartMessage('topicClimateAnomalyChart','No GISTEMP monthly observations are stored yet. The NASA map is a reference image, not a replacement for the time series.',true);
+        } else setArchiveChartMessage('topicClimateAnomalyChart','No GISTEMP monthly observations are stored yet. The NASA map is a reference image, not a replacement for the time series.',false);
         const weather = await loadMonthlyWeatherRows();
         const monthly = monthlyAggregate(weather,'temperature_mean_c','mean');
         if (monthly.labels.length) {
           chart('topicClimateLocalChart','line',monthly.labels,[{label:'Chennai monthly mean temperature (°C) · NASA POWER',data:monthly.values,borderColor:'#43c3e2',pointRadius:0,tension:.2}],{scales:{y:{title:{display:true,text:'Temperature (°C)'},ticks:{color:'#90a4b8'}}}});
           setArchiveChartMessage('topicClimateLocalChart',weather.length+' existing daily rows grouped into '+monthly.labels.length+' monthly means · Chennai reference coordinate · NASA POWER gridded data, not a station thermometer.');
-        } else setArchiveChartMessage('topicClimateLocalChart','No Chennai historical weather rows were found.',true);
+        } else setArchiveChartMessage('topicClimateLocalChart','No Chennai historical weather rows were found.',false);
       }
       if (page === 'Global Rainfall') {
-        setArchiveChartMessage('topicGlobalRainChart','IMERG observations have not yet been ingested. The image above is a March 2001–2022 climatology, not the latest rainfall.',true);
+        setArchiveChartMessage('topicGlobalRainChart','IMERG observations have not yet been ingested. The image above is a March 2001–2022 climatology, not the latest rainfall.',false);
         const weather = await loadMonthlyWeatherRows();
         const monthly = monthlyAggregate(weather,'precipitation_mm_day','sum');
         if (monthly.labels.length) {
           chart('topicLocalRainChart','bar',monthly.labels,[{label:'Chennai monthly precipitation total (mm) · NASA POWER',data:monthly.values,backgroundColor:'rgba(50,181,220,.62)',borderColor:'#32b5dc',borderWidth:1}],{scales:{y:{beginAtZero:true,title:{display:true,text:'Monthly precipitation (mm)'},ticks:{color:'#90a4b8'}}}});
           setArchiveChartMessage('topicLocalRainChart',weather.length+' existing daily rows summed into '+monthly.labels.length+' monthly totals · Chennai reference coordinate · not global IMERG.');
-        } else setArchiveChartMessage('topicLocalRainChart','No Chennai rainfall records were found.',true);
+        } else setArchiveChartMessage('topicLocalRainChart','No Chennai rainfall records were found.',false);
       }
       if (page === 'Ocean & Sea Level') {
-        setArchiveChartMessage('topicOceanSstChart','NOAA OISST is catalogued but has not been ingested into Supabase. No SST time series is plotted yet.',true);
-        setArchiveChartMessage('topicSeaLevelChart','The 12 legacy PSMSL-format values lack a verified station ID and datum, so they are deliberately not plotted as a local sea-level record.',true);
+        setArchiveChartMessage('topicOceanSstChart','NOAA OISST is catalogued but has not been ingested into Supabase. No SST time series is plotted yet.',false);
+        setArchiveChartMessage('topicSeaLevelChart','The 12 legacy PSMSL-format values lack a verified station ID and datum, so they are deliberately not plotted as a local sea-level record.',false);
       }
       if (page === 'Air Quality') {
         setArchiveChartMessage('topicAirStationsChart','Historical OpenAQ station measurements are not imported yet. The live CAMS model estimate is shown separately above and is not a ground-monitor observation.',false);
@@ -1653,7 +1653,7 @@
           ],{scales:{y:{title:{display:true,text:'Stored temperature value (K)'},ticks:{color:'#90a4b8'}}}});
           const missingQc=rows.filter(r=>r.qc_day===null||r.qc_night===null).length;
           setArchiveChartMessage('topicModisChart',(count??rows.length)+' stored MODIS summary rows · '+rows[0].observation_date+' to '+rows[rows.length-1].observation_date+' · '+missingQc+' rows have missing day or night QC flags. Exploratory only; not QA-screened.');
-        } else setArchiveChartMessage('topicModisChart','No MODIS thermal records were returned.',true);
+        } else setArchiveChartMessage('topicModisChart','No MODIS thermal records were returned.',false);
         const vegetation=await state.supabase.from('modis_vegetation_summary_stats')
           .select('date,product,band,mean,percent_pixels_pass_qa,tile,location_flag')
           .eq('product','MOD13Q1').order('date',{ascending:true}).limit(1400);
@@ -1973,7 +1973,7 @@
       state.officialAlertFeedStatus='Could not refresh official warning records: '+error.message;
     }
     refreshOfficialWarningNotice();
-    if (['Notification','Disaster Monitoring','Weather','Overview','Global Intelligence'].includes(state.page)) renderPage();
+    if (['Notification','Disaster Monitoring','Weather','Overview'].includes(state.page)) renderPage();
   }
 
   function officialHazardMessagesMarkup() {
@@ -1996,7 +1996,8 @@
     const matches=item=>{
       const area=String(item.affected_area||'').toLowerCase();
       const city=place.toLowerCase(),stateName=region.toLowerCase();
-      return (city.length>=4&&area.includes(city))||(stateName.length>=4&&area.includes(stateName));
+      const nationwide=/\\ball india\\b|\\bnationwide\\b|\\bindia\\b/.test(area);
+      return nationwide||(city.length>=4&&area.includes(city))||(stateName.length>=4&&area.includes(stateName));
     };
     const relevant=active.filter(matches).slice(0,8);
     if(!relevant.length){
