@@ -226,6 +226,115 @@ async function ingestNasaPower(db: ReturnType<typeof createClient>) {
   };
 }
 
+async function ingestEra5Daily(db: ReturnType<typeof createClient>) {
+  const datasetKey = "open-meteo-era5-chennai-daily";
+  if (await shouldSkipRecent(db, datasetKey, 7)) {
+    return { dataset: datasetKey, status: "skipped_recently_ingested", inserted_or_updated: 0 };
+  }
+  // ERA5 is updated daily with an approximately five-day publication delay.
+  const latestAvailableDay = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
+  const endDate = latestAvailableDay.toISOString().slice(0, 10);
+  const startDate = "2020-01-01";
+  const params = new URLSearchParams({
+    latitude: String(POWER_LAT),
+    longitude: String(POWER_LON),
+    start_date: startDate,
+    end_date: endDate,
+    daily: "temperature_2m_mean,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max",
+    timezone: "UTC",
+    models: "era5",
+    wind_speed_unit: "kmh",
+    precipitation_unit: "mm",
+  });
+  const response = await fetch("https://archive-api.open-meteo.com/v1/archive?" + params.toString(), {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(45_000),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error("Open-Meteo ERA5 archive returned HTTP " + response.status + ": " +
+      String(payload?.reason || payload?.message || "").slice(0, 160));
+  }
+  const daily = payload?.daily;
+  if (!Array.isArray(daily?.time) || !daily.time.length) {
+    throw new Error("Open-Meteo ERA5 returned no daily time axis.");
+  }
+  const variableInfo = [
+    ["temperature_2m_mean", "temperature_2m_mean", "°C"],
+    ["temperature_2m_max", "temperature_2m_max", "°C"],
+    ["temperature_2m_min", "temperature_2m_min", "°C"],
+    ["precipitation_sum", "precipitation_sum", "mm"],
+    ["wind_speed_10m_max", "wind_speed_10m_max", "km/h"],
+  ] as const;
+  const rows: Record<string, unknown>[] = [];
+  for (let index = 0; index < daily.time.length; index++) {
+    const date = String(daily.time[index] || "");
+    if (!isIsoDate(date)) continue;
+    for (const [variable, field, unit] of variableInfo) {
+      const value = safeNumber(daily[field]?.[index]);
+      rows.push({
+        dataset_key: datasetKey,
+        region_key: "chennai_reference_13.082_80.271",
+        variable,
+        observed_at: date + "T00:00:00.000Z",
+        value,
+        unit,
+        data_kind: "ECMWF ERA5 daily reanalysis from Open-Meteo Historical Weather API",
+        source_version: "ERA5",
+        source_record_id: date + "-" + variable,
+        raw_row: {
+          provider: "Open-Meteo Historical Weather API",
+          model: "ERA5",
+          latitude: POWER_LAT,
+          longitude: POWER_LON,
+          valid_date: date,
+          note: "Reanalysis grid estimate, not a ground-station measurement.",
+        },
+      });
+    }
+  }
+  if (!rows.length) throw new Error("Open-Meteo ERA5 returned no parsable daily values.");
+  const written = await upsertBatches(
+    db,
+    "historical_climate_observations",
+    rows,
+    "dataset_key,region_key,variable,observed_at",
+  );
+  const numericRows = rows.filter((row) => row.value !== null).length;
+  const firstDate = String(daily.time[0]).slice(0, 10);
+  const lastDate = String(daily.time[daily.time.length - 1]).slice(0, 10);
+  await updateCatalog(db, datasetKey, {
+    status: "available",
+    temporal_start: firstDate,
+    temporal_end: lastDate,
+    spatial_coverage: "ERA5 grid cell nearest Chennai reference point (13.082 N, 80.271 E)",
+    metadata: {
+      record_count: written,
+      numeric_values: numericRows,
+      daily_rows: daily.time.length,
+      start_date: firstDate,
+      end_date: lastDate,
+      model: "ERA5",
+      spatial_resolution: "0.25 degree (~25 km)",
+      temporal_resolution: "daily aggregates",
+      variables: variableInfo.map(([variable]) => variable),
+      source: "Open-Meteo Historical Weather API",
+      update_policy: "Weekly refresh; request end date is six UTC days behind run date to respect provider latency.",
+      note: "ERA5 is a global atmospheric reanalysis. Values are model-based gridded estimates and are not station measurements. Keep ERA5 separate from NASA POWER rather than averaging the two products.",
+    },
+  });
+  return {
+    dataset: datasetKey,
+    status: "ingested",
+    inserted_or_updated: written,
+    daily_rows: daily.time.length,
+    numeric_values: numericRows,
+    start: firstDate,
+    end: lastDate,
+    model: "ERA5",
+  };
+}
+
 async function ingestGistemp(db: ReturnType<typeof createClient>) {
   const datasetKey = "nasa-gistemp-v4";
   if (await shouldSkipRecent(db, datasetKey, 7)) {
@@ -557,7 +666,7 @@ Deno.serve(async (req: Request) => {
       async () => await ingestNasaPower(db),
       async () => await ingestGistemp(db),
       async () => await ingestPsmslChennai(db),
-      async () => await ingestNoaaOisst(db),
+      async () => await ingestEra5Daily(db),
     ];
     for (const job of jobs) {
       try {
