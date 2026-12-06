@@ -882,7 +882,7 @@ async function ingestPsmslChennai(db: ReturnType<typeof createClient>) {
 
 async function ingestNoaaGhcnDaily(
   db: ReturnType<typeof createClient>,
-  requestedStartYear = 2016,
+  requestedStartYear = 2024,
   requestedEndYear: number | null = null,
   skipIfRecentlyIngested = true,
 ) {
@@ -1021,14 +1021,49 @@ async function ingestNoaaGhcnDaily(
   if (!totalWritten) {
     throw new Error("NOAA NCEI returned no valid station-date measurements in " + startYear + "–" + endYear + ".");
   }
+  // Refresh counts from the complete station table. A recent-window refresh
+  // must never replace the full historical archive count with this batch count.
+  const countForColumn = async (column: string) => {
+    const { count, error } = await db.from("ghcnd_daily_observations")
+      .select("id", { count: "exact", head: true })
+      .eq("station_id", stationId)
+      .not(column, "is", null);
+    if (error) throw new Error("Could not count NOAA station " + column + " values: " + error.message);
+    return count || 0;
+  };
+  const [
+    allStationRows, prcpCount, tavgCount, tmaxCount, tminCount, firstStored, lastStored
+  ] = await Promise.all([
+    db.from("ghcnd_daily_observations").select("id", { count: "exact", head: true }).eq("station_id", stationId),
+    countForColumn("precipitation_mm"),
+    countForColumn("tavg_c"),
+    countForColumn("tmax_c"),
+    countForColumn("tmin_c"),
+    db.from("ghcnd_daily_observations").select("observation_date").eq("station_id", stationId).order("observation_date", { ascending: true }).limit(1),
+    db.from("ghcnd_daily_observations").select("observation_date").eq("station_id", stationId).order("observation_date", { ascending: false }).limit(1)
+  ]);
+  if (allStationRows.error || firstStored.error || lastStored.error) {
+    throw new Error("Could not verify the full NOAA GHCN-Daily archive counts and coverage.");
+  }
+  const fullFirstDate = firstStored.data?.[0]?.observation_date || firstAvailableDate;
+  const fullLastDate = lastStored.data?.[0]?.observation_date || lastAvailableDate;
   await updateCatalog(db, datasetKey, {
     status: "available",
-    temporal_start: firstAvailableDate,
-    temporal_end: lastAvailableDate,
+    temporal_start: fullFirstDate,
+    temporal_end: fullLastDate,
     spatial_coverage: "MADRAS MINAMBAKKAM station IN020040900 (13.000 N, 80.183 E)",
     metadata: {
-      record_count: totalWritten,
-      daily_station_dates: dailyDatesWritten,
+      record_count: allStationRows.count || 0,
+      daily_station_dates: allStationRows.count || 0,
+      refreshed_window_start_year: startYear,
+      refreshed_window_end_year: endYear,
+      full_archive_record_count: allStationRows.count || 0,
+      full_archive_numeric_value_counts: {
+        PRCP: prcpCount,
+        TAVG: tavgCount,
+        TMAX: tmaxCount,
+        TMIN: tminCount,
+      },
       station_id: stationId,
       station_name: stationName,
       latitude,
