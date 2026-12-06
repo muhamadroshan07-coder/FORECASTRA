@@ -665,7 +665,7 @@ function renderNoaaRawReportCharts(station) {
     return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
   }
   async function selectGlobeLocation(lat,lon,accuracyMeters=null){
-    state.locationAccuracyMeters=Number.isFinite(Number(accuracyMeters))?Number(accuracyMeters):null;
+    state.locationAccuracyMeters=accuracyMeters==null?null:(Number.isFinite(Number(accuracyMeters))?Number(accuracyMeters):null);
     state.location={name:`Selected point ${lat.toFixed(5)}°, ${lon.toFixed(5)}°`,lat,lon};
     updateTopLocation();
     const query=$('locationQuery');if(query)query.value=`${lat.toFixed(5)}, ${lon.toFixed(5)}`;
