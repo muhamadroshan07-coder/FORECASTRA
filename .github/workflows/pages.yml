@@ -137,3 +137,12 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+
+          grep -q 'data-page="Waterlogging &amp; Stagnant Water"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'data-page="Traffic Impact"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "function waterloggingPage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function trafficImpactPage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "forecastra-google-traffic" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "TRAFFIC_AWARE_OPTIMAL" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-google-traffic/index.ts
+          grep -q "GOOGLE_MAPS_API_KEY" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-google-traffic/index.ts
+          grep -q "SIM card" FORECASTRA_GitHub_Pages_Ready/docs/app.js
