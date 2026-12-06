@@ -5,7 +5,7 @@
   const state = {
     page: 'Overview',
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
-    config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
+    config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, weatherSources: null, weatherSourcesFetchedAt: null, weatherSourcesError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
     notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0, intelMaps: [], intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
@@ -889,12 +889,13 @@ function renderNoaaRawReportCharts(station) {
           <div class="overview-forecast-grid">${forecast}</div>
         </section>
         <section class="overview-provider-section">
-          <div class="overview-section-heading"><div><span class="overview-eyebrow">DATA SOURCE STATUS</span><h2>Forecast provenance and cross-check</h2></div><button class="text-link-btn" id="refreshProviders">Check WeatherAPI ↻</button></div>
+          <div class="overview-section-heading"><div><span class="overview-eyebrow">DATA SOURCE STATUS</span><h2>Forecast provenance and cross-check</h2></div><button class="text-link-btn" id="refreshProviders">Check weather providers ↻</button></div>
           <div class="overview-provider-grid">
             <article class="overview-provider-card"><div class="overview-provider-header"><span>PRIMARY FORECAST</span><span class="overview-provider-mark">MODELLED GRID</span></div><div class="overview-provider-provider">Open-Meteo forecast model</div><div class="overview-provider-state"><strong>Loaded for selected coordinates</strong><div class="overview-provider-meta"><span>Valid time: ${escapeHTML(weather?.current?.time || 'not supplied')}</span><span>Retrieved: ${state.weatherFetchedAt ? escapeHTML(new Intl.DateTimeFormat('en-IN',{timeZone:selectedTimeZone(),dateStyle:'medium',timeStyle:'short'}).format(new Date(state.weatherFetchedAt))) : 'not yet retrieved'}</span></div></div></article>
             <article class="overview-provider-card"><div class="overview-provider-header"><span>OPTIONAL CROSS-CHECK</span><span class="overview-provider-mark">CURRENT CONDITIONS</span></div><div class="overview-provider-provider">WeatherAPI.com</div><div id="overviewProvider2" class="overview-provider-state">Not checked in this session. This provider is optional.</div></article>
+            <article class="overview-provider-card"><div class="overview-provider-header"><span>OPTIONAL CROSS-CHECK</span><span class="overview-provider-mark">CURRENT CONDITIONS</span></div><div class="overview-provider-provider">OpenWeather</div><div id="overviewProvider3" class="overview-provider-state">Not checked in this session. This provider is optional.</div></article>
           </div>
-          <div class="overview-provider-note">Open-Meteo supplies the primary forecast-grid values. WeatherAPI.com is an optional independent current-weather estimate, not a second forecast. Provider timestamps and locations must be compared before interpreting differences. Configure WEATHERAPI_KEY only as a Supabase Edge Function secret; never add a provider key to browser config.</div>
+          <div class="overview-provider-note">Open-Meteo remains the primary forecast-grid source. WeatherAPI.com and OpenWeather provide independent current-condition estimates for comparison; they are not station observations and are not additional forecasts. Keep timestamps, coordinates and provider identity separate. Store WEATHERAPI_KEY and OPENWEATHER_API_KEY only as Supabase Edge Function secrets; never add provider keys to browser configuration.</div>
         </section>
         <section class="overview-lower-grid">
           <div class="overview-data-card"><div class="overview-data-heading"><div><span class="overview-eyebrow">INTRADAY TREND</span><h2>Temperature movement</h2></div><span class="overview-unit">°C · HOURLY</span></div><div class="overview-temp-chart"><canvas id="overviewChart"></canvas></div></div>
@@ -2206,15 +2207,24 @@ function renderNoaaRawReportCharts(station) {
     target.innerHTML = `<div class="overview-provider-reading"><strong>${escapeHTML(values.temperature)}</strong><span>°C</span><em>${escapeHTML(values.condition)}</em></div><div class="overview-provider-meta"><span>Humidity ${escapeHTML(values.humidity)}%</span><span>Wind ${escapeHTML(values.wind)} km/h</span><span>Observed: ${escapeHTML(values.observedAt || 'time not supplied')}</span><span>Provider location: ${escapeHTML(values.location || 'not supplied')}</span></div>`;
   }
   async function refreshAdditionalWeatherProviders() {
-    if (!$('overviewProvider2')) return;
-    const button=$('refreshProviders');
+    const weatherApiTarget = $('overviewProvider2');
+    const openWeatherTarget = $('overviewProvider3');
+    const button = $('refreshProviders') || $('refreshWeatherProviders');
+    if (!weatherApiTarget && !openWeatherTarget && !button) return;
     if(button){button.disabled=true;button.textContent='Checking…';}
     renderSecondaryProvider('overviewProvider2','Checking WeatherAPI.com…');
+    renderSecondaryProvider('overviewProvider3','Checking OpenWeather…');
     const coordinates = `lat=${encodeURIComponent(state.location.lat)}&lon=${encodeURIComponent(state.location.lon)}`;
     try {
       const data = await getJSON(`/api/weather-sources?${coordinates}`);
+      state.weatherSources = data;
+      state.weatherSourcesFetchedAt = data.retrievedAt || new Date().toISOString();
+      state.weatherSourcesError = null;
+      state.config.weatherApi2Configured = Boolean(data.weatherapi?.configured);
+      state.config.weatherApi3Configured = Boolean(data.openweather?.configured);
+
       const a = data.weatherapi || {};
-      if (a.temperature !== null && a.temperature !== undefined) {
+      if (a.temperature !== null && a.temperature !== undefined && !a.error) {
         renderSecondaryProvider('overviewProvider2','', {
           temperature: num(a.temperature,1),
           condition: a.condition || 'Condition unavailable',
@@ -2223,12 +2233,35 @@ function renderNoaaRawReportCharts(station) {
           observedAt:a.observedAt || null,
           location:a.location || null
         });
-      } else renderSecondaryProvider('overviewProvider2',a.error || 'WeatherAPI.com is not configured.',true,true);
+      } else renderSecondaryProvider('overviewProvider2',a.error || 'WeatherAPI.com is not configured.',null,true);
+
+      const o = data.openweather || {};
+      if (o.temperature !== null && o.temperature !== undefined && !o.error) {
+        renderSecondaryProvider('overviewProvider3','', {
+          temperature: num(o.temperature,1),
+          condition: o.condition || 'Condition unavailable',
+          humidity: num(o.humidity,0),
+          wind: num(o.windKph,1),
+          observedAt:o.observedAt || null,
+          location:o.location || null
+        });
+      } else renderSecondaryProvider('overviewProvider3',o.error || 'OpenWeather is not configured.',null,true);
+
+      if (state.page === 'API Management') renderPage();
     } catch (error) {
-      renderSecondaryProvider('overviewProvider2',error?.message || 'WeatherAPI.com is unavailable.',null,true);
+      state.weatherSourcesError = error?.message || 'Weather provider request failed.';
+      renderSecondaryProvider('overviewProvider2',state.weatherSourcesError,null,true);
+      renderSecondaryProvider('overviewProvider3',state.weatherSourcesError,null,true);
     } finally {
-      if(button){button.disabled=false;button.textContent='Check WeatherAPI ↻';}
+      const currentButton = $('refreshProviders') || $('refreshWeatherProviders');
+      if(currentButton){currentButton.disabled=false;currentButton.textContent='Check weather providers ↻';}
     }
+  }
+
+  function providerServiceStatus(provider) {
+    if (!provider) return 'Not tested this session';
+    if (!provider.configured) return 'Secret not configured';
+    return provider.error ? 'Configured · latest request failed' : 'Connected this session';
   }
 
   function apiManagementPage() {
@@ -2240,11 +2273,12 @@ function renderNoaaRawReportCharts(station) {
       {name:'Open-Meteo',kind:'Forecast · Geocoding · Elevation',status:state.weatherFetchedAt?'Fetched this session':'Public endpoint · not tested',detail:'Weather values are forecast-grid output for the selected coordinate, not a station measurement.',symbol:'◉'},
       {name:'Forecast archive',kind:'48-hour hourly forecast vintages · Supabase',status:state.forecastArchive?'Fetched this session':'Configured',detail:'Server-side archive keeps each six-hour forecast issue separately. Chennai city and the co-located airport reference point are both archived automatically.',symbol:'◷'},
       {name:'NOAA GHCNh',kind:'Fixed-station hourly observations · Chennai VOMM',status:'Configured · scheduled',detail:'A daily server-side collector retains station source and quality flags. Only source-specific quality-approved values can enter weather verification; the archive is delayed and is not an emergency feed.',symbol:'⌁'},
-      {name:'WeatherAPI.com',kind:'Optional additional provider cross-check',status:'Optional · secret not configured',detail:'WEATHERAPI_KEY is an optional supplementary provider secret for a separate comparison. It is not required for the NOAA station archive or the Open-Meteo forecast archive.',symbol:'☁'},
+      {name:'WeatherAPI.com',kind:'Optional current-condition cross-check',status:providerServiceStatus(state.weatherSources?.weatherapi),detail:'WEATHERAPI_KEY is read only by the Supabase weather-sources function. Its current-condition estimate is kept separate from Open-Meteo and from NOAA station observations.',symbol:'☁'},
+      {name:'OpenWeather',kind:'Optional current-condition cross-check',status:providerServiceStatus(state.weatherSources?.openweather),detail:'OPENWEATHER_API_KEY is read only by the Supabase weather-sources function. Its current-condition estimate is kept separate from Open-Meteo and from NOAA station observations.',symbol:'◉'},
       {name:'RainViewer',kind:'Radar tile overlay',status:'Optional',detail:'Public radar tiles. Availability can vary by provider.',symbol:'⌁'},
       {name:'Cesium ion',kind:'Globe assets · Terrain',status:state.config.cesiumToken?'Configured':'Optional',detail:state.config.cesiumToken?'A browser-visible token is configured; restrict it to this site.':'The globe can use its available fallback without a Cesium token.',symbol:'◎'}
     ];
-    const configuredCount=services.filter(s=>['Configured','Fetched this session'].includes(s.status)).length;
+    const configuredCount=services.filter(s=>['Configured','Fetched this session','Connected this session'].includes(s.status)).length;
     const cards=services.map(service=>`
       <article class="api-service-card"><div class="api-service-icon" aria-hidden="true">${service.symbol}</div>
         <div class="api-service-main"><div class="api-service-top"><h3>${service.name}</h3><span class="status-pill">${service.status}</span></div>
@@ -2252,7 +2286,7 @@ function renderNoaaRawReportCharts(station) {
     return `
       <div class="api-page">
         <div class="api-page-heading"><div><div class="api-overline">PLATFORM CONFIGURATION / CONNECTIVITY</div><h1>API Management</h1><p>GitHub-hosted interface with secure Supabase Edge Functions for AI and weather providers.</p></div>
-          <div class="api-heading-actions"><button class="secondary-btn" id="refreshHealth">↻ &nbsp;Refresh status</button></div></div>
+          <div class="api-heading-actions"><button class="secondary-btn" id="refreshWeatherProviders">↻ &nbsp;Test weather providers</button><button class="secondary-btn" id="refreshHealth">↻ &nbsp;Refresh status</button></div></div>
         <section class="api-summary"><div class="api-summary-copy"><span class="api-summary-label">INTEGRATION OVERVIEW</span><strong>${configuredCount}<small> / ${services.length}</small></strong><span>services configured or available</span></div>
           <div class="api-summary-note"><span class="api-summary-dot"></span><span>Private provider credentials stay in Supabase Edge Function secrets.</span></div></section>
         <div class="api-section-head"><div><h2>SERVICE CONFIGURATION</h2><p>Cloudflare is not part of this deployment.</p></div><span class="api-section-meta">SERVICE DIRECTORY</span></div>
@@ -3447,6 +3481,7 @@ function renderNoaaRawReportCharts(station) {
       }
     }));
     $('refreshProviders')?.addEventListener('click',refreshAdditionalWeatherProviders);
+    $('refreshWeatherProviders')?.addEventListener('click',refreshAdditionalWeatherProviders);
     $('refreshOcean')?.addEventListener('click',loadOceanData);
     if (state.page === 'Thermal Satellite') {
       initThermalMap();

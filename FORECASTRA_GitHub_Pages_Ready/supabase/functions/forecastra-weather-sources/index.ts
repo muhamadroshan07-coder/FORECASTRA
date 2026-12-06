@@ -61,6 +61,49 @@ async function fetchWeatherApi(lat: number, lon: number, key: string) {
   };
 }
 
+async function fetchOpenWeather(lat: number, lon: number, key: string) {
+  const url = new URL("https://api.openweathermap.org/data/2.5/weather");
+  url.search = new URLSearchParams({
+    lat: String(lat),
+    lon: String(lon),
+    appid: key,
+    units: "metric",
+    lang: "en",
+  }).toString();
+
+  const response = await fetch(url, {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(12_000),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const detail = String(payload?.message || "").slice(0, 160);
+    throw new Error(
+      "OpenWeather returned HTTP " + response.status +
+      (detail ? ": " + detail : ""),
+    );
+  }
+
+  const current = payload?.main;
+  if (!current || !Number.isFinite(Number(current.temp))) {
+    throw new Error("OpenWeather returned an incomplete current-conditions record.");
+  }
+
+  const windSpeed = Number(payload?.wind?.speed);
+  const observedAt = Number(payload?.dt);
+  return {
+    configured: true,
+    temperature: Number(current.temp),
+    condition: String(payload?.weather?.[0]?.description || "Condition unavailable"),
+    humidity: Number.isFinite(Number(current.humidity)) ? Number(current.humidity) : null,
+    windKph: Number.isFinite(windSpeed) ? windSpeed * 3.6 : null,
+    pressureHpa: Number.isFinite(Number(current.pressure)) ? Number(current.pressure) : null,
+    cloudCoverPct: Number.isFinite(Number(payload?.clouds?.all)) ? Number(payload.clouds.all) : null,
+    observedAt: Number.isFinite(observedAt) ? new Date(observedAt * 1000).toISOString() : null,
+    location: [payload?.name, payload?.sys?.country].filter(Boolean).join(", ") || null,
+  };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     if (req.headers.get("origin") !== ALLOWED_ORIGIN) {
@@ -101,7 +144,7 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: allowed, error: limitError } = await db.rpc("consume_forecastra_ai_limit", {
-    p_ip_hash: await sha256("weatherapi:" + forwardedIp),
+    p_ip_hash: await sha256("weather-sources:" + forwardedIp),
     p_limit: 12,
   });
   if (limitError) {
@@ -112,28 +155,45 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Weather cross-check request limit reached. Try again later." }, 429);
   }
 
-  const apiKey = Deno.env.get("WEATHERAPI_KEY");
-  if (!apiKey) {
-    return json({
-      weatherapi: {
-        configured: false,
-        error: "WeatherAPI.com is optional and WEATHERAPI_KEY is not configured in Supabase Edge Function secrets.",
-      },
-    });
-  }
+  const weatherApiKey = Deno.env.get("WEATHERAPI_KEY");
+  const openWeatherKey = Deno.env.get("OPENWEATHER_API_KEY");
 
-  try {
-    const weatherapi = await fetchWeatherApi(lat, lon, apiKey);
-    return json({ weatherapi, source: "WeatherAPI.com", requestedCoordinates: { lat, lon } });
-  } catch (error) {
-    console.warn("WeatherAPI.com cross-check unavailable:", String(error));
-    return json({
-      weatherapi: {
+  const weatherapiPromise = weatherApiKey
+    ? fetchWeatherApi(lat, lon, weatherApiKey).catch((error) => {
+      console.warn("WeatherAPI.com cross-check unavailable:", String(error));
+      return {
         configured: true,
         error: String(error instanceof Error ? error.message : "WeatherAPI.com is unavailable.").slice(0, 240),
-      },
-      source: "WeatherAPI.com",
-      requestedCoordinates: { lat, lon },
+      };
+    })
+    : Promise.resolve({
+      configured: false,
+      error: "WeatherAPI.com is optional; add WEATHERAPI_KEY to Supabase Edge Function secrets to enable it.",
     });
-  }
+
+  const openWeatherPromise = openWeatherKey
+    ? fetchOpenWeather(lat, lon, openWeatherKey).catch((error) => {
+      console.warn("OpenWeather cross-check unavailable:", String(error));
+      return {
+        configured: true,
+        error: String(error instanceof Error ? error.message : "OpenWeather is unavailable.").slice(0, 240),
+      };
+    })
+    : Promise.resolve({
+      configured: false,
+      error: "OpenWeather is optional; add OPENWEATHER_API_KEY to Supabase Edge Function secrets to enable it.",
+    });
+
+  const [weatherapi, openweather] = await Promise.all([
+    weatherapiPromise,
+    openWeatherPromise,
+  ]);
+
+  return json({
+    weatherapi,
+    openweather,
+    source: "Independent current-condition cross-checks",
+    requestedCoordinates: { lat, lon },
+    retrievedAt: new Date().toISOString(),
+  });
 });
