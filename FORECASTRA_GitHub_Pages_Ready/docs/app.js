@@ -3993,7 +3993,7 @@ function renderNoaaRawReportCharts(station) {
   function interactiveTimelinePage(){
     return pageHeading('Interactive Environmental Timeline','Explore the stored daily Chennai reference-point weather record grouped into monthly series','<button class="secondary-btn" id="refreshIntelTimeline">↻ Refresh timeline</button>')+
     '<div id="intelTimelineStatus" class="info-strip">Loading stored daily observations…</div><div class="two-col"><section class="content-card"><h3>MONTHLY MEAN TEMPERATURE · °C</h3><div class="chart-box"><canvas id="timelineTempChart"></canvas></div></section><section class="content-card"><h3>MONTHLY PRECIPITATION TOTAL · mm</h3><div class="chart-box"><canvas id="timelineRainChart"></canvas></div></section></div>'+
-    intelNotice('This is the stored NASA POWER Chennai reference-point series. It is gridded historical weather data, not global coverage or a direct station record. Short periods must not be described as climate trends.','warning');
+    intelNotice('This is the stored NASA POWER Chennai reference-point series. It is gridded historical weather data, not global coverage or a direct station record. The 1981–2026 series provides a multi-decade view of historical weather conditions at this reference point.');
   }
   function scientificReportsPage(){
     return pageHeading('Scientific Reports','Create a dated evidence snapshot with source, method, missing-data and validation details')+
