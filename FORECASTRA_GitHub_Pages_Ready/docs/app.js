@@ -7,7 +7,7 @@
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
     config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0,
+    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalRequestToken: 0, intelMaps: [], intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false,
@@ -456,7 +456,7 @@ function renderNoaaRawReportCharts(station) {
     notes.push('NOAA GHCNh is a delayed historical station archive, not a real-time warning feed. Weather-station forecast verification is separate from flood-event model validation.');
     const notice = $('scienceReadinessNotice');
     if (notice) notice.innerHTML = notes.map(note => '<p>' + escapeHTML(note) + '</p>').join('');
-    const badge = $('scienceReadinessStatus');
+    const badge = $('scienceReadinessStatus') || $('stationNetworkStatus');
     if (badge) {
       badge.textContent = 'DATABASE STATUS LOADED';
       badge.classList.remove('off');
@@ -475,8 +475,8 @@ function renderNoaaRawReportCharts(station) {
   async function loadScienceReadiness() {
     const target = $('scienceReadinessMetrics');
     if (!target) return;
-    const button = $('refreshScienceReadiness');
-    const badge = $('scienceReadinessStatus');
+    const button = $('refreshScienceReadiness') || $('refreshStationNetwork');
+    const badge = $('scienceReadinessStatus') || $('stationNetworkStatus');
     if (!state.supabase?.functions?.invoke) {
       state.scienceReadinessError = 'Supabase is not connected in this browser.';
       if (badge) { badge.textContent = 'NOT CONNECTED'; badge.classList.add('off'); }
@@ -683,7 +683,7 @@ function renderNoaaRawReportCharts(station) {
     if (!enabled) return;
     try {
       const maps = await getJSON('https://api.rainviewer.com/public/weather-maps.json');
-      const frame = maps.radar?.past?.at(-1) || maps.radar?.nowcast?.[0];
+      const frame = maps.radar?.past?.at(-1);
       if (!frame) throw new Error('No recent radar tile frame is available.');
       const provider = new Cesium.UrlTemplateImageryProvider({ url:`${maps.host}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`, maximumLevel:7, credit:'RainViewer' });
       state.radarLayer = state.viewer.imageryLayers.addImageryProvider(provider);
@@ -704,7 +704,7 @@ function renderNoaaRawReportCharts(station) {
   }
   function pageQualityNoticeMarkup() {
     const page=state.page;
-    if(!['Flood Intelligence','Ocean & Tsunami','Thermal Satellite','Cyclone Tracking','Disaster Monitoring','Climate Analytics','Historical Explorer','Research AI','Data Laboratory','Notification','Reports'].includes(page))return '';
+    if(!['Flood Intelligence','Ocean & Tsunami','Thermal Satellite','Cyclone Tracking','Disaster Monitoring','Climate Analytics','Historical Explorer','Research AI','Data Laboratory','Notification','Reports','Data Trust Centre','Forecast Validation Centre','Weather Radar','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','River Intelligence','Multi-Hazard Interaction','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports'].includes(page))return '';
     const currentKey=state.location?`${state.location.lat.toFixed(4)},${state.location.lon.toFixed(4)}`:'';
     const weatherMatches=!!state.weather&&!!state.weatherLocationKey&&state.weatherLocationKey===currentKey;
     const timeLabel=value=>{
@@ -2803,12 +2803,259 @@ function renderNoaaRawReportCharts(station) {
     if(state.page==='Global Intelligence')renderPage();
   }
 
+
+  function intelMapCreate(id, center, zoom) {
+    const el=$(id);
+    if(!el||!window.L){if(el)el.innerHTML='<div class="chart-empty-state">Interactive map unavailable because the map library did not load.</div>';return null;}
+    const map=L.map(el,{scrollWheelZoom:false,preferCanvas:true}).setView(center,zoom);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+    state.intelMaps=state.intelMaps||[];state.intelMaps.push(map);window.setTimeout(()=>map.invalidateSize(),80);return map;
+  }
+  async function callIntelligenceHub(action,extra={}) {
+    if(!state.supabase?.functions?.invoke)throw new Error('Supabase is not connected in this browser.');
+    const {data,error}=await state.supabase.functions.invoke('forecastra-intelligence-hub',{body:{action,...extra}});
+    if(error){let detail='';try{if(error.context&&typeof error.context.clone==='function'){const p=await error.context.clone().json();detail=p?.error||p?.message||'';}}catch(_){}throw new Error(detail||error.message||'FORECASTRA intelligence request failed.');}
+    if(data?.error)throw new Error(data.error);return data||{};
+  }
+  function intelNotice(text,kind=''){return '<div class="intel-note '+(kind?'intel-note-'+kind:'')+'">'+escapeHTML(text)+'</div>';}
+  function intelligenceHomePage(){
+    return pageHeading('Environmental Intelligence Lab','Research workspaces built around available evidence, transparent uncertainty and reproducible analysis')+
+    '<div class="intel-intro-grid">'+
+    '<article class="intel-intro-card"><span>01 / TRUST</span><h3>Know the evidence</h3><p>Inspect data lineage, access status, timestamps, quality flags and missing coverage before interpreting any result.</p><button class="secondary-btn" data-open-intel="Data Trust Centre">Open Data Trust Centre</button></article>'+
+    '<article class="intel-intro-card"><span>02 / ANALYSE</span><h3>Compare real signals</h3><p>Explore historical flood-event records, river observations, rainfall forecasts and multi-model weather output.</p><button class="secondary-btn" data-open-intel="Ensemble Forecasting">Open Ensemble Forecasting</button></article>'+
+    '<article class="intel-intro-card"><span>03 / RESEARCH</span><h3>Test carefully</h3><p>Validate forecasts against observations and explore hypothetical scenarios without labelling them operational warnings.</p><button class="secondary-btn" data-open-intel="Forecast Validation Centre">Open Validation Centre</button></article></div>'+
+    '<div class="intel-tool-grid">'+[['Weather Radar','Past radar frames only'],['Ensemble Forecasting','Compare real model output'],['Weather Station Network','Station archive and QC coverage'],['Flood Inundation Mapping','Historical event locations'],['Landslide Susceptibility Screening','Evidence readiness screening'],['River Intelligence','Source water-level records'],['Multi-Hazard Interaction','Cascading-hazard research'],['Infrastructure Intelligence','Drainage and water-feature coverage'],['Environmental Digital Twin','Geospatial context preview'],['What-If Scenario Lab','Transparent arithmetic scenarios'],['Interactive Timeline','Historical Chennai series'],['Scientific Reports','Evidence-backed exports']].map(x=>'<button class="intel-tool-link" data-open-intel="'+escapeHTML(x[0])+'"><strong>'+escapeHTML(x[0])+'</strong><span>'+escapeHTML(x[1])+'</span></button>').join('')+'</div>'+
+    intelNotice('FORECASTRA research outputs are not official emergency warnings. A page being present does not mean its data source or model is complete.','warning');
+  }
+  function dataTrustCentrePage(){
+    return pageHeading('Data Trust Centre','Live inventory of datasets, access requirements, ingestion history and quality gaps','<button class="secondary-btn" id="refreshTrustCentre">↻ Refresh catalogue</button>')+
+    '<div id="trustCentreStatus" class="info-strip">Loading data catalogue…</div><div id="trustCentreMetrics"></div><div id="trustCentreTable" class="content-card" style="margin-top:14px"><div class="coverage">Checking Supabase dataset catalogue…</div></div>'+
+    '<div class="two-col" style="margin-top:14px"><section class="content-card"><h3>MISSING-DATA MONITOR</h3><div id="trustMissingData" class="intel-list"></div></section><section class="content-card"><h3>QUALITY RULES</h3><ul class="intel-bullets"><li>Missing values stay missing; they are never converted to zero.</li><li>Forecasts, reanalysis, satellite estimates and station observations remain different evidence types.</li><li>Quality flags and station identity are required before numerical verification.</li><li>Charts retain units, source and observation or retrieval time.</li></ul></section></div>';
+  }
+  function forecastValidationPage(){
+    return pageHeading('Forecast Validation Centre','Measure model performance only from time-matched forecasts and independently accepted reference observations','<button class="secondary-btn" id="refreshValidation">↻ Refresh validation</button>')+
+    '<div id="validationStatus" class="info-strip">Checking forecast and reference-match records…</div><div id="validationMetrics"></div>'+
+    '<div class="two-col" style="margin-top:14px"><section class="content-card"><h3>WEATHER FORECAST METRICS</h3><div id="weatherValidationDetails" class="intel-list"></div></section><section class="content-card"><h3>HAZARD MODEL COMPARISON</h3><div id="hazardValidationDetails" class="intel-list"></div></section></div><div id="validationTables" style="margin-top:14px"></div>'+
+    intelNotice('MAE, RMSE and bias appear only when there are real, matched observations. Precision and recall require labelled event outcomes. A forecast archive alone is not a validation dataset.','warning');
+  }
+  function weatherRadarPage(){
+    return pageHeading('Weather Radar Intelligence','Explore recent radar imagery and its movement through past frames','<button class="secondary-btn" id="refreshWeatherRadar">↻ Refresh radar frames</button>')+
+    '<div class="intel-toolbar"><label for="radarFrameSelect">PAST RADAR FRAME</label><select id="radarFrameSelect" class="intel-select"><option>Loading available frames…</option></select><span id="radarFrameTime" class="intel-muted">Frame time not loaded</span></div>'+
+    '<div id="weatherRadarMap" class="intel-map intel-map-tall"></div><div id="weatherRadarStatus" class="info-strip">Connecting to radar imagery…</div>'+
+    intelNotice('Radar imagery is visual context, not a rain-gauge measurement or a location-specific rainfall forecast. Only past frames are displayed; no future radar nowcast is implied.','warning');
+  }
+  function ensembleForecastPage(){
+    return pageHeading('Ensemble Forecasting','Compare independent numerical weather-model runs at the selected coordinates','<button class="secondary-btn" id="refreshEnsemble">↻ Compare models</button>')+
+    '<div id="ensembleStatus" class="info-strip">Requesting model output…</div><div id="ensembleMetrics" class="forecast-context-strip"></div>'+
+    '<div class="two-col"><section class="content-card"><h3>HOURLY TEMPERATURE · °C</h3><div class="chart-box"><canvas id="ensembleTemperatureChart"></canvas></div></section><section class="content-card"><h3>HOURLY PRECIPITATION · mm</h3><div class="chart-box"><canvas id="ensembleRainChart"></canvas></div></section></div><div id="ensembleTable" style="margin-top:14px"></div>'+
+    intelNotice('The spread between model outputs is a simple disagreement range, not a calibrated probability or statistical confidence interval. Models can share inputs and biases.','warning');
+  }
+  function weatherStationNetworkPage(){
+    return pageHeading('Weather Station Network','Inspect station archive coverage, accepted-quality rows and forecast-reference readiness','<button class="secondary-btn" id="refreshStationNetwork">↻ Refresh station status</button>')+
+    '<div class="intel-status-row"><span class="status-pill warn" id="stationNetworkStatus">CHECKING</span><span class="intel-muted">NOAA GHCNh is a delayed historical archive, not a live station feed.</span></div><div id="scienceReadinessMetrics"></div><div id="scienceReadinessNotice" class="content-card" style="margin-top:14px"></div><section class="content-card" style="margin-top:14px"><div class="intel-status-row"><span id="noaaRawQualityBadge" class="status-pill warn">RAW ARCHIVE</span><span id="noaaRawStationStatus" class="intel-muted">Raw NOAA report series are being checked.</span></div><div class="noaa-archive-chart-grid"><div class="content-card"><h3>TEMPERATURE · °C</h3><div class="chart-box"><canvas id="noaaTemperatureChart"></canvas></div></div><div class="content-card"><h3>WIND · m/s</h3><div class="chart-box"><canvas id="noaaWindChart"></canvas></div></div><div class="content-card"><h3>HUMIDITY · %</h3><div class="chart-box"><canvas id="noaaHumidityChart"></canvas></div></div></div></section>'+
+    intelNotice('Raw METAR report strings are not automatically accepted as numerical observations. Source-specific quality rules stay separate from raw archive context.','warning');
+  }
+  function floodMappingPage(){
+    return pageHeading('Flood Inundation Mapping','Explore geocoded historical flood inventory records and district-level historical summaries','<button class="secondary-btn" id="refreshFloodMap">↻ Refresh inventory</button>')+
+    '<div id="floodMapStatus" class="info-strip">Loading historical flood inventory…</div><div id="floodMapMetrics"></div><div id="floodEventMap" class="intel-map intel-map-tall"></div><div id="floodEventTable" style="margin-top:14px"></div>'+
+    intelNotice('Markers represent reported historical event locations. They are not satellite-derived flood boundaries, live flood extent, flood depth or a current hazard forecast.','warning');
+  }
+  function landslideScreeningPage(){
+    return pageHeading('Landslide Susceptibility Screening','Review rainfall context and the terrain evidence required for a defensible susceptibility model')+
+    '<div class="intel-evidence-grid"><section class="content-card"><h3>RAINFALL CONTEXT · NEXT 7 DAYS</h3><div class="chart-box"><canvas id="landslideRainChart"></canvas></div></section><section class="content-card"><h3>MODEL INPUT READINESS</h3><div class="intel-list"><div><strong>Rainfall forecast</strong><span>'+((state.weather?.daily?.precipitation_sum||[]).length?'Available · gridded forecast':'Not loaded')+'</span></div><div><strong>Terrain slope / aspect</strong><span>Not connected as a validated raster</span></div><div><strong>Soil / geology</strong><span>Not connected or spatially matched</span></div><div><strong>Land cover / vegetation</strong><span>Needs provenance and spatial QC</span></div><div><strong>Historical landslide labels</strong><span>Not prepared as geocoded validation data</span></div></div></section></div>'+
+    intelNotice('No susceptibility score or probability is calculated. Rainfall alone cannot identify landslide-prone locations; slope, geology, soil, land cover, drainage and independently labelled events are required.','warning');
+  }
+  function riverIntelligencePage(){
+    return pageHeading('River Intelligence','Inspect source water-level reports around the selected location, including timestamps and quality-review metadata','<button class="secondary-btn" id="refreshRiverIntel">↻ Load nearby river records</button>')+
+    '<div id="riverIntelStatus" class="info-strip">Loading nearby river records…</div><div id="riverIntelMetrics"></div><div class="content-card" style="margin-top:14px"><h3>RECORDED WATER LEVEL · METRES</h3><div class="chart-box"><canvas id="riverLevelChart"></canvas></div></div><div id="riverIntelTable" style="margin-top:14px"></div>'+
+    intelNotice('Values are raw source records. They may include repeated runs, stale timestamps or review flags. No station-specific danger threshold is assumed and this page is not a river flood warning.','warning');
+  }
+  function multiHazardResearchPage(){
+    return pageHeading('Multi-Hazard Interaction','Understand how environmental and infrastructure conditions can interact during cascading events')+
+    '<div class="intel-cascade">'+[['01','Rainfall forcing','Rainfall intensity and duration from measured or modelled sources.'],['02','Ground response','Soil moisture and antecedent wetness change how rainfall is absorbed or routed.'],['03','Slope and river response','Terrain, geology, catchment properties and river conditions shape local impacts.'],['04','Infrastructure exposure','Roads, bridges and drainage assets may be exposed to water or slope failure.'],['05','Access and service disruption','Disruption can affect access to emergency services and essential facilities.']].map(x=>'<article><span>'+x[0]+'</span><div><h3>'+x[1]+'</h3><p>'+x[2]+'</p></div></article>').join('')+'</div>'+
+    '<div class="two-col"><section class="content-card"><h3>AVAILABLE EVIDENCE</h3><div class="intel-list"><div><strong>Weather and rainfall</strong><span>Open-Meteo model output and NASA POWER historical point series</span></div><div><strong>River observations</strong><span>Imported Tamil Nadu raw water-level records</span></div><div><strong>Flood inventory</strong><span>Historical India flood-event records</span></div><div><strong>Infrastructure context</strong><span>Waterways, water features and drainage inventory counts</span></div></div></section><section class="content-card"><h3>MODEL STATUS</h3><div class="coverage">No calibrated cascading-hazard model is active. These relationships are a research framework, not a causal or predictive model.</div><button class="secondary-btn" data-open-intel="Data Trust Centre" style="margin-top:12px">Review source readiness</button></section></div>';
+  }
+  function infrastructureIntelPage(){
+    return pageHeading('Infrastructure Intelligence','Review available drainage and hydrographic context around the selected coordinates','<button class="secondary-btn" id="refreshInfrastructure">↻ Refresh local features</button>')+
+    '<div id="infrastructureStatus" class="info-strip">Loading local infrastructure context…</div><div id="infrastructureMetrics"></div><div id="infrastructureMap" class="intel-map"></div><div id="infrastructureFeatureTable" style="margin-top:14px"></div>'+
+    intelNotice('Road-centreline condition, bridge condition and population exposure layers are not connected. Nearby waterway and water-body records are source vertices only; they are not joined into inferred network lines.','warning');
+  }
+  function digitalTwinPage(){
+    return pageHeading('Environmental Digital Twin','A geographic context preview combining the selected location and available water-feature references','<button class="secondary-btn" id="refreshDigitalTwin">↻ Refresh spatial context</button>')+
+    '<div id="digitalTwinStatus" class="info-strip">Building local spatial preview…</div><div id="digitalTwinMap" class="intel-map intel-map-tall"></div><div id="digitalTwinMetrics"></div><div id="digitalTwinFeatureTable"></div>'+
+    intelNotice('This is an early 2D geospatial preview, not a complete 3D engineering digital twin. Elevation surfaces, building assets, road conditions, drainage topology and validated live observations are not connected.','warning');
+  }
+  function whatIfScenarioPage(){
+    return pageHeading('What-If Scenario Laboratory','Explore transparent hypothetical changes to rainfall totals without generating hazard probabilities')+
+    '<div class="scenario-lab"><section class="content-card"><h3>SCENARIO INPUTS</h3><label class="intel-field">Baseline rainfall total (mm)<input id="scenarioRainBase" type="number" min="0" max="1000" step="0.1" value="50"></label><label class="intel-field">Hypothetical change (%)<input id="scenarioRainChange" type="number" min="-100" max="500" step="1" value="20"></label><label class="intel-field">Scenario label<input id="scenarioLabel" type="text" maxlength="80" value="Illustrative rainfall sensitivity"></label><button class="primary-btn" id="runRainScenario" type="button">Calculate scenario</button></section><section class="content-card"><h3>ARITHMETIC RESULT</h3><div id="scenarioResult" class="scenario-result"><span>SCENARIO TOTAL</span><strong>60.0 mm</strong><p>50 mm × (1 + 20 / 100)</p></div></section></div>'+
+    intelNotice('This calculator changes only the supplied rainfall total. It does not simulate runoff, drainage capacity, river routing, flood depth, landslide likelihood or people exposed.','warning');
+  }
+  function interactiveTimelinePage(){
+    return pageHeading('Interactive Environmental Timeline','Explore the stored daily Chennai reference-point weather record grouped into monthly series','<button class="secondary-btn" id="refreshIntelTimeline">↻ Refresh timeline</button>')+
+    '<div id="intelTimelineStatus" class="info-strip">Loading stored daily observations…</div><div class="two-col"><section class="content-card"><h3>MONTHLY MEAN TEMPERATURE · °C</h3><div class="chart-box"><canvas id="timelineTempChart"></canvas></div></section><section class="content-card"><h3>MONTHLY PRECIPITATION TOTAL · mm</h3><div class="chart-box"><canvas id="timelineRainChart"></canvas></div></section></div>'+
+    intelNotice('This is the stored NASA POWER Chennai reference-point series. It is gridded historical weather data, not global coverage or a direct station record. Short periods must not be described as climate trends.','warning');
+  }
+  function scientificReportsPage(){
+    return pageHeading('Scientific Reports','Create a dated research snapshot with source details, methods, caveats and charts')+
+    '<div class="two-col"><section class="content-card"><h3>REPORT CONTENT</h3><div class="intel-list"><div><strong>Selected location</strong><span>'+escapeHTML(state.location.name)+' · '+state.location.lat.toFixed(4)+', '+state.location.lon.toFixed(4)+'</span></div><div><strong>Forecast context</strong><span>Selected-location forecast if loaded</span></div><div><strong>Evidence quality</strong><span>Source status and missing-data notes</span></div><div><strong>Research limitations</strong><span>Modelled vs observed values, QC and validation coverage</span></div></div><div class="report-actions" style="margin-top:16px"><button class="primary-btn" id="exportJson">Export JSON report</button><button class="secondary-btn" id="printReport">Print / Save as PDF</button></div></section><section class="content-card"><h3>REPORT STANDARD</h3><ul class="intel-bullets"><li>Include provider, retrieval time, valid time and units.</li><li>Describe transformations and aggregation methods.</li><li>Show missing records and incomplete quality flags.</li><li>Separate official bulletins from experimental outputs.</li><li>Never present an unvalidated model output as an official forecast.</li></ul></section></div>';
+  }
+
+  async function loadTrustCentre(){
+    const status=$('trustCentreStatus'),metrics=$('trustCentreMetrics'),table=$('trustCentreTable'),missing=$('trustMissingData');if(!status||!metrics||!table)return;
+    status.textContent='Checking the live Supabase source catalogue…';
+    try{
+      const payload=await callIntelligenceHub('status');state.intelHubData=payload;state.intelHubFetchedAt=payload.checkedAt;state.intelHubError=null;
+      const s=payload.summary||{},datasets=payload.datasets||[];
+      metrics.innerHTML='<div class="metric-grid">'+metric('CATALOGUE ENTRIES',s.catalogEntries??datasets.length,'','Registered sources')+metric('AVAILABLE SOURCES',s.catalogAvailable??0,'','Status: available')+metric('AUTH REQUIRED',s.catalogNeedsAccess??0,'','Credentials or provider access needed')+metric('NEEDS REVIEW',s.catalogNeedsReview??0,'','Catalogued or errored sources')+'</div>'+
+      '<div class="forecast-archive-grid">'+[['HISTORICAL WEATHER',s.historicalWeatherRows],['RIVER RECORDS',s.riverLevelRows],['FLOOD INVENTORY',s.floodInventoryRows],['FORECAST ARCHIVE',s.archivedForecastRows],['THERMAL RECORDS',s.thermalRows],['CYCLONE TRACK POINTS',s.cycloneTrackPoints]].map(x=>'<div><span>'+x[0]+'</span><strong>'+Number(x[1]||0).toLocaleString('en-IN')+'</strong></div>').join('')+'</div>';
+      const label=v=>v==='available'?'Available':v==='auth_required'?'Authentication required':v==='error'?'Needs review':'Catalogued · not verified';
+      const rows=datasets.map(d=>{
+        const count=d.metadata?.record_count??d.metadata?.ingested_rows??'—';
+        const ing=d.last_ingested_at?new Date(d.last_ingested_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'No ingestion timestamp';
+        const ver=d.last_verified_at?new Date(d.last_verified_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Not verified';
+        return '<tr><td><strong>'+escapeHTML(d.title||d.dataset_key)+'</strong><small>'+escapeHTML(d.provider||'Provider unspecified')+'</small></td><td>'+escapeHTML(label(d.status))+'</td><td>'+escapeHTML(String(count))+'</td><td>'+escapeHTML(ver)+'</td><td>'+escapeHTML(ing)+'</td></tr>';
+      }).join('');
+      table.innerHTML='<h3>REGISTERED DATA SOURCES</h3><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>DATASET / PROVIDER</th><th>STATUS</th><th>RECORDS</th><th>LAST VERIFIED</th><th>LAST INGESTED</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+      const pending=datasets.filter(d=>d.status!=='available'||!d.last_verified_at||!d.last_ingested_at);
+      if(missing)missing.innerHTML=pending.map(d=>'<div><strong>'+escapeHTML(d.title||d.dataset_key)+'</strong><span>'+escapeHTML(d.status||'Unknown')+' · '+(d.requires_auth?'credentials required':'verification or ingestion pending')+'</span></div>').join('')||'<p>All catalogue entries report available. Review provenance before use.</p>';
+      status.textContent='Catalogue checked '+new Date(payload.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST · live database counts returned.';
+    }catch(error){state.intelHubError=error?.message||'Catalogue request failed';status.innerHTML='<span class="warning-text">Could not load live catalogue: '+escapeHTML(state.intelHubError)+'</span>';table.innerHTML='<div class="coverage">No source inventory is shown until the database query succeeds.</div>';}
+  }
+  async function loadValidationCentre(){
+    const status=$('validationStatus'),metrics=$('validationMetrics'),weather=$('weatherValidationDetails'),hazard=$('hazardValidationDetails'),tables=$('validationTables');if(!status||!metrics)return;
+    status.textContent='Reading forecast and verification archive counts…';
+    try{
+      const data=await callIntelligenceHub('status'),s=data.summary||{};
+      metrics.innerHTML='<div class="metric-grid">'+metric('ARCHIVED FORECAST ROWS',s.archivedForecastRows||0,'','Forecast vintages stored')+metric('ARCHIVE RUNS',s.forecastArchiveRuns||0,'','Scheduled / requested runs')+metric('VERIFICATION PAIRS',s.verifiedForecastPairs||0,'','Accepted forecast-reference matches')+metric('HAZARD EXPERIMENTS',s.modelComparisonRuns||0,'','Comparison runs recorded')+metric('EVENT SCORE ROWS',s.modelComparisonEventScores||0,'','Independently labelled events')+'</div>';
+      weather.innerHTML=(Number(s.verifiedForecastPairs||0)>0?'<p>Stored validation pairs exist. Verify match tolerance, observation source, missingness and time alignment before computing metrics.</p>':'<p><strong>No accepted forecast/observation pairs are stored.</strong> Temperature, precipitation and wind MAE/RMSE are therefore not reported.</p>');
+      hazard.innerHTML=(Number(s.modelComparisonRuns||0)>0&&Number(s.modelComparisonEventScores||0)>0?'<p>Experiment data exists. Review held-out periods, labels and source independence before interpreting results.</p>':'<p><strong>Model A vs Model B: NOT EVALUATED.</strong> No comparison runs or event score rows are available. Precision, recall, false-alarm rates and lead time are withheld.</p>');
+      tables.innerHTML='<section class="content-card"><h3>VALIDATION READINESS</h3><div class="intel-list"><div><strong>Forecast verification</strong><span>'+Number(s.verifiedForecastPairs||0)+' matched pairs · metrics withheld until pairs exist</span></div><div><strong>Hazard event evaluation</strong><span>'+Number(s.modelComparisonEventScores||0)+' event scores</span></div><div><strong>Model comparison</strong><span>'+Number(s.modelComparisonRuns||0)+' experiment runs</span></div></div></section>';
+      status.textContent='Database counts checked '+new Date(data.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST. Empty validation tables mean not evaluated, not zero error.';
+    }catch(error){status.innerHTML='<span class="warning-text">Could not read validation counts: '+escapeHTML(error?.message||String(error))+'</span>';}
+  }
+  async function loadWeatherRadar(){
+    const status=$('weatherRadarStatus'),select=$('radarFrameSelect'),time=$('radarFrameTime');if(!status||!select)return;
+    status.textContent='Retrieving RainViewer radar frame index…';
+    try{
+      const response=await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'});if(!response.ok)throw new Error('Radar service returned HTTP '+response.status);
+      const payload=await response.json(),frames=Array.isArray(payload?.radar?.past)?payload.radar.past:[];
+      if(!frames.length)throw new Error('No past radar frames are currently available.');
+      state.radarFrames=frames;const newest=frames.length-1;
+      select.innerHTML=frames.map((f,i)=>'<option value="'+i+'" '+(i===newest?'selected':'')+'>'+escapeHTML(new Date(Number(f.time)*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+' IST</option>').join('');
+      const map=intelMapCreate('weatherRadarMap',[state.location.lat,state.location.lon],6);if(!map)throw new Error('Map could not be created.');
+      const apply=()=>{const frame=state.radarFrames[Number(select.value)];if(!frame)return;if(state.radarOverlay){map.removeLayer(state.radarOverlay);state.radarOverlay=null;}state.radarOverlay=L.tileLayer(payload.host+frame.path+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:.72,maxZoom:7,attribution:'Weather data by <a href="https://www.rainviewer.com/">RainViewer</a>'}).addTo(map);if(time)time.textContent=new Date(Number(frame.time)*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST';};
+      select.addEventListener('change',apply);apply();status.textContent=frames.length+' past frames available. Frame index checked '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.';
+    }catch(error){status.innerHTML='<span class="warning-text">Radar imagery unavailable: '+escapeHTML(error?.message||String(error))+'</span>';}
+  }
+  async function loadEnsembleModels(){
+    const status=$('ensembleStatus'),metrics=$('ensembleMetrics'),table=$('ensembleTable');if(!status)return;
+    status.textContent='Requesting model output for '+state.location.name+'…';
+    const models=[{id:'ecmwf_ifs025',name:'ECMWF IFS 0.25°'},{id:'ncep_gfs_global',name:'NCEP GFS Global'},{id:'icon_global',name:'DWD ICON Global'}];
+    const result=await Promise.allSettled(models.map(async model=>{
+      const p=new URLSearchParams({latitude:String(state.location.lat),longitude:String(state.location.lon),models:model.id,hourly:'temperature_2m,precipitation,wind_speed_10m',forecast_hours:'48',timezone:'auto',wind_speed_unit:'kmh',precipitation_unit:'mm'});
+      const r=await fetch('https://api.open-meteo.com/v1/forecast?'+p.toString(),{cache:'no-store'}),body=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(body.reason||'HTTP '+r.status);if(!Array.isArray(body.hourly?.time))throw new Error('Hourly output missing');return {...model,payload:body};
+    }));
+    const success=result.filter(r=>r.status==='fulfilled').map(r=>r.value),failures=result.map((r,i)=>r.status==='rejected'?models[i].name+': '+(r.reason?.message||'unavailable'):null).filter(Boolean);state.ensembleData=success;
+    if(!success.length){status.innerHTML='<span class="warning-text">No model returned usable output. '+escapeHTML(failures.join(' · '))+'</span>';return;}
+    const times=success[0].payload.hourly.time;
+    const series=field=>success.map(m=>{const lookup=new Map(m.payload.hourly.time.map((t,i)=>[t,m.payload.hourly[field]?.[i]??null]));return {label:m.name,data:times.map(t=>lookup.has(t)?lookup.get(t):null),borderWidth:2,pointRadius:0,tension:.15};});
+    chart('ensembleTemperatureChart','line',times.map(t=>String(t).slice(5,16)),series('temperature_2m'),{scales:{y:{title:{display:true,text:'Temperature (°C)'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:8}}}});
+    chart('ensembleRainChart','line',times.map(t=>String(t).slice(5,16)),series('precipitation'),{scales:{y:{beginAtZero:true,title:{display:true,text:'Precipitation (mm/hour)'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:8}}}});
+    const spread=times.map(t=>success.map(m=>{const i=m.payload.hourly.time.indexOf(t);return Number(m.payload.hourly.temperature_2m?.[i]);}).filter(Number.isFinite)).filter(v=>v.length>1).map(v=>Math.max(...v)-Math.min(...v));
+    const avg=spread.length?spread.reduce((a,b)=>a+b,0)/spread.length:null;
+    metrics.innerHTML='<div><span>MODELS RETURNED</span><strong>'+success.length+' / '+models.length+'</strong></div><div><span>LOCATION</span><strong>'+escapeHTML(state.location.name)+'</strong></div><div><span>MEAN TEMPERATURE SPREAD</span><strong>'+(avg===null?'Not available':avg.toFixed(2)+' °C')+'</strong></div><div><span>HORIZON</span><strong>48 hourly steps</strong></div>';
+    table.innerHTML='<section class="content-card"><h3>MODEL RESPONSE STATUS</h3><div class="intel-list">'+models.map(m=>{const ok=success.find(s=>s.id===m.id),fail=failures.find(s=>s.startsWith(m.name));return '<div><strong>'+escapeHTML(m.name)+'</strong><span>'+(ok?'Returned '+ok.payload.hourly.time.length+' hourly steps':escapeHTML(fail||'Unavailable'))+'</span></div>';}).join('')+'</div></section>';
+    status.textContent='Retrieved '+success.length+' of '+models.length+' model streams at '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.'+(failures.length?' Some models were unavailable.':'');
+  }
+  async function loadFloodMapping(){
+    const status=$('floodMapStatus'),metrics=$('floodMapMetrics'),table=$('floodEventTable');if(!status)return;status.textContent='Retrieving geocoded historical flood inventory…';
+    try{
+      const data=await callIntelligenceHub('flood');state.floodIntelData=data;const events=data.events||[],area=data.districtArea||[],impact=data.districtImpact||[];
+      metrics.innerHTML='<div class="metric-grid">'+metric('GEOLOCATED EVENTS',events.length,'','Returned inventory locations')+metric('DISTRICT AREA SUMMARIES',area.length,'','Historical imported summaries')+metric('DISTRICT IMPACT SUMMARIES',impact.length,'','Historical imported summaries')+'</div>';
+      const map=intelMapCreate('floodEventMap',[20,78],4);
+      if(map){events.forEach(e=>{const lat=Number(e.latitude),lon=Number(e.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lon))return;L.circleMarker([lat,lon],{radius:5,color:'#e5a13b',weight:1,fillOpacity:.75}).addTo(map).bindPopup('<strong>'+escapeHTML(e.location||e.districts||'Historical event')+'</strong><br>'+escapeHTML(e.state||'')+'<br>'+escapeHTML(e.start_date||'Date unavailable')+'<br>'+escapeHTML(e.main_cause||'Cause not supplied'));});const pts=events.filter(e=>Number.isFinite(Number(e.latitude))&&Number.isFinite(Number(e.longitude))).slice(0,400).map(e=>[Number(e.latitude),Number(e.longitude)]);if(pts.length)map.fitBounds(pts,{padding:[24,24],maxZoom:6});}
+      const rows=events.slice(0,30).map(e=>'<tr><td>'+escapeHTML(e.location||e.districts||'Unspecified')+'</td><td>'+escapeHTML(e.state||'—')+'</td><td>'+escapeHTML(e.start_date||'—')+'</td><td>'+escapeHTML(e.main_cause||'—')+'</td><td>'+escapeHTML(e.severity||'Not supplied')+'</td><td>'+escapeHTML(e.event_source||'—')+'</td></tr>').join('');
+      table.innerHTML='<section class="content-card"><h3>IMPORTED EVENT RECORDS · FIRST 30</h3><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>LOCATION</th><th>STATE</th><th>START</th><th>CAUSE</th><th>SEVERITY</th><th>SOURCE</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>';
+      status.textContent=data.note||'Historical inventory loaded.';
+    }catch(error){status.innerHTML='<span class="warning-text">Historical inventory unavailable: '+escapeHTML(error?.message||String(error))+'</span>';}
+  }
+  async function loadRiverIntelligence(){
+    const status=$('riverIntelStatus'),metrics=$('riverIntelMetrics'),table=$('riverIntelTable');if(!status)return;status.textContent='Retrieving source records around the selected coordinates…';
+    try{
+      const data=await callIntelligenceHub('river',{lat:state.location.lat,lon:state.location.lon});state.riverIntelData=data;const rows=data.records||[];
+      metrics.innerHTML='<div class="metric-grid">'+metric('RECORDS RETURNED',rows.length,'','Within ±1.25° bounding box')+metric('WITH WATER LEVEL',rows.filter(r=>Number.isFinite(Number(r.water_level_m))).length,'','Numeric source levels')+metric('WITH REVIEW FLAGS',rows.filter(r=>r.quality_review_flags).length,'','Source notes present')+metric('DISTRICT LABELS',new Set(rows.map(r=>r.district).filter(Boolean)).size,'','Distinct returned labels')+'</div>';
+      const ordered=[...rows].reverse().filter(r=>r.observed_at_local&&Number.isFinite(Number(r.water_level_m))).slice(-80);
+      if(ordered.length)chart('riverLevelChart','line',ordered.map(r=>String(r.observed_at_local).slice(0,16)),[{label:'Raw source water level (m)',data:ordered.map(r=>Number(r.water_level_m)),borderWidth:2,pointRadius:1,tension:0}],{scales:{y:{title:{display:true,text:'Source water level (m)'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:8}}}});
+      else $('riverLevelChart')?.parentElement?.insertAdjacentHTML('beforeend','<div class="chart-empty-state">No complete numeric water-level series exists for this location.</div>');
+      table.innerHTML='<section class="content-card"><h3>RAW RIVER RECORDS · FIRST 50</h3><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>STATION / RIVER</th><th>DISTRICT</th><th>OBSERVED AT</th><th>LEVEL · m</th><th>SOURCE FLAGS</th></tr></thead><tbody>'+rows.slice(0,50).map(r=>'<tr><td>'+escapeHTML(r.station||r.river||'Unspecified')+'</td><td>'+escapeHTML(r.district||'—')+'</td><td>'+escapeHTML(r.observed_at_local||'—')+'</td><td>'+escapeHTML(r.water_level_m??'—')+'</td><td>'+escapeHTML(r.quality_review_flags||'None supplied')+(Number(r.repeated_run_records||0)>0?' · repeated runs: '+escapeHTML(r.repeated_run_records):'')+'</td></tr>').join('')+'</tbody></table></div></section>';
+      status.textContent=(data.note||'Raw source records loaded')+' · '+rows.length+' returned.';
+    }catch(error){status.innerHTML='<span class="warning-text">River data unavailable: '+escapeHTML(error?.message||String(error))+'</span>';}
+  }
+  async function loadInfrastructureIntel(mapId='infrastructureMap',statusId='infrastructureStatus',metricsId='infrastructureMetrics',tableId='infrastructureFeatureTable'){
+    const status=$(statusId);if(!status)return;status.textContent='Retrieving mapped water features and infrastructure inventory…';
+    try{
+      const data=await callIntelligenceHub('infrastructure',{lat:state.location.lat,lon:state.location.lon});state.infrastructureIntelData=data;const ways=data.waterways||[],bodies=data.waterBodies||[];
+      const map=intelMapCreate(mapId,[state.location.lat,state.location.lon],12);
+      if(map){L.marker([state.location.lat,state.location.lon]).addTo(map).bindPopup('Selected FORECASTRA location');ways.forEach(p=>{const lat=Number(p.latitude),lon=Number(p.longitude);if(Number.isFinite(lat)&&Number.isFinite(lon))L.circleMarker([lat,lon],{radius:4,color:'#31b9dc',fillOpacity:.8}).addTo(map).bindPopup(escapeHTML(p.name||p.waterway_type||'Waterway source vertex'));});bodies.forEach(p=>{const lat=Number(p.latitude),lon=Number(p.longitude);if(Number.isFinite(lat)&&Number.isFinite(lon))L.circleMarker([lat,lon],{radius:5,color:'#40c79a',fillOpacity:.7}).addTo(map).bindPopup(escapeHTML(p.name||p.water||p.natural||'Water body vertex'));});}
+      const metrics=$(metricsId);if(metrics)metrics.innerHTML='<div class="metric-grid">'+metric('WATERWAY VERTICES',ways.length,'','Within ±0.20° query window')+metric('WATER-BODY VERTICES',bodies.length,'','Within ±0.20° query window')+metric('DRAINAGE INVENTORY',data.drainageRecords||0,'','Imported records · not mapped')+'</div>';
+      const table=$(tableId);if(table)table.innerHTML='<section class="content-card"><h3>NEARBY SOURCE GEOMETRY VERTICES</h3><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>FEATURE TYPE</th><th>NAME / CLASS</th><th>LATITUDE</th><th>LONGITUDE</th><th>SOURCE ROW</th></tr></thead><tbody>'+ways.slice(0,20).map(p=>'<tr><td>Waterway</td><td>'+escapeHTML(p.name||p.waterway_type||'Unspecified')+'</td><td>'+escapeHTML(p.latitude)+'</td><td>'+escapeHTML(p.longitude)+'</td><td>'+escapeHTML(p.source_row_number)+'</td></tr>').concat(bodies.slice(0,20).map(p=>'<tr><td>Water feature</td><td>'+escapeHTML(p.name||p.water||p.natural||'Unspecified')+'</td><td>'+escapeHTML(p.latitude)+'</td><td>'+escapeHTML(p.longitude)+'</td><td>'+escapeHTML(p.source_row_number)+'</td></tr>')).join('')+'</tbody></table></div></section>';
+      status.textContent=data.note||'Spatial context loaded.';
+    }catch(error){status.innerHTML='<span class="warning-text">Spatial data unavailable: '+escapeHTML(error?.message||String(error))+'</span>';}
+  }
+  async function loadTimelineData(){
+    const status=$('intelTimelineStatus');if(!status)return;status.textContent='Loading stored NASA POWER daily rows…';
+    try{const rows=await loadMonthlyWeatherRows(),temp=monthlyAggregate(rows,'temperature_mean_c','mean'),rain=monthlyAggregate(rows,'precipitation_mm_day','sum');
+      if(temp.labels.length)chart('timelineTempChart','line',temp.labels,[{label:'Monthly mean temperature (°C)',data:temp.values,borderWidth:2,pointRadius:0,tension:.15}],{scales:{y:{title:{display:true,text:'°C'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:8}}}});
+      if(rain.labels.length)chart('timelineRainChart','bar',rain.labels,[{label:'Monthly precipitation total (mm)',data:rain.values,borderWidth:1}],{scales:{y:{beginAtZero:true,title:{display:true,text:'mm/month'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:8}}}});
+      status.textContent=rows.length+' stored daily records grouped into '+temp.labels.length+' monthly temperature means and '+rain.labels.length+' precipitation totals · '+(rows[0]?.observation_date||'')+' to '+(rows[rows.length-1]?.observation_date||'')+'.';
+    }catch(error){status.innerHTML='<span class="warning-text">Timeline unavailable: '+escapeHTML(error?.message||String(error))+'</span>';}
+  }
+  function calculateRainScenario(){
+    const base=Number($('scenarioRainBase')?.value),change=Number($('scenarioRainChange')?.value),result=$('scenarioResult');if(!result)return;
+    if(!Number.isFinite(base)||base<0||base>1000||!Number.isFinite(change)||change< -100||change>500){result.innerHTML='<span>INPUT CHECK</span><strong>Invalid values</strong><p>Use rainfall from 0–1,000 mm and change from −100% to +500%.</p>';return;}
+    const total=base*(1+change/100),label=String($('scenarioLabel')?.value||'Illustrative scenario').slice(0,80);result.innerHTML='<span>'+escapeHTML(label.toUpperCase())+'</span><strong>'+total.toFixed(1)+' mm</strong><p>'+base.toFixed(1)+' mm × (1 + '+change.toFixed(1)+' / 100). Change: '+(total-base>=0?'+':'')+(total-base).toFixed(1)+' mm.</p>';
+  }
+  function bindIntelligencePageEvents(){
+    $('refreshTrustCentre')?.addEventListener('click',loadTrustCentre);$('refreshValidation')?.addEventListener('click',loadValidationCentre);
+    $('refreshWeatherRadar')?.addEventListener('click',()=>renderPage());$('refreshEnsemble')?.addEventListener('click',loadEnsembleModels);
+    $('refreshStationNetwork')?.addEventListener('click',loadScienceReadiness);$('refreshFloodMap')?.addEventListener('click',()=>renderPage());
+    $('refreshRiverIntel')?.addEventListener('click',loadRiverIntelligence);$('refreshInfrastructure')?.addEventListener('click',()=>renderPage());
+    $('refreshDigitalTwin')?.addEventListener('click',()=>renderPage());$('refreshIntelTimeline')?.addEventListener('click',loadTimelineData);
+    $('runRainScenario')?.addEventListener('click',calculateRainScenario);$('scenarioRainBase')?.addEventListener('input',calculateRainScenario);$('scenarioRainChange')?.addEventListener('input',calculateRainScenario);
+    document.querySelectorAll('[data-open-intel]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.openIntel)));
+    if(state.page==='Data Trust Centre')loadTrustCentre();if(state.page==='Forecast Validation Centre')loadValidationCentre();
+    if(state.page==='Weather Radar')loadWeatherRadar();if(state.page==='Ensemble Forecasting')loadEnsembleModels();
+    if(state.page==='Weather Station Network')loadScienceReadiness();if(state.page==='Flood Inundation Mapping')loadFloodMapping();
+    if(state.page==='River Intelligence')loadRiverIntelligence();if(state.page==='Infrastructure Intelligence')loadInfrastructureIntel();
+    if(state.page==='Environmental Digital Twin')loadInfrastructureIntel('digitalTwinMap','digitalTwinStatus','digitalTwinMetrics','digitalTwinFeatureTable');
+    if(state.page==='Interactive Timeline')loadTimelineData();
+    if(state.page==='Landslide Susceptibility Screening'){const daily=state.weather?.daily||{},idx=dailyForecastIndices(daily,7);if(idx.length)chart('landslideRainChart','bar',idx.map(i=>daily.time[i]),[{label:'Forecast precipitation (mm/day)',data:idx.map(i=>daily.precipitation_sum?.[i]??null)}],{scales:{y:{beginAtZero:true,title:{display:true,text:'mm/day'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:7}}}});}
+    calculateRainScenario();
+  }
+
   function renderPage() {
     if (state.thermalMap) { state.thermalMap.remove(); state.thermalMap = null; state.thermalOverlay = null; state.thermalBaseLayer = null; state.thermalStreetLayer = null; state.thermalLocationMarker = null; state.thermalLayerControl = null; state.thermalRequestToken = (state.thermalRequestToken || 0) + 1; }
+    (state.intelMaps || []).forEach(map => { try { map.remove(); } catch (_) {} }); state.intelMaps=[]; state.radarOverlay=null;
     destroyCharts(); destroyGlobe();
     const view = $('pageView');
     const templates = {
       'Global Intelligence': globalIntelligencePage,
+      'Environmental Intelligence Lab': intelligenceHomePage,
+      'Data Trust Centre': dataTrustCentrePage,
+      'Weather Radar': weatherRadarPage,
+      'Ensemble Forecasting': ensembleForecastPage,
+      'Weather Station Network': weatherStationNetworkPage,
+      'Flood Inundation Mapping': floodMappingPage,
+      'Landslide Susceptibility Screening': landslideScreeningPage,
+      'River Intelligence': riverIntelligencePage,
+      'Multi-Hazard Interaction': multiHazardResearchPage,
+      'Forecast Validation Centre': forecastValidationPage,
+      'Infrastructure Intelligence': infrastructureIntelPage,
+      'Environmental Digital Twin': digitalTwinPage,
+      'What-If Scenario Lab': whatIfScenarioPage,
+      'Interactive Timeline': interactiveTimelinePage,
+      'Scientific Reports': scientificReportsPage,
       'Overview': overviewPage,
       '3D Earth': globePage,
       'Weather': weatherPage,
@@ -2836,9 +3083,10 @@ function renderNoaaRawReportCharts(station) {
     }
     document.body.classList.toggle('research-ai-active',state.page==='Research AI');
     $('topTitle').textContent = state.page;
-    $('topKicker').textContent = ({'Global Intelligence':'WORLDWIDE SITUATIONAL PICTURE','3D Earth':'GLOBAL OBSERVATION','Thermal Satellite':'SATELLITE IMAGERY WORKSPACE','Research AI':'ENVIRONMENTAL RESEARCH ASSISTANT','Data Laboratory':'DATA ANALYSIS WORKSPACE','API Management':'CONNECTED SERVICES','Settings':'WORKSPACE CONFIGURATION'}[state.page] || 'ENVIRONMENTAL INTELLIGENCE WORKSPACE');
+    $('topKicker').textContent = ({'Global Intelligence':'WORLDWIDE SITUATIONAL PICTURE','Environmental Intelligence Lab':'RESEARCH AND ANALYSIS WORKSPACES','Data Trust Centre':'SOURCE QUALITY AND COVERAGE','Weather Radar':'RADAR OBSERVATION','Ensemble Forecasting':'MULTI-MODEL FORECAST COMPARISON','Weather Station Network':'OBSERVATION ARCHIVE AND QC','Flood Inundation Mapping':'HISTORICAL EVENT MAPPING','River Intelligence':'HYDROLOGICAL OBSERVATION RECORDS','Forecast Validation Centre':'INDEPENDENT MODEL VERIFICATION','Environmental Digital Twin':'GEOSPATIAL CONTEXT PREVIEW','3D Earth':'GLOBAL OBSERVATION','Thermal Satellite':'SATELLITE IMAGERY WORKSPACE','Research AI':'ENVIRONMENTAL RESEARCH ASSISTANT','Data Laboratory':'DATA ANALYSIS WORKSPACE','API Management':'CONNECTED SERVICES','Settings':'WORKSPACE CONFIGURATION'}[state.page] || 'ENVIRONMENTAL INTELLIGENCE WORKSPACE');
     document.querySelectorAll('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.page === state.page));
     bindPageEvents();
+    bindIntelligencePageEvents();
     if (state.page === 'Overview') refreshAdditionalWeatherProviders();
     if (state.page === 'Ocean & Tsunami' && !state.ocean && !state.oceanError) loadOceanData();
     if (state.page === 'Global Intelligence') { createGlobe('globalGlobe'); loadGlobalIntelligenceFeeds(); }
@@ -3332,7 +3580,7 @@ function renderNoaaRawReportCharts(station) {
     document.querySelector('[data-start-talk]')?.addEventListener('click',toggleTalkMode);
   }
   function navigate(page) {
-    if (!['Overview','Global Intelligence','3D Earth','Weather','Rainfall','Flood Intelligence','Cyclone Tracking','Ocean & Tsunami','Thermal Satellite','Climate Analytics','Disaster Monitoring','Historical Explorer','Research AI','Data Laboratory','Reports','Notification','API Management','Settings'].includes(page)) return;
+    if (!['Overview','Global Intelligence','Environmental Intelligence Lab','Data Trust Centre','Weather Radar','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','River Intelligence','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports','3D Earth','Weather','Rainfall','Flood Intelligence','Cyclone Tracking','Ocean & Tsunami','Thermal Satellite','Climate Analytics','Disaster Monitoring','Historical Explorer','Research AI','Data Laboratory','Reports','Notification','API Management','Settings'].includes(page)) return;
     state.page=page; renderPage();
     $('sidebar').classList.remove('open'); $('mobileScrim').classList.remove('show');
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');

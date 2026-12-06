@@ -76,3 +76,32 @@ These are database counts observed during this review, not claims that every dat
 - **NOAA GHCNh Chennai station:** 343 stored fixed-station reports in the reviewed snapshot, from 25 November–2 December 2026. All 343 have raw source code 413 METAR values, while accepted temperature, wind and humidity columns are empty and source quality flags are null. The source-specific QC allowlist is intentionally unchanged; no raw METAR value is promoted into verification columns. The Data Laboratory now renders a bounded raw-context series through the server-side Edge Function, with UTC times and explicit QC warnings. This is not live weather or forecast verification.
 - **NASA GPM IMERG:** catalogue key `nasa-gpm-imerg` is `auth_required`; `last_verified_at` and `last_ingested_at` are null. No IMERG observation table or ingested IMERG file was present. The global time-series chart stays empty until genuine V07B files are imported. The separate Chennai chart is derived from NASA POWER daily precipitation and is not IMERG. IMERG has Early (minimum about 4 h), Late (minimum about 12 h; commonly about 14 h processing) and Final (about 3.5 months) runs; preserve run/version and distinguish rate (mm h⁻¹) from accumulation (mm).
 - **Remaining prerequisite:** configure an authorised NASA Earthdata credential in Supabase Edge Function secrets, then implement and test a named IMERG run/region/file parser before claiming GPM data coverage.
+
+
+## Environmental Intelligence Lab implementation — 6 December 2026
+
+The intelligence workspace adds the following pages while preserving the main weather, rainfall, flood, cyclone, ocean, thermal and research sections:
+
+- Data Trust Centre / Missing-Data Monitor: reads the Supabase historical dataset catalogue and live row counts through the server-side `forecastra-intelligence-hub` function. Catalogue status is not conflated with successful ingestion or independent validation.
+- Weather Radar: RainViewer past radar frames only, with attribution. It does not request future nowcast frames or label radar reflectivity as station rainfall.
+- Ensemble Forecasting: compares Open-Meteo ECMWF IFS 0.25°, NCEP GFS Global and DWD ICON Global output when each model endpoint responds. Model spread is a simple disagreement range, not a calibrated probability or confidence interval.
+- Weather Station Network: reuses the station-readiness endpoint and raw NOAA GHCNh report series. Raw reports are not treated as QC-eligible observations unless the configured source-specific rules accept them.
+- Flood Inundation Mapping: shows imported India Flood Inventory geocoded event locations and district summaries. This is not a satellite-derived flood boundary or live inundation layer.
+- Landslide Susceptibility Screening: shows rainfall forecast context and explicitly reports missing terrain, soil, geology, land-cover and independently labelled landslide data. It does not calculate susceptibility probability.
+- River Intelligence: bounded query of stored Tamil Nadu raw water-level records with timestamps and source review flags. No generic danger threshold is inferred.
+- Multi-Hazard Interaction: documents the evidence chain to support research; no calibrated cascading-hazard predictor is claimed.
+- Forecast Validation Centre: reports stored forecast vintages, matched verification pairs, and model comparison coverage. MAE/RMSE and hazard classification metrics remain withheld when no accepted pairs/scores exist.
+- Infrastructure Intelligence / Environmental Digital Twin: displays nearby waterway/water-body source vertices and drainage inventory counts using server-side access. Vertices are not connected into inferred river or drainage networks; road, bridge and population layers remain unconnected.
+- What-If Scenario Lab: performs transparent rainfall-total arithmetic only. It does not estimate flood/landslide probability or operational risk.
+- Interactive Timeline: groups the stored NASA POWER Chennai reference series into monthly temperature means and precipitation totals.
+- Scientific Reports: adds a report workspace for dated evidence snapshots, methodology notes, source details and caveats.
+
+### Data guardrails retained
+
+- GPM IMERG remains unavailable until authenticated product ingestion is completed and verified. No IMERG values or graphs are fabricated.
+- The 68-row MODIS LST archive remains identified as sampled tile-level summary data with missing QC fields; it is not promoted to full-area thermal coverage.
+- Forecast validation result tables were empty at implementation time; the interface therefore reports validation as not yet evaluated.
+- The 6,876-row India Flood Inventory is historical event inventory data. Point markers do not represent a flood footprint.
+- NOAA raw station reports remain separate from QC-eligible numeric observations.
+- Supabase service-role access is confined to the server-side Edge Function; no secret key is added to browser JavaScript.
+
