@@ -331,7 +331,7 @@ async function ingestNasaPowerExtendedYear(
     "historical_climate_observations",
     rows,
     "dataset_key,region_key,variable,observed_at",
-    1800,
+    400,
   );
 
   const [count, first, last] = await Promise.all([
