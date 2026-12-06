@@ -1789,8 +1789,8 @@ function renderNoaaRawReportCharts(station) {
     const todayMin = todayIndex >= 0 ? daily.temperature_2m_min?.[todayIndex] : null;
     const forecastRainTotal = dailyForecastIndices(daily,7).reduce((sum,index)=>sum+(Number(daily.precipitation_sum?.[index])||0),0);
     const forecastMaxWind = Math.max(0,...dailyForecastIndices(daily,7).map(index=>Number(daily.wind_speed_10m_max?.[index])).filter(Number.isFinite));
-    return `${pageHeading('Climate Analytics','Explore recent weather patterns; short-term weather is not the same as long-term climate')}
-      <div class="info-strip climate-study-note"><strong>IMPORTANT — CURRENT DATA LIMITATION</strong><p>This workspace currently summarizes <strong>recent daily weather data</strong>. A reliable <strong>climate-trend study</strong> needs <strong>longer, quality-controlled records</strong>, suitable <strong>reference periods</strong> and <strong>appropriate statistical methods</strong>.</p><p>Therefore, the charts below describe recent weather patterns; they should not be interpreted as proof of long-term climate change or a formal climate trend.</p></div>
+    return `${pageHeading('Climate Analytics','Compare current forecast context with stored historical weather and global climate archives')}
+      <div class="info-strip climate-study-note"><strong>FORECAST CONTEXT AND HISTORICAL ARCHIVES</strong><p>The headline metrics and first charts show short-range weather forecast context, not a climate normal.</p><p>The historical panels below use NASA POWER daily gridded/derived data at the Chennai reference point (1981–latest available) and a separate NASA GISTEMP v4 global land–ocean temperature-anomaly series (1880–latest ingested; 1951–1980 baseline). NASA POWER is not a station-gauge record, and GISTEMP is not a local Chennai series.</p><p>These longer archives support historical exploration, but they do not by themselves establish formal local climate trends or attribution. Check spatial support, missingness, quality controls, reference periods and methods before drawing conclusions.</p></div>
       <div class="metric-grid">${metric('DAILY MAX TEMP',num(todayMax),'°C','Today forecast')}${metric('DAILY MIN TEMP',num(todayMin),'°C','Today forecast')}${metric('WEEK RAIN TOTAL',num(forecastRainTotal),'mm','Today and next six forecast days')}${metric('MAX WIND',num(forecastMaxWind),'km/h','Today and next six forecast days')}</div>
       <div class="two-col">${panel('TEMPERATURE RANGE','Daily forecast · °C',`<div class="chart-box"><canvas id="climateTempChart"></canvas></div>`)}${panel('PRECIPITATION PATTERN','Daily forecast · mm',`<div class="chart-box"><canvas id="climateRainChart"></canvas></div>`)}</div>
       <h3 class="climate-section-title">HISTORICAL CLIMATE ARCHIVE · REAL STORED RECORDS</h3>
@@ -3679,10 +3679,22 @@ function renderNoaaRawReportCharts(station) {
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
     state.intelMaps=state.intelMaps||[];state.intelMaps.push(map);window.setTimeout(()=>map.invalidateSize(),80);return map;
   }
+  async function edgeFunctionErrorMessage(error,fallback='Request failed.') {
+    try{
+      const context=error?.context;
+      if(context&&typeof context.clone==='function'){
+        const payload=await context.clone().json().catch(()=>null);
+        const detail=payload?.error||payload?.message;
+        if(typeof detail==='string'&&detail.trim())return detail.trim().slice(0,300);
+      }
+    }catch(_){}
+    return String(error?.message||fallback).slice(0,300);
+  }
+
   async function callIntelligenceHub(action,extra={}) {
     if(!state.supabase?.functions?.invoke)throw new Error('Supabase is not connected in this browser.');
     const {data,error}=await state.supabase.functions.invoke('forecastra-intelligence-hub',{body:{action,...extra}});
-    if(error){let detail='';try{if(error.context&&typeof error.context.clone==='function'){const p=await error.context.clone().json();detail=p?.error||p?.message||'';}}catch(_){}throw new Error(detail||error.message||'FORECASTRA intelligence request failed.');}
+    if(error)throw new Error(await edgeFunctionErrorMessage(error,'FORECASTRA intelligence request failed.'));
     if(data?.error)throw new Error(data.error);return data||{};
   }
   function intelNotice(text,kind=''){return '<div class="intel-note '+(kind?'intel-note-'+kind:'')+'">'+escapeHTML(text)+'</div>';}
@@ -3790,7 +3802,7 @@ function renderNoaaRawReportCharts(station) {
     status.textContent='Requesting the current 30-day global event register…';
     try{
       const {data,error}=await state.supabase.functions.invoke('forecastra-multihazard',{body:{mode:'current'}});
-      if(error)throw new Error(error.message||'Global event request failed.');
+      if(error)throw new Error(await edgeFunctionErrorMessage(error,'Global event request failed.'));
       if(data?.error)throw new Error(data.error);
       state.eventIntelData=data;
       const records=Array.isArray(data.records)?data.records:[],feed=Array.isArray(data.sources)?data.sources:[];
@@ -3926,60 +3938,74 @@ function renderNoaaRawReportCharts(station) {
     }
   }
   async function loadEnsembleModels(){
-    const status=$('ensembleStatus'),metrics=$('ensembleMetrics'),table=$('ensembleTable');if(!status)return;
+    const status=$('ensembleStatus'),metrics=$('ensembleMetrics'),table=$('ensembleTable');
+    if(!status)return;
     status.textContent='Requesting ensemble-member output for '+state.location.name+'…';
     const models=[
       {id:'ecmwf_ifs025_ensemble',name:'ECMWF IFS Ensemble'},
       {id:'ncep_gefs025',name:'NCEP GEFS 0.25°'},
       {id:'dwd_icon_global_eps',name:'DWD ICON Global EPS'}
     ];
-    if(!state.supabase?.functions?.invoke)throw new Error('Supabase is not connected; ensemble results cannot be archived.');
-    const {data:archive,error:archiveError}=await state.supabase.functions.invoke('forecastra-research-cache',{
-      body:{action:'ensemble',lat:state.location.lat,lon:state.location.lon,locationName:state.location.name}
-    });
-    if(archiveError)throw new Error(archiveError.message||'Ensemble archive request failed.');
-    if(archive?.error)throw new Error(archive.error);
-    const success=Array.isArray(archive?.models)?archive.models:[];
-    const failures=Array.isArray(archive?.failures)?archive.failures:[];
-    state.ensembleData=success;
-    if(!success.length){
-      status.innerHTML='<span class="warning-text">No ensemble model returned usable member output. '+escapeHTML(failures.join(' · '))+'</span>';
-      metrics.innerHTML='';
-      table.innerHTML='';
-      return;
+    try{
+      if(!state.supabase?.functions?.invoke)throw new Error('Supabase is not connected; ensemble results cannot be archived.');
+      const {data:archive,error:archiveError}=await state.supabase.functions.invoke('forecastra-research-cache',{
+        body:{action:'ensemble',lat:state.location.lat,lon:state.location.lon,locationName:state.location.name}
+      });
+      if(archiveError)throw new Error(await edgeFunctionErrorMessage(archiveError,'Ensemble archive request failed.'));
+      if(archive?.error)throw new Error(archive.error);
+      const success=Array.isArray(archive?.models)?archive.models:[];
+      const failures=Array.isArray(archive?.failures)?archive.failures:[];
+      state.ensembleData=success;
+      if(!success.length){
+        status.innerHTML='<span class="warning-text">No ensemble model returned usable member output. '+escapeHTML(failures.join(' · ')||'The provider returned no usable hourly members.')+'</span>';
+        if(metrics)metrics.innerHTML='';
+        if(table)table.innerHTML='<section class="content-card"><h3>MODEL AVAILABILITY</h3><p>No model produced a usable ensemble series. Try refreshing later; unavailable output is not replaced with invented values.</p></section>';
+        chart('ensembleTemperatureChart','line',[],[]);
+        chart('ensembleRainChart','line',[],[]);
+        return;
+      }
+      const times=success[0]?.payload?.hourly?.time;
+      if(!Array.isArray(times)||!times.length)throw new Error('The ensemble response did not include a valid hourly time axis.');
+      const makeSeries=field=>success.map(model=>({
+        label:model.name+' · member mean',
+        data:(Array.isArray(model[field])?model[field]:[]).map(point=>point?.mean??null),
+        borderWidth:2,
+        pointRadius:0,
+        tension:.15
+      }));
+      chart('ensembleTemperatureChart','line',times.map(value=>String(value).slice(5,16)),makeSeries('temperature'),{
+        scales:{y:{title:{display:true,text:'Temperature (°C)'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:8}}}
+      });
+      chart('ensembleRainChart','line',times.map(value=>String(value).slice(5,16)),makeSeries('precipitation'),{
+        scales:{y:{beginAtZero:true,title:{display:true,text:'Precipitation (mm/hour)'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:8}}}
+      });
+      const spread=success.flatMap(model=>(Array.isArray(model.temperature)?model.temperature:[]).map(point=>point?.p90!==null&&point?.p10!==null&&point?.p90!==undefined&&point?.p10!==undefined?point.p90-point.p10:null)).filter(Number.isFinite);
+      const averageSpread=spread.length?spread.reduce((total,value)=>total+value,0)/spread.length:null;
+      const totalMembers=success.reduce((total,model)=>total+Number(model.members?.temperature||0),0);
+      if(metrics)metrics.innerHTML='<div><span>MODELS RETURNED</span><strong>'+success.length+' / '+models.length+'</strong></div><div><span>LOCATION</span><strong>'+escapeHTML(state.location.name)+'</strong></div><div><span>TEMPERATURE MEMBERS</span><strong>'+totalMembers+'</strong></div><div><span>MEAN WITHIN-MODEL P10–P90 SPREAD</span><strong>'+(averageSpread===null?'Not available':averageSpread.toFixed(2)+' °C')+'</strong></div>';
+      if(table)table.innerHTML='<section class="content-card"><h3>ENSEMBLE MEMBER COVERAGE</h3><div class="intel-list">'+models.map(model=>{
+        const returned=success.find(item=>item.id===model.id);
+        const failure=failures.find(item=>item.startsWith(model.name));
+        return '<div><strong>'+escapeHTML(model.name)+'</strong><span>'+(returned?'Temperature '+(returned.members?.temperature||0)+' · precipitation '+(returned.members?.precipitation||0)+' · wind '+(returned.members?.wind||0)+' members':escapeHTML(failure||'Unavailable'))+'</span></div>';
+      }).join('')+'</div></section>';
+      status.textContent='Retrieved '+success.length+' of '+models.length+' ensemble-model feeds · '+(archive?.persistence?.modelsSaved||0)+' model runs archived in Supabase · '+new Date(archive?.retrievedAt||Date.now()).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.'+(failures.length?' Some feeds were unavailable.':'');
+    }catch(error){
+      state.ensembleData=[];
+      status.innerHTML='<span class="warning-text">Ensemble request failed: '+escapeHTML(error?.message||String(error))+'</span>';
+      if(metrics)metrics.innerHTML='';
+      if(table)table.innerHTML='<section class="content-card"><h3>ENSEMBLE DATA UNAVAILABLE</h3><p>No current model series was returned. A failed request is not interpreted as a zero forecast.</p></section>';
+      chart('ensembleTemperatureChart','line',[],[]);
+      chart('ensembleRainChart','line',[],[]);
     }
-    const times=success[0].payload.hourly.time;
-    const makeSeries=field=>success.map(model=>({
-      label:model.name+' · member mean',
-      data:model[field].map(point=>point.mean),
-      borderWidth:2,
-      pointRadius:0,
-      tension:.15
-    }));
-    chart('ensembleTemperatureChart','line',times.map(value=>String(value).slice(5,16)),makeSeries('temperature'),{
-      scales:{y:{title:{display:true,text:'Temperature (°C)'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:8}}}
-    });
-    chart('ensembleRainChart','line',times.map(value=>String(value).slice(5,16)),makeSeries('precipitation'),{
-      scales:{y:{beginAtZero:true,title:{display:true,text:'Precipitation (mm/hour)'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:8}}}
-    });
-    const spread=success.flatMap(model=>model.temperature.map(point=>point.p90!==null&&point.p10!==null?point.p90-point.p10:null)).filter(Number.isFinite);
-    const averageSpread=spread.length?spread.reduce((total,value)=>total+value,0)/spread.length:null;
-    const totalMembers=success.reduce((total,model)=>total+model.members.temperature,0);
-    metrics.innerHTML='<div><span>MODELS RETURNED</span><strong>'+success.length+' / '+models.length+'</strong></div><div><span>LOCATION</span><strong>'+escapeHTML(state.location.name)+'</strong></div><div><span>TEMPERATURE MEMBERS</span><strong>'+totalMembers+'</strong></div><div><span>MEAN WITHIN-MODEL P10–P90 SPREAD</span><strong>'+(averageSpread===null?'Not available':averageSpread.toFixed(2)+' °C')+'</strong></div>';
-    table.innerHTML='<section class="content-card"><h3>ENSEMBLE MEMBER COVERAGE</h3><div class="intel-list">'+models.map(model=>{
-      const returned=success.find(item=>item.id===model.id);
-      const failure=failures.find(item=>item.startsWith(model.name));
-      return '<div><strong>'+escapeHTML(model.name)+'</strong><span>'+(returned?'Temperature '+returned.members.temperature+' · precipitation '+returned.members.precipitation+' · wind '+returned.members.wind+' members':escapeHTML(failure||'Unavailable'))+'</span></div>';
-    }).join('')+'</div></section>';
-    status.textContent='Retrieved '+success.length+' of '+models.length+' ensemble-model feeds · '+(archive?.persistence?.modelsSaved||0)+' model runs archived in Supabase · '+new Date(archive?.retrievedAt||Date.now()).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.'+(failures.length?' Some feeds were unavailable.':'');
   }
+
   async function loadLiveMetar(){
     const status=$('liveMetarStatus'),metrics=$('liveMetarMetrics'),raw=$('liveMetarRaw');if(!status)return;
     if(!state.supabase?.functions?.invoke){status.textContent='Supabase is not connected; live METAR retrieval is unavailable.';return;}
     status.textContent='Requesting the latest VOMM station report…';
     try{
       const {data,error}=await state.supabase.functions.invoke('forecastra-live-metar',{body:{action:'latest'}});
-      if(error)throw new Error(error.message||'Live METAR function request failed.');
+      if(error)throw new Error(await edgeFunctionErrorMessage(error,'Live METAR function request failed.'));
       if(data?.error)throw new Error(data.error);
       const report=data.report;
       if(!report){
@@ -4235,7 +4261,8 @@ function renderNoaaRawReportCharts(station) {
 
   async function loadClimateArchiveEvidence(){
     const status=$('climateArchiveStatus');
-    if(!status||!state.supabase)return;
+    if(!status)return;
+    if(!state.supabase){status.textContent='Supabase is not configured; historical archive charts could not be loaded.';return;}
     status.textContent='Reading the full NASA POWER daily archive and NASA GISTEMP monthly index…';
     try{
       const weatherRows=await loadMonthlyWeatherRows();
