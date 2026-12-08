@@ -578,9 +578,9 @@ function renderNoaaRawReportCharts(station) {
     const totalMatches = Number(validation.totalMatchedForecastRows || 0);
     const groups = Array.isArray(validation.metricsByReferenceProvider) ? validation.metricsByReferenceProvider : [];
     const metrics = [
-      { label: 'MATCHED WEATHER FORECAST ROWS', value: totalMatches.toLocaleString('en-IN'), foot: 'Forecast vintages matched to reference observations' },
-      { label: 'QC-ELIGIBLE NOAA REPORTS', value: Number(station.qualityEligibleRows || 0).toLocaleString('en-IN'), foot: 'Only source-specific accepted values' },
-      { label: 'AIRPORT FORECAST VINTAGES', value: Number(station.forecastVintageRows || 0).toLocaleString('en-IN'), foot: 'Stored Open-Meteo hourly forecast records' },
+      { label: 'MATCHED WEATHER FORECAST ROWS', value: totalMatches.toLocaleString('en-IN'), foot: 'Archived forecast vintages matched to station observations' },
+      { label: 'INDEPENDENT OBSERVATION TIMES', value: Number(validation.uniqueReferenceObservations || 0).toLocaleString('en-IN'), foot: 'Distinct timestamps, not forecast-vintage rows' },
+      { label: 'QC-ELIGIBLE NOAA REPORTS', value: Number(station.qualityEligibleRows || 0).toLocaleString('en-IN'), foot: 'Strict source-specific GHCNh acceptance only' },
       { label: 'GEOCODED FLOOD EVENTS', value: Number(flood.geocodedEvents || 0).toLocaleString('en-IN'), foot: 'Of ' + Number(flood.inventoryEvents || 0).toLocaleString('en-IN') + ' imported event rows' }
     ];
     const metricCards = metrics.map(item =>
@@ -595,7 +595,9 @@ function renderNoaaRawReportCharts(station) {
     if (status) {
       const checked = data.checkedAt ? new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(data.checkedAt)) : 'time unavailable';
       const latest = validation.latestVerifiedAt ? new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(validation.latestVerifiedAt)) : 'no completed match yet';
-      status.textContent = 'Database check: ' + checked + ' · matched weather rows: ' + totalMatches.toLocaleString('en-IN') + ' · latest verification: ' + latest;
+      status.textContent = 'Database check: ' + checked + ' · ' + totalMatches.toLocaleString('en-IN') +
+        ' forecast-vintage matches from ' + Number(validation.uniqueReferenceObservations || 0).toLocaleString('en-IN') +
+        ' distinct observation times · latest verification: ' + latest;
     }
 
     const weatherTarget = $('weatherValidationDetails');
@@ -612,14 +614,23 @@ function renderNoaaRawReportCharts(station) {
               ' · MAE ' + validationNumber(value.mae) + ' ' + unit +
               ' · RMSE ' + validationNumber(value.rmse) + ' ' + unit + '</span></div>';
           };
+          const leadSummary = (Array.isArray(group.byLeadHours) ? group.byLeadHours : []).map(lead => {
+            const leadLabel = lead.leadHours === null || lead.leadHours === undefined ? 'Unknown lead' : '+' + Number(lead.leadHours) + ' h';
+            const temp = Number(lead.temperature?.samples || 0) ? 'T MAE ' + validationNumber(lead.temperature.mae) + ' °C' : 'T unavailable';
+            const wind = Number(lead.wind?.samples || 0) ? 'Wind MAE ' + validationNumber(lead.wind.mae) + ' km/h' : 'Wind unavailable';
+            return leadLabel + ' · N=' + Number(lead.matchedForecastRows || 0) + ' · ' + temp + ' · ' + wind;
+          }).join(' | ');
           return '<div class="intel-list"><div><strong>REFERENCE SOURCE</strong><span>' + escapeHTML(group.provider || 'Unknown') +
-            ' · ' + Number(group.matchedForecastRows || 0).toLocaleString('en-IN') + ' matched rows</span></div>' +
+            ' · ' + Number(group.matchedForecastRows || 0).toLocaleString('en-IN') + ' forecast-vintage matches across ' +
+            Number(group.uniqueReferenceObservations || 0).toLocaleString('en-IN') + ' observation times</span></div>' +
             detail('TEMPERATURE',group.temperature,'°C') +
             detail('PRECIPITATION',group.precipitation,'mm') +
             detail('WIND SPEED',group.wind,'km/h') +
+            (leadSummary ? '<div><strong>LEAD-TIME BREAKDOWN</strong><span>' + escapeHTML(leadSummary) + '</span></div>' : '') +
             (group.qualityNote ? '<div><strong>QUALITY NOTE</strong><span>' + escapeHTML(group.qualityNote) + '</span></div>' : '') +
             '</div>';
-        }).join('<div class="divider"></div>');
+        }).join('<div class="divider"></div>') +
+          '<div class="info-strip warning-strip" style="margin-top:10px"><strong>Sample-size caution</strong><p>Forecast-vintage matches can reuse the same station observation time across several forecast runs. Treat the metrics as a small case study until many distinct observation times, seasons and weather conditions have been accumulated.</p></div>';
       }
     }
 
