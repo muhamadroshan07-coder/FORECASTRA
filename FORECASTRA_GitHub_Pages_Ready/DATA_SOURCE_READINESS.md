@@ -24,7 +24,7 @@ This section supersedes older point-in-time row counts and implementation notes 
 | `live_observations` | 495 | 493 raw NOAA GHCNh reports plus fixed-station METAR records. Raw NOAA values without accepted source-specific QC are not treated as numeric verification observations. |
 | `forecast_predictions` | 1,248 | Stored Open-Meteo forecast vintages for Chennai and Chennai Airport; not observed weather. |
 | `forecast_archive_runs` | 26 | Forecast retrieval/archive records. |
-| `forecast_verification_results` | 8 | Actual same-station VOMM METAR comparisons added on 8 Dec; 8 forecast vintages but only 1 distinct station observation time. |
+| `forecast_verification_results` | 16 | Actual same-station VOMM METAR comparisons added on 8 Dec; 16 forecast vintages across 2 distinct station observation times. |
 | `india_flood_inventory` | 6,876 | Historical event records; 6,856 parseable dates and 0 verified latitude/longitude pairs. |
 | `model_comparison_runs` / `model_comparison_event_scores` | 0 / 0 | No flood-model comparison experiment or event-level score exists. |
 | `river_water_levels_raw` | 98,196 | Raw station series with review flags, repeated runs and narrow spatial coverage; not a verified discharge network. |
@@ -38,9 +38,9 @@ This section supersedes older point-in-time row counts and implementation notes 
 
 ### Validation results — weather and flood must stay separate
 
-**Weather forecast verification is now running, but the sample is only a pilot.** The VOMM METAR from AviationWeather.gov observed at 12:30 UTC on 8 Dec 2026 was matched to eight archived Open-Meteo forecast vintages for the same airport coordinates. Forecast valid times were within 30 minutes, and forecast generation times preceded the observation. The matches span 6–48 hour lead times. The eight rows all reuse the same one METAR observation time, so they are not eight independent observations and must not be presented as a large validation sample.
+**Weather forecast verification is now running, but the sample is only a pilot.** The VOMM METARs from AviationWeather.gov observed at 12:30 UTC and 13:00 UTC on 8 Dec 2026 were matched to 16 archived Open-Meteo forecast vintages for the same airport coordinates. Forecast valid times were within 30 minutes, and forecast generation times preceded the observations. The matches span 1–48 hour lead times. The 16 rows are derived from only 2 distinct station observation times, with multiple forecast vintages compared to each report; they are not 16 independent weather observations and must not be presented as a large validation sample.
 
-For those eight vintage comparisons only: temperature bias = −0.575 °C, MAE = 0.575 °C, RMSE = 0.598 °C; wind-speed bias = −0.414 km/h, MAE = 0.532 km/h, RMSE = 0.620 km/h. These are descriptive weather-model comparison statistics for one observation time. The METAR contains no rainfall amount, so precipitation verification is not calculated. They do not validate flood predictions.
+For those 16 vintage comparisons only: temperature bias = −0.919 °C, MAE = 0.919 °C, RMSE = 0.995 °C; wind-speed bias = −1.928 km/h, MAE = 1.987 km/h, RMSE = 2.502 km/h. These are descriptive weather-model comparison statistics for two observation times only. The METAR contains no rainfall amount, so precipitation verification is not calculated. They do not validate flood predictions.
 
 **Flood prediction validation remains NOT EVALUATED.** The 6,876-event inventory currently has 0 verified coordinates; there are 0 Model A/Model B comparison runs and 0 event-score rows. No flood accuracy, precision, recall, false-alarm rate, flood lead-time score or probability calibration may be claimed. Geocoding must use source-backed event coordinates or independently verified satellite/administrative event polygons; do not place invented district centroids on the map.
 
@@ -143,7 +143,7 @@ The intelligence workspace adds the following pages while preserving the main we
 - Landslide Susceptibility Screening: shows rainfall forecast context and explicitly reports missing terrain, soil, geology, land-cover and independently labelled landslide data. It does not calculate susceptibility probability.
 - River Intelligence: bounded query of stored Tamil Nadu raw water-level records with timestamps and source review flags. No generic danger threshold is inferred.
 - Multi-Hazard Interaction: documents the evidence chain to support research; no calibrated cascading-hazard predictor is claimed.
-- Forecast Validation Centre: calculates weather-variable bias/MAE/RMSE from stored time-matched comparisons, shows unique observation times and forecast lead hours, and adds a sample-size warning. The current pilot has 8 forecast-vintage matches from one VOMM observation time. Flood metrics remain NOT EVALUATED until geocoded independent event labels and held-out Model A/Model B scores exist.
+- Forecast Validation Centre: calculates weather-variable bias/MAE/RMSE from stored time-matched comparisons, shows unique observation times and forecast lead hours, and adds a sample-size warning. The current pilot has 16 forecast-vintage matches from two VOMM observation times. Flood metrics remain NOT EVALUATED until geocoded independent event labels and held-out Model A/Model B scores exist.
 - Infrastructure Intelligence / Environmental Digital Twin: displays nearby waterway/water-body source vertices and drainage inventory counts using server-side access. Vertices are not connected into inferred river or drainage networks; road, bridge and population layers remain unconnected.
 - What-If Scenario Lab: performs transparent rainfall-total arithmetic only. It does not estimate flood/landslide probability or operational risk.
 - Interactive Timeline: groups the stored NASA POWER Chennai reference series into monthly temperature means and precipitation totals.
