@@ -1892,9 +1892,9 @@ function renderNoaaRawReportCharts(station) {
     }
   }
   function cycloneSourceStatusLabel(source){
-    if(source?.status==='auth_required')return 'AUTH REQUIRED';
-    if(source?.status==='auth_error')return 'AUTH ERROR';
-    if(source?.status==='timeout')return 'TIMED OUT';
+    if(source?.status==='auth_required')return 'API CREDENTIAL REQUIRED';
+    if(source?.status==='auth_error')return 'CREDENTIAL REJECTED';
+    if(source?.status==='timeout')return 'TEMPORARY TIMEOUT';
     return source?.ok?'CONNECTED':'UNAVAILABLE';
   }
   function cyclonePage() {
@@ -1928,7 +1928,7 @@ function renderNoaaRawReportCharts(station) {
       <div class="two-col cyclone-grid">
         <div class="content-card"><div class="cyclone-section-head"><h3>GLOBAL TRACKING MAP</h3><span>Solid = observed track · dashed = IMD forecast positions · forecast is uncertain</span></div><div class="map-card cyclone-map"><div id="cycloneGlobe" class="map-canvas"></div><div class="map-foot" id="cycloneMapFoot">SATELLITE BASEMAP · CYCLONE POINTS LOAD FROM VERIFIED FEEDS</div></div><div class="cyclone-legend"><span><i class="legend-dot official"></i>Official bulletins</span><span><i class="legend-dot global"></i>Global events</span><span><i class="legend-dot location"></i>Selected location</span><span>Red line: observed · Amber dashed: forecast</span></div></div>
         <div class="side-stack">
-          <div class="content-card"><h3>FEED CONNECTIVITY</h3><p>Each provider is reported independently. A failed feed does not erase successful sources.</p><div id="cycloneSources">${sourceRows||'<div class="coverage">Refresh to test the feeds.</div>'}</div></div>
+          <div class="content-card"><h3>FEED CONNECTIVITY</h3><p>Each provider is reported independently. A failed feed does not erase successful sources.</p><div id="cycloneSources">${sourceRows||'<div class="coverage">Refresh to test the feeds.</div>'}</div><p class="metric-foot">The structured IMD Cyclone Track API requires a credential issued through IMD's API access process. This does not block the independent IMD CAP, NDMA SACHET or GDACS feeds.</p><a class="text-link" href="https://api.imd.gov.in/public/index.php" target="_blank" rel="noopener noreferrer">IMD API Management Portal · registration and access ↗</a></div>
           <div class="content-card"><h3>OFFICIAL WARNING PORTALS</h3>
             <div class="list-row"><span>IMD · Cyclone warnings</span><a class="text-link" href="https://mausam.imd.gov.in/" target="_blank" rel="noopener noreferrer">Open ↗</a></div>
             <div class="list-row"><span>RSMC New Delhi · bulletins & best tracks</span><a class="text-link" href="https://rsmcnewdelhi.imd.gov.in/" target="_blank" rel="noopener noreferrer">Open ↗</a></div>
