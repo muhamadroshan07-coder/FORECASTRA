@@ -6513,6 +6513,27 @@ ${weatherReportHtml(d)}
       })());
     }
     if(auxiliaryRefreshJobs.length)await Promise.allSettled(auxiliaryRefreshJobs);
+    if(scope.station&&state.supabase&&(!state.liveMetarNetworkFetchedAt||shouldRefresh(state.liveMetarNetworkFetchedAt,10))) {
+      const stationList=[
+        {id:'VOMM',name:'Chennai International Airport'},
+        {id:'VOCB',name:'Coimbatore International Airport'},
+        {id:'VOMD',name:'Madurai Airport'},
+        {id:'VOTR',name:'Tiruchirappalli International Airport'}
+      ];
+      const stationResults=await Promise.all(stationList.map(async station=>{
+        try {
+          const {data,error}=await state.supabase.functions.invoke('forecastra-live-metar',{body:{action:'latest',stationId:station.id}});
+          if(error)throw new Error(error.message||'METAR request failed');
+          if(data?.error)throw new Error(data.error);
+          return {station,data,error:null};
+        } catch(error) {
+          return {station,data:null,error:String(error?.message||error).slice(0,180)};
+        }
+      }));
+      state.liveMetarNetwork=stationResults;
+      state.liveMetar=stationResults.find(item=>item.station.id==='VOMM')?.data||null;
+      state.liveMetarNetworkFetchedAt=new Date().toISOString();
+    }
 
     const moduleFetches={};
     const hubJobs=[];
@@ -6644,6 +6665,23 @@ ${weatherReportHtml(d)}
       }
     }
 
+    let ghcndStationArchive={status:'not requested',records:[]};
+    if(scope.station&&state.supabase) {
+      try {
+        const stationArchive=await state.supabase.from('ghcnd_chennai_monthly_summary')
+          .select('observation_month,daily_records,mean_daily_average_temperature_c,mean_daily_maximum_temperature_c,mean_daily_minimum_temperature_c,monthly_precipitation_mm')
+          .eq('station_id','IN020040900')
+          .order('observation_month',{ascending:false}).limit(12);
+        if(stationArchive.error)throw stationArchive.error;
+        ghcndStationArchive={
+          status:stationArchive.data?.length?'NOAA GHCN-Daily monthly station summaries retrieved':'query succeeded · no station rows',
+          stationId:'IN020040900',records:(stationArchive.data||[]).slice(0,12)
+        };
+      } catch(error) {
+        ghcndStationArchive={status:'unavailable · '+String(error?.message||error).slice(0,180),records:[]};
+      }
+    }
+
     const dataset=state.dataset;
     const uploadedDataset=dataset?{
       name:dataset.name,rowCount:dataset.rows?.length||0,columns:(dataset.columns||[]).slice(0,30),
@@ -6729,7 +6767,8 @@ ${weatherReportHtml(d)}
       liveWeatherStations:{
         status:state.liveMetarNetwork?.length?'airport METAR station checks cached':'not loaded in this session',
         source:'AviationWeather.gov METAR · airport point observations, not full-city rainfall gauges',
-        checkedAt:state.liveMetarNetwork?.[0]?.data?.checkedAt||null,
+        checkedAt:state.liveMetarNetworkFetchedAt||null,
+        ghcndMonthlyArchive:ghcndStationArchive,
         stations:(state.liveMetarNetwork||[]).slice(0,4).map(item=>({
           station:item.station?.id,name:item.station?.name,error:item.error||null,
           observedAt:item.data?.report?.observedAt||null,report:item.data?.report||null,
@@ -6906,7 +6945,9 @@ ${weatherReportHtml(d)}
       ()=>{result.moduleEvidence.officialAlerts.recordCount=result.moduleEvidence.officialAlerts.recordCount;databaseContext.officialAlerts=databaseContext.officialAlerts.slice(0,4);},
       ()=>{if(result.moduleEvidence.uploadedDataset.data)result.moduleEvidence.uploadedDataset.data.sampleRows=result.moduleEvidence.uploadedDataset.data.sampleRows.slice(0,2);},
       ()=>{result.moduleEvidence.riverObservations.records=result.moduleEvidence.riverObservations.records.slice(0,6);},
-      ()=>{result.moduleEvidence.ensembleForecasting.models=result.moduleEvidence.ensembleForecasting.models.slice(0,2);}
+      ()=>{result.moduleEvidence.ensembleForecasting.models=result.moduleEvidence.ensembleForecasting.models.slice(0,2);},
+      ()=>{result.moduleEvidence.trafficAndMobility.activeAlerts=result.moduleEvidence.trafficAndMobility.activeAlerts.slice(0,3);result.moduleEvidence.trafficAndMobility.busSpeedSamples=result.moduleEvidence.trafficAndMobility.busSpeedSamples.slice(0,3);result.moduleEvidence.trafficAndMobility.congestionHotspots=result.moduleEvidence.trafficAndMobility.congestionHotspots.slice(0,3);},
+      ()=>{result.moduleEvidence.terrainAndLandslide.soilMoisture=result.moduleEvidence.terrainAndLandslide.soilMoisture.slice(0,5);result.moduleEvidence.weatherRadar.frames=result.moduleEvidence.weatherRadar.frames.slice(0,3);result.moduleEvidence.scientificReportsAndTimeline.datasetEntries=result.moduleEvidence.scientificReportsAndTimeline.datasetEntries.slice(0,5);}
     ];
     for(const trim of trimSteps){if(contextSize()<=18000)break;trim();}
     return result;
