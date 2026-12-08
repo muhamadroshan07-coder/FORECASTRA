@@ -405,7 +405,7 @@ async function readinessStatus(db: ReturnType<typeof createClient>) {
 
   const { data: verificationRows, error: verificationError } = await db
     .from("forecast_verification_results")
-    .select("reference_provider,temperature_error_c,wind_speed_error_kmh,precipitation_error_mm,verified_at,quality_note,forecast_lead_hours")
+    .select("observation_id,reference_provider,temperature_error_c,wind_speed_error_kmh,precipitation_error_mm,verified_at,quality_note,forecast_lead_hours")
     .order("verified_at", { ascending: false })
     .limit(10_000);
   if (verificationError) throw new Error("Could not load matched forecast-verification records.");
@@ -442,6 +442,7 @@ async function readinessStatus(db: ReturnType<typeof createClient>) {
     return {
       provider,
       matchedForecastRows: rows.length,
+      uniqueReferenceObservations: new Set(rows.map((row) => row.observation_id).filter((id) => id !== null && id !== undefined)).size,
       temperature: summarizeError(rows, "temperature_error_c"),
       precipitation: summarizeError(rows, "precipitation_error_mm"),
       wind: summarizeError(rows, "wind_speed_error_kmh"),
@@ -496,6 +497,7 @@ async function readinessStatus(db: ReturnType<typeof createClient>) {
     forecastValidation: {
       totalMatchedForecastRows: totalVerificationRows,
       rowsReadForMetrics: (verificationRows ?? []).length,
+      uniqueReferenceObservations: new Set((verificationRows ?? []).map((row) => row.observation_id).filter((id) => id !== null && id !== undefined)).size,
       latestVerifiedAt: latestVerificationAt,
       metricsByReferenceProvider: providerMetrics,
       note: "Bias, MAE and RMSE are computed only from stored time-matched forecast/observation error rows. They describe weather variables, not flood predictions.",
