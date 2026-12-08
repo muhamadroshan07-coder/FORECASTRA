@@ -24,6 +24,31 @@ async function dbClient() {
   if (!url || !key) throw new Error("Server database configuration is missing.");
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
+async function sha256(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+function getPublishableKeys(): string[] {
+  const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.filter((value): value is string => typeof value === "string" && value.length > 0);
+      if (parsed && typeof parsed === "object") return Object.values(parsed).filter((value): value is string => typeof value === "string" && value.length > 0);
+    } catch { console.error("Could not parse SUPABASE_PUBLISHABLE_KEYS."); }
+  }
+  return [Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "", Deno.env.get("SUPABASE_ANON_KEY") || ""].filter(Boolean);
+}
+function hasValidPublishableKey(req: Request): boolean {
+  const supplied = req.headers.get("apikey") || "";
+  return getPublishableKeys().some((key) => {
+    if (!supplied || supplied.length !== key.length) return false;
+    let difference = 0;
+    for (let index = 0; index < key.length; index++) difference |= supplied.charCodeAt(index) ^ key.charCodeAt(index);
+    return difference === 0;
+  });
+}
 async function radar(db: ReturnType<typeof createClient>) {
   const response = await fetch("https://api.rainviewer.com/public/weather-maps.json", {
     headers: { Accept: "application/json" },
@@ -144,6 +169,7 @@ Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   if (request.method !== "POST") return json({ error: "Use POST." }, 405);
   if (request.headers.get("origin") !== ORIGIN) return json({ error: "Origin not allowed." }, 403);
+  if (!hasValidPublishableKey(request)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
   let body: any;
   try {
     const raw = await request.text();
@@ -152,6 +178,15 @@ Deno.serve(async (request: Request) => {
   } catch { return json({ error: "Invalid JSON." }, 400); }
   try {
     const db = await dbClient();
+    const clientIp = request.headers.get("cf-connecting-ip") ||
+      request.headers.get("x-real-ip") ||
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const { data: allowed, error: limitError } = await db.rpc("consume_forecastra_ai_limit", {
+      p_ip_hash: await sha256("research-cache:" + clientIp),
+      p_limit: 12,
+    });
+    if (limitError) return json({ error: "Could not verify the archive request limit." }, 503);
+    if (allowed !== true) return json({ error: "Research archive request limit reached. Try again later." }, 429);
     if (body.action === "radar") return json(await radar(db));
     if (body.action === "ensemble") return json(await ensemble(db, body));
     return json({ error: "Unknown archive action." }, 400);
