@@ -22,6 +22,26 @@ const POWER_SOURCE = "NASA POWER native daily CSV";
 const PSMSL_SOURCE = "PSMSL RLR monthly data · station 205";
 const GISTEMP_SOURCE = "NASA GISTEMP v4 global L-OTI monthly CSV";
 
+async function allowIngestRequest(db: ReturnType<typeof createClient>, req: Request) {
+  const ip = req.headers.get("cf-connecting-ip") ||
+    req.headers.get("x-real-ip") ||
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "unknown";
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode("forecastra-open-climate-ingest:" + ip),
+  );
+  const key = Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  const { data, error } = await db.rpc("consume_forecastra_ai_limit", {
+    p_ip_hash: key,
+    p_limit: 2,
+  });
+  if (error) throw new Error("Could not verify the public ingestion request limit.");
+  return data === true;
+}
+
 function safeNumber(value: unknown): number | null {
   if (value === null || value === undefined || value === "") return null;
   const result = Number(value);
@@ -1648,13 +1668,16 @@ Deno.serve(async (req: Request) => {
   } catch {
     return json({ error: "The request body must be valid JSON." }, 400);
   }
-  const allowedActions = new Set(["ingest_all", "ingest_era5_land", "ingest_marine_model", "ingest_noaa_oisst", "ingest_noaa_ghcnd_chennai", "ingest_noaa_ghcnd_window", "ingest_nasa_power_extended_year", "ingest_worldpop_exposure", "ingest_soilgrids_tn_samples"]);
+  const allowedActions = new Set(["ingest_all", "ingest_era5_land", "ingest_marine_model", "ingest_noaa_oisst", "ingest_noaa_ghcnd_chennai", "ingest_noaa_ghcnd_window", "ingest_nasa_power_extended_year", "ingest_worldpop_exposure"]);
   if (typeof body.action !== "string" || !allowedActions.has(body.action)) {
     return json({ error: "Unsupported ingestion action." }, 400);
   }
 
   try {
     const db = getDb();
+    if (!await allowIngestRequest(db, req)) {
+      return json({ error: "Public ingestion rate limit reached. Try again after the hourly window resets." }, 429);
+    }
     const results: Record<string, unknown>[] = [];
     let jobs: (() => Promise<Record<string, unknown>>)[] = [];
     if (body.action === "ingest_all") {
