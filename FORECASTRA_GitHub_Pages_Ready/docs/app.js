@@ -2210,7 +2210,7 @@ function renderNoaaRawReportCharts(station) {
     const status = $('historicalArchiveStatus');
     if (status) status.textContent = 'Checking FORECASTRA catalogue service…';
     try {
-      const response = await fetch('https://jmwvpdpefpwybmgrywnt.supabase.co/functions/v1/forecastra-historical-data?action=catalog', {headers:{'Accept':'application/json'}});
+      const response = await fetch('https://jmwvpdpefpwybmgrywnt.supabase.co/functions/v1/forecastra-historical-data?action=catalog', {headers:{'Accept':'application/json','apikey':state.config.supabaseAnonKey||''}});
       const payload = await response.json();
       if (!response.ok || !Array.isArray(payload.datasets)) throw new Error(payload.error || 'Catalogue request failed (HTTP ' + response.status + ')');
       historicalCatalogCache = payload.datasets;
@@ -2226,7 +2226,7 @@ function renderNoaaRawReportCharts(station) {
     const status = $('historicalArchiveStatus');
     if (status) status.textContent = 'Checking NASA GISS CSV endpoint…';
     try {
-      const response = await fetch('https://jmwvpdpefpwybmgrywnt.supabase.co/functions/v1/forecastra-historical-data?action=verify-gistemp', {headers:{'Accept':'application/json'}});
+      const response = await fetch('https://jmwvpdpefpwybmgrywnt.supabase.co/functions/v1/forecastra-historical-data?action=verify-gistemp', {headers:{'Accept':'application/json','apikey':state.config.supabaseAnonKey||''}});
       const payload = await response.json();
       if (!response.ok || !payload.reachable) throw new Error(payload.error || ('NASA GISS endpoint returned HTTP ' + (payload.httpStatus || response.status)));
       if (status) status.textContent = 'NASA GISS provider endpoint reachable · HTTP ' + payload.httpStatus + ' · ' + payload.bytesReceived + ' bytes · checked ' + new Date(payload.checkedAt).toLocaleString() + '. This verifies access only; it does not mean the data has been stored.';
