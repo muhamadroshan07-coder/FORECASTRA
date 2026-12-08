@@ -6,7 +6,7 @@ const ORIGIN = "https://muhamadroshan07-coder.github.io";
 const HEADERS = {
   ...corsHeaders,
   "Access-Control-Allow-Origin": ORIGIN,
-  "Access-Control-Allow-Headers": corsHeaders["Access-Control-Allow-Headers"] + ", x-forecastra-session-token",
+  "Access-Control-Allow-Headers": corsHeaders["Access-Control-Allow-Headers"],
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
@@ -74,9 +74,13 @@ function getDb() {
 }
 
 async function consumeLimit(db: ReturnType<typeof createClient>, request: Request) {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const session = request.headers.get("x-forecastra-session-token") || "";
-  const key = await sha256("drainage-context:" + forwarded + ":" + session);
+  // Use an edge-provided client address, not a client-supplied session token,
+  // so rotating a custom header cannot bypass the hourly request quota.
+  const clientIp = request.headers.get("cf-connecting-ip") ||
+    request.headers.get("x-real-ip") ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "unknown";
+  const key = await sha256("drainage-context:" + clientIp);
   const { data, error } = await db.rpc("consume_forecastra_ai_limit", {
     p_ip_hash: key,
     p_limit: 20,
