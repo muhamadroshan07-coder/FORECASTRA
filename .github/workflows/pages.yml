@@ -53,6 +53,8 @@ jobs:
           grep -q "rawReportSeries" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-noaa-ghcnh-station/index.ts
           grep -q "No GPM IMERG values are stored" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Choose the correct IMERG run" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q '"ingest_noaa_oisst"' FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-open-climate-ingest/index.ts
+          grep -q "noaa-oisst-v2-1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
 
           grep -q "Environmental Intelligence Lab" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           ! grep -q 'data-page="Data Trust Centre"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
