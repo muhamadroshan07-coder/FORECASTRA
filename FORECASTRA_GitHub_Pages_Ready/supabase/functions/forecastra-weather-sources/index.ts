@@ -6,7 +6,7 @@ const ALLOWED_ORIGIN = "https://muhamadroshan07-coder.github.io";
 const corsHeaders = {
   ...supabaseCorsHeaders,
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-  "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"] + ", x-forecastra-session-token",
+  "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"],
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
@@ -23,6 +23,28 @@ async function sha256(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest))
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
+}
+
+function getPublishableKeys(): string[] {
+  const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.filter((value): value is string => typeof value === "string" && value.length > 0);
+      if (parsed && typeof parsed === "object") return Object.values(parsed).filter((value): value is string => typeof value === "string" && value.length > 0);
+    } catch { console.error("Could not parse SUPABASE_PUBLISHABLE_KEYS."); }
+  }
+  return [Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "", Deno.env.get("SUPABASE_ANON_KEY") || ""].filter(Boolean);
+}
+function constantTimeMatch(candidate: string, expected: string): boolean {
+  if (!candidate || candidate.length !== expected.length) return false;
+  let difference = 0;
+  for (let i = 0; i < candidate.length; i++) difference |= candidate.charCodeAt(i) ^ expected.charCodeAt(i);
+  return difference === 0;
+}
+function hasValidPublishableKey(req: Request): boolean {
+  const supplied = req.headers.get("apikey") || "";
+  return getPublishableKeys().some((key) => constantTimeMatch(supplied, key));
 }
 
 async function fetchWeatherApi(lat: number, lon: number, key: string) {
@@ -116,6 +138,7 @@ Deno.serve(async (req: Request) => {
 
   if (req.method !== "POST") return json({ error: "Use POST for weather source requests." }, 405);
   if (req.headers.get("origin") !== ALLOWED_ORIGIN) return json({ error: "Origin is not allowed." }, 403);
+  if (!hasValidPublishableKey(req)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
 
   let body: Record<string, unknown>;
   try {
@@ -141,7 +164,7 @@ Deno.serve(async (req: Request) => {
     return json({ error: "The server-side request-limit service is not configured." }, 503);
   }
 
-  const forwardedIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const forwardedIp = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const db = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
