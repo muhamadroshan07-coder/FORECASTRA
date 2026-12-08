@@ -6400,65 +6400,125 @@ ${weatherReportHtml(d)}
       chart('researchStationChart','line',rows.map(r=>r.observed_at_local||''),[{label:'Observed river water level (m)',data:rows.map(r=>Number(r.water_level_m)),borderColor:'#70d6b1',backgroundColor:'rgba(112,214,177,.10)',fill:true,tension:.18,pointRadius:1}]);
     }catch(error){if(status)status.textContent='Station observations could not be loaded: '+error.message;}
   }
-  async function aiContext(question='') {
+  function researchModuleScope(question='') {
     const q=String(question||'').toLowerCase();
-    const needsRiver=/\b(river|water.?level|gauge|station observation|flood)\b/.test(q);
+    const broad=/\b(all modules|everything|all of forecastra|across (?:all )?(?:the )?(?:tabs|modules|dashboard)|connect(?:ed)? together|interconnect|integrat(?:e|ed|ion)|combined|combine|overall|whole system|system[- ]wide|multi[- ]hazard|compound hazard|relationships? between|interactions? between)\b/.test(q);
+    return {
+      broad,
+      weather:broad||/\b(weather|forecast|temperature|wind|humidity|cloud|current conditions)\b/.test(q),
+      rainfall:broad||/\b(rain|rainfall|precipitation|monsoon)\b/.test(q),
+      river:broad||/\b(river|water.?level|gauge|hydrolog|catchment|runoff|station observation)\b/.test(q),
+      flood:broad||/\b(flood|flooding|inundation|waterlog|michaung|vardah|flood event)\b/.test(q),
+      infrastructure:broad||/\b(drain|drainage|waterway|water.?body|road|bridge|infrastructure|urban flood)\b/.test(q),
+      cyclone:broad||/\b(cyclone|typhoon|tropical storm|storm track|landfall)\b/.test(q),
+      events:broad||/\b(disaster|hazard|earthquake|landslide|wildfire|global event|event register)\b/.test(q),
+      ocean:broad||/\b(ocean|marine|sea|wave|swell|tide|tsunami|coastal|storm surge)\b/.test(q),
+      airQuality:broad||/\b(air quality|aqi|pm2\.?5|pm10|pollution|ozone|particulate)\b/.test(q),
+      climate:broad||/\b(climate|climate change|trend|historical weather|era5|nasa power|temperature anomaly|long.?term)\b/.test(q),
+      satellite:broad||/\b(satellite|modis|thermal|land surface temperature|ndvi|vegetation|remote sensing)\b/.test(q),
+      station:broad||/\b(station|metar|ghcnd|observation|observed|measured|ground truth)\b/.test(q),
+      validation:broad||/\b(accurac|validat|verification|mae|rmse|bias|forecast error|model score)\b/.test(q),
+      catalogue:broad||/\b(data source|dataset|catalog|inventory|record count|how many records|which data|database|data available)\b/.test(q),
+      traffic:/\b(traffic|road closure|route|bridge|transport|mobility)\b/.test(q)
+    };
+  }
+
+  function researchEvidenceStatus(value, fallback='not loaded') {
+    if(value===null||value===undefined) return fallback;
+    if(typeof value==='string') return value;
+    if(Array.isArray(value)) return value.length ? 'loaded · '+value.length+' records' : 'loaded · no records returned';
+    return 'loaded';
+  }
+
+  async function aiContext(question='') {
+    const scope=researchModuleScope(question);
+    const now=new Date().toISOString();
+    const location={
+      name:state.location?.name||'Selected location',
+      latitude:Number.isFinite(Number(state.location?.lat))?Number(state.location.lat):null,
+      longitude:Number.isFinite(Number(state.location?.lon))?Number(state.location.lon):null
+    };
+    const ageMinutes=value=>{
+      const time=Date.parse(value||'');
+      return Number.isFinite(time)?Math.max(0,(Date.now()-time)/60000):Infinity;
+    };
+    const shouldRefresh=(timestamp,minutes=15)=>ageMinutes(timestamp)>minutes;
+
+    // Refresh only the live modules that are relevant to the question. Cached
+    // modules remain usable, but their original retrieval time is preserved.
+    const refreshJobs=[];
+    if(scope.airQuality&&(!state.airQuality||shouldRefresh(state.airQualityFetchedAt,20))) {
+      refreshJobs.push(loadAirQuality(true));
+    }
+    if(scope.cyclone&&(!state.cycloneFetchedAt||shouldRefresh(state.cycloneFetchedAt,15))) {
+      refreshJobs.push(loadCycloneIntel('current'));
+    }
+    if(scope.events&&(!state.hazardFetchedAt||shouldRefresh(state.hazardFetchedAt,15))) {
+      refreshJobs.push(loadMultiHazards());
+    }
+    if(scope.ocean&&(!state.ocean||shouldRefresh(state.oceanFetchedAt,20))) {
+      refreshJobs.push(loadOceanData());
+    }
+    if(refreshJobs.length) await Promise.allSettled(refreshJobs);
+
+    const moduleFetches={};
+    const hubJobs=[];
+    const addHubJob=(key,action,extra={})=>{
+      hubJobs.push((async()=>{
+        try { moduleFetches[key]=await callIntelligenceHub(action,extra); }
+        catch(error) { moduleFetches[key]={status:'unavailable',error:String(error?.message||error).slice(0,220)}; }
+      })());
+    };
+    if(scope.catalog) addHubJob('catalog','status');
+    if(scope.river) addHubJob('river','river',{lat:location.latitude,lon:location.longitude});
+    if(scope.flood) addHubJob('flood','flood');
+    if(scope.infrastructure) addHubJob('infrastructure','infrastructure',{lat:location.latitude,lon:location.longitude});
+
     const databaseContext={
       riverObservations:[],
-      riverStatus:needsRiver?'not loaded':'not requested for this question',
+      riverStatus:scope.river?'not yet queried':'not requested',
       officialAlerts:[],
       officialAlertStatus:'not queried'
     };
-    if(state.supabase){
-      if(needsRiver){
-        try{
-          const stationRows=await loadResearchStationObservations();
-          databaseContext.riverObservations=stationRows.slice(-18).map(row=>({
-            station:row.station,agency:row.agency,district:row.district,river:row.river,
-            observedAtLocal:row.observed_at_local,waterLevelM:row.water_level_m,
-            qualityFlags:row.quality_review_flags,sourceFile:row.source_file,
-            distanceFromSelectedLocationKm:state.researchNearestStation?.distanceKm
-          }));
-          databaseContext.riverStatus=databaseContext.riverObservations.length?'stored observations returned':'no station observations returned';
-        }catch(error){
-          databaseContext.riverStatus='query failed: '+String(error?.message||error).slice(0,180);
-          console.warn('Could not load station observations for Research AI:',error?.message||error);
-        }
-      }
-      try{
-        const now=new Date().toISOString();
-        const alerts=await state.supabase.from('official_alerts')
+    if(state.supabase) {
+      try {
+        const currentAlerts=await state.supabase.from('official_alerts')
           .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,source_url,original_message,original_description,original_instruction,source_sender,urgency,certainty,cap_status,cap_msg_type,source_identifier,onset_at,source_sent_at,ingested_at')
           .eq('alert_status','active').eq('cap_status','Actual')
           .gt('expires_at',now).neq('cap_msg_type','Cancel')
           .order('issued_at',{ascending:false}).limit(12);
-        if(alerts.error)throw alerts.error;
-        databaseContext.officialAlerts=(alerts.data||[]).map(item=>({
-          ...item,recordStatus:'active · CAP Actual · expiry in future'
-        }));
-        databaseContext.officialAlertStatus='queried successfully; '+databaseContext.officialAlerts.length+' verified-active CAP records returned';
-      }catch(error){
-        databaseContext.officialAlertStatus='could not verify saved CAP records: '+String(error?.message||error).slice(0,180);
-        console.warn('Could not load verified official-alert context for Research AI:',error?.message||error);
+        if(currentAlerts.error) throw currentAlerts.error;
+        databaseContext.officialAlerts=(currentAlerts.data||[]).map(item=>({...item,recordStatus:'CAP Actual · expiry in future'}));
+        databaseContext.officialAlertStatus='query succeeded · '+databaseContext.officialAlerts.length+' matching records · limited query, not a complete national inventory';
+      } catch(error) {
+        databaseContext.officialAlertStatus='query failed · '+String(error?.message||error).slice(0,180);
       }
-    }else{
-      databaseContext.officialAlertStatus='Supabase is not configured; alert status unknown';
-    }
+    } else databaseContext.officialAlertStatus='Supabase not connected · unknown';
 
-    const cycloneRecords=state.cycloneRecords||[];
-    databaseContext.historicalCyclones=cycloneRecords.filter(r=>r.kind==='historical_track').slice(0,12).map(r=>({
-      title:r.title,season:r.season,source:r.source,start:r.issuedAt,end:r.expiresAt,
-      maxWindKt:r.maxWindKt,minPressureHpa:r.minPressureHpa,description:r.description,
-      trackPoints:(r.track||[]).length,
-      track:(r.track||[]).filter((p,i,a)=>i===0||i===a.length-1||i%Math.max(1,Math.floor(a.length/5))===0).slice(0,6)
-    }));
-    databaseContext.cycloneOfficialAlerts=cycloneRecords.filter(r=>r.kind==='official_alert').slice(0,10);
-    databaseContext.cycloneGlobalEvents=cycloneRecords.filter(r=>r.kind==='global_event').slice(0,10);
-    databaseContext.currentCycloneTracks=cycloneRecords.filter(r=>r.kind==='official_track').slice(0,5).map(r=>({
-      title:r.title,source:r.source,severity:r.severity,issuedAt:r.issuedAt,
-      latestWindKmph:r.latestWindKmph,observedTrack:(r.track||[]).slice(-6),
-      forecastTrack:(r.forecastTrack||[]).slice(0,6)
-    }));
+    await Promise.all(hubJobs);
+
+    const riverData=moduleFetches.river;
+    if(riverData&&!riverData.error) {
+      const records=Array.isArray(riverData.records)?riverData.records:[];
+      databaseContext.riverObservations=records.slice(0,24).map(row=>({
+        station:row.station,agency:row.agency,district:row.district,river:row.river,
+        observedAtLocal:row.observed_at_local,waterLevelM:row.water_level_m,
+        qualityFlags:row.quality_review_flags,sourceFile:row.source_file,
+        latitude:row.latitude,longitude:row.longitude
+      }));
+      databaseContext.riverStatus=records.length?'nearby records retrieved · '+records.length+' rows returned':'query succeeded · no nearby rows returned';
+      databaseContext.riverNote=riverData.note||'';
+    } else if(scope.river&&state.researchStationRows?.length) {
+      databaseContext.riverObservations=state.researchStationRows.slice(-18).map(row=>({
+        station:row.station,agency:row.agency,district:row.district,river:row.river,
+        observedAtLocal:row.observed_at_local,waterLevelM:row.water_level_m,
+        qualityFlags:row.quality_review_flags,sourceFile:row.source_file,
+        distanceFromSelectedLocationKm:state.researchNearestStation?.distanceKm
+      }));
+      databaseContext.riverStatus='using previously loaded station observations';
+    } else if(scope.river) {
+      databaseContext.riverStatus=riverData?.error||'nearby river data unavailable';
+    }
 
     const daily=state.weather?.daily||{};
     const dailyTime=daily.time||[];
@@ -6481,85 +6541,250 @@ ${weatherReportHtml(d)}
         windKmh:graphHourly.wind_speed_10m?.[hourlyStart+j]
       })): []
     };
+
+    const cycloneRecords=Array.isArray(state.cycloneRecords)?state.cycloneRecords:[];
+    const hazardRecords=Array.isArray(state.hazardRecords)?state.hazardRecords:[];
+    const globalEventRecords=Array.isArray(state.eventIntelData?.records)?state.eventIntelData.records:[];
+    const ensemble=Array.isArray(state.ensembleData)?state.ensembleData:[];
+    const floodData=moduleFetches.flood||state.floodIntelData||null;
+    const infrastructureData=moduleFetches.infrastructure||state.infrastructureIntelData||null;
+    const catalogData=moduleFetches.catalog||null;
+    const summary=catalogData?.summary||{};
+
+    let historicalClimate={status:'not requested',records:[]};
+    if(scope.climate&&state.supabase) {
+      try {
+        const climate=await state.supabase.from('historical_climate_observations')
+          .select('dataset_key,region_key,observed_at,variable,value')
+          .eq('region_key','chennai_reference_13.082_80.271')
+          .in('dataset_key',['open-meteo-era5-chennai-daily','open-meteo-era5-land-chennai-daily'])
+          .in('variable',['temperature_2m_mean','precipitation_sum','soil_moisture_0_to_7cm_mean'])
+          .order('observed_at',{ascending:false}).limit(36);
+        if(climate.error) throw climate.error;
+        historicalClimate={
+          status:climate.data?.length?'retrieved · latest stored rows, not a complete time series':'query succeeded · no matching rows',
+          records:(climate.data||[]).slice(0,36)
+        };
+      } catch(error) {
+        historicalClimate={status:'unavailable · '+String(error?.message||error).slice(0,180),records:[]};
+      }
+    }
+
+    let seaLevelHistory={status:'not requested',records:[]};
+    if(scope.ocean&&state.supabase) {
+      try {
+        const tide=await state.supabase.from('psmsl_observations')
+          .select('observation_month,decimal_year,relative_sea_level_mm,missing_days,attention_flag,station_id,station_identity_status')
+          .eq('station_id','205').order('decimal_year',{ascending:false}).limit(12);
+        if(tide.error) throw tide.error;
+        seaLevelHistory={status:tide.data?.length?'historical monthly gauge archive retrieved · not live':'no archive rows returned',records:(tide.data||[]).slice(0,12)};
+      } catch(error) {
+        seaLevelHistory={status:'unavailable · '+String(error?.message||error).slice(0,180),records:[]};
+      }
+    }
+
     const dataset=state.dataset;
     const uploadedDataset=dataset?{
-      name:dataset.name,rowCount:dataset.rows.length,columns:dataset.columns.slice(0,30),
+      name:dataset.name,rowCount:dataset.rows?.length||0,columns:(dataset.columns||[]).slice(0,30),
       columnProfiles:Object.fromEntries(Object.entries(dataset.columnProfiles||{}).slice(0,20)),
       numericSummary:Object.fromEntries(Object.entries(dataset.summary||{}).slice(0,20)),
       weatherReport:classifyWeatherDataset(dataset),
-      sampleRows:dataset.rows.slice(0,8).map(row=>Object.fromEntries(Object.entries(row).slice(0,20)))
+      sampleRows:(dataset.rows||[]).slice(0,8).map(row=>Object.fromEntries(Object.entries(row).slice(0,20)))
     }:null;
-    return {
-      location:state.location,
-      retrievedAt:new Date().toISOString(),
-      timezone:selectedTimeZone(),
-      geographicCoverage:{
-        userQuestionRequestsNationwide:/\b(all india|whole india|nationwide|pan india|across india|india-wide)\b/i.test(question),
-        selectedWeatherLocation:state.location?.name||null,
-        selectedWeatherCoordinates:state.location?{latitude:state.location.lat,longitude:state.location.lon}:null,
-        weatherCoverage:'Selected location only; a point forecast must not be generalized to India.',
-        officialAlertCoverage:'Up to 12 verified-active CAP Actual records returned by the current database query; this is not proof that the national alert feed is complete or that no other alerts exist.',
-        cycloneCoverage:'Only cyclone records currently loaded in the application state; feed completeness and freshness must be verified before making absence claims.',
-        nationwideWeatherCoverage:'No nationwide gridded weather summary is included in this Research AI context.'
+
+    const moduleEvidence={
+      weatherForecast:{
+        status:state.weather?(state.weatherRefreshError?'cached last success · latest refresh failed':'loaded in current session'):'not loaded',
+        source:'Open-Meteo forecast grid · modelled values, not station observations',
+        retrievedAt:state.weatherFetchedAt||null,location,data:{current:state.weather?.current||null,daily:researchGraphData.dailyOutlook,hourly:researchGraphData.nextHours}
       },
-      weatherRetrievedAt:state.weatherFetchedAt||null,
-      weatherRefreshError:state.weatherRefreshError||null,
+      rainfall:{
+        status:state.weather?.daily?'forecast rainfall series available':'not loaded',
+        source:'Open-Meteo forecast grid · precipitation in mm',
+        retrievedAt:state.weatherFetchedAt||null,data:researchGraphData.dailyOutlook.map(row=>({date:row.date,rainMm:row.rainMm,rainChancePercent:row.rainChancePercent}))
+      },
+      airQuality:{
+        status:researchEvidenceStatus(state.airQuality?.current,'not loaded'),
+        source:'Open-Meteo CAMS air-quality model fields · not a regulatory ground monitor',
+        retrievedAt:state.airQualityFetchedAt||null,
+        error:state.airQualityError||null,
+        data:state.airQuality?.current||null
+      },
+      oceanAndTsunami:{
+        status:state.ocean?'marine model data loaded':'not loaded',
+        source:'Open-Meteo Marine model output; official tsunami confirmation is separate',
+        retrievedAt:state.oceanFetchedAt||null,error:state.oceanError||null,
+        current:state.ocean?.current||null,daily:state.ocean?.daily||null,
+        officialStatus:state.tsunamiCheck?.status||state.oceanOfficial?.tsunami?.status||'not verified',
+        officialCheckedAt:state.oceanOfficial?.checkedAt||null,
+        recentEarthquakes:(state.oceanQuakes||[]).slice(0,8),
+        historicalChennaiSeaLevel:seaLevelHistory
+      },
+      cycloneTracking:{
+        status:cycloneRecords.length?'records loaded':'no current in-memory records',
+        retrievedAt:state.cycloneFetchedAt||null,offlineCache:!!state.cycloneOffline,
+        sourceChecks:(state.cycloneSources||[]).slice(0,12),
+        records:cycloneRecords.slice(0,14).map(row=>({
+          title:row.title,kind:row.kind,source:row.source,area:row.area,severity:row.severity,
+          status:row.status,issuedAt:row.issuedAt,expiresAt:row.expiresAt,
+          maxWindKt:row.maxWindKt,latestWindKmph:row.latestWindKmph,
+          track:(row.track||[]).slice(-6),forecastTrack:(row.forecastTrack||[]).slice(0,6),url:row.url
+        }))
+      },
+      disasterAndGlobalEvents:{
+        status:hazardRecords.length?'multi-hazard records loaded':globalEventRecords.length?'event intelligence records loaded':'not loaded',
+        retrievedAt:state.hazardFetchedAt||state.eventIntelData?.fetchedAt||null,
+        offlineCache:!!state.hazardOffline,
+        globalHazardSources:(state.hazardSources||[]).slice(0,12),
+        globalEventSources:(state.eventIntelData?.sources||[]).slice(0,12),
+        records:hazardRecords.slice(0,12).map(row=>({title:row.title,hazard:row.hazard,source:row.source,severity:row.severity,area:row.area,issuedAt:row.issuedAt,url:row.url}))
+          .concat(globalEventRecords.slice(0,8).map(row=>({title:row.title,hazard:row.hazard,source:row.source,severity:row.severity,area:row.area,issuedAt:row.issuedAt,url:row.url})))
+      },
+      riverObservations:{
+        status:databaseContext.riverStatus,source:'Supabase river_water_levels_raw · observed river levels, metres',
+        records:databaseContext.riverObservations,note:databaseContext.riverNote||null
+      },
+      floodInventory:{
+        status:floodData?.inventoryCount!=null?'historical inventory queried · '+floodData.inventoryCount+' records':state.floodIntelData?'cached in application state':'not queried',
+        source:'Supabase india_flood_inventory and district summaries · historical outcomes, not live inundation',
+        inventoryCount:floodData?.inventoryCount??null,geocodedCount:floodData?.geocodedCount??null,ungeocodedCount:floodData?.ungeocodedCount??null,
+        events:(floodData?.events||[]).slice(0,16),districtArea:(floodData?.districtArea||[]).slice(0,8),
+        districtImpact:(floodData?.districtImpact||[]).slice(0,8),note:floodData?.note||null
+      },
+      infrastructureAndDrainage:{
+        status:infrastructureData?.location?'nearby records queried':'not queried',
+        source:'Supabase waterway_vertices / water_feature_vertices plus OpenStreetMap tagged features',
+        location:infrastructureData?.location||location,
+        waterwayCount:infrastructureData?.waterways?.length??null,
+        waterBodyCount:infrastructureData?.waterBodies?.length??null,
+        drainageInventoryCount:infrastructureData?.drainageRecords??null,
+        osmStatus:infrastructureData?.osmStatus||'not queried',
+        osmCheckedAt:infrastructureData?.osmCheckedAt||null,
+        waterways:(infrastructureData?.waterways||[]).slice(0,12),
+        waterBodies:(infrastructureData?.waterBodies||[]).slice(0,12),
+        osmFeatures:(infrastructureData?.osmFeatures||[]).slice(0,12),
+        note:infrastructureData?.note||null
+      },
+      liveWeatherStations:{
+        status:state.liveMetarNetwork?.length?'airport METAR station checks cached':'not loaded in this session',
+        source:'AviationWeather.gov METAR · airport point observations, not full-city rainfall gauges',
+        checkedAt:state.liveMetarNetwork?.[0]?.data?.checkedAt||null,
+        stations:(state.liveMetarNetwork||[]).slice(0,4).map(item=>({
+          station:item.station?.id,name:item.station?.name,error:item.error||null,
+          observedAt:item.data?.report?.observedAt||null,report:item.data?.report||null,
+          freshnessMinutes:item.data?.freshnessMinutes??null
+        }))
+      },
+      ensembleForecasting:{
+        status:ensemble.length?'ensemble output loaded':'not loaded in this session',
+        source:'ECMWF / NCEP / DWD ensemble model outputs, when returned',
+        models:ensemble.slice(0,3).map(model=>({
+          name:model.name,id:model.id,members:model.members,
+          temperature:(model.temperature||[]).slice(0,5).map(point=>({mean:point.mean,p10:point.p10,p90:point.p90})),
+          precipitation:(model.precipitation||[]).slice(0,5).map(point=>({mean:point.mean,p10:point.p10,p90:point.p90}))
+        }))
+      },
+      climateHistory:{
+        status:historicalClimate.status,source:'Supabase historical_climate_observations · gridded reanalysis/model datasets',
+        records:historicalClimate.records
+      },
+      satelliteAndEarthObservation:{
+        status:state.thermalImageStatus||'satellite view not loaded',
+        source:'NASA MODIS / GIBS imagery and separately ingested MODIS summaries',
+        modisArchiveRows:summary.thermalRows??null,
+        vegetationSummaryRows:summary.vegetationSummaryRows??null,
+        note:'Browse imagery, calibrated pixel retrievals and ingested summary records are different products.'
+      },
+      forecastValidation:{
+        status:summary.verifiedForecastPairs>0?'stored matched forecast/reference pairs exist':'no verified pairs reported by the current database status query',
+        source:'FORECASTRA forecast archive and verification tables',
+        archivedForecastRows:summary.archivedForecastRows??null,
+        archiveRuns:summary.forecastArchiveRuns??null,
+        verifiedPairs:summary.verifiedForecastPairs??null,
+        modelComparisonRuns:summary.modelComparisonRuns??null,
+        eventScores:summary.modelComparisonEventScores??null,
+        scienceReadiness:state.scienceReadiness||null
+      },
+      historicalDataCatalogue:{
+        status:catalogData?'database catalogue queried':'not queried',
+        summary,
+        datasets:(catalogData?.datasets||[]).slice(0,24).map(row=>({
+          title:row.title||row.dataset_key,provider:row.provider,status:row.status,
+          integrationStatus:row.integration_status,spatialCoverage:row.spatial_coverage,
+          temporalStart:row.temporal_start,temporalEnd:row.temporal_end,
+          qualityNotes:row.quality_notes
+        }))
+      },
+      uploadedDataset:{
+        status:uploadedDataset?'user dataset loaded':'no uploaded dataset',
+        data:uploadedDataset
+      },
+      uploadedWeatherDocument:{
+        status:state.weatherDocument?'document loaded':'no document uploaded',
+        data:state.weatherDocument?{
+          name:state.weatherDocument.name,kind:state.weatherDocument.kind,dates:state.weatherDocument.dates,
+          units:state.weatherDocument.units,findings:state.weatherDocument.findings,
+          extractedText:String(state.weatherDocument.excerpt||'').slice(0,1400)
+        }:null
+      },
+      whatIfScenario:{
+        status:state.whatIfScenario?'scenario available':'not created',
+        data:state.whatIfScenario||null
+      },
+      officialAlerts:{
+        status:databaseContext.officialAlertStatus,source:'Stored CAP Actual records with future expiry; limited query',
+        records:databaseContext.officialAlerts
+      },
+      multiHazardWorkspace:{
+        status:state.multiHazardEvidence?'evidence workspace previously assembled':'not assembled in this session',
+        data:state.multiHazardEvidence||null
+      }
+    };
+
+    const result={
+      location,retrievedAt:now,timezone:selectedTimeZone(),
+      questionScope:scope,
+      moduleEvidence,
       researchGraphData,
       current:state.weather?.current||null,
       daily:state.weather?.daily||null,
       elevationM:state.elevation,
       screeningIndicators:state.alertMetrics,
       databaseContext,
-      researchAssistantGuidelines:[
-        'Speak like a clear, patient scientific research assistant: answer the exact question first, then explain the reason in everyday English.',
-        'Define technical terms briefly and use a concrete example when it helps. Match the depth to the question; do not turn every answer into a long report.',
-        'Use only values present in the supplied context. Never invent measurements, dates, station readings, graph values, sources, citations or alert status.',
-        'GEOGRAPHIC SCOPE IS MANDATORY: the weather forecast in this context covers only the selected location and must never be described as conditions across India. If the user asks about all India, explicitly say that nationwide weather coverage is not supplied unless a genuinely nationwide dataset with its own timestamps and spatial coverage is present. Do not extrapolate Chennai or any selected point to other states or regions.',
-        'Never claim there is no active cyclone, no cyclone forming, no flood threat, no storm-surge threat, or no warning merely because a list/array is empty, a query returns zero rows, a source was not requested, or a feed is missing/stale/partial. Say UNKNOWN / NOT VERIFIED and identify the source coverage and last successful retrieval. Only make an absence statement when a current, authoritative, geographically relevant, demonstrably complete source explicitly supports it; otherwise direct users to IMD/INCOIS and relevant state agencies.',
-        'The official-alert context is a limited query of up to 12 active CAP Actual records from the database, not a complete national bulletin inventory. It may show alerts for other regions and may omit records beyond the query limit or due to ingestion delays. Do not say there are no alerts for a place unless the queried source and coverage support that conclusion.',
-        'The cyclone arrays are records currently loaded in application memory. An empty historical/current cyclone array is not proof of no cyclone. Distinguish historical tracks, current observed tracks, forecast tracks, GDACS global events and official IMD advisories; report freshness and source status if supplied. Do not state that a cyclone has ended or that no cyclone threatens India without verified current authoritative evidence.',
-        'For every environmental value, distinguish direct station observations, satellite retrievals, reanalysis, model forecasts and derived indicators. Never describe a forecast-grid value as a ground measurement.',
-        'State the source, location, time period, unit and retrieval time when they matter. If a source timestamp is old or unavailable, say so.',
-        'Explain uncertainty, missing data and quality flags. A missing, stale or failed feed is unknown, not evidence that a hazard is absent.',
-        'Treat official warnings as active only when the stored CAP record is explicitly Actual and unexpired; cancelled, expired or unknown records must never be described as active.',
-        'Do not claim that correlation proves causation. Explain plausible mechanisms as possibilities unless the supplied evidence establishes them.',
-        'For climate claims, require an appropriate long-term, quality-controlled record and reference period; do not infer climate trends from a short forecast.',
-        'When a graph is requested, interpret only the chart data supplied by the application. Never make up a graph or claim that a graph was plotted if no valid data series exists.',
-        'Keep emergency information educational. Direct users to the responsible official authority for protective instructions; FORECASTRA is not an emergency-warning service.'
+      crossModuleReasoningRules:[
+        'Treat moduleEvidence as the available evidence map for this question. It deliberately contains both loaded evidence and explicit not-loaded/unavailable statuses.',
+        'Connect relevant signals across modules instead of answering from only the page currently open. Explain which modules support the conclusion and how the signals relate.',
+        'Compare records only when location, time window, units, spatial coverage and evidence type are compatible. State when they are not compatible.',
+        'Distinguish forecasts, direct station observations, satellite imagery/retrievals, gridded reanalysis, historical event records, derived screening indicators and official CAP alerts.',
+        'A source retrieval/check timestamp is not the same as the observation/valid time. Report both when available; label old records historical or stale.',
+        'A waterway vertex is not a connected drainage network; a drainage inventory count is not hydraulic capacity; a road/bridge tag is not a structural inspection.',
+        'A weather-station comparison does not validate a flood model. Do not describe any metric as forecast or hazard accuracy unless independent matched verification results are actually supplied.',
+        'Use a causal pathway such as rainfall → soil/catchment response → river/flood response → infrastructure exposure as a scientific hypothesis to test, not as proven causation unless the evidence demonstrates it.',
+        'Name the modules that were queried, the modules that were only cached, and the ones that were unavailable or not loaded. Never imply every module was checked when it was not.',
+        'If two modules disagree, explain possible differences in time, spatial resolution, observation method, model source or quality flags instead of forcing agreement.',
+        'Missing, stale or unavailable information is unknown, never zero, safe or an all-clear. FORECASTRA is not an official warning authority.'
       ],
-      dataCatalog:{
-        weatherForecast:{
-          status:state.weather?(state.weatherRefreshError?'last successful data retained; latest refresh failed':'loaded'):'not loaded',
-          provider:'Open-Meteo',dataType:'modelled forecast grid',
-          retrievedAt:state.weatherFetchedAt||null,timezone:selectedTimeZone(),
-          variables:['temperature','precipitation','precipitation probability','wind speed','humidity','cloud cover']
-        },
-        riverStationObservations:{
-          status:databaseContext.riverStatus,dataType:'stored station observations',
-          station:state.researchNearestStation?.name||null,
-          distanceKm:state.researchNearestStation?.distanceKm??null,
-          latestObservation:databaseContext.riverObservations.at(-1)?.observedAtLocal||null,
-          qualityFlagsIncluded:true
-        },
-        officialAlerts:{
-          status:databaseContext.officialAlertStatus,
-          recordCount:databaseContext.officialAlerts.length
-        },
-        uploadedDataset:{
-          status:dataset?'loaded':'no dataset loaded',
-          fileName:dataset?.name||null,rowCount:dataset?.rows?.length||0
-        }
+      geographicCoverage:{
+        userQuestionRequestsNationwide:/\b(all india|whole india|nationwide|pan india|across india|india-wide)\b/i.test(question),
+        selectedWeatherLocation:location.name,selectedWeatherCoordinates:{latitude:location.latitude,longitude:location.longitude},
+        weatherCoverage:'Selected coordinate only; not nationwide weather coverage.',
+        officialAlertCoverage:'At most 12 currently matching stored CAP Actual records; not a complete national alert inventory.',
+        cycloneCoverage:'Only records returned by the configured cyclone feed and loaded application cache.',
+        nationwideWeatherCoverage:'No national gridded weather summary is attached unless a separate dataset is explicitly listed.'
       },
-      uploadedWeatherDocument:state.weatherDocument?{
-        name:state.weatherDocument.name,kind:state.weatherDocument.kind,
-        dates:state.weatherDocument.dates,units:state.weatherDocument.units,
-        findings:state.weatherDocument.findings,extractedText:String(state.weatherDocument.excerpt||'').slice(0,1800)
-      }:null,
-      uploadedDataset
+      researchAssistantGuidelines:[
+        'Answer the exact question first in clear natural English, then explain the scientific relationship between relevant modules.',
+        'Use only supplied values and well-established environmental science. Never invent measurements, times, event impacts, station values or source status.',
+        'State source, location, units, valid/observation period and retrieval time when material.',
+        'Do not infer flood depth, discharge, drainage capacity, landslide probability, tsunami generation, cyclone landfall or human impacts from variables that do not measure those outcomes.',
+        'Climate trends require a sufficiently long, quality-controlled record and an explicit baseline.',
+        'Do not turn event records, model output or screening indicators into official evacuation instructions. Direct current emergency questions to the responsible government authority.'
+      ]
     };
+    return result;
   }
-  
-  function userRequestedGraph(question){
+
+    function userRequestedGraph(question){
     return /\b(graph|chart|plot|visuali[sz]e|draw|show.*trend|plot.*trend)\b/i.test(String(question||''));
   }
   function buildRequestedResearchGraph(question){
@@ -6658,7 +6883,7 @@ ${weatherReportHtml(d)}
     }
     const pending=addChatMessage('assistant','');
     pending.classList.add('thinking-bubble');
-    pending.innerHTML='<div class="thinking-head"><span class="thinking-orbit"><i></i></span><div><strong>Thinking</strong><span class="thinking-dots"><i></i><i></i><i></i></span><p data-thinking-stage>Gathering the latest environmental context…</p></div></div><div class="thinking-steps"><div class="thinking-step active" data-step="context"><span class="step-mark">01</span><span><strong>Understanding your question</strong><small>Reading your request and selected location</small></span><b>IN PROGRESS</b></div><div class="thinking-step" data-step="data"><span class="step-mark">02</span><span><strong>Checking available data</strong><small>Weather, forecast and connected Supabase records</small></span><b>WAITING</b></div><div class="thinking-step" data-step="model"><span class="step-mark">03</span><span><strong>Generating the answer</strong><small>Waiting for the configured AI provider</small></span><b>WAITING</b></div></div>';
+    pending.innerHTML='<div class="thinking-head"><span class="thinking-orbit"><i></i></span><div><strong>Thinking across FORECASTRA</strong><span class="thinking-dots"><i></i><i></i><i></i></span><p data-thinking-stage>Mapping the relevant environmental modules…</p></div></div><div class="thinking-steps"><div class="thinking-step active" data-step="context"><span class="step-mark">01</span><span><strong>Understanding your question</strong><small>Identifying location, hazard and time window</small></span><b>IN PROGRESS</b></div><div class="thinking-step" data-step="modules"><span class="step-mark">02</span><span><strong>Connecting relevant modules</strong><small>Weather, water, hazards, terrain and infrastructure</small></span><b>WAITING</b></div><div class="thinking-step" data-step="evidence"><span class="step-mark">03</span><span><strong>Cross-checking evidence</strong><small>Checking dates, sources, units and uncertainty</small></span><b>WAITING</b></div><div class="thinking-step" data-step="model"><span class="step-mark">04</span><span><strong>Building the explanation</strong><small>Explaining relationships and evidence gaps</small></span><b>WAITING</b></div></div>';
     const setThinkingStage=(stage,activeStep)=>{
       const label=pending.querySelector('[data-thinking-stage]');if(label)label.textContent=stage;
       pending.querySelectorAll('.thinking-step').forEach((item,index)=>{
@@ -6672,7 +6897,7 @@ ${weatherReportHtml(d)}
     try{
       const wantsGraph=userRequestedGraph(question);
       const needsWeatherRefresh=wantsGraph||/\b(current|currently|today|now|weather|forecast|rain|rainfall|temperature|wind|humidity|selected location|local conditions)\b/i.test(question);
-      setThinkingStage(needsWeatherRefresh?'Refreshing relevant weather context…':'Gathering saved environmental research context…',1);
+      setThinkingStage(needsWeatherRefresh?'Refreshing relevant weather context…':'Mapping the relevant modules and saved evidence…',1);
       if(needsWeatherRefresh){
         try { await loadWeather(); }
         catch(error) {
@@ -6681,8 +6906,10 @@ ${weatherReportHtml(d)}
         }
       }
       const context=await aiContext(question);
+      const connectedModules=Object.entries(context.questionScope||{}).filter(([key,value])=>key!=='broad'&&value).map(([key])=>key);
+      setThinkingStage('Cross-checking '+(connectedModules.length?connectedModules.join(', '):'available')+' evidence across modules…',2);
       const graphSpec=wantsGraph?buildRequestedResearchGraph(question):null;
-      setThinkingStage('Sending your question to the configured AI service…',2);
+      setThinkingStage('Generating an evidence-linked explanation…',3);
       const data=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:aiQuestion,context,history:state.chat.slice(-9,-1).map(item=>({role:item.role,content:item.content.slice(0,2500)}))})});
       pending.classList.remove('thinking-bubble');
       state.activeAIProvider=data.provider||'groq';
