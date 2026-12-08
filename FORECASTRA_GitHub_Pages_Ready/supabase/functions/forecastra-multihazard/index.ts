@@ -16,6 +16,31 @@ const headers = {
 const json = (value: unknown, status = 200) =>
   new Response(JSON.stringify(value), { status, headers });
 
+async function sha256(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function getPublishableKeys(): string[] {
+  const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.filter((value): value is string => typeof value === "string" && value.length > 0);
+      if (parsed && typeof parsed === "object") return Object.values(parsed).filter((value): value is string => typeof value === "string" && value.length > 0);
+    } catch { console.error("Could not parse SUPABASE_PUBLISHABLE_KEYS."); }
+  }
+  return [Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "", Deno.env.get("SUPABASE_ANON_KEY") || ""].filter(Boolean);
+}
+function hasValidPublishableKey(req: Request): boolean {
+  const supplied = req.headers.get("apikey") || "";
+  return getPublishableKeys().some((expected) => {
+    if (!supplied || supplied.length !== expected.length) return false;
+    let difference = 0;
+    for (let index = 0; index < expected.length; index++) difference |= supplied.charCodeAt(index) ^ expected.charCodeAt(index);
+    return difference === 0;
+  });
+}
+
 const types = ["TC", "EQ", "FL", "VO", "DR", "WF"];
 const names: Record<string, string> = {
   TC: "Tropical cyclone",
@@ -92,6 +117,7 @@ Deno.serve(async (request: Request) => {
   if (request.headers.get("origin") !== ORIGIN) {
     return json({ error: "Origin not allowed." }, 403);
   }
+  if (!hasValidPublishableKey(request)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
 
   let body: any = {};
   try {
@@ -129,6 +155,20 @@ Deno.serve(async (request: Request) => {
 
   const fromISO = from + "T00:00:00";
   const toISO = to + "T23:59:59";
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceRoleKey) return json({ error: "Server database configuration is missing." }, 503);
+  const db = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const clientIp = request.headers.get("cf-connecting-ip") ||
+    request.headers.get("x-real-ip") ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const { data: allowed, error: limitError } = await db.rpc("consume_forecastra_ai_limit", {
+    p_ip_hash: await sha256("multihazard:" + clientIp),
+    p_limit: mode === "history" ? 3 : 8,
+  });
+  if (limitError) return json({ error: "Could not verify the multi-hazard request limit." }, 503);
+  if (allowed !== true) return json({ error: "Multi-hazard source request limit reached. Try again later." }, 429);
 
   const tasks = [
     ...types.map((type) => async () => {
@@ -193,12 +233,6 @@ Deno.serve(async (request: Request) => {
   const fetchedAt = new Date().toISOString();
   let persistence: Record<string, unknown> = { status: "not_configured", saved: 0 };
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabaseUrl || !serviceRoleKey) throw new Error("Server database configuration is missing.");
-    const db = createClient(supabaseUrl, serviceRoleKey, {
-      auth: { persistSession: false, autoRefreshToken: false }
-    });
     const rows = records.map((record: any) => ({
       source_name: record.source,
       source_event_id: String(record.id),
