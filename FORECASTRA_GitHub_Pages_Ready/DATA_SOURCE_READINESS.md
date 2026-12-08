@@ -1,6 +1,6 @@
 # FORECASTRA — Official Sources and Data Readiness
 
-Last reviewed: 6 December 2026
+Last reviewed: 8 December 2026
 
 ## Product rules
 
@@ -8,6 +8,59 @@ Last reviewed: 6 December 2026
 - Supabase remains the data and Edge Function backend. Keep service-role keys, provider tokens and ingestion keys in Supabase Edge Function secrets only; never place them in `docs/config.js` or browser JavaScript.
 - A missing feed, empty table, stale cache, API failure or unknown validity is a data-coverage state — never convert it into a disaster warning or an all-clear.
 - FORECASTRA displays government-issued warnings; it does not issue or replace them. Original CAP wording must be preserved without rewriting, and every bulletin must show its issuing sender, area, issue time, expiry/validity and source link.
+
+## Current verified state — 8 December 2026
+
+This section supersedes older point-in-time row counts and implementation notes further below. It reports live database contents checked on 8 December 2026; a successful deployment is not the same as scientific validation.
+
+### Live data inventory
+
+| Dataset / table | Current rows | Interpretation |
+|---|---:|---|
+| `official_alerts` | 132 | NDMA SACHET CAP bulletins. Feed ingestion is active; each bulletin still needs its own issue/expiry and affected-area interpretation. |
+| `historical_weather` | 16,772 | NASA POWER historical daily series; gridded reference-point data, not a local rain-gauge archive. |
+| `historical_climate_observations` | 290,799 | NASA POWER, ERA5-Land, ERA5 and GISTEMP series. NOAA OISST currently contributes 0 rows. |
+| `ghcnd_daily_observations` | 44,285 | Historical Madras Minambakkam records from one station; coverage ends 24 Aug 2025. |
+| `live_observations` | 495 | 493 raw NOAA GHCNh reports plus fixed-station METAR records. Raw NOAA values without accepted source-specific QC are not treated as numeric verification observations. |
+| `forecast_predictions` | 1,248 | Stored Open-Meteo forecast vintages for Chennai and Chennai Airport; not observed weather. |
+| `forecast_archive_runs` | 26 | Forecast retrieval/archive records. |
+| `forecast_verification_results` | 8 | Actual same-station VOMM METAR comparisons added on 8 Dec; 8 forecast vintages but only 1 distinct station observation time. |
+| `india_flood_inventory` | 6,876 | Historical event records; 6,856 parseable dates and 0 verified latitude/longitude pairs. |
+| `model_comparison_runs` / `model_comparison_event_scores` | 0 / 0 | No flood-model comparison experiment or event-level score exists. |
+| `river_water_levels_raw` | 98,196 | Raw station series with review flags, repeated runs and narrow spatial coverage; not a verified discharge network. |
+| `drainage_infrastructure` | 10,256 | Mapped inventory features, not verified capacity, condition, blockage or flow measurements. |
+| `soilgrids_reference_samples` | 0 | No SoilGrids values stored; ISRIC has temporarily paused its REST API v2.0. |
+| `modis_thermal_daily` / `modis_thermal_statistics` | 68 / 520 | Old sampled thermal records with missing QC metadata; not a current QA-screened thermal series. |
+| `modis_vegetation_summary_stats` | 1,228 | Spatial provenance remains unresolved; local NDVI/EVI interpretation stays disabled. |
+| `district_flooded_area` / `district_flood_impact` | 732 / 732 | District-level summaries, not geolocated event footprints or satellite-derived inundation polygons. |
+| `dataset_ingestion_runs` | 1 | Audit-history coverage remains inadequate; new imports should continue adding explicit run records. |
+| `push_subscriptions` / push events / deliveries | 0 / 0 / 0 | The notification pipeline has no registered browser subscriptions and no demonstrated deliveries. |
+
+### Validation results — weather and flood must stay separate
+
+**Weather forecast verification is now running, but the sample is only a pilot.** The VOMM METAR from AviationWeather.gov observed at 12:30 UTC on 8 Dec 2026 was matched to eight archived Open-Meteo forecast vintages for the same airport coordinates. Forecast valid times were within 30 minutes, and forecast generation times preceded the observation. The matches span 6–48 hour lead times. The eight rows all reuse the same one METAR observation time, so they are not eight independent observations and must not be presented as a large validation sample.
+
+For those eight vintage comparisons only: temperature bias = −0.575 °C, MAE = 0.575 °C, RMSE = 0.598 °C; wind-speed bias = −0.414 km/h, MAE = 0.532 km/h, RMSE = 0.620 km/h. These are descriptive weather-model comparison statistics for one observation time. The METAR contains no rainfall amount, so precipitation verification is not calculated. They do not validate flood predictions.
+
+**Flood prediction validation remains NOT EVALUATED.** The 6,876-event inventory currently has 0 verified coordinates; there are 0 Model A/Model B comparison runs and 0 event-score rows. No flood accuracy, precision, recall, false-alarm rate, flood lead-time score or probability calibration may be claimed. Geocoding must use source-backed event coordinates or independently verified satellite/administrative event polygons; do not place invented district centroids on the map.
+
+### Security and public no-login architecture
+
+- The privileged `public.forecastra_location_drainage_context` RPC is no longer executable by `PUBLIC`, `anon` or `authenticated`; only `service_role` can execute it.
+- The public browser calls the `forecastra-drainage-context` Edge Function. It validates the exact GitHub Pages origin and publishable API key, limits request size and coordinate/radius bounds, applies a server-side request quota and uses the service role only inside the function.
+- Supabase security/performance/health warning checks returned no warning-level issues in the 8 Dec review. Informational RLS-enabled/no-policy findings on internal tables are intentional; do not solve them by adding broad public read policies.
+- The Forecast Validation Centre reads the current readiness endpoint and shows stored weather metrics, distinct observation counts and lead-time breakdowns. It keeps flood-model validation separate and lists blockers instead of showing blank charts or fabricated scores.
+- Dataset Laboratory summaries are saved locally in the browser (up to 20 summaries). They are not uploaded to an account or shared with Supabase; this preserves the public no-login design.
+- METAR verification is scheduled every 30 minutes. The NOAA GHCNh strict source-specific QC policy is unchanged.
+
+### Provider availability and retry policy
+
+- **SoilGrids:** ISRIC's official documentation says the SoilGrids REST API v2.0 has been temporarily paused. The failed request produced no rows, so the catalogue is marked unavailable and the recurring REST retry is disabled. WCS/WebDAV are the documented alternatives, but a proper raster extraction, coordinate transformation, units and provenance workflow is still needed before adding values.
+- **NOAA OISST:** the ERDDAP source is catalogued, but the FORECASTRA point-series import timed out before writing any rows. The series remains at 0 records. OISST has been removed from the all-in-one weekly ingestion batch so one slow source cannot block other imports; its explicit import action remains available for a later bounded retry.
+- **NASA GPM IMERG:** still requires authorised NASA Earthdata access and a tested product/run parser.
+- **Sentinel-1 / Sentinel-2:** source catalogue entries are not proof of ingested acquisitions or flood boundaries. No verified assets or inundation polygons are currently present.
+- **Direct IMD / CWC / INCOIS feeds:** official portals are linked, but direct ingestion remains unconfigured. The NDMA SACHET CAP feed is the active official-warning integration.
+- A source registered in the catalogue must not be labelled “available” until records, date range, units, spatial coverage and provenance are checked after ingestion.
 
 ## Official warning sources
 
@@ -21,9 +74,9 @@ Last reviewed: 6 December 2026
 
 SACHET is NDMA's CAP-based public warning portal and disseminates alerts from warning-generating agencies. A SACHET CAP link is therefore a genuine official bulletin source, while the agency portal link provides the original authority context. Do not label a general portal home page as the exact bulletin.
 
-## Data coverage observed in Supabase
+## Historical data coverage snapshot — 6 December 2026
 
-These are database counts observed during this review, not claims that every dataset is live or complete.
+The following table is retained as an earlier audit snapshot. It is not the current live count; use the 8 December verified-state section above for current rows.
 
 | Dataset / table | Rows | Coverage / limitation |
 |---|---:|---|
@@ -51,10 +104,10 @@ These are database counts observed during this review, not claims that every dat
 
 ## Flood page interpretation and completeness
 
-- The rainfall/wind display is descriptive weather context only. It does not calculate a weighted flood score, flood probability, flood depth, or a low/moderate/high flood class.
+- The Flood Intelligence page calculates a preliminary 0–100 rainfall-trigger screening index using an experimental weighted combination of a 24-hour rainfall component (75%) and an hourly rainfall-burst component (25%). It is a heuristic screening index, not a flood probability, calibrated forecast, flood depth or street-level inundation product. Its class bands are not validated against held-out flood events.
 - Previous 24-hour precipitation is an Open-Meteo gridded recent-weather estimate; next 72-hour precipitation is a forecast-grid accumulation; the peak wind context covers the next 120 hours. These are not local rain-gauge readings.
 - Hourly precipitation and wind windows are displayed as numeric totals/extrema only when all expected hourly values are present (24/24, 72/72 and 120/120). Null or blank values are not coerced to zero; incomplete windows are withheld and accompanied by valid-hour coverage counts.
-- Elevation is displayed as geographic context only and is not part of a flood calculation.
+- Elevation is displayed as geographic context only and is not part of the screening score. Modelled soil-moisture context is not a field probe. The current heuristic does not route runoff through a catchment or use verified drainage capacity, river danger levels, tide/surge or local flood-depth observations.
 - Flood-model validation remains NOT DEMONSTRATED: there are no geocoded historical flood events or held-out Model A / Model B event scores in the audited database snapshot. This page must not be used as an operational flood warning or decision tool.
 
 ## Warning acceptance checks
@@ -72,9 +125,10 @@ These are database counts observed during this review, not claims that every dat
 ## Targeted thermal / NOAA / IMERG re-audit — 6 December 2026
 
 - **MODIS Terra/Aqua thermal archive:** 68 rows, dated 4 November–31 December 2015. The stored `lst_day` / `lst_night` values are physical Kelvin summaries (approximately 285–308 K), not raw uint16 digital numbers; the app converts K to °C once and does not multiply by the product's 0.02 scale factor again. All 68 day QC and all 68 night QC fields are null. Original file metadata says the values are means of valid sampled pixels for tile H25V07, not a complete raster. The chart is explicitly exploratory and not QA-screened; the table preserves original units and missing QC.
-- **NOAA GHCNh Chennai station:** 343 stored fixed-station reports in the reviewed snapshot, from 25 November–2 December 2026. All 343 have raw source code 413 METAR values, while accepted temperature, wind and humidity columns are empty and source quality flags are null. The source-specific QC allowlist is intentionally unchanged; no raw METAR value is promoted into verification columns. The Data Laboratory now renders a bounded raw-context series through the server-side Edge Function, with UTC times and explicit QC warnings. This is not live weather or forecast verification.
+- **NOAA GHCNh Chennai station:** this was a 6 December snapshot of raw reports; the 8 December live audit contains 493 NOAA GHCNh reports in `live_observations`, still distinct from fixed-station AviationWeather.gov METAR. The source-specific QC allowlist is unchanged; raw values without accepted quality codes are not promoted into numeric forecast verification. The separate METAR workflow can verify forecast temperature and wind only when a fixed-station report and same-station archived forecast match.
 - **NASA GPM IMERG:** catalogue key `nasa-gpm-imerg` is `auth_required`; `last_verified_at` and `last_ingested_at` are null. No IMERG observation table or ingested IMERG file was present. The global time-series chart stays empty until genuine V07B files are imported. The separate Chennai chart is derived from NASA POWER daily precipitation and is not IMERG. IMERG has Early (minimum about 4 h), Late (minimum about 12 h; commonly about 14 h processing) and Final (about 3.5 months) runs; preserve run/version and distinguish rate (mm h⁻¹) from accumulation (mm).
 - **Remaining prerequisite:** configure an authorised NASA Earthdata credential in Supabase Edge Function secrets, then implement and test a named IMERG run/region/file parser before claiming GPM data coverage.
+- **SoilGrids:** ISRIC's REST API v2.0 is currently documented as temporarily paused. FORECASTRA has no SoilGrids rows. The automatic retry is disabled pending a WCS/WebDAV-based extraction workflow.
 
 
 ## Environmental Intelligence Lab implementation — 6 December 2026
@@ -89,7 +143,7 @@ The intelligence workspace adds the following pages while preserving the main we
 - Landslide Susceptibility Screening: shows rainfall forecast context and explicitly reports missing terrain, soil, geology, land-cover and independently labelled landslide data. It does not calculate susceptibility probability.
 - River Intelligence: bounded query of stored Tamil Nadu raw water-level records with timestamps and source review flags. No generic danger threshold is inferred.
 - Multi-Hazard Interaction: documents the evidence chain to support research; no calibrated cascading-hazard predictor is claimed.
-- Forecast Validation Centre: reports stored forecast vintages, matched verification pairs, and model comparison coverage. MAE/RMSE and hazard classification metrics remain withheld when no accepted pairs/scores exist.
+- Forecast Validation Centre: calculates weather-variable bias/MAE/RMSE from stored time-matched comparisons, shows unique observation times and forecast lead hours, and adds a sample-size warning. The current pilot has 8 forecast-vintage matches from one VOMM observation time. Flood metrics remain NOT EVALUATED until geocoded independent event labels and held-out Model A/Model B scores exist.
 - Infrastructure Intelligence / Environmental Digital Twin: displays nearby waterway/water-body source vertices and drainage inventory counts using server-side access. Vertices are not connected into inferred river or drainage networks; road, bridge and population layers remain unconnected.
 - What-If Scenario Lab: performs transparent rainfall-total arithmetic only. It does not estimate flood/landslide probability or operational risk.
 - Interactive Timeline: groups the stored NASA POWER Chennai reference series into monthly temperature means and precipitation totals.
@@ -99,7 +153,7 @@ The intelligence workspace adds the following pages while preserving the main we
 
 - GPM IMERG remains unavailable until authenticated product ingestion is completed and verified. No IMERG values or graphs are fabricated.
 - The 68-row MODIS LST archive remains identified as sampled tile-level summary data with missing QC fields; it is not promoted to full-area thermal coverage.
-- Forecast validation remains not evaluated: 480 forecast prediction rows and 10 archive runs exist, but `forecast_verification_results` has 0 accepted pairs, `model_comparison_runs` has 0 runs and `model_comparison_event_scores` has 0 scores. Do not show accuracy or event-classification metrics until independently sourced matches and held-out labels exist.
+- This 6 December historical snapshot had no accepted forecast-verification pairs. The 8 December update records 8 forecast-vintage matches to one VOMM METAR observation time for weather-only pilot metrics. Flood-model validation remains not evaluated: there are still 0 geocoded flood events, 0 comparison runs and 0 event-score rows. Do not use weather-station scores as flood-model validation.
 - The 6,876-row India Flood Inventory is historical event inventory data. Point markers do not represent a flood footprint.
 - NOAA raw station reports remain separate from QC-eligible numeric observations.
 - Supabase service-role access is confined to the server-side Edge Function; no secret key is added to browser JavaScript.
