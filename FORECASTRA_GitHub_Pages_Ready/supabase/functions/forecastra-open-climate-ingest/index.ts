@@ -1666,6 +1666,7 @@ Deno.serve(async (req: Request) => {
         async () => await ingestEra5Daily(db),
         async () => await ingestEra5Land(db),
         async () => await ingestMarineModel(db),
+        async () => await ingestNoaaOisst(db),
         async () => await ingestNoaaGhcnDaily(db),
         async () => await ingestWorldPopTamilNaduExposure(db),
       ];
