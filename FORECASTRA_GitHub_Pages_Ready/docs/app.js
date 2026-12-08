@@ -4391,18 +4391,6 @@ function renderNoaaRawReportCharts(station) {
     '<div id="scientificReportStatus" class="info-strip">Loading evidence counts for this report…</div><div id="scientificReportMetrics"></div><div class="two-col"><section class="content-card"><h3>REPORT CONTENT</h3><div class="intel-list"><div><strong>Selected location</strong><span>'+escapeHTML(state.location.name)+' · '+state.location.lat.toFixed(4)+', '+state.location.lon.toFixed(4)+'</span></div><div><strong>Forecast context</strong><span>Selected-location forecast if loaded</span></div><div><strong>Evidence quality</strong><span>Source status and missing-data notes</span></div><div><strong>Research limitations</strong><span>Modelled vs observed values, QC and validation coverage</span></div></div><div class="report-actions" style="margin-top:16px"><button class="primary-btn" id="exportJson">Export JSON report</button><button class="secondary-btn" id="printReport">Print / Save as PDF</button></div></section><section class="content-card"><h3>REPORT STANDARD</h3><ul class="intel-bullets"><li>Include provider, retrieval time, valid time and units.</li><li>Describe transformations and aggregation methods.</li><li>Show missing records and incomplete quality flags.</li><li>Separate official bulletins from experimental outputs.</li><li>Never present an unvalidated model output as an official forecast.</li></ul></section></div>';
   }
 
-  async function loadValidationCentre(){
-    const status=$('validationStatus'),metrics=$('validationMetrics'),weather=$('weatherValidationDetails'),hazard=$('hazardValidationDetails'),tables=$('validationTables');if(!status||!metrics)return;
-    status.textContent='Reading forecast and verification archive counts…';
-    try{
-      const data=await callIntelligenceHub('status'),s=data.summary||{};
-      metrics.innerHTML='<div class="metric-grid">'+metric('ARCHIVED FORECAST ROWS',s.archivedForecastRows||0,'','Forecast vintages stored')+metric('ARCHIVE RUNS',s.forecastArchiveRuns||0,'','Scheduled / requested runs')+metric('VERIFICATION PAIRS',s.verifiedForecastPairs||0,'','Accepted forecast-reference matches')+metric('HAZARD EXPERIMENTS',s.modelComparisonRuns||0,'','Comparison runs recorded')+metric('EVENT SCORE ROWS',s.modelComparisonEventScores||0,'','Independently labelled events')+'</div>';
-      weather.innerHTML=(Number(s.verifiedForecastPairs||0)>0?'<p>Stored validation pairs exist. Verify match tolerance, observation source, missingness and time alignment before computing metrics.</p>':'<p><strong>No accepted forecast/observation pairs are stored.</strong> Temperature, precipitation and wind MAE/RMSE are therefore not reported.</p>');
-      hazard.innerHTML=(Number(s.modelComparisonRuns||0)>0&&Number(s.modelComparisonEventScores||0)>0?'<p>Experiment data exists. Review held-out periods, labels and source independence before interpreting results.</p>':'<p><strong>Model A vs Model B: NOT EVALUATED.</strong> No comparison runs or event score rows are available. Precision, recall, false-alarm rates and lead time are withheld.</p>');
-      tables.innerHTML='<section class="content-card"><h3>VALIDATION READINESS</h3><div class="intel-list"><div><strong>Forecast verification</strong><span>'+Number(s.verifiedForecastPairs||0)+' matched pairs · metrics withheld until pairs exist</span></div><div><strong>Hazard event evaluation</strong><span>'+Number(s.modelComparisonEventScores||0)+' event scores</span></div><div><strong>Model comparison</strong><span>'+Number(s.modelComparisonRuns||0)+' experiment runs</span></div></div></section>';
-      status.textContent='Database counts checked '+new Date(data.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST. Empty validation tables mean not evaluated, not zero error.';
-    }catch(error){status.innerHTML='<span class="warning-text">Could not read validation counts: '+escapeHTML(error?.message||String(error))+'</span>';}
-  }
   async function loadEventIntelligence(){
     const status=$('eventIntelligenceStatus'),metrics=$('eventIntelligenceMetrics'),sources=$('eventIntelligenceSources'),table=$('eventIntelligenceTable');
     if(!status)return;
@@ -5210,7 +5198,6 @@ function renderNoaaRawReportCharts(station) {
     };
   }
   function bindIntelligencePageEvents(){
-    $('refreshValidation')?.addEventListener('click',loadValidationCentre);
     $('refreshEventIntelligence')?.addEventListener('click',loadEventIntelligence);
     $('refreshWeatherRadar')?.addEventListener('click',()=>renderPage());
     $('refreshEnsemble')?.addEventListener('click',loadEnsembleModels);
@@ -5225,7 +5212,6 @@ function renderNoaaRawReportCharts(station) {
     $('runRainScenario')?.addEventListener('click',calculateRainScenario);
     ['scenarioRainBase','scenarioRainChange','scenarioDurationHours','scenarioAreaHa','scenarioRunoffC'].forEach(id=>$(id)?.addEventListener('input',calculateRainScenario));
     document.querySelectorAll('[data-open-intel]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.openIntel)));
-    if(state.page==='Forecast Validation Centre')loadValidationCentre();
     if(state.page==='Event Intelligence')loadEventIntelligence();
     if(state.page==='Weather Radar')loadWeatherRadar();
     if(state.page==='Ensemble Forecasting')loadEnsembleModels();
