@@ -6488,7 +6488,15 @@ ${weatherReportHtml(d)}
           .gt('expires_at',now).neq('cap_msg_type','Cancel')
           .order('issued_at',{ascending:false}).limit(12);
         if(currentAlerts.error) throw currentAlerts.error;
-        databaseContext.officialAlerts=(currentAlerts.data||[]).map(item=>({...item,recordStatus:'CAP Actual · expiry in future'}));
+        databaseContext.officialAlerts=(currentAlerts.data||[]).slice(0,8).map(item=>({
+          source_agency:item.source_agency,hazard_type:item.hazard_type,severity:item.severity,
+          headline:String(item.headline||'').slice(0,280),description:String(item.description||'').slice(0,420),
+          affected_area:item.affected_area,issued_at:item.issued_at,expires_at:item.expires_at,
+          source_url:item.source_url,urgency:item.urgency,certainty:item.certainty,
+          cap_status:item.cap_status,cap_msg_type:item.cap_msg_type,source_sender:item.source_sender,
+          original_instruction:String(item.original_instruction||'').slice(0,420),
+          recordStatus:'CAP Actual · expiry in future'
+        }));
         databaseContext.officialAlertStatus='query succeeded · '+databaseContext.officialAlerts.length+' matching records · limited query, not a complete national inventory';
       } catch(error) {
         databaseContext.officialAlertStatus='query failed · '+String(error?.message||error).slice(0,180);
@@ -6589,7 +6597,7 @@ ${weatherReportHtml(d)}
       columnProfiles:Object.fromEntries(Object.entries(dataset.columnProfiles||{}).slice(0,20)),
       numericSummary:Object.fromEntries(Object.entries(dataset.summary||{}).slice(0,20)),
       weatherReport:classifyWeatherDataset(dataset),
-      sampleRows:(dataset.rows||[]).slice(0,8).map(row=>Object.fromEntries(Object.entries(row).slice(0,20)))
+      sampleRows:(dataset.rows||[]).slice(0,5).map(row=>Object.fromEntries(Object.entries(row).slice(0,20)))
     }:null;
 
     const moduleEvidence={
@@ -6637,8 +6645,8 @@ ${weatherReportHtml(d)}
         offlineCache:!!state.hazardOffline,
         globalHazardSources:(state.hazardSources||[]).slice(0,12),
         globalEventSources:(state.eventIntelData?.sources||[]).slice(0,12),
-        records:hazardRecords.slice(0,12).map(row=>({title:row.title,hazard:row.hazard,source:row.source,severity:row.severity,area:row.area,issuedAt:row.issuedAt,url:row.url}))
-          .concat(globalEventRecords.slice(0,8).map(row=>({title:row.title,hazard:row.hazard,source:row.source,severity:row.severity,area:row.area,issuedAt:row.issuedAt,url:row.url})))
+        records:hazardRecords.slice(0,8).map(row=>({title:row.title,hazard:row.hazard,source:row.source,severity:row.severity,area:row.area,issuedAt:row.issuedAt,url:row.url}))
+          .concat(globalEventRecords.slice(0,5).map(row=>({title:row.title,hazard:row.hazard,source:row.source,severity:row.severity,area:row.area,issuedAt:row.issuedAt,url:row.url})))
       },
       riverObservations:{
         status:databaseContext.riverStatus,source:'Supabase river_water_levels_raw · observed river levels, metres',
@@ -6648,8 +6656,8 @@ ${weatherReportHtml(d)}
         status:floodData?.inventoryCount!=null?'historical inventory queried · '+floodData.inventoryCount+' records':state.floodIntelData?'cached in application state':'not queried',
         source:'Supabase india_flood_inventory and district summaries · historical outcomes, not live inundation',
         inventoryCount:floodData?.inventoryCount??null,geocodedCount:floodData?.geocodedCount??null,ungeocodedCount:floodData?.ungeocodedCount??null,
-        events:(floodData?.events||[]).slice(0,16),districtArea:(floodData?.districtArea||[]).slice(0,8),
-        districtImpact:(floodData?.districtImpact||[]).slice(0,8),note:floodData?.note||null
+        events:(floodData?.events||[]).slice(0,16),districtArea:(floodData?.districtArea||[]).slice(0,5),
+        districtImpact:(floodData?.districtImpact||[]).slice(0,5),note:floodData?.note||null
       },
       infrastructureAndDrainage:{
         status:infrastructureData?.location?'nearby records queried':'not queried',
@@ -6660,9 +6668,9 @@ ${weatherReportHtml(d)}
         drainageInventoryCount:infrastructureData?.drainageRecords??null,
         osmStatus:infrastructureData?.osmStatus||'not queried',
         osmCheckedAt:infrastructureData?.osmCheckedAt||null,
-        waterways:(infrastructureData?.waterways||[]).slice(0,12),
-        waterBodies:(infrastructureData?.waterBodies||[]).slice(0,12),
-        osmFeatures:(infrastructureData?.osmFeatures||[]).slice(0,12),
+        waterways:(infrastructureData?.waterways||[]).slice(0,8),
+        waterBodies:(infrastructureData?.waterBodies||[]).slice(0,8),
+        osmFeatures:(infrastructureData?.osmFeatures||[]).slice(0,8),
         note:infrastructureData?.note||null
       },
       liveWeatherStations:{
@@ -6686,7 +6694,7 @@ ${weatherReportHtml(d)}
       },
       climateHistory:{
         status:historicalClimate.status,source:'Supabase historical_climate_observations · gridded reanalysis/model datasets',
-        records:historicalClimate.records
+        records:historicalClimate.records.slice(0,18)
       },
       satelliteAndEarthObservation:{
         status:state.thermalImageStatus||'satellite view not loaded',
@@ -6708,11 +6716,11 @@ ${weatherReportHtml(d)}
       historicalDataCatalogue:{
         status:catalogData?'database catalogue queried':'not queried',
         summary,
-        datasets:(catalogData?.datasets||[]).slice(0,24).map(row=>({
+        datasets:(catalogData?.datasets||[]).slice(0,14).map(row=>({
           title:row.title||row.dataset_key,provider:row.provider,status:row.status,
           integrationStatus:row.integration_status,spatialCoverage:row.spatial_coverage,
           temporalStart:row.temporal_start,temporalEnd:row.temporal_end,
-          qualityNotes:row.quality_notes
+          qualityNotes:String(row.quality_notes||'').slice(0,220)
         }))
       },
       uploadedDataset:{
@@ -6733,7 +6741,8 @@ ${weatherReportHtml(d)}
       },
       officialAlerts:{
         status:databaseContext.officialAlertStatus,source:'Stored CAP Actual records with future expiry; limited query',
-        records:databaseContext.officialAlerts
+        recordCount:databaseContext.officialAlerts.length,
+        latestIssue:databaseContext.officialAlerts[0]?.issued_at||null
       },
       multiHazardWorkspace:{
         status:state.multiHazardEvidence?'evidence workspace previously assembled':'not assembled in this session',
@@ -6781,6 +6790,22 @@ ${weatherReportHtml(d)}
         'Do not turn event records, model output or screening indicators into official evacuation instructions. Direct current emergency questions to the responsible government authority.'
       ]
     };
+    // Keep the structured context comfortably below the Edge Function's
+    // 22 KB prompt budget and the request body's 48 KB safety limit.
+    const contextSize=()=>new TextEncoder().encode(JSON.stringify(result)).length;
+    const trimSteps=[
+      ()=>{result.moduleEvidence.historicalDataCatalogue.datasets=result.moduleEvidence.historicalDataCatalogue.datasets.slice(0,8);},
+      ()=>{result.moduleEvidence.disasterAndGlobalEvents.records=result.moduleEvidence.disasterAndGlobalEvents.records.slice(0,6);},
+      ()=>{result.moduleEvidence.floodInventory.events=result.moduleEvidence.floodInventory.events.slice(0,5);},
+      ()=>{result.moduleEvidence.infrastructureAndDrainage.waterways=result.moduleEvidence.infrastructureAndDrainage.waterways.slice(0,4);result.moduleEvidence.infrastructureAndDrainage.waterBodies=result.moduleEvidence.infrastructureAndDrainage.waterBodies.slice(0,4);result.moduleEvidence.infrastructureAndDrainage.osmFeatures=result.moduleEvidence.infrastructureAndDrainage.osmFeatures.slice(0,4);},
+      ()=>{result.moduleEvidence.climateHistory.records=result.moduleEvidence.climateHistory.records.slice(0,8);},
+      ()=>{result.moduleEvidence.cycloneTracking.records=result.moduleEvidence.cycloneTracking.records.slice(0,6);},
+      ()=>{result.moduleEvidence.officialAlerts.recordCount=result.moduleEvidence.officialAlerts.recordCount;databaseContext.officialAlerts=databaseContext.officialAlerts.slice(0,4);},
+      ()=>{if(result.moduleEvidence.uploadedDataset.data)result.moduleEvidence.uploadedDataset.data.sampleRows=result.moduleEvidence.uploadedDataset.data.sampleRows.slice(0,2);},
+      ()=>{result.moduleEvidence.riverObservations.records=result.moduleEvidence.riverObservations.records.slice(0,6);},
+      ()=>{result.moduleEvidence.ensembleForecasting.models=result.moduleEvidence.ensembleForecasting.models.slice(0,2);}
+    ];
+    for(const trim of trimSteps){if(contextSize()<=18000)break;trim();}
     return result;
   }
 
@@ -6910,7 +6935,7 @@ ${weatherReportHtml(d)}
       setThinkingStage('Cross-checking '+(connectedModules.length?connectedModules.join(', '):'available')+' evidence across modules…',2);
       const graphSpec=wantsGraph?buildRequestedResearchGraph(question):null;
       setThinkingStage('Generating an evidence-linked explanation…',3);
-      const data=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:aiQuestion,context,history:state.chat.slice(-9,-1).map(item=>({role:item.role,content:item.content.slice(0,2500)}))})});
+      const data=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:aiQuestion,context,history:state.chat.slice(-5,-1).map(item=>({role:item.role,content:item.content.slice(0,900)}))})});
       pending.classList.remove('thinking-bubble');
       state.activeAIProvider=data.provider||'groq';
       state.config.groqConfigured=state.activeAIProvider==='groq';
