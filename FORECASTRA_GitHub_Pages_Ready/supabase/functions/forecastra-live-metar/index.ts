@@ -25,6 +25,43 @@ const CORS_HEADERS = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: CORS_HEADERS });
 
+function getPublishableKeys(): string[] {
+  const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.filter((value): value is string => typeof value === "string" && value.length > 0);
+      }
+      if (parsed && typeof parsed === "object") {
+        return Object.values(parsed).filter((value): value is string =>
+          typeof value === "string" && value.length > 0
+        );
+      }
+    } catch {
+      console.error("Could not parse SUPABASE_PUBLISHABLE_KEYS.");
+    }
+  }
+  return [
+    Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "",
+    Deno.env.get("SUPABASE_ANON_KEY") || "",
+  ].filter(Boolean);
+}
+
+function constantTimeMatch(candidate: string, expected: string): boolean {
+  if (!candidate || candidate.length !== expected.length) return false;
+  let difference = 0;
+  for (let index = 0; index < candidate.length; index++) {
+    difference |= candidate.charCodeAt(index) ^ expected.charCodeAt(index);
+  }
+  return difference === 0;
+}
+
+function hasValidPublishableKey(req: Request): boolean {
+  const supplied = req.headers.get("apikey") || "";
+  return getPublishableKeys().some((key) => constantTimeMatch(supplied, key));
+}
+
 function finite(value: unknown): number | null {
   if (value === null || value === undefined || value === "") return null;
   const number = Number(value);
@@ -54,6 +91,103 @@ async function checkRateLimit(db: ReturnType<typeof createClient>, ip: string) {
   });
   if (error) throw new Error("Could not verify the station request limit.");
   return data === true;
+}
+
+async function verifyMetarForecasts(
+  db: ReturnType<typeof createClient>,
+  observationId: number,
+  observedAt: string,
+  temperatureC: number | null,
+  windSpeedKmh: number | null,
+) {
+  if (temperatureC === null && windSpeedKmh === null) {
+    return { added: 0, status: "no_comparable_station_variables" };
+  }
+  const observedMs = new Date(observedAt).getTime();
+  if (!Number.isFinite(observedMs)) return { added: 0, status: "invalid_observation_time" };
+
+  // Match only hourly forecasts from the same fixed station coordinates and
+  // only vintages generated before the station reported the observation.
+  const lower = new Date(observedMs - 30 * 60 * 1000).toISOString();
+  const upper = new Date(observedMs + 30 * 60 * 1000).toISOString();
+  const { data: candidates, error: forecastError } = await db
+    .from("forecast_predictions")
+    .select("id,location_name,forecast_for,generated_at,forecast_lead_hours,archive_run_id,temperature_c,wind_speed_kmh")
+    .eq("provider", "Open-Meteo")
+    .eq("latitude", STATION.latitude)
+    .eq("longitude", STATION.longitude)
+    .gte("forecast_for", lower)
+    .lte("forecast_for", upper)
+    .lt("generated_at", observedAt)
+    .order("generated_at", { ascending: true })
+    .limit(500);
+  if (forecastError) throw new Error("Could not find same-station hourly forecast vintages for METAR verification.");
+
+  // At most one nearest valid hour per archived forecast run; this avoids scoring
+  // the same METAR twice against two adjacent hours when both are exactly 30 min away.
+  const nearestByRun = new Map<string, any>();
+  for (const forecast of candidates ?? []) {
+    const runKey = String(forecast.archive_run_id || forecast.generated_at);
+    const delta = Math.abs(new Date(forecast.forecast_for).getTime() - observedMs);
+    const current = nearestByRun.get(runKey);
+    const currentDelta = current
+      ? Math.abs(new Date(current.forecast_for).getTime() - observedMs)
+      : Number.POSITIVE_INFINITY;
+    if (!current || delta < currentDelta ||
+        (delta === currentDelta && forecast.forecast_for < current.forecast_for)) {
+      nearestByRun.set(runKey, forecast);
+    }
+  }
+  const forecasts = Array.from(nearestByRun.values());
+  if (!forecasts.length) return { added: 0, status: "no_same_station_forecast_within_30_minutes" };
+
+  const forecastIds = forecasts.map((row) => row.id);
+  const { data: already, error: alreadyError } = await db
+    .from("forecast_verification_results")
+    .select("forecast_prediction_id")
+    .in("forecast_prediction_id", forecastIds);
+  if (alreadyError) throw new Error("Could not check prior METAR verification records.");
+  const verifiedIds = new Set((already ?? []).map((row) => row.forecast_prediction_id));
+
+  const rows = forecasts.filter((forecast) => !verifiedIds.has(forecast.id)).map((forecast) => {
+    const temperatureError = temperatureC !== null && finite(forecast.temperature_c) !== null
+      ? Number(forecast.temperature_c) - temperatureC : null;
+    const windError = windSpeedKmh !== null && finite(forecast.wind_speed_kmh) !== null
+      ? Number(forecast.wind_speed_kmh) - windSpeedKmh : null;
+    const generatedMs = new Date(forecast.generated_at).getTime();
+    const leadHours = finite(forecast.forecast_lead_hours) ??
+      (Number.isFinite(generatedMs) ? Math.max(0, Math.round((new Date(forecast.forecast_for).getTime() - generatedMs) / 3_600_000)) : null);
+    const minutes = Math.abs(new Date(forecast.forecast_for).getTime() - observedMs) / 60_000;
+    return {
+      forecast_prediction_id: forecast.id,
+      observation_id: observationId,
+      location_name: forecast.location_name,
+      reference_provider: "AviationWeather.gov METAR · VOMM",
+      matched_within_minutes: Number(minutes.toFixed(2)),
+      temperature_error_c: temperatureError,
+      temperature_abs_error_c: temperatureError === null ? null : Math.abs(temperatureError),
+      precipitation_error_mm: null,
+      precipitation_abs_error_mm: null,
+      wind_speed_error_kmh: windError,
+      wind_speed_abs_error_kmh: windError === null ? null : Math.abs(windError),
+      forecast_lead_hours: leadHours,
+      forecast_generated_at: forecast.generated_at,
+      forecast_valid_at: forecast.forecast_for,
+      quality_note: "Fixed ICAO station VOMM decoded METAR from AviationWeather.gov. The nearest hourly Open-Meteo valid time is within 30 minutes; only temperature and wind explicitly reported by the station are compared. METAR station verification is weather-model evidence, not flood-event validation or certified ground truth.",
+    };
+  }).filter((row) =>
+    row.temperature_abs_error_c !== null || row.wind_speed_abs_error_kmh !== null
+  );
+
+  if (!rows.length) return { added: 0, status: "no_comparable_forecast_variables" };
+  const { error: insertError } = await db.from("forecast_verification_results").insert(rows);
+  if (insertError && insertError.code !== "23505") {
+    throw new Error("Could not save METAR forecast verification records.");
+  }
+  return {
+    added: insertError ? 0 : rows.length,
+    status: insertError ? "duplicate_verification_already_exists" : "same_station_metar_comparison",
+  };
 }
 
 function toClientReport(row: Record<string, unknown>) {
@@ -86,6 +220,7 @@ Deno.serve(async (req: Request) => {
   }
   if (req.method !== "POST") return json({ error: "Use POST for live METAR requests." }, 405);
   if (origin !== ORIGIN) return json({ error: "Origin is not allowed." }, 403);
+  if (!hasValidPublishableKey(req)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
 
   let body: Record<string, unknown>;
   try {
@@ -118,13 +253,24 @@ Deno.serve(async (req: Request) => {
       const report = raw.report && typeof raw.report === "object"
         ? toClientReport(raw.report as Record<string, unknown>)
         : null;
-      if (report) return json({
-        ok: true,
-        cached: true,
-        stored: true,
-        checkedAt: new Date().toISOString(),
-        report,
-      });
+      if (report) {
+        let verification = { added: 0, status: "cached_report_without_new_matches" };
+        if (cached.id && cached.observed_at) {
+          verification = await verifyMetarForecasts(
+            db, Number(cached.id), String(cached.observed_at),
+            finite(cached.temperature_c), finite(cached.wind_speed_kmh),
+          );
+        }
+        return json({
+          ok: true,
+          cached: true,
+          stored: true,
+          checkedAt: new Date().toISOString(),
+          report,
+          verificationMatchesAdded: verification.added,
+          verificationStatus: verification.status,
+        });
+      }
     }
 
     if (!await checkRateLimit(db, ip)) {
@@ -228,10 +374,20 @@ Deno.serve(async (req: Request) => {
         report,
       },
     };
-    const { error: writeError } = await db
+    const { data: savedObservation, error: writeError } = await db
       .from("live_observations")
-      .upsert(observation, { onConflict: "location_name,provider,observed_at" });
-    if (writeError) throw new Error("Could not save the live VOMM METAR.");
+      .upsert(observation, { onConflict: "location_name,provider,observed_at" })
+      .select("id,observed_at")
+      .single();
+    if (writeError || !savedObservation) throw new Error("Could not save the live VOMM METAR.");
+
+    const verification = await verifyMetarForecasts(
+      db,
+      Number(savedObservation.id),
+      String(savedObservation.observed_at),
+      observation.temperature_c,
+      observation.wind_speed_kmh,
+    );
 
     return json({
       ok: true,
@@ -242,6 +398,8 @@ Deno.serve(async (req: Request) => {
       source: "AviationWeather.gov Data API · METAR",
       freshnessMinutes: Math.max(0, Math.round(ageMinutes)),
       referenceQuality: observation.reference_quality,
+      verificationMatchesAdded: verification.added,
+      verificationStatus: verification.status,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Live station request failed.";
