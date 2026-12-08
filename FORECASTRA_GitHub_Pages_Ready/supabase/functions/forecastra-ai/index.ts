@@ -12,6 +12,26 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: corsHeaders });
 
+function getPublishableKeys(): string[] {
+  const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.filter((value): value is string => typeof value === "string" && value.length > 0);
+      if (parsed && typeof parsed === "object") return Object.values(parsed).filter((value): value is string => typeof value === "string" && value.length > 0);
+    } catch { console.error("Could not parse SUPABASE_PUBLISHABLE_KEYS."); }
+  }
+  return [Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "", Deno.env.get("SUPABASE_ANON_KEY") || ""].filter(Boolean);
+}
+function hasValidPublishableKey(req: Request): boolean {
+  const supplied = req.headers.get("apikey") || "";
+  return getPublishableKeys().some((expected) => {
+    if (!supplied || supplied.length !== expected.length) return false;
+    let difference = 0;
+    for (let index = 0; index < expected.length; index++) difference |= supplied.charCodeAt(index) ^ expected.charCodeAt(index);
+    return difference === 0;
+  });
+}
 async function sha256(value: string): Promise<string> {
   const bytes = new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -19,15 +39,20 @@ async function sha256(value: string): Promise<string> {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method === "OPTIONS") {
+    if (req.headers.get("origin") !== "https://muhamadroshan07-coder.github.io") return new Response("Origin is not allowed.", { status: 403, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
   if (req.method !== "POST") return json({ error: "Use POST for AI requests." }, 405);
+  if (req.headers.get("origin") !== "https://muhamadroshan07-coder.github.io") return json({ error: "Origin is not allowed." }, 403);
+  if (!hasValidPublishableKey(req)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !serviceKey) return json({ error: "The secure AI service is missing its database configuration." }, 503);
   // Provider keys are checked independently below. Missing Groq must not block OpenRouter fallback.
 
-  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const forwarded = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const client = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   try {
     const ipHash = await sha256(forwarded);
