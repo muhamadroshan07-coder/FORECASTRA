@@ -377,6 +377,49 @@ async function readinessStatus(db: ReturnType<typeof createClient>) {
     count("model_comparison_event_scores"),
   ]);
 
+  const { data: verificationRows, error: verificationError } = await db
+    .from("forecast_verification_results")
+    .select("reference_provider,temperature_error_c,wind_speed_error_kmh,precipitation_error_mm,verified_at,quality_note")
+    .order("verified_at", { ascending: false })
+    .limit(10_000);
+  if (verificationError) throw new Error("Could not load matched forecast-verification records.");
+
+  const summarizeError = (rows: any[], field: string) => {
+    const values = rows.map((row) => finite(row[field])).filter((value): value is number => value !== null);
+    if (!values.length) return { samples: 0, bias: null, mae: null, rmse: null };
+    const bias = values.reduce((sum, value) => sum + value, 0) / values.length;
+    const mae = values.reduce((sum, value) => sum + Math.abs(value), 0) / values.length;
+    const rmse = Math.sqrt(values.reduce((sum, value) => sum + value * value, 0) / values.length);
+    return {
+      samples: values.length,
+      bias: Number(bias.toFixed(4)),
+      mae: Number(mae.toFixed(4)),
+      rmse: Number(rmse.toFixed(4)),
+    };
+  };
+  const groups = new Map<string, any[]>();
+  for (const row of verificationRows ?? []) {
+    const provider = String(row.reference_provider || "Unknown reference");
+    const group = groups.get(provider) ?? [];
+    group.push(row);
+    groups.set(provider, group);
+  }
+  const providerMetrics = Array.from(groups.entries()).map(([provider, rows]) => ({
+    provider,
+    matchedForecastRows: rows.length,
+    temperature: summarizeError(rows, "temperature_error_c"),
+    precipitation: summarizeError(rows, "precipitation_error_mm"),
+    wind: summarizeError(rows, "wind_speed_error_kmh"),
+    latestVerifiedAt: rows.map((row) => row.verified_at).filter(Boolean).sort().at(-1) ?? null,
+    qualityNote: String(rows.find((row) => row.quality_note)?.quality_note || "").slice(0, 420),
+  })).sort((a, b) => b.matchedForecastRows - a.matchedForecastRows);
+  const totalVerificationRows = await count("forecast_verification_results");
+  const latestVerificationAt = (verificationRows ?? [])
+    .map((row) => row.verified_at)
+    .filter(Boolean)
+    .sort()
+    .at(-1) ?? null;
+
   return {
     checkedAt: new Date().toISOString(),
     station: {
@@ -406,6 +449,29 @@ async function readinessStatus(db: ReturnType<typeof createClient>) {
         ? "records_exist_review_required"
         : "not_evaluated",
       explanation: "Weather-station forecast checks are not flood-event validation. A fair flood comparison still needs spatially resolved event labels and predictions from both models on the same held-out events.",
+    },
+    forecastValidation: {
+      totalMatchedForecastRows: totalVerificationRows,
+      rowsReadForMetrics: (verificationRows ?? []).length,
+      latestVerifiedAt: latestVerificationAt,
+      metricsByReferenceProvider: providerMetrics,
+      note: "Bias, MAE and RMSE are computed only from stored time-matched forecast/observation error rows. They describe weather variables, not flood predictions.",
+    },
+    floodValidation: {
+      status: geocodedFloodEvents > 0 && modelRuns > 0 && modelEventScores > 0
+        ? "records_exist_review_required" : "not_evaluated",
+      inventoryEvents: floodEvents,
+      dateParseableEvents: datedFloodEvents,
+      geocodedEvents: geocodedFloodEvents,
+      comparisonRuns: modelRuns,
+      eventScoreRows: modelEventScores,
+      blockers: [
+        ...(geocodedFloodEvents === 0 ? ["No flood-event records have verified coordinates; location-matched event scoring cannot run."] : []),
+        ...(modelRuns === 0 ? ["No flood-model comparison runs are registered."] : []),
+        ...(modelEventScores === 0 ? ["No event-level Model A / Model B scores are stored."] : []),
+        "Weather-station forecast verification is not a substitute for flood-event validation.",
+      ],
+      note: "No flood accuracy, precision, recall, false-alarm rate or lead-time result is published until independently labelled, spatially resolved held-out events are available.",
     },
   };
 }
