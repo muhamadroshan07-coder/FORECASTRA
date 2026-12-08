@@ -1,15 +1,40 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { XMLParser } from "npm:fast-xml-parser@4.5.3";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ORIGIN = "https://muhamadroshan07-coder.github.io";
 const cors = {
   "Access-Control-Allow-Origin": ORIGIN,
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-forecastra-session-token",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
   "Cache-Control": "no-store",
 };
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {status, headers:cors});
+async function sha256(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function getPublishableKeys(): string[] {
+  const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.filter((value): value is string => typeof value === "string" && value.length > 0);
+      if (parsed && typeof parsed === "object") return Object.values(parsed).filter((value): value is string => typeof value === "string" && value.length > 0);
+    } catch { console.error("Could not parse SUPABASE_PUBLISHABLE_KEYS."); }
+  }
+  return [Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "", Deno.env.get("SUPABASE_ANON_KEY") || ""].filter(Boolean);
+}
+function hasValidPublishableKey(req: Request): boolean {
+  const supplied = req.headers.get("apikey") || "";
+  return getPublishableKeys().some((expected) => {
+    if (!supplied || supplied.length !== expected.length) return false;
+    let difference = 0;
+    for (let i = 0; i < expected.length; i++) difference |= supplied.charCodeAt(i) ^ expected.charCodeAt(i);
+    return difference === 0;
+  });
+}
 const parser = new XMLParser({ignoreAttributes:false, attributeNamePrefix:"@", removeNSPrefix:true, isArray:(name)=>["item","entry","info","area"].includes(name), trimValues:true});
 const text = (v:any):string => typeof v === "string" || typeof v === "number" ? String(v).trim() : v && typeof v === "object" ? text(v["#text"] ?? v.__cdata ?? v["@href"] ?? "") : "";
 const arr = (v:any):any[] => v == null ? [] : Array.isArray(v) ? v : [v];
@@ -198,6 +223,7 @@ Deno.serve(async(req:Request)=>{
   if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
   if(req.method!=="POST") return json({error:"Use POST."},405);
   if(req.headers.get("origin")!==ORIGIN) return json({error:"Origin is not allowed."},403);
+  if (!hasValidPublishableKey(req)) return json({error:"A valid FORECASTRA publishable API key is required."},401);
   let body:any={}; try { const raw=await req.text(); if(raw.length>4000) return json({error:"Request too large."},413); body=JSON.parse(raw||"{}"); } catch { return json({error:"Invalid JSON."},400); }
   const mode=body.mode==="history"?"history":"current";
   const today=new Date().toISOString().slice(0,10);
@@ -206,6 +232,18 @@ Deno.serve(async(req:Request)=>{
   const to=typeof body.to==="string"?body.to:today;
   const valid=(s:string)=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+"T00:00:00Z"));
   if(!valid(from)||!valid(to)||from>to) return json({error:"Choose valid YYYY-MM-DD dates in chronological order."},400);
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceRoleKey) return json({error:"Server rate-limit configuration is missing."},503);
+  const db = createClient(supabaseUrl, serviceRoleKey, {auth:{persistSession:false,autoRefreshToken:false}});
+  const clientIp = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const {data: allowed, error: limitError} = await db.rpc("consume_forecastra_ai_limit",{
+    p_ip_hash: await sha256("cyclone-intel:" + clientIp),
+    p_limit: mode==="history" ? 3 : 12,
+  });
+  if (limitError) return json({error:"Could not verify cyclone request limits."},503);
+  if (allowed !== true) return json({error:"Cyclone data request limit reached. Try again later."},429);
+
   if(mode==="history") {
     if(Date.parse(to)-Date.parse(from)>150*366*86400000) return json({error:"Historical archive range is limited to 150 years per request."},400);
     try {
