@@ -14,6 +14,35 @@ const cors = {
   "Cache-Control": "no-store",
 };
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: cors });
+async function sha256(value:string):Promise<string>{
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest)).map((b)=>b.toString(16).padStart(2,"0")).join("");
+}
+function getPublishableKeys():string[]{
+  const raw=Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if(raw){
+    try{
+      const parsed=JSON.parse(raw);
+      if(Array.isArray(parsed))return parsed.filter((v):v is string=>typeof v==="string"&&v.length>0);
+      if(parsed&&typeof parsed==="object")return Object.values(parsed).filter((v):v is string=>typeof v==="string"&&v.length>0);
+    }catch{console.error("Could not parse SUPABASE_PUBLISHABLE_KEYS.");}
+  }
+  return [Deno.env.get("SUPABASE_PUBLISHABLE_KEY")||"",Deno.env.get("SUPABASE_ANON_KEY")||""].filter(Boolean);
+}
+function hasValidPublishableKey(req:Request):boolean{
+  const supplied=req.headers.get("apikey")||"";
+  return getPublishableKeys().some((expected)=>{
+    if(!supplied||supplied.length!==expected.length)return false;
+    let difference=0;
+    for(let i=0;i<expected.length;i++)difference|=supplied.charCodeAt(i)^expected.charCodeAt(i);
+    return difference===0;
+  });
+}
+async function allowRate(admin:ReturnType<typeof createClient>,key:string,limit:number){
+  const {data,error}=await admin.rpc("consume_forecastra_ai_limit",{p_ip_hash:await sha256(key),p_limit:limit});
+  if(error)throw new Error("Could not verify push request limits.");
+  return data===true;
+}
 const asArray = (value: any): any[] => value == null ? [] : Array.isArray(value) ? value : [value];
 const text = (value: any): string => typeof value === "string" || typeof value === "number" ? String(value).trim() : "";
 const validCoord = (lat: number, lon: number) => Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
@@ -425,13 +454,18 @@ Deno.serve(async(req:Request)=>{
   const action=text(body.action);
   try{
     const admin=adminClient();
+    const clientIp=req.headers.get("cf-connecting-ip")||req.headers.get("x-real-ip")||req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||"unknown";
     if(action==="scan"){
       const candidate=req.headers.get("x-forecastra-cron-token")||"";
       const verified=await admin.rpc("verify_forecastra_hazard_cron_secret",{candidate});
       if(verified.error||verified.data!==true)return json({error:"Scheduled scanner authentication failed."},401);
+      if(!await allowRate(admin,"hazard-push-scan:"+clientIp,12))return json({error:"Scheduled scanner quota reached."},429);
       return json(await runScan(admin));
     }
     if(req.headers.get("origin")!==ORIGIN)return json({error:"Origin is not allowed."},403);
+    if(!hasValidPublishableKey(req))return json({error:"A valid FORECASTRA publishable API key is required."},401);
+    if(!await allowRate(admin,"hazard-push-public:"+clientIp,20))return json({error:"Push settings request limit reached. Try again later."},429);
+    if(action==="test"&&!await allowRate(admin,"hazard-push-test:"+clientIp,3))return json({error:"Test notification limit reached. Try again later."},429);
     if(action==="config"){
       const keys=await vapidKeys(admin);
       return json({publicKey:keys.publicKey,delivery:"web-push",scheduledIntervalMinutes:10});
