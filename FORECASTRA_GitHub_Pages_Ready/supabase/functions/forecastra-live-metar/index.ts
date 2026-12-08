@@ -234,7 +234,10 @@ Deno.serve(async (req: Request) => {
 
   try {
     const db = await getDb();
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const ip = req.headers.get("cf-connecting-ip") ||
+      req.headers.get("x-real-ip") ||
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      "unknown";
     // The upstream METAR service is queried server-side because it does not permit browser CORS.
     // Reuse a recent stored report to avoid repeated upstream requests from the same page session.
     const cacheCutoff = new Date(Date.now() - 5 * 60 * 1000).toISOString();
