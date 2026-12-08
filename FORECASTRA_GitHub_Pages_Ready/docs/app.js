@@ -2340,7 +2340,42 @@ function renderNoaaRawReportCharts(station) {
         } else setArchiveChartMessage('topicLocalRainChart','No Chennai rainfall records were found.',false);
       }
       if (page === 'Ocean & Sea Level') {
-        setArchiveChartMessage('topicOceanSstChart','NOAA OISST is catalogued but has not been ingested into Supabase. No SST time series is plotted yet.',false);
+        // NOAA OISST and Chennai PSMSL are independent measurements. Load them
+        // separately so an SST failure never suppresses the tide-gauge history.
+        try {
+          const oisstRows=[];
+          const pageSize=1000;
+          for(let offset=0;offset<5000;offset+=pageSize){
+            const {data,error}=await state.supabase.from('historical_climate_observations')
+              .select('observed_at,value')
+              .eq('dataset_key','noaa-oisst-v2-1')
+              .eq('region_key','chennai_nearshore_cell_13.125_80.375')
+              .eq('variable','sea_surface_temperature')
+              .order('observed_at',{ascending:true})
+              .range(offset,offset+pageSize-1);
+            if(error)throw error;
+            if(!Array.isArray(data)||!data.length)break;
+            oisstRows.push(...data);
+            if(data.length<pageSize)break;
+          }
+          const validOisst=oisstRows.filter(row=>row.observed_at&&row.value!==null&&row.value!==undefined&&Number.isFinite(Number(row.value)));
+          if(validOisst.length){
+            const labels=oisstRows.map(row=>String(row.observed_at).slice(0,10));
+            const values=oisstRows.map(row=>row.value===null||row.value===undefined||!Number.isFinite(Number(row.value))?null:Number(row.value));
+            chart('topicOceanSstChart','line',labels,[{
+              label:'NOAA OISST v2.1 · Chennai-nearshore 0.25° cell (°C)',
+              data:values,borderColor:'#45b9d6',pointRadius:0,tension:.08,spanGaps:false
+            }],{scales:{y:{title:{display:true,text:'Sea-surface temperature (°C)'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:10}}}});
+            const missingOisst=oisstRows.length-validOisst.length;
+            setArchiveChartMessage('topicOceanSstChart',validOisst.length+' numeric daily records · '+missingOisst+' missing days preserved as gaps · '+labels[0]+' to '+labels[labels.length-1]+' · NOAA OISST v2.1 · 0.25° grid cell at 13.125° N, 80.375° E, east of Chennai. Daily gridded analysis blending satellite, ship, buoy and Argo inputs; not a local buoy reading, tide-gauge record or tsunami warning.');
+          }else{
+            chart('topicOceanSstChart','line',[],[]);
+            setArchiveChartMessage('topicOceanSstChart','NOAA OISST has no imported numeric rows yet. The weekly source ingestion may be pending or the provider may be unavailable.',false);
+          }
+        }catch(oisstError){
+          chart('topicOceanSstChart','line',[],[]);
+          setArchiveChartMessage('topicOceanSstChart','NOAA OISST archive unavailable: '+(oisstError?.message||String(oisstError))+'. Chennai PSMSL tide-gauge history is checked separately.',true);
+        }
         const {data,error}=await state.supabase.from('psmsl_observations')
           .select('observation_month,decimal_year,relative_sea_level_mm,missing_days,attention_flag')
           .eq('station_id','205').order('decimal_year',{ascending:true}).limit(1500);
