@@ -1895,7 +1895,9 @@ function renderNoaaRawReportCharts(station) {
     if(source?.status==='auth_required')return 'API CREDENTIAL REQUIRED';
     if(source?.status==='auth_error')return 'CREDENTIAL REJECTED';
     if(source?.status==='timeout')return 'TEMPORARY TIMEOUT';
-    return source?.ok?'CONNECTED':'UNAVAILABLE';
+    if(source?.status==='partial_data')return 'ONLINE · PARTIAL DATA';
+    if(source?.status==='connected_empty')return 'ONLINE · 0 MATCHES';
+    return source?.ok?'ONLINE · DATA RECEIVED':'UNAVAILABLE';
   }
   function cyclonePage() {
     const records=state.cycloneRecords||[];
@@ -1906,12 +1908,12 @@ function renderNoaaRawReportCharts(station) {
     const active=records.filter(r=>r.status==='active'||r.status==='event record · verify latest bulletin');
     const expired=records.filter(r=>r.status==='expired');
     const rows=records.map((r,i)=>`<tr><td><strong>${escapeHTML(r.title)}</strong><div class="cyclone-row-sub">${escapeHTML(r.event||'Tropical cyclone')} · ${escapeHTML(r.source)}${r.kind==='historical_track'?' · '+(Array.isArray(r.track)?r.track.length:0)+' observed track points · max wind '+(r.maxWindKt??'not reported')+' kt · min pressure '+(r.minPressureHpa??'not reported')+' hPa':''}</div></td><td>${escapeHTML(r.kind==='historical_track'?'Historical best track':(r.severity||'Not specified'))}</td><td>${escapeHTML(r.area||'Not specified')}</td><td>${r.issuedAt?escapeHTML(new Date(r.issuedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not supplied'}</td><td><span class="status-pill ${r.status==='expired'?'off':r.status==='active'?'warn':'off'}">${escapeHTML(r.status||'Unknown')}</span></td><td><a class="text-link" href="${escapeHTML(r.url)}" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>`).join('');
-    const sourceRows=(state.cycloneSources||[]).map(s=>`<div class="list-row"><span>${escapeHTML(s.name)}</span><strong class="${s.ok?'':'cyclone-source-error'}">${cycloneSourceStatusLabel(s)}${s.error?' · '+escapeHTML(s.error):''}</strong></div>`).join('');
+    const sourceRows=(state.cycloneSources||[]).map(s=>`<div class="list-row"><span>${escapeHTML(s.name)}</span><strong class="${s.ok&&s.status!=='partial_data'?'':'cyclone-source-error'}">${cycloneSourceStatusLabel(s)}${s.recordsReturned!=null?' · '+Number(s.recordsReturned).toLocaleString('en-IN')+' records':''}${s.error?' · '+escapeHTML(s.error):''}</strong></div>`).join('');
     const dateDefault=isoDate();
     return `${pageHeading('Cyclone Intelligence','Multi-source tropical cyclone monitoring · official alerts · global events · offline cache',`<button class="primary-btn" id="refreshCyclone">↻ Refresh sources</button>`)}
       <div class="cyclone-hero">
         <div><div class="eyebrow">FORECASTRA · NORTH INDIAN OCEAN WATCH</div><h2>CYCLONE SITUATIONAL AWARENESS</h2><p>Live official bulletins and global event records, with cached last-known data when offline.</p></div>
-        <div class="cyclone-updated"><span id="cycloneConnection" class="status-pill off">${state.cycloneOffline?'OFFLINE CACHE':records.length?'DATA LOADED':'AWAITING REFRESH'}</span><small>Last successful retrieval</small><strong>${state.cycloneFetchedAt?escapeHTML(new Date(state.cycloneFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not available'}</strong></div>
+        <div class="cyclone-updated"><span id="cycloneConnection" class="status-pill off">${state.cycloneOffline?'OFFLINE CACHE':records.length?'DATA LOADED':'AWAITING REFRESH'}</span><small>Last provider check</small><strong>${state.cycloneFetchedAt?escapeHTML(new Date(state.cycloneFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not available'}</strong></div>
       </div>
       <div class="metric-grid cyclone-metrics">
         ${metric('TRACK / ALERT RECORDS',records.length,'','Current query results')}
@@ -1928,7 +1930,7 @@ function renderNoaaRawReportCharts(station) {
       <div class="two-col cyclone-grid">
         <div class="content-card"><div class="cyclone-section-head"><h3>GLOBAL TRACKING MAP</h3><span>Solid = observed track · dashed = IMD forecast positions · forecast is uncertain</span></div><div class="map-card cyclone-map"><div id="cycloneGlobe" class="map-canvas"></div><div class="map-foot" id="cycloneMapFoot">SATELLITE BASEMAP · CYCLONE POINTS LOAD FROM VERIFIED FEEDS</div></div><div class="cyclone-legend"><span><i class="legend-dot official"></i>Official bulletins</span><span><i class="legend-dot global"></i>Global events</span><span><i class="legend-dot location"></i>Selected location</span><span>Red line: observed · Amber dashed: forecast</span></div></div>
         <div class="side-stack">
-          <div class="content-card"><h3>FEED CONNECTIVITY</h3><p>Each provider is reported independently. A failed feed does not erase successful sources.</p><div id="cycloneSources">${sourceRows||'<div class="coverage">Refresh to test the feeds.</div>'}</div><p class="metric-foot">The structured IMD Cyclone Track API requires a credential issued through IMD's API access process. This does not block the independent IMD CAP, NDMA SACHET or GDACS feeds.</p><a class="text-link" href="https://api.imd.gov.in/public/index.php" target="_blank" rel="noopener noreferrer">IMD API Management Portal · registration and access ↗</a></div>
+          <div class="content-card"><h3>FEED CONNECTIVITY</h3><p>Provider reachability and returned cyclone data are shown separately. “Online · 0 matches” is not an all-clear; a failed source does not erase other feeds.</p><div id="cycloneSources">${sourceRows||'<div class="coverage">Refresh to test the feeds.</div>'}</div><p class="metric-foot">The structured IMD Cyclone Track API requires an IMD-issued credential. The SACHET endpoint used here is the Tamil-language RSS feed, not a Tamil Nadu-only feed. The IMD API credential requirement does not block the separate IMD CAP, SACHET RSS or GDACS checks.</p><a class="text-link" href="https://api.imd.gov.in/public/index.php" target="_blank" rel="noopener noreferrer">IMD API Management Portal · registration and access ↗</a></div>
           <div class="content-card"><h3>OFFICIAL WARNING PORTALS</h3>
             <div class="list-row"><span>IMD · Cyclone warnings</span><a class="text-link" href="https://mausam.imd.gov.in/" target="_blank" rel="noopener noreferrer">Open ↗</a></div>
             <div class="list-row"><span>RSMC New Delhi · bulletins & best tracks</span><a class="text-link" href="https://rsmcnewdelhi.imd.gov.in/" target="_blank" rel="noopener noreferrer">Open ↗</a></div>
@@ -1962,10 +1964,10 @@ function renderNoaaRawReportCharts(station) {
       state.cycloneSources=Array.isArray(data.sources)?data.sources:[];
       state.cycloneFetchedAt=data.fetchedAt||new Date().toISOString();state.cycloneOffline=false;
       try{localStorage.setItem('forecastraCycloneCache',JSON.stringify({records:state.cycloneRecords,sources:state.cycloneSources,fetchedAt:state.cycloneFetchedAt}));}catch(e){console.warn('Cyclone cache could not be saved',e);}
-      if(status){const ok=state.cycloneSources.filter(s=>s.ok).length;status.textContent=ok+' / '+state.cycloneSources.length+' FEEDS ONLINE';status.className='status-pill '+(ok?'':'off');}
-      if(sources)sources.innerHTML=state.cycloneSources.map(s=>'<div class="list-row"><span>'+escapeHTML(s.name)+'</span><strong class="'+(s.ok?'':'cyclone-source-error')+'">'+(cycloneSourceStatusLabel(s))+(s.error?' · '+escapeHTML(s.error):'')+'</strong></div>').join('');
+      if(status){const responding=state.cycloneSources.filter(s=>s.ok).length;status.textContent=responding+' / '+state.cycloneSources.length+' PROVIDERS RESPONDED';status.className='status-pill '+(responding===state.cycloneSources.length?'':'warn');}
+      if(sources)sources.innerHTML=state.cycloneSources.map(s=>'<div class="list-row"><span>'+escapeHTML(s.name)+'</span><strong class="'+(s.ok&&s.status!=='partial_data'?'':'cyclone-source-error')+'">'+cycloneSourceStatusLabel(s)+(s.recordsReturned!=null?' · '+Number(s.recordsReturned).toLocaleString('en-IN')+' records':'')+(s.error?' · '+escapeHTML(s.error):'')+'</strong></div>').join('');
       renderCycloneRows();drawCycloneEntities();
-      const foot=$('cycloneMapFoot');if(foot)foot.textContent='FEED RETRIEVAL · '+new Date(state.cycloneFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST';
+      const foot=$('cycloneMapFoot');if(foot)foot.textContent='LAST PROVIDER CHECK · '+new Date(state.cycloneFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST';
     }catch(error){
       console.error('Cyclone feed refresh failed',error);
       try{const cache=JSON.parse(localStorage.getItem('forecastraCycloneCache')||'null');if(cache?.records){state.cycloneRecords=cache.records;if(!state.cycloneSources.length)state.cycloneSources=cache.sources||[];state.cycloneFetchedAt=cache.fetchedAt;state.cycloneOffline=true;renderCycloneRows();drawCycloneEntities();if(sources)sources.innerHTML='<div class="info-strip warning-strip">Live refresh failed. Showing this browser’s previously cached records.</div>';if(status){status.textContent='OFFLINE · CACHED DATA';status.className='status-pill off';}return;}}catch(cacheError){console.warn(cacheError);}
