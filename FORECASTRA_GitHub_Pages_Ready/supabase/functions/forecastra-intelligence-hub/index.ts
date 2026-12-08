@@ -6,7 +6,7 @@ const ORIGIN = "https://muhamadroshan07-coder.github.io";
 const headers = {
   ...supabaseCorsHeaders,
   "Access-Control-Allow-Origin": ORIGIN,
-  "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"] + ", x-forecastra-session-token",
+  "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"],
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
@@ -16,6 +16,10 @@ const headers = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers });
 
+async function sha256(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 function finite(value: unknown): number | null {
   const n = Number(value);
   return value === null || value === undefined || value === "" || !Number.isFinite(n) ? null : n;
@@ -250,6 +254,15 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action || "status");
     const db = await getDb();
+    const clientIp = req.headers.get("cf-connecting-ip") ||
+      req.headers.get("x-real-ip") ||
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const { data: allowed, error: limitError } = await db.rpc("consume_forecastra_ai_limit", {
+      p_ip_hash: await sha256("intelligence-hub:" + clientIp),
+      p_limit: 30,
+    });
+    if (limitError) return json({ error: "Could not verify the intelligence request limit." }, 503);
+    if (allowed !== true) return json({ error: "Intelligence request limit reached. Try again later." }, 429);
     if (action === "status") return json(await status(db));
     const lat = clamp(body?.lat, -90, 90, 13.0827);
     const lon = clamp(body?.lon, -180, 180, 80.2707);
