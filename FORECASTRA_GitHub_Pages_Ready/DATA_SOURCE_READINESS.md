@@ -174,3 +174,13 @@ The catalogue has been expanded to **49 registered sources across 15 topics**, i
 - **Global Flood Database v1:** 913 MODIS-mapped flood events from 2000–2018 at 250 m, with flood extent, duration and cloud/permanent-water quality bands. The dataset is registered; regional raster extraction and local event-matching are still required.
 
 The new products extend the research references for rainfall extremes, drought monitoring and held-out flood-event validation. They are source-catalogue entries only and are not added to the verified row counts until a data pipeline stores and validates their records.
+
+
+## December 8, 2026 — NOAA OISST ingestion wiring
+
+- Enabled the existing NOAA OISST v2.1 importer through the `ingest_noaa_oisst` action in `forecastra-open-climate-ingest`.
+- Added NOAA OISST to the existing weekly `ingest_all` schedule. It remains a separate dataset key and is stored in `historical_climate_observations` under region `chennai_nearshore_cell_13.125_80.375`, variable `sea_surface_temperature`, units °C.
+- Connected the Ocean & Sea Level archive chart to the stored OISST series. Missing values remain gaps; the chart labels the 0.25° grid cell and gridded-analysis provenance.
+- OISST is not a tide gauge, coastal buoy observation, tsunami warning or flood forecast. The NOAA source mirror and first ingestion still require a successful runtime check.
+- Existing database audit at the time of this change: 290,799 climate-observation rows across NASA POWER, ERA5, ERA5-Land and NASA GISTEMP; 1,307 PSMSL monthly rows; 132 official alert records; 6,876 India flood inventory rows, with zero rows containing both latitude and longitude; zero accepted forecast-verification pairs; zero model-comparison runs; zero SoilGrids reference samples.
+- Next high-priority data gaps: geocoded historical flood-event evidence, independent forecast verification pairs, GPM IMERG precipitation, Sentinel-1 flood scenes, and a verified India river-gauge feed. GPM/ESA access and product terms must be checked before import; do not label a catalogue record as ingested data.
