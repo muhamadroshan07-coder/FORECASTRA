@@ -18,6 +18,27 @@ const SCHEDULED_REFERENCE_POINTS = [
     label: "Chennai International Airport, Tamil Nadu, India",
     tolerance: 0.005,
   },
+  {
+    key: "coimbatore-airport-metar",
+    lat: 11.0300,
+    lon: 77.0434,
+    label: "Coimbatore International Airport, Tamil Nadu, India",
+    tolerance: 0.005,
+  },
+  {
+    key: "madurai-airport-metar",
+    lat: 9.8345,
+    lon: 78.0934,
+    label: "Madurai Airport, Tamil Nadu, India",
+    tolerance: 0.005,
+  },
+  {
+    key: "tiruchirappalli-airport-metar",
+    lat: 10.7654,
+    lon: 78.7097,
+    label: "Tiruchirappalli International Airport, Tamil Nadu, India",
+    tolerance: 0.005,
+  },
 ];
 function getPublishableKeys(): string[] {
   const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
@@ -335,7 +356,7 @@ Deno.serve(async (req: Request) => {
   let locationLabel = cleanLabel(body.locationName);
 
   // Requests without a browser Origin are restricted to explicit, fixed reference points.
-  // One point is central Chennai; the other is the co-located NOAA GHCNh airport station.
+  // Approved fixed reference points include Chennai and selected Tamil Nadu airports.
   let scheduledPointKey: string | null = null;
   if (!origin) {
     const point = SCHEDULED_REFERENCE_POINTS.find((item) =>
@@ -498,7 +519,7 @@ Deno.serve(async (req: Request) => {
             generationtime_ms: finite(payload?.generationtime_ms),
             variables: Object.keys(hourly).filter((key) => key !== "time"),
             units: payload?.hourly_units || {},
-            request_kind: origin ? "browser_selected_location" : "scheduled_chennai_reference",
+            request_kind: origin ? "browser_selected_location" : "scheduled_reference_point",
           },
         })
         .eq("id", run.id);
