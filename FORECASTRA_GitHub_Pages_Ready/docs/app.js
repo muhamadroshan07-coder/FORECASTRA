@@ -6653,14 +6653,14 @@ ${weatherReportHtml(d)}
         records:databaseContext.riverObservations,note:databaseContext.riverNote||null
       },
       floodInventory:{
-        status:floodData?.inventoryCount!=null?'historical inventory queried · '+floodData.inventoryCount+' records':state.floodIntelData?'cached in application state':'not queried',
+        status:floodData?.error?'unavailable · '+floodData.error:floodData?.inventoryCount!=null?'historical inventory queried · '+floodData.inventoryCount+' records':state.floodIntelData?'cached in application state':'not queried',
         source:'Supabase india_flood_inventory and district summaries · historical outcomes, not live inundation',
         inventoryCount:floodData?.inventoryCount??null,geocodedCount:floodData?.geocodedCount??null,ungeocodedCount:floodData?.ungeocodedCount??null,
         events:(floodData?.events||[]).slice(0,16),districtArea:(floodData?.districtArea||[]).slice(0,5),
         districtImpact:(floodData?.districtImpact||[]).slice(0,5),note:floodData?.note||null
       },
       infrastructureAndDrainage:{
-        status:infrastructureData?.location?'nearby records queried':'not queried',
+        status:infrastructureData?.error?'unavailable · '+infrastructureData.error:infrastructureData?.location?'nearby records queried':'not queried',
         source:'Supabase waterway_vertices / water_feature_vertices plus OpenStreetMap tagged features',
         location:infrastructureData?.location||location,
         waterwayCount:infrastructureData?.waterways?.length??null,
@@ -6921,7 +6921,7 @@ ${weatherReportHtml(d)}
     if(state.listening)stopListening();
     try{
       const wantsGraph=userRequestedGraph(question);
-      const needsWeatherRefresh=wantsGraph||/\b(current|currently|today|now|weather|forecast|rain|rainfall|temperature|wind|humidity|selected location|local conditions)\b/i.test(question);
+      const needsWeatherRefresh=wantsGraph||researchModuleScope(question).broad||/\b(current|currently|today|now|weather|forecast|rain|rainfall|temperature|wind|humidity|selected location|local conditions)\b/i.test(question);
       setThinkingStage(needsWeatherRefresh?'Refreshing relevant weather context…':'Mapping the relevant modules and saved evidence…',1);
       if(needsWeatherRefresh){
         try { await loadWeather(); }
