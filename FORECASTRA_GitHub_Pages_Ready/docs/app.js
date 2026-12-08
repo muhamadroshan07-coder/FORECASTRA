@@ -6419,7 +6419,10 @@ ${weatherReportHtml(d)}
       station:broad||/\b(station|metar|ghcnd|observation|observed|measured|ground truth)\b/.test(q),
       validation:broad||/\b(accurac|validat|verification|mae|rmse|bias|forecast error|model score)\b/.test(q),
       catalogue:broad||/\b(data source|dataset|catalog|inventory|record count|how many records|which data|database|data available)\b/.test(q),
-      traffic:/\b(traffic|road closure|route|bridge|transport|mobility)\b/.test(q)
+      traffic:broad||/\b(traffic|road closure|route|bridge|transport|mobility|waterlogging alert)\b/.test(q),
+      landslide:broad||/\b(landslide|slope|terrain|elevation|soil moisture|soil wetness|susceptibility)\b/.test(q),
+      radar:broad||/\b(radar|rainviewer|radar frame)\b/.test(q),
+      reports:broad||/\b(report|evidence summary|scientific report|timeline|historical explorer)\b/.test(q)
     };
   }
 
@@ -6460,6 +6463,56 @@ ${weatherReportHtml(d)}
       refreshJobs.push(loadOceanData());
     }
     if(refreshJobs.length) await Promise.allSettled(refreshJobs);
+
+    const auxiliaryRefreshJobs=[];
+    if(scope.traffic&&(!state.trafficContext||shouldRefresh(state.trafficFetchedAt,20))) {
+      auxiliaryRefreshJobs.push((async()=>{
+        try {
+          const url='https://api.reclaim.city/traffic/v1/near?lat='+encodeURIComponent(location.latitude)+'&lon='+encodeURIComponent(location.longitude)+'&radius=5000';
+          const data=await getJSON(url);
+          if(data&&!data.error) {
+            state.trafficContext=data;
+            state.trafficContextLocationKey=location.latitude.toFixed(5)+','+location.longitude.toFixed(5);
+            state.trafficFetchedAt=new Date().toISOString();
+            state.trafficContextError=null;
+          } else throw new Error(data?.error||'Traffic provider returned no data.');
+        } catch(error) {
+          state.trafficContextError=String(error?.message||error).slice(0,180);
+        }
+      })());
+    }
+    if(scope.landslide&&(!state.landslideTerrain?.checkedAt||shouldRefresh(state.landslideTerrain.checkedAt,180))) {
+      auxiliaryRefreshJobs.push((async()=>{
+        const previous=state.landslideTerrain;
+        try {
+          const offset=0.001,latitudes=[],longitudes=[];
+          for(const dLat of [-offset,0,offset])for(const dLon of [-offset,0,offset]) {
+            latitudes.push(location.latitude+dLat);longitudes.push(location.longitude+dLon);
+          }
+          const query=new URLSearchParams({latitude:latitudes.join(','),longitude:longitudes.join(',')});
+          const response=await fetch('https://api.open-meteo.com/v1/elevation?'+query.toString(),{
+            cache:'no-store',signal:AbortSignal.timeout(12000)
+          });
+          const payload=await response.json().catch(()=>({}));
+          if(!response.ok)throw new Error(payload.reason||payload.message||'Elevation API HTTP '+response.status);
+          const values=Array.isArray(payload.elevation)?payload.elevation.map(value=>value===null?null:Number(value)):[];
+          if(values.length!==9||values.some(value=>!Number.isFinite(value)))throw new Error('Nine complete elevation samples were not returned.');
+          const dx=2*offset*111320*Math.cos(location.latitude*Math.PI/180),dy=2*offset*110574;
+          const slope=Math.atan(Math.hypot((values[5]-values[3])/dx,(values[7]-values[1])/dy))*180/Math.PI;
+          state.landslideTerrain={
+            location:{name:location.name,lat:location.latitude,lon:location.longitude},
+            centreElevationM:values[4],localSlopeApproxDegrees:slope,
+            localReliefM:Math.max(...values)-Math.min(...values),gridSamples:9,
+            approximateSpacingM:Math.round((dx+dy)/4),provider:'Open-Meteo elevation API',
+            checkedAt:new Date().toISOString()
+          };
+        } catch(error) {
+          state.landslideTerrain=previous?{...previous,refreshError:String(error?.message||error).slice(0,180)}:
+            {error:String(error?.message||error).slice(0,180),checkedAt:new Date().toISOString()};
+        }
+      })());
+    }
+    if(auxiliaryRefreshJobs.length)await Promise.allSettled(auxiliaryRefreshJobs);
 
     const moduleFetches={};
     const hubJobs=[];
@@ -6566,7 +6619,7 @@ ${weatherReportHtml(d)}
           .select('dataset_key,region_key,observed_at,variable,value')
           .eq('region_key','chennai_reference_13.082_80.271')
           .in('dataset_key',['open-meteo-era5-chennai-daily','open-meteo-era5-land-chennai-daily'])
-          .in('variable',['temperature_2m_mean','precipitation_sum','soil_moisture_0_to_7cm_mean'])
+          .in('variable',['temperature_2m_mean','precipitation_sum','soil_moisture_0_to_7cm_mean','soil_moisture_7_to_28cm_mean','soil_moisture_28_to_100cm_mean','soil_moisture_0_to_100cm_mean'])
           .order('observed_at',{ascending:false}).limit(36);
         if(climate.error) throw climate.error;
         historicalClimate={
@@ -6747,6 +6800,56 @@ ${weatherReportHtml(d)}
       multiHazardWorkspace:{
         status:state.multiHazardEvidence?'evidence workspace previously assembled':'not assembled in this session',
         data:state.multiHazardEvidence||null
+      },
+      trafficAndMobility:{
+        status:state.trafficContext?'nearby traffic feed loaded':state.trafficContextError?'unavailable · '+state.trafficContextError:'not loaded',
+        source:'Reclaim public traffic feed · road-segment bus-speed samples and published alerts; not universal traffic coverage',
+        checkedAt:state.trafficFetchedAt||null,
+        location:state.trafficContextLocationKey||null,
+        city:state.trafficContext?.city||null,
+        freshness:state.trafficContext?.freshness||null,
+        activeAlerts:trafficFeatureList(state.trafficContext?.alerts).slice(0,8).map(feature=>{
+          const p=feature.properties||{};return {type:p.type,place:p.place||p.text,start:p.start,sourceUrl:p.source_url};
+        }),
+        busSpeedSamples:trafficFeatureList(state.trafficContext?.speeds).slice(0,6).map(feature=>{
+          const p=feature.properties||{};return {fromStop:p.from_stop,toStop:p.to_stop,speedKmphNow:p.speed_kmph_now,speedKmphTypical:p.speed_kmph_typical,busesLastHour:p.buses_last_hour,distanceM:p.distance_m};
+        }),
+        congestionHotspots:trafficFeatureList(state.trafficContext?.hotspots).slice(0,6).map(feature=>{
+          const p=feature.properties||{};return {name:p.name||p.place,corridor:p.corridor,jamSharePercent:p.jam_share_pct,distanceM:p.distance_m};
+        }),
+        historicalAlertCount:trafficFeatureList(state.trafficHistory?.features).length,
+        historicalAlerts:trafficFeatureList(state.trafficHistory?.features).slice(0,6).map(feature=>{
+          const p=feature.properties||{};return {type:p.type,place:p.place||p.text,start:p.start,end:p.end,sourceUrl:p.source_url};
+        }),
+        routeEstimate:state.trafficRouteResult?{distanceM:state.trafficRouteResult.distance,durationSeconds:state.trafficRouteResult.duration,checkedAt:state.trafficRouteResult.checkedAt,note:'OSRM route-network estimate, not live congestion'}:null
+      },
+      terrainAndLandslide:{
+        status:state.landslideTerrain?.error?'unavailable · '+state.landslideTerrain.error:state.landslideTerrain?.centreElevationM!=null?'local elevation sample loaded':'not loaded',
+        source:'Open-Meteo elevation API · 3 × 3 local sample',
+        data:state.landslideTerrain||null,
+        soilMoisture:historicalClimate.records.filter(row=>String(row.variable||'').includes('soil_moisture')).slice(0,12),
+        limitation:'Elevation and gridded soil-moisture context are not a validated landslide susceptibility model; geology, mapped slope raster, land cover and geocoded labels are still required.'
+      },
+      weatherRadar:{
+        status:state.radarFrames?.length?'past radar frames loaded':'not loaded',
+        source:'RainViewer past radar frames · visual context, not a rain-gauge observation or forecast',
+        frames:(state.radarFrames||[]).slice(-8).map(frame=>({frameTime:frame.time?new Date(Number(frame.time)*1000).toISOString():null,fetchedAt:frame.fetchedAt||null})),
+        note:'No future radar nowcast is implied.'
+      },
+      scientificReportsAndTimeline:{
+        status:state.reportEvidence?'report evidence previously assembled':'not yet assembled in this session',
+        checkedAt:state.reportEvidence?.checkedAt||state.intelHubFetchedAt||null,
+        summary:state.reportEvidence?.summary||summary,
+        datasetEntries:Array.isArray(state.reportEvidence?.datasets)?state.reportEvidence.datasets.slice(0,10):[],
+        historicalArchiveLoaded:!!state.archive,
+        timelineModuleStatus:state.archive?'historical archive data exists in page state':'timeline archive not loaded in this session'
+      },
+      waterloggingAndUrbanRunoff:{
+        status:state.trafficContext||historicalClimate.records.some(row=>String(row.variable||'').includes('soil_moisture'))?'partial supporting context loaded':'not loaded',
+        trafficAlertCoverage:'Traffic alerts are local provider records; no alert returned is not proof that no waterlogging exists.',
+        soilMoistureEvidence:'ERA5-Land gridded reanalysis samples where returned; not field probes.',
+        drainageEvidence:infrastructureData?.drainageRecords??null,
+        note:'No live street-level inundation depth or calibrated urban drainage model is supplied.'
       }
     };
 
