@@ -1441,30 +1441,6 @@ async function ingestWorldPopTamilNaduExposure(db: ReturnType<typeof createClien
     },
   });
 
-  const audit = await db.from("dataset_ingestion_runs").insert({
-    dataset_key: datasetKey,
-    provider: "WorldPop · University of Southampton",
-    run_started_at: startedAt,
-    run_completed_at: finishedAt,
-    status: failed ? "partial" : "success",
-    records_upserted: rowsWritten,
-    records_failed: failedYears.length,
-    coverage_start: successfulYears.length ? String(Math.min(...successfulYears)) + "-01-01" : null,
-    coverage_end: successfulYears.length ? String(Math.max(...successfulYears)) + "-12-31" : null,
-    source_version: sourceVersion,
-    notes: failed ? "Some annual imports failed; successful years were retained." : "All annual years 2015–2030 imported.",
-    run_metadata: {
-      successful_years: successfulYears,
-      failed_years: failedYears,
-      reference_points: WORLDPOP_POINTS.length,
-      radii_km: radiiKm,
-      rows_upserted: rowsWritten,
-      archive_record_count: countResult.count || 0,
-      missing_point_count: missingPointCount,
-      missing_ring_count: missingRingCount,
-    },
-  });
-  if (audit.error) console.error("WorldPop ingestion audit row could not be saved:", audit.error.message);
 
   return {
     dataset: datasetKey,
@@ -1616,27 +1592,6 @@ async function ingestSoilGridsTamilNaduSamples(db: ReturnType<typeof createClien
       note: "Point samples are spatially representative of a 250 m model grid cell, not measured soil profiles. This is a reference subset, not a complete Tamil Nadu raster ingest.",
     },
   });
-  const audit = await db.from("dataset_ingestion_runs").insert({
-    dataset_key: datasetKey,
-    provider: "ISRIC · World Soil Information",
-    run_started_at: startedAt,
-    run_completed_at: completedAt,
-    status: failed ? "partial" : "success",
-    records_upserted: written,
-    records_failed: failedPoints.length,
-    source_version: sourceVersion,
-    notes: failed ? "Some reference-point API queries failed; successful points were retained." : "Five reference-point SoilGrids queries imported.",
-    run_metadata: {
-      requested_points: SOILGRIDS_REFERENCE_POINTS.length,
-      failed_points: failedPoints,
-      properties,
-      depths,
-      statistics,
-      rows_upserted: written,
-      archive_record_count: countResult.count || 0,
-    },
-  });
-  if (audit.error) console.error("SoilGrids ingestion audit row could not be saved:", audit.error.message);
   return {
     dataset: datasetKey,
     status: failed ? "partial" : "ingested",
@@ -1648,6 +1603,77 @@ async function ingestSoilGridsTamilNaduSamples(db: ReturnType<typeof createClien
     depths: depths.length,
     statistics,
   };
+}
+
+
+type IngestionJobSpec = {
+  datasetKey: string;
+  provider: string;
+  run: () => Promise<Record<string, unknown>>;
+};
+function countValue(value: unknown): number {
+  const numeric = Number(value ?? 0);
+  return Number.isFinite(numeric) ? Math.max(0, Math.floor(numeric)) : 0;
+}
+function dateValue(...values: unknown[]): string | null {
+  for (const value of values) {
+    const match = String(value ?? "").match(/^\d{4}-\d{2}-\d{2}/);
+    if (match) return match[0];
+  }
+  return null;
+}
+async function runAuditedIngestion(
+  db: ReturnType<typeof createClient>,
+  job: IngestionJobSpec,
+  action: string,
+): Promise<Record<string, unknown>> {
+  const startedAt = new Date().toISOString();
+  let result: Record<string, unknown>;
+  try {
+    result = await job.run();
+  } catch (error) {
+    result = {
+      dataset: job.datasetKey,
+      status: "error",
+      message: error instanceof Error ? error.message.slice(0, 400) : "Dataset ingestion failed.",
+    };
+  }
+  const completedAt = new Date().toISOString();
+  const resultStatus = String(result.status || "ingested");
+  const auditStatus = resultStatus === "partial" ? "partial"
+    : resultStatus === "skipped_recently_ingested" ? "skipped"
+    : resultStatus === "error" ? "failed" : "success";
+  const failedItems = [
+    result.failed_years, result.failed_points, result.failed_stations,
+    result.errors, result.rejected_records,
+  ].reduce((total, value) => total + (Array.isArray(value) ? value.length : 0), 0);
+  const upserted = countValue(
+    result.inserted_or_updated ?? result.records_upserted ?? result.records_written ??
+    result.rows_upserted ?? result.inserted ?? 0,
+  );
+  const notes = resultStatus === "error"
+    ? String(result.message || "Dataset ingestion failed.").slice(0, 700)
+    : resultStatus === "skipped_recently_ingested"
+      ? "Skipped because the source was ingested within its configured freshness window."
+      : resultStatus === "partial"
+        ? "Importer completed with partial source coverage; inspect run_metadata for failed subsets."
+        : "Importer completed. Source-specific coverage and limitations remain in run_metadata.";
+  const { error: auditError } = await db.from("dataset_ingestion_runs").insert({
+    dataset_key: job.datasetKey,
+    provider: job.provider,
+    run_started_at: startedAt,
+    run_completed_at: completedAt,
+    status: auditStatus,
+    records_upserted: upserted,
+    records_failed: Math.max(failedItems, countValue(result.records_failed)),
+    coverage_start: dateValue(result.start, result.first_available_date, result.year_start),
+    coverage_end: dateValue(result.end, result.last_available_date, result.year_end),
+    source_version: String(result.source_version || result.model || "").slice(0, 160) || null,
+    notes,
+    run_metadata: { action, result, audit_recorded_at: completedAt },
+  });
+  if (auditError) console.error("Dataset ingestion audit insert failed for " + job.datasetKey + ":", auditError.message);
+  return { ...result, ingestion_audit: auditError ? "not_recorded" : "recorded" };
 }
 
 Deno.serve(async (req: Request) => {
@@ -1679,40 +1705,39 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Public ingestion rate limit reached. Try again after the hourly window resets." }, 429);
     }
     const results: Record<string, unknown>[] = [];
-    let jobs: (() => Promise<Record<string, unknown>>)[] = [];
+    let jobs: IngestionJobSpec[] = [];
     if (body.action === "ingest_all") {
       jobs = [
-        async () => await ingestNasaPower(db),
-        async () => await ingestNasaPowerExtendedYear(db, Number(new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).getUTCFullYear()), true),
-        async () => await ingestGistemp(db),
-        async () => await ingestPsmslChennai(db),
-        async () => await ingestEra5Daily(db),
-        async () => await ingestEra5Land(db),
-        async () => await ingestMarineModel(db),
-        // NOAA ERDDAP OISST query timed out in the current deployment.
-        // Keep the explicit ingest_noaa_oisst action available for a bounded retry,
-        // but do not let this source delay the weekly multi-dataset ingestion batch.
-        async () => await ingestNoaaGhcnDaily(db),
-        async () => await ingestWorldPopTamilNaduExposure(db),
+        { datasetKey: "nasa-power-chennai-daily", provider: "NASA POWER", run: async () => await ingestNasaPower(db) },
+        { datasetKey: "nasa-power-chennai-extended-daily", provider: "NASA POWER", run: async () => await ingestNasaPowerExtendedYear(db, Number(new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).getUTCFullYear()), true) },
+        { datasetKey: "nasa-gistemp-v4", provider: "NASA GISS", run: async () => await ingestGistemp(db) },
+        { datasetKey: "psmsl-chennai-205", provider: "PSMSL", run: async () => await ingestPsmslChennai(db) },
+        { datasetKey: "open-meteo-era5-chennai-daily", provider: "Open-Meteo / ECMWF ERA5", run: async () => await ingestEra5Daily(db) },
+        { datasetKey: "open-meteo-era5-land-chennai-daily", provider: "Open-Meteo / ECMWF ERA5-Land", run: async () => await ingestEra5Land(db) },
+        { datasetKey: "open-meteo-marine-chennai-hourly", provider: "Open-Meteo Marine", run: async () => await ingestMarineModel(db) },
+        { datasetKey: "noaa-ghcnd-madras-minambakkam", provider: "NOAA NCEI GHCN-Daily", run: async () => await ingestNoaaGhcnDaily(db) },
+        { datasetKey: "worldpop-global2-tn-catchment", provider: "WorldPop Global2 R2025A", run: async () => await ingestWorldPopTamilNaduExposure(db) },
       ];
     } else if (body.action === "ingest_nasa_power_extended_year") {
       const year = Number(body.year);
       if (!Number.isInteger(year) || year < 1981 || year > 2026) {
         return json({ error: "Supply a NASA POWER extended archive year from 1981 to 2026." }, 400);
       }
-      jobs = [async () => await ingestNasaPowerExtendedYear(db, year, false)];
+      jobs = [{
+        datasetKey: "nasa-power-chennai-extended-daily",
+        provider: "NASA POWER",
+        run: async () => await ingestNasaPowerExtendedYear(db, year, false),
+      }];
     } else if (body.action === "ingest_era5_land") {
-      jobs = [async () => await ingestEra5Land(db)];
+      jobs = [{ datasetKey: "open-meteo-era5-land-chennai-daily", provider: "Open-Meteo / ECMWF ERA5-Land", run: async () => await ingestEra5Land(db) }];
     } else if (body.action === "ingest_marine_model") {
-      jobs = [async () => await ingestMarineModel(db)];
+      jobs = [{ datasetKey: "open-meteo-marine-chennai-hourly", provider: "Open-Meteo Marine", run: async () => await ingestMarineModel(db) }];
     } else if (body.action === "ingest_noaa_oisst") {
-      jobs = [async () => await ingestNoaaOisst(db)];
+      jobs = [{ datasetKey: "noaa-oisst-v2-1", provider: "NOAA/NCEI OISST v2.1", run: async () => await ingestNoaaOisst(db) }];
     } else if (body.action === "ingest_noaa_ghcnd_chennai") {
-      jobs = [async () => await ingestNoaaGhcnDaily(db)];
+      jobs = [{ datasetKey: "noaa-ghcnd-madras-minambakkam", provider: "NOAA NCEI GHCN-Daily", run: async () => await ingestNoaaGhcnDaily(db) }];
     } else if (body.action === "ingest_worldpop_exposure") {
-      jobs = [async () => await ingestWorldPopTamilNaduExposure(db)];
-    } else if (body.action === "ingest_soilgrids_tn_samples") {
-      jobs = [async () => await ingestSoilGridsTamilNaduSamples(db)];
+      jobs = [{ datasetKey: "worldpop-global2-tn-catchment", provider: "WorldPop Global2 R2025A", run: async () => await ingestWorldPopTamilNaduExposure(db) }];
     } else if (body.action === "ingest_noaa_ghcnd_window") {
       const startYear = Number(body.start_year);
       const endYear = Number(body.end_year);
@@ -1720,17 +1745,14 @@ Deno.serve(async (req: Request) => {
           startYear < 1901 || endYear > 2026 || endYear < startYear || endYear - startYear > 10) {
         return json({ error: "Supply a valid NOAA GHCNd year window (1901–2026, up to 11 calendar years)." }, 400);
       }
-      jobs = [async () => await ingestNoaaGhcnDaily(db, startYear, endYear, false)];
+      jobs = [{
+        datasetKey: "noaa-ghcnd-madras-minambakkam",
+        provider: "NOAA NCEI GHCN-Daily",
+        run: async () => await ingestNoaaGhcnDaily(db, startYear, endYear, false),
+      }];
     }
     for (const job of jobs) {
-      try {
-        results.push(await job());
-      } catch (error) {
-        results.push({
-          status: "error",
-          message: error instanceof Error ? error.message.slice(0, 240) : "Dataset ingestion failed.",
-        });
-      }
+      results.push(await runAuditedIngestion(db, job, String(body.action)));
     }
     const failures = results.filter((item) => item.status === "error").length;
     const partials = results.filter((item) => item.status === "partial").length;
