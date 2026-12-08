@@ -272,15 +272,17 @@ Deno.serve(async(req:Request)=>{
       error:"An IMD-issued API credential is required. Configure IMD_API_AUTH_HEADER and IMD_API_AUTH_VALUE using the exact authentication format supplied by IMD."
     };
     if(j.status==="fulfilled") return {name:names[i],ok:true,status:"connected",error:null};
-    const detail=String(j.reason).replace(/^Error:\\s*/,"").slice(0,240);
-    const authError=i===3&&/\\bHTTP (401|403)\\b/.test(detail);
+    const detail=String(j.reason).replace(/^Error:\s*/,"").slice(0,240);
+    const authError=i===3&&/\bHTTP (401|403)\b/.test(detail);
     const timedOut=/TimeoutError|timed out|signal timed out/i.test(detail);
     return {
       name:names[i],ok:false,
       status:authError?"auth_error":timedOut?"timeout":"unavailable",
       error:authError
-        ?"IMD rejected the configured credential (HTTP 401/403). Verify the issued header and value with IMD."
-        :detail
+        ?"IMD rejected the configured credential (HTTP 401/403). Use the authentication header and credential issued by IMD; do not guess the header format."
+        :timedOut
+          ?names[i]+" did not respond before the request timeout. Other successful feeds are still included; retry the source later."
+          :detail
     };
   });
   const official=jobs.slice(0,2).flatMap(j=>j.status==="fulfilled"?j.value:[]);
