@@ -1,0 +1,2 @@
+revoke all on function public.forecastra_location_drainage_context(double precision, double precision, integer) from public, anon, authenticated;
+grant execute on function public.forecastra_location_drainage_context(double precision, double precision, integer) to service_role;
