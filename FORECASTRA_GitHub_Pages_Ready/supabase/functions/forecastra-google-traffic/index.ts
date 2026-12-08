@@ -17,6 +17,26 @@ const json = (body: unknown, status = 200, origin = MAIN_ORIGIN) =>
     },
   });
 
+function getPublishableKeys(): string[] {
+  const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.filter((value): value is string => typeof value === "string" && value.length > 0);
+      if (parsed && typeof parsed === "object") return Object.values(parsed).filter((value): value is string => typeof value === "string" && value.length > 0);
+    } catch { console.error("Could not parse SUPABASE_PUBLISHABLE_KEYS."); }
+  }
+  return [Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "", Deno.env.get("SUPABASE_ANON_KEY") || ""].filter(Boolean);
+}
+function hasValidPublishableKey(req: Request): boolean {
+  const supplied = req.headers.get("apikey") || "";
+  return getPublishableKeys().some((expected) => {
+    if (!supplied || supplied.length !== expected.length) return false;
+    let difference = 0;
+    for (let index = 0; index < expected.length; index++) difference |= supplied.charCodeAt(index) ^ expected.charCodeAt(index);
+    return difference === 0;
+  });
+}
 function parseDuration(value: unknown): number | null {
   if (typeof value !== "string" || !/^\d+(?:\.\d+)?s$/.test(value)) return null;
   const seconds = Number(value.slice(0, -1));
@@ -77,6 +97,7 @@ Deno.serve(async (req: Request) => {
   if (requestOrigin !== MAIN_ORIGIN && !ALLOWED_ORIGINS.has(requestOrigin)) {
     return json({ ok: false, error: "Origin is not allowed." }, 403, corsOrigin);
   }
+  if (!hasValidPublishableKey(req)) return json({ ok: false, error: "A valid FORECASTRA publishable API key is required." }, 401, corsOrigin);
   if (req.method !== "POST") return json({ ok: false, error: "Use POST for traffic route requests." }, 405, corsOrigin);
 
   let body: Record<string, unknown>;
@@ -105,8 +126,8 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      req.headers.get("x-real-ip") || "unknown";
+    const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") ||
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     if (!await enforceRateLimit(ip)) {
       return json({ ok: false, error: "Traffic route request limit reached for this IP. Try again later." }, 429, corsOrigin);
     }
