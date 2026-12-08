@@ -9,7 +9,7 @@ const TIDE_GAUGE_URL = "https://tsunami.incois.gov.in/ITEWS/Link.do?function=tgS
 const corsHeaders = {
   ...supabaseCorsHeaders,
   "Access-Control-Allow-Origin": ORIGIN,
-  "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"] + ", x-forecastra-session-token",
+  "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"],
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
@@ -22,6 +22,26 @@ const json = (body: unknown, status = 200) =>
 async function hash(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function getPublishableKeys(): string[] {
+  const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.filter((value): value is string => typeof value === "string" && value.length > 0);
+      if (parsed && typeof parsed === "object") return Object.values(parsed).filter((value): value is string => typeof value === "string" && value.length > 0);
+    } catch { console.error("Could not parse SUPABASE_PUBLISHABLE_KEYS."); }
+  }
+  return [Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "", Deno.env.get("SUPABASE_ANON_KEY") || ""].filter(Boolean);
+}
+function hasValidPublishableKey(req: Request): boolean {
+  const supplied = req.headers.get("apikey") || "";
+  return getPublishableKeys().some((expected) => {
+    if (!supplied || supplied.length !== expected.length) return false;
+    let difference = 0;
+    for (let i = 0; i < expected.length; i++) difference |= supplied.charCodeAt(i) ^ expected.charCodeAt(i);
+    return difference === 0;
+  });
 }
 function htmlText(html: string): string {
   return html
@@ -78,22 +98,31 @@ async function safeFetch(url: string): Promise<{ ok: boolean; status: number; te
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method === "OPTIONS") {
+    if (req.headers.get("origin") !== ORIGIN) return new Response("Origin is not allowed.", { status: 403, headers: corsHeaders });
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
+  if (req.headers.get("origin") !== ORIGIN) return json({ error: "Origin is not allowed." }, 403);
+  if (!hasValidPublishableKey(req)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !serviceKey) return json({ error: "Supabase server configuration is missing." }, 503);
 
   let body: { latitude?: number; longitude?: number };
-  try { body = await req.json(); } catch { return json({ error: "Request body must be JSON." }, 400); }
+  try {
+    const raw = await req.text();
+    if (new TextEncoder().encode(raw).length > 1_000) return json({ error: "Request is too large." }, 413);
+    body = JSON.parse(raw || "{}");
+  } catch { return json({ error: "Request body must be valid JSON." }, 400); }
   const lat = Number(body.latitude), lon = Number(body.longitude);
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
     return json({ error: "Provide valid latitude and longitude." }, 400);
   }
 
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const { data: allowed, error: limitError } = await db.rpc("consume_forecastra_ai_limit", {
     p_ip_hash: await hash("ocean-intel:" + ip),
     p_limit: 30,
