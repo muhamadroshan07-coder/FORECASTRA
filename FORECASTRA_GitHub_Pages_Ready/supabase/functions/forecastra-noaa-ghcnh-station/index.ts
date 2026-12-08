@@ -542,7 +542,10 @@ Deno.serve(async (req: Request) => {
 
   try {
     const db = await getDb();
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "scheduled-noaa-chennai";
+    const ip = req.headers.get("cf-connecting-ip") ||
+      req.headers.get("x-real-ip") ||
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      "scheduled-noaa-chennai";
     if (body.action === "status") {
       if (!await consumeLimit(db, "noaa-ghcnh-status:" + ip, 60)) {
         return json({ error: "Scientific readiness request limit reached. Try again later." }, 429);
