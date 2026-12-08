@@ -3,15 +3,17 @@ import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ORIGIN = "https://muhamadroshan07-coder.github.io";
-const STATION = {
-  id: "VOMM",
-  name: "Chennai International Airport",
-  latitude: 12.9944,
-  longitude: 80.1805,
+const STATIONS: Record<string, { id: string; name: string; latitude: number; longitude: number }> = {
+  VOMM: { id: "VOMM", name: "Chennai International Airport", latitude: 12.9944, longitude: 80.1805 },
+  VOCB: { id: "VOCB", name: "Coimbatore International Airport", latitude: 11.0300, longitude: 77.0434 },
+  VOMD: { id: "VOMD", name: "Madurai Airport", latitude: 9.8345, longitude: 78.0934 },
+  VOTR: { id: "VOTR", name: "Tiruchirappalli International Airport", latitude: 10.7654, longitude: 78.7097 },
 };
+const DEFAULT_STATION = STATIONS.VOMM;
 const PROVIDER = "AviationWeather.gov METAR";
-const LOCATION_NAME = STATION.name + " · " +
-  STATION.latitude.toFixed(4) + "," + STATION.longitude.toFixed(4);
+function stationLocationName(station: typeof DEFAULT_STATION): string {
+  return station.name + " · " + station.latitude.toFixed(4) + "," + station.longitude.toFixed(4);
+}
 const CORS_HEADERS = {
   ...supabaseCorsHeaders,
   "Access-Control-Allow-Origin": ORIGIN,
@@ -77,10 +79,10 @@ async function getDb() {
   });
 }
 
-async function checkRateLimit(db: ReturnType<typeof createClient>, ip: string) {
+async function checkRateLimit(db: ReturnType<typeof createClient>, ip: string, stationId: string) {
   const digest = await crypto.subtle.digest(
     "SHA-256",
-    new TextEncoder().encode("forecastra-live-metar:" + ip),
+    new TextEncoder().encode("forecastra-live-metar:" + ip + ":" + stationId),
   );
   const hash = Array.from(new Uint8Array(digest))
     .map((byte) => byte.toString(16).padStart(2, "0"))
@@ -99,6 +101,7 @@ async function verifyMetarForecasts(
   observedAt: string,
   temperatureC: number | null,
   windSpeedKmh: number | null,
+  station: typeof DEFAULT_STATION,
 ) {
   if (temperatureC === null && windSpeedKmh === null) {
     return { added: 0, status: "no_comparable_station_variables" };
@@ -114,8 +117,8 @@ async function verifyMetarForecasts(
     .from("forecast_predictions")
     .select("id,location_name,forecast_for,generated_at,forecast_lead_hours,archive_run_id,temperature_c,wind_speed_kmh")
     .eq("provider", "Open-Meteo")
-    .eq("latitude", STATION.latitude)
-    .eq("longitude", STATION.longitude)
+    .eq("latitude", station.latitude)
+    .eq("longitude", station.longitude)
     .gte("forecast_for", lower)
     .lte("forecast_for", upper)
     .lt("generated_at", observedAt)
@@ -162,7 +165,7 @@ async function verifyMetarForecasts(
       forecast_prediction_id: forecast.id,
       observation_id: observationId,
       location_name: forecast.location_name,
-      reference_provider: "AviationWeather.gov METAR · VOMM",
+      reference_provider: "AviationWeather.gov METAR · " + station.id,
       matched_within_minutes: Number(minutes.toFixed(2)),
       temperature_error_c: temperatureError,
       temperature_abs_error_c: temperatureError === null ? null : Math.abs(temperatureError),
@@ -173,7 +176,7 @@ async function verifyMetarForecasts(
       forecast_lead_hours: leadHours,
       forecast_generated_at: forecast.generated_at,
       forecast_valid_at: forecast.forecast_for,
-      quality_note: "Fixed ICAO station VOMM decoded METAR from AviationWeather.gov. The nearest hourly Open-Meteo valid time is within 30 minutes; only temperature and wind explicitly reported by the station are compared. METAR station verification is weather-model evidence, not flood-event validation or certified ground truth.",
+      quality_note: "Fixed ICAO station " + station.id + " decoded METAR from AviationWeather.gov. The nearest hourly Open-Meteo valid time is within 30 minutes; only temperature and wind explicitly reported by the station are compared. METAR station verification is weather-model evidence, not flood-event validation or certified ground truth.",
     };
   }).filter((row) =>
     row.temperature_abs_error_c !== null || row.wind_speed_abs_error_kmh !== null
@@ -190,13 +193,13 @@ async function verifyMetarForecasts(
   };
 }
 
-function toClientReport(row: Record<string, unknown>) {
+function toClientReport(row: Record<string, unknown>, station: typeof DEFAULT_STATION = DEFAULT_STATION) {
   const obsTime = finite(row.obsTime);
   const visibility = row.visib === "10+" ? 10 : finite(row.visib);
   const windKnots = finite(row.wspd);
   return {
-    stationId: String(row.icaoId || STATION.id),
-    stationName: String(row.name || STATION.name),
+    stationId: String(row.icaoId || station.id),
+    stationName: String(row.name || station.name),
     observedAt: obsTime === null ? null : new Date(obsTime * 1000).toISOString(),
     temperatureC: finite(row.temp),
     dewpointC: finite(row.dewp),
@@ -231,6 +234,10 @@ Deno.serve(async (req: Request) => {
     return json({ error: "The request body must be valid JSON." }, 400);
   }
   if (body.action !== "latest") return json({ error: "Unsupported METAR action." }, 400);
+  const stationId = String(body.stationId || DEFAULT_STATION.id).trim().toUpperCase();
+  const station = STATIONS[stationId];
+  if (!station) return json({ error: "Unsupported station ID. Choose an approved Tamil Nadu airport station." }, 400);
+  const locationName = stationLocationName(station);
 
   try {
     const db = await getDb();
@@ -244,7 +251,7 @@ Deno.serve(async (req: Request) => {
     const { data: cached, error: cacheError } = await db
       .from("live_observations")
       .select("id,observed_at,temperature_c,wind_speed_kmh,raw_data,provider_location")
-      .eq("location_name", LOCATION_NAME)
+      .eq("location_name", locationName)
       .eq("provider", PROVIDER)
       .gte("created_at", cacheCutoff)
       .order("observed_at", { ascending: false })
@@ -254,14 +261,14 @@ Deno.serve(async (req: Request) => {
     if (cached) {
       const raw = (cached.raw_data || {}) as Record<string, unknown>;
       const report = raw.report && typeof raw.report === "object"
-        ? toClientReport(raw.report as Record<string, unknown>)
+        ? toClientReport(raw.report as Record<string, unknown>, station)
         : null;
       if (report) {
         let verification = { added: 0, status: "cached_report_without_new_matches" };
         if (cached.id && cached.observed_at) {
           verification = await verifyMetarForecasts(
             db, Number(cached.id), String(cached.observed_at),
-            finite(cached.temperature_c), finite(cached.wind_speed_kmh),
+            finite(cached.temperature_c), finite(cached.wind_speed_kmh), station,
           );
         }
         return json({
@@ -276,13 +283,13 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    if (!await checkRateLimit(db, ip)) {
+    if (!await checkRateLimit(db, ip, station.id)) {
       return json({ error: "Live station request limit reached. Try again later." }, 429);
     }
 
     const url = new URL("https://aviationweather.gov/api/data/metar");
     url.search = new URLSearchParams({
-      ids: STATION.id,
+      ids: station.id,
       format: "json",
       hours: "2",
     }).toString();
@@ -299,7 +306,7 @@ Deno.serve(async (req: Request) => {
         cached: false,
         stored: false,
         report: null,
-        note: "AviationWeather.gov returned no VOMM report in the requested two-hour window.",
+        note: "AviationWeather.gov returned no " + station.id + " report in the requested two-hour window.",
         checkedAt: new Date().toISOString(),
       });
     }
@@ -314,7 +321,7 @@ Deno.serve(async (req: Request) => {
     const payload = await response.json().catch(() => null);
     const reports = Array.isArray(payload) ? payload : payload ? [payload] : [];
     const report = reports
-      .filter((item: any) => String(item?.icaoId || "").toUpperCase() === STATION.id)
+      .filter((item: any) => String(item?.icaoId || "").toUpperCase() === station.id)
       .sort((a: any, b: any) => Number(b?.obsTime || 0) - Number(a?.obsTime || 0))[0];
     if (!report) {
       return json({
@@ -322,13 +329,13 @@ Deno.serve(async (req: Request) => {
         cached: false,
         stored: false,
         report: null,
-        note: "No valid VOMM report was present in the AviationWeather.gov response.",
+        note: "No valid " + station.id + " report was present in the AviationWeather.gov response.",
         checkedAt: new Date().toISOString(),
       });
     }
 
     const obsTime = finite(report.obsTime);
-    if (obsTime === null) throw new Error("The VOMM METAR did not contain a valid observation timestamp.");
+    if (obsTime === null) throw new Error("The " + station.id + " METAR did not contain a valid observation timestamp.");
     const observedAt = new Date(obsTime * 1000).toISOString();
     const ageMinutes = (Date.now() - obsTime * 1000) / 60000;
     if (ageMinutes < -5 || ageMinutes > 150) {
@@ -337,23 +344,23 @@ Deno.serve(async (req: Request) => {
         cached: false,
         stored: false,
         report: null,
-        note: "The latest returned VOMM report is outside the 150-minute freshness window and was not displayed as live.",
+        note: "The latest returned " + station.id + " report is outside the 150-minute freshness window and was not displayed as live.",
         checkedAt: new Date().toISOString(),
       });
     }
 
     const latitude = finite(report.lat);
     const longitude = finite(report.lon);
-    if (latitude !== null && Math.abs(latitude - STATION.latitude) > 0.20) {
-      throw new Error("The METAR station coordinates do not match VOMM.");
+    if (latitude !== null && Math.abs(latitude - station.latitude) > 0.20) {
+      throw new Error("The METAR station coordinates do not match " + station.id + ".");
     }
-    if (longitude !== null && Math.abs(longitude - STATION.longitude) > 0.20) {
-      throw new Error("The METAR station coordinates do not match VOMM.");
+    if (longitude !== null && Math.abs(longitude - station.longitude) > 0.20) {
+      throw new Error("The METAR station coordinates do not match " + station.id + ".");
     }
 
     const windKnots = finite(report.wspd);
     const observation = {
-      location_name: LOCATION_NAME,
+      location_name: locationName,
       provider: PROVIDER,
       observed_at: observedAt,
       temperature_c: finite(report.temp),
@@ -362,14 +369,14 @@ Deno.serve(async (req: Request) => {
       rain_mm: null,
       wind_speed_kmh: windKnots === null ? null : windKnots * 1.852,
       weather_code: null,
-      latitude: latitude ?? STATION.latitude,
-      longitude: longitude ?? STATION.longitude,
-      provider_location: String(report.name || STATION.name),
+      latitude: station.latitude,
+      longitude: station.longitude,
+      provider_location: String(report.name || station.name),
       observation_kind: "fixed_weather_station_metar",
-      reference_quality: "Decoded AviationWeather.gov METAR from fixed ICAO station VOMM. Only values explicitly reported by the station are stored; humidity and precipitation are not inferred. Automated forecast-verification acceptance is handled separately.",
+      reference_quality: "Decoded AviationWeather.gov METAR from fixed ICAO station " + station.id + ". Only values explicitly reported by the station are stored; humidity and precipitation are not inferred. Automated forecast-verification acceptance is handled separately.",
       raw_data: {
         source: "AviationWeather.gov Data API",
-        station_id: STATION.id,
+        station_id: station.id,
         report_time: report.reportTime || null,
         metar_type: report.metarType || null,
         qc_field: finite(report.qcField),
@@ -382,7 +389,7 @@ Deno.serve(async (req: Request) => {
       .upsert(observation, { onConflict: "location_name,provider,observed_at" })
       .select("id,observed_at")
       .single();
-    if (writeError || !savedObservation) throw new Error("Could not save the live VOMM METAR.");
+    if (writeError || !savedObservation) throw new Error("Could not save the live " + station.id + " METAR.");
 
     const verification = await verifyMetarForecasts(
       db,
@@ -390,6 +397,7 @@ Deno.serve(async (req: Request) => {
       String(savedObservation.observed_at),
       observation.temperature_c,
       observation.wind_speed_kmh,
+      station,
     );
 
     return json({
@@ -397,8 +405,9 @@ Deno.serve(async (req: Request) => {
       cached: false,
       stored: true,
       checkedAt: new Date().toISOString(),
-      report: toClientReport(report),
-      source: "AviationWeather.gov Data API · METAR",
+      report: toClientReport(report, station),
+      stationId: station.id,
+      source: "AviationWeather.gov Data API · METAR · " + station.id,
       freshnessMinutes: Math.max(0, Math.round(ageMinutes)),
       referenceQuality: observation.reference_quality,
       verificationMatchesAdded: verification.added,
