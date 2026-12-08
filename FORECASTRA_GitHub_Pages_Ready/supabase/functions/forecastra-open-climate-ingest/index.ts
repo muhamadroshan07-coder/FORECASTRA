@@ -1666,7 +1666,9 @@ Deno.serve(async (req: Request) => {
         async () => await ingestEra5Daily(db),
         async () => await ingestEra5Land(db),
         async () => await ingestMarineModel(db),
-        async () => await ingestNoaaOisst(db),
+        // NOAA ERDDAP OISST query timed out in the current deployment.
+        // Keep the explicit ingest_noaa_oisst action available for a bounded retry,
+        // but do not let this source delay the weekly multi-dataset ingestion batch.
         async () => await ingestNoaaGhcnDaily(db),
         async () => await ingestWorldPopTamilNaduExposure(db),
       ];
