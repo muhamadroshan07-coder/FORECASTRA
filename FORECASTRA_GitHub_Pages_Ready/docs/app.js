@@ -330,16 +330,26 @@
     }
   }
   async function saveSupabaseDatasetAnalysis(dataset) {
-    if (!state.supabase || !dataset) return;
-    const { data: sessionData, error: sessionError } = await state.supabase.auth.getSession();
-    if (sessionError) throw sessionError;
-    if (!sessionData.session) return;
-    const { error } = await state.supabase.from('dataset_analyses').insert({
-      file_name: dataset.name, row_count: dataset.rows.length,
-      column_count: dataset.columns.length, numeric_summary: dataset.summary
-    });
-    if (error) throw error;
-    statusToast('Dataset summary saved to your Supabase account.');
+    if (!dataset) return;
+    // FORECASTRA is public/no-login. Keep a compact summary on this device rather
+    // than writing to a missing account table or silently requiring authentication.
+    try {
+      const key = 'forecastraDatasetAnalyses';
+      const previous = JSON.parse(localStorage.getItem(key) || '[]');
+      const history = Array.isArray(previous) ? previous : [];
+      history.unshift({
+        fileName: String(dataset.name || 'Uploaded dataset').slice(0, 180),
+        rowCount: Array.isArray(dataset.rows) ? dataset.rows.length : 0,
+        columnCount: Array.isArray(dataset.columns) ? dataset.columns.length : 0,
+        numericSummary: dataset.summary || {},
+        savedAt: new Date().toISOString()
+      });
+      localStorage.setItem(key, JSON.stringify(history.slice(0, 20)));
+      statusToast('Dataset summary saved locally in this browser. No sign-in or upload was used.');
+    } catch (error) {
+      console.warn('Local dataset summary could not be saved:', error?.message || error);
+      statusToast('The analysis is available now, but this browser could not save its summary.', true);
+    }
   }
   async function loadWeather() {
     const { lat, lon } = state.location;
@@ -554,6 +564,127 @@ function renderNoaaRawReportCharts(station) {
     } finally {
       state.scienceReadinessLoading = false;
       if (button) { button.disabled = false; button.textContent = '↻ Refresh evidence status'; }
+    }
+  }
+
+  function validationNumber(value, digits = 2) {
+    return value === null || value === undefined || !Number.isFinite(Number(value))
+      ? 'Not available' : Number(value).toFixed(digits);
+  }
+  function renderForecastValidation(data) {
+    const validation = data?.forecastValidation || {};
+    const station = data?.station || {};
+    const flood = data?.floodValidation || {};
+    const totalMatches = Number(validation.totalMatchedForecastRows || 0);
+    const groups = Array.isArray(validation.metricsByReferenceProvider) ? validation.metricsByReferenceProvider : [];
+    const metrics = [
+      { label: 'MATCHED WEATHER FORECAST ROWS', value: totalMatches.toLocaleString('en-IN'), foot: 'Forecast vintages matched to reference observations' },
+      { label: 'QC-ELIGIBLE NOAA REPORTS', value: Number(station.qualityEligibleRows || 0).toLocaleString('en-IN'), foot: 'Only source-specific accepted values' },
+      { label: 'AIRPORT FORECAST VINTAGES', value: Number(station.forecastVintageRows || 0).toLocaleString('en-IN'), foot: 'Stored Open-Meteo hourly forecast records' },
+      { label: 'GEOCODED FLOOD EVENTS', value: Number(flood.geocodedEvents || 0).toLocaleString('en-IN'), foot: 'Of ' + Number(flood.inventoryEvents || 0).toLocaleString('en-IN') + ' imported event rows' }
+    ];
+    const metricCards = metrics.map(item =>
+      '<div class="metric-card"><div class="metric-label">' + escapeHTML(item.label) +
+      '</div><div class="metric-value">' + escapeHTML(item.value) +
+      '</div><div class="metric-foot">' + escapeHTML(item.foot) + '</div></div>'
+    ).join('');
+    const metricsTarget = $('validationMetrics');
+    if (metricsTarget) metricsTarget.innerHTML = '<div class="metric-grid">' + metricCards + '</div>';
+
+    const status = $('validationStatus');
+    if (status) {
+      const checked = data.checkedAt ? new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(data.checkedAt)) : 'time unavailable';
+      const latest = validation.latestVerifiedAt ? new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(validation.latestVerifiedAt)) : 'no completed match yet';
+      status.textContent = 'Database check: ' + checked + ' · matched weather rows: ' + totalMatches.toLocaleString('en-IN') + ' · latest verification: ' + latest;
+    }
+
+    const weatherTarget = $('weatherValidationDetails');
+    if (weatherTarget) {
+      if (!groups.length) {
+        weatherTarget.innerHTML = '<div class="info-strip warning-strip"><strong>No publishable weather-verification metrics yet.</strong><p>There are currently 0 matched forecast/observation rows. Forecast archives exist, but an archive alone is not verification. NOAA values remain excluded unless their source-specific quality checks pass.</p></div>';
+      } else {
+        weatherTarget.innerHTML = groups.map(group => {
+          const detail = (label, value, unit) => {
+            const n = Number(value?.samples || 0);
+            if (!n) return '<div><strong>' + label + '</strong><span>No accepted matched samples</span></div>';
+            return '<div><strong>' + label + '</strong><span>N=' + n.toLocaleString('en-IN') +
+              ' · Bias ' + validationNumber(value.bias) + ' ' + unit +
+              ' · MAE ' + validationNumber(value.mae) + ' ' + unit +
+              ' · RMSE ' + validationNumber(value.rmse) + ' ' + unit + '</span></div>';
+          };
+          return '<div class="intel-list"><div><strong>REFERENCE SOURCE</strong><span>' + escapeHTML(group.provider || 'Unknown') +
+            ' · ' + Number(group.matchedForecastRows || 0).toLocaleString('en-IN') + ' matched rows</span></div>' +
+            detail('TEMPERATURE',group.temperature,'°C') +
+            detail('PRECIPITATION',group.precipitation,'mm') +
+            detail('WIND SPEED',group.wind,'km/h') +
+            (group.qualityNote ? '<div><strong>QUALITY NOTE</strong><span>' + escapeHTML(group.qualityNote) + '</span></div>' : '') +
+            '</div>';
+        }).join('<div class="divider"></div>');
+      }
+    }
+
+    const hazardTarget = $('hazardValidationDetails');
+    if (hazardTarget) {
+      const blockers = Array.isArray(flood.blockers) ? flood.blockers : [];
+      const stateLabel = flood.status === 'records_exist_review_required' ? 'REVIEW REQUIRED' : 'NOT EVALUATED';
+      hazardTarget.innerHTML =
+        '<div class="intel-status-row"><span class="status-pill warn">' + stateLabel + '</span></div>' +
+        '<div class="intel-list">' +
+        '<div><strong>FLOOD INVENTORY EVENTS</strong><span>' + Number(flood.inventoryEvents || 0).toLocaleString('en-IN') + '</span></div>' +
+        '<div><strong>DATE-PARSED EVENTS</strong><span>' + Number(flood.dateParseableEvents || 0).toLocaleString('en-IN') + '</span></div>' +
+        '<div><strong>VERIFIED COORDINATE EVENTS</strong><span>' + Number(flood.geocodedEvents || 0).toLocaleString('en-IN') + '</span></div>' +
+        '<div><strong>MODEL COMPARISON RUNS</strong><span>' + Number(flood.comparisonRuns || 0).toLocaleString('en-IN') + '</span></div>' +
+        '<div><strong>EVENT-LEVEL SCORE ROWS</strong><span>' + Number(flood.eventScoreRows || 0).toLocaleString('en-IN') + '</span></div>' +
+        '</div>' +
+        '<div class="info-strip warning-strip" style="margin-top:10px"><strong>Why flood scores are unavailable</strong><ul>' +
+        (blockers.length ? blockers : ['No complete independent event-evaluation dataset is available.']).map(item => '<li>' + escapeHTML(item) + '</li>').join('') +
+        '</ul></div>';
+    }
+
+    const tableTarget = $('validationTables');
+    if (tableTarget) {
+      tableTarget.innerHTML = '<section class="content-card"><h3>HOW TO READ THESE RESULTS</h3>' +
+        '<div class="intel-list">' +
+        '<div><strong>Bias</strong><span>Average forecast error (forecast minus observed). Positive values indicate over-forecasting; negative values indicate under-forecasting.</span></div>' +
+        '<div><strong>MAE</strong><span>Mean absolute error in the measurement unit. Lower is better for the matched sample.</span></div>' +
+        '<div><strong>RMSE</strong><span>Root mean squared error; larger mistakes receive more weight. Lower is better for the matched sample.</span></div>' +
+        '<div><strong>Flood precision / recall</strong><span>Not calculated. These require independent event labels and an agreed spatial/temporal matching rule.</span></div>' +
+        '</div><p class="metric-foot" style="margin-top:10px">Metrics are descriptive of the available matched sample only. They are not a guarantee of future forecast skill and must not be interpreted as flood-warning accuracy.</p></section>';
+    }
+  }
+
+  async function loadForecastValidation() {
+    const status = $('validationStatus');
+    const button = $('refreshValidation');
+    if (!state.supabase?.functions?.invoke) {
+      if (status) status.textContent = 'Supabase is not connected. Validation records cannot be checked.';
+      return;
+    }
+    if (button) { button.disabled = true; button.textContent = 'Checking…'; }
+    if (status) status.textContent = 'Loading matched forecast/observation records and flood-label readiness…';
+    try {
+      const { data, error } = await state.supabase.functions.invoke('forecastra-noaa-ghcnh-station', {
+        body: { action: 'status' }
+      });
+      if (error) {
+        let detail = '';
+        try {
+          const response = error.context;
+          if (response && typeof response.clone === 'function') {
+            const payload = await response.clone().json();
+            detail = payload?.error || payload?.message || '';
+          }
+        } catch (_) {}
+        throw new Error(detail || error.message || 'Validation status request failed.');
+      }
+      if (data?.error) throw new Error(data.error);
+      renderForecastValidation(data);
+    } catch (error) {
+      if (status) status.textContent = 'Validation status could not be loaded: ' + (error?.message || 'unknown error');
+      const weather = $('weatherValidationDetails');
+      if (weather) weather.innerHTML = '<div class="info-strip warning-strip">No validation metrics are displayed because the evidence service did not respond.</div>';
+    } finally {
+      if (button) { button.disabled = false; button.textContent = '↻ Refresh validation'; }
     }
   }
 
@@ -811,8 +942,11 @@ function renderNoaaRawReportCharts(station) {
       if(districtName&&results[2]&&!results[2].error)floodArea=results[2].data?.[0]||null;
       if(districtName&&results[3]&&!results[3].error)floodImpact=results[3].data?.[0]||null;
       try{
-        const drainageResult=await state.supabase.rpc('forecastra_location_drainage_context',{p_lat:lat,p_lon:lon,p_radius_m:1000});
-        if(!drainageResult.error)drainage=drainageResult.data;
+        const drainageResult=await state.supabase.functions.invoke('forecastra-drainage-context',{
+          body:{lat,lon,radius_m:1000}
+        });
+        if(!drainageResult.error&&drainageResult.data?.ok)drainage=drainageResult.data.data;
+        else console.warn('Selected-point drainage inventory unavailable',drainageResult.error||drainageResult.data?.error);
       }catch(error){console.warn('Selected-point drainage inventory unavailable',error);}
     }
     if(state.locationImpactRequestToken!==requestToken)return;
@@ -4169,10 +4303,10 @@ function renderNoaaRawReportCharts(station) {
     intelNotice('FORECASTRA research outputs are not official emergency warnings. A page being present does not mean its data source or model is complete.','warning');
   }
   function forecastValidationPage(){
-    return pageHeading('Forecast Validation Centre','Measure model performance only from time-matched forecasts and independently accepted reference observations','<button class="secondary-btn" id="refreshValidation">↻ Refresh validation</button>')+
-    '<div id="validationStatus" class="info-strip">Checking forecast and reference-match records…</div><div id="validationMetrics"></div>'+
-    '<div class="two-col" style="margin-top:14px"><section class="content-card"><h3>WEATHER FORECAST METRICS</h3><div id="weatherValidationDetails" class="intel-list"></div></section><section class="content-card"><h3>HAZARD MODEL COMPARISON</h3><div id="hazardValidationDetails" class="intel-list"></div></section></div><div id="validationTables" style="margin-top:14px"></div>'+
-    intelNotice('MAE, RMSE and bias appear only when there are real, matched observations. Precision and recall require labelled event outcomes. A forecast archive alone is not a validation dataset.','warning');
+    return pageHeading('Forecast Validation Centre','Separate weather-forecast verification from flood-event model validation. Metrics are calculated only from matched, quality-accepted observations.','<button class="secondary-btn" id="refreshValidation">↻ Refresh validation</button>')+
+    '<div id="validationStatus" class="info-strip">Checking matched forecasts and independent reference observations…</div><div id="validationMetrics"></div>'+
+    '<div class="two-col" style="margin-top:14px"><section class="content-card"><h3>WEATHER FORECAST VERIFICATION</h3><p class="metric-foot">Temperature, rainfall and wind errors are grouped by reference provider. Bias is forecast minus observation. MAE and RMSE are shown only when samples exist.</p><div id="weatherValidationDetails" class="intel-list"></div></section><section class="content-card"><h3>FLOOD MODEL VALIDATION</h3><p class="metric-foot">Event detection scores need geolocated, independently labelled flood outcomes and predictions from both models on the same held-out events.</p><div id="hazardValidationDetails" class="intel-list"></div></section></div><div id="validationTables" style="margin-top:14px"></div>'+
+    intelNotice('A weather-station match does not validate flood prediction. No flood accuracy, precision, recall, false-alarm rate or lead-time score is published until location-matched event labels and held-out model predictions exist.','warning');
   }
   function eventIntelligencePage(){
     return pageHeading('Event Intelligence','Inspect recent global hazard-event records from GDACS and USGS with source-by-source availability','<button class="secondary-btn" id="refreshEventIntelligence">↻ Refresh event feeds</button>')+
@@ -5504,6 +5638,10 @@ function renderNoaaRawReportCharts(station) {
     $('refreshOverview')?.addEventListener('click',()=>refreshLocationData(false));
     $('refreshWeatherForecast')?.addEventListener('click',()=>refreshLocationData(false));
     $('refreshForecastArchive')?.addEventListener('click',()=>captureForecastArchive());
+    if (state.page === 'Forecast Validation Centre') {
+      $('refreshValidation')?.addEventListener('click', loadForecastValidation);
+      loadForecastValidation();
+    }
     document.querySelectorAll('[data-forecast-days]').forEach(button=>button.addEventListener('click',async()=>{
       const requested=Number(button.dataset.forecastDays);
       if(![7,14].includes(requested)||requested===Number(state.settings.forecastDays))return;
