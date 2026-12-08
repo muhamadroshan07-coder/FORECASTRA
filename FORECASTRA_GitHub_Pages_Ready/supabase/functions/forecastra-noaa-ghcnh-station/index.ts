@@ -35,6 +35,28 @@ const CORS_HEADERS = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: CORS_HEADERS });
 
+function getPublishableKeys(): string[] {
+  const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.filter((value): value is string => typeof value === "string" && value.length > 0);
+      if (parsed && typeof parsed === "object") return Object.values(parsed).filter((value): value is string => typeof value === "string" && value.length > 0);
+    } catch { console.error("Could not parse SUPABASE_PUBLISHABLE_KEYS."); }
+  }
+  return [Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "", Deno.env.get("SUPABASE_ANON_KEY") || ""].filter(Boolean);
+}
+function constantTimeMatch(candidate: string, expected: string): boolean {
+  if (!candidate || candidate.length !== expected.length) return false;
+  let difference = 0;
+  for (let index = 0; index < candidate.length; index++) difference |= candidate.charCodeAt(index) ^ expected.charCodeAt(index);
+  return difference === 0;
+}
+function hasValidPublishableKey(req: Request): boolean {
+  const supplied = req.headers.get("apikey") || "";
+  return getPublishableKeys().some((key) => constantTimeMatch(supplied, key));
+}
+
 function finite(value: unknown): number | null {
   if (value === null || value === undefined) return null;
   const text = String(value).trim();
@@ -58,10 +80,10 @@ async function getDb() {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-async function consumeLimit(db: ReturnType<typeof createClient>, key: string) {
+async function consumeLimit(db: ReturnType<typeof createClient>, key: string, limit = 8) {
   const { data, error } = await db.rpc("consume_forecastra_ai_limit", {
     p_ip_hash: await sha256(key),
-    p_limit: 8,
+    p_limit: limit,
   });
   if (error) throw new Error("Could not verify the station-ingestion request limit.");
   return data === true;
@@ -230,7 +252,7 @@ async function matchStationForecasts(db: ReturnType<typeof createClient>) {
     const validAt = observedAt.toISOString();
     const { data: forecasts, error: forecastError } = await db
       .from("forecast_predictions")
-      .select("id,forecast_for,generated_at,temperature_c,wind_speed_kmh")
+      .select("id,forecast_for,generated_at,forecast_lead_hours,temperature_c,wind_speed_kmh")
       .eq("location_name", LOCATION_NAME)
       .eq("provider", "Open-Meteo")
       .eq("forecast_for", validAt)
@@ -280,6 +302,10 @@ async function matchStationForecasts(db: ReturnType<typeof createClient>) {
         precipitation_abs_error_mm: null,
         wind_speed_error_kmh: windError,
         wind_speed_abs_error_kmh: windError === null ? null : Math.abs(windError),
+        forecast_lead_hours: finite(forecast.forecast_lead_hours) ??
+          Math.max(0, Math.round((new Date(forecast.forecast_for).getTime() - new Date(forecast.generated_at).getTime()) / 3_600_000)),
+        forecast_generated_at: forecast.generated_at,
+        forecast_valid_at: forecast.forecast_for,
         quality_note:
           "Fixed station at the same coordinates as the archived forecast. Exact UTC-hour match only. " +
           "Variable values are included only when the GHCNh source-specific QC policy accepts quality code 1. " +
@@ -379,7 +405,7 @@ async function readinessStatus(db: ReturnType<typeof createClient>) {
 
   const { data: verificationRows, error: verificationError } = await db
     .from("forecast_verification_results")
-    .select("reference_provider,temperature_error_c,wind_speed_error_kmh,precipitation_error_mm,verified_at,quality_note")
+    .select("reference_provider,temperature_error_c,wind_speed_error_kmh,precipitation_error_mm,verified_at,quality_note,forecast_lead_hours")
     .order("verified_at", { ascending: false })
     .limit(10_000);
   if (verificationError) throw new Error("Could not load matched forecast-verification records.");
@@ -404,15 +430,32 @@ async function readinessStatus(db: ReturnType<typeof createClient>) {
     group.push(row);
     groups.set(provider, group);
   }
-  const providerMetrics = Array.from(groups.entries()).map(([provider, rows]) => ({
-    provider,
-    matchedForecastRows: rows.length,
-    temperature: summarizeError(rows, "temperature_error_c"),
-    precipitation: summarizeError(rows, "precipitation_error_mm"),
-    wind: summarizeError(rows, "wind_speed_error_kmh"),
-    latestVerifiedAt: rows.map((row) => row.verified_at).filter(Boolean).sort().at(-1) ?? null,
-    qualityNote: String(rows.find((row) => row.quality_note)?.quality_note || "").slice(0, 420),
-  })).sort((a, b) => b.matchedForecastRows - a.matchedForecastRows);
+  const providerMetrics = Array.from(groups.entries()).map(([provider, rows]) => {
+    const leadGroups = new Map<string, any[]>();
+    for (const row of rows) {
+      const leadKey = row.forecast_lead_hours === null || row.forecast_lead_hours === undefined
+        ? "unknown" : String(row.forecast_lead_hours);
+      const leadRows = leadGroups.get(leadKey) ?? [];
+      leadRows.push(row);
+      leadGroups.set(leadKey, leadRows);
+    }
+    return {
+      provider,
+      matchedForecastRows: rows.length,
+      temperature: summarizeError(rows, "temperature_error_c"),
+      precipitation: summarizeError(rows, "precipitation_error_mm"),
+      wind: summarizeError(rows, "wind_speed_error_kmh"),
+      byLeadHours: Array.from(leadGroups.entries()).map(([lead, leadRows]) => ({
+        leadHours: lead === "unknown" ? null : Number(lead),
+        matchedForecastRows: leadRows.length,
+        temperature: summarizeError(leadRows, "temperature_error_c"),
+        precipitation: summarizeError(leadRows, "precipitation_error_mm"),
+        wind: summarizeError(leadRows, "wind_speed_error_kmh"),
+      })).sort((a, b) => (a.leadHours ?? Number.MAX_SAFE_INTEGER) - (b.leadHours ?? Number.MAX_SAFE_INTEGER)),
+      latestVerifiedAt: rows.map((row) => row.verified_at).filter(Boolean).sort().at(-1) ?? null,
+      qualityNote: String(rows.find((row) => row.quality_note)?.quality_note || "").slice(0, 420),
+    };
+  }).sort((a, b) => b.matchedForecastRows - a.matchedForecastRows);
   const totalVerificationRows = await count("forecast_verification_results");
   const latestVerificationAt = (verificationRows ?? [])
     .map((row) => row.verified_at)
@@ -484,9 +527,7 @@ Deno.serve(async (req: Request) => {
   }
   if (origin && origin !== ORIGIN) return json({ error: "Origin is not allowed." }, 403);
   if (req.method !== "POST") return json({ error: "Use POST for station data requests." }, 405);
-  if (!origin && !req.headers.get("apikey")) {
-    return json({ error: "Scheduled station collection requires the project API key." }, 403);
-  }
+  if (!hasValidPublishableKey(req)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
 
   let body: Record<string, unknown>;
   try {
@@ -499,9 +540,15 @@ Deno.serve(async (req: Request) => {
 
   try {
     const db = await getDb();
-    if (body.action === "status") return json(await readinessStatus(db));
-
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "scheduled-noaa-chennai";
+    if (body.action === "status") {
+      if (!await consumeLimit(db, "noaa-ghcnh-status:" + ip, 60)) {
+        return json({ error: "Scientific readiness request limit reached. Try again later." }, 429);
+      }
+      return json(await readinessStatus(db));
+    }
+
+    
     if (!await consumeLimit(db, "noaa-ghcnh-chennai:" + ip)) {
       return json({ error: "NOAA station collection limit reached." }, 429);
     }
