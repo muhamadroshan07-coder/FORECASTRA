@@ -19,6 +19,26 @@ const SCHEDULED_REFERENCE_POINTS = [
     tolerance: 0.005,
   },
 ];
+function getPublishableKeys(): string[] {
+  const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.filter((value): value is string => typeof value === "string" && value.length > 0);
+      if (parsed && typeof parsed === "object") return Object.values(parsed).filter((value): value is string => typeof value === "string" && value.length > 0);
+    } catch { console.error("Could not parse SUPABASE_PUBLISHABLE_KEYS."); }
+  }
+  return [Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "", Deno.env.get("SUPABASE_ANON_KEY") || ""].filter(Boolean);
+}
+function hasValidPublishableKey(req: Request): boolean {
+  const supplied = req.headers.get("apikey") || "";
+  return getPublishableKeys().some((expected) => {
+    if (!supplied || supplied.length !== expected.length) return false;
+    let difference = 0;
+    for (let index = 0; index < expected.length; index++) difference |= supplied.charCodeAt(index) ^ expected.charCodeAt(index);
+    return difference === 0;
+  });
+}
 const HOURS = 60 * 60 * 1000;
 const ARCHIVE_BUCKET_MS = 6 * HOURS;
 const CORS_HEADERS = {
@@ -299,7 +319,7 @@ Deno.serve(async (req: Request) => {
 
   const origin = req.headers.get("origin");
   if (origin && origin !== ALLOWED_ORIGIN) return json({ error: "Origin is not allowed." }, 403);
-  if (!origin && !req.headers.get("apikey")) return json({ error: "Scheduled requests require the project API key." }, 403);
+  if (!hasValidPublishableKey(req)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
 
   let body: Record<string, unknown>;
   try {
@@ -350,7 +370,7 @@ Deno.serve(async (req: Request) => {
   const bucket = new Date(bucketMs).toISOString();
   const coordinateSuffix = `${lat.toFixed(4)},${lon.toFixed(4)}`;
   const locationName = `${locationLabel} · ${coordinateSuffix}`.slice(0, 170);
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "scheduled-chennai";
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "scheduled-chennai";
 
   let run: Record<string, unknown> | null = null;
   let recordsWritten = 0;
