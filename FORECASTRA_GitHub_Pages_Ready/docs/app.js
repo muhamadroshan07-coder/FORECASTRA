@@ -4339,12 +4339,12 @@ function renderNoaaRawReportCharts(station) {
     intelNotice('The spread between model outputs is a simple disagreement range, not a calibrated probability or statistical confidence interval. Models can share inputs and biases.','warning');
   }
   function weatherStationNetworkPage(){
-    return pageHeading('Weather Station Network','Inspect station archive coverage, accepted-quality rows and forecast-reference readiness','<button class="secondary-btn" id="refreshStationNetwork">↻ Refresh station status</button>')+
-    '<section class="content-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h3>LIVE CHENNAI AIRPORT METAR · VOMM</h3><p class="metric-foot">AviationWeather.gov station report, kept separate from the delayed NOAA GHCNh archive and its source-specific QC workflow.</p></div><button class="secondary-btn" id="refreshLiveMetar">↻ Fetch latest METAR</button></div><div id="liveMetarStatus" class="info-strip">Waiting for the first live station report request…</div><div id="liveMetarMetrics"></div><div id="liveMetarRaw" class="metric-foot"></div></section>'+
-    '<div class="intel-status-row"><span class="status-pill warn" id="stationNetworkStatus">CHECKING</span><span class="intel-muted">NOAA GHCNh is a delayed historical archive, not a live station feed.</span></div><div id="scienceReadinessMetrics"></div><div id="scienceReadinessNotice" class="content-card" style="margin-top:14px"></div><section class="content-card" style="margin-top:14px"><div class="intel-status-row"><span id="noaaRawQualityBadge" class="status-pill warn">RAW ARCHIVE</span><span id="noaaRawStationStatus" class="intel-muted">Raw NOAA report series are being checked.</span></div><div class="noaa-archive-chart-grid"><div class="content-card"><h3>TEMPERATURE · °C</h3><div class="chart-box"><canvas id="noaaTemperatureChart"></canvas></div></div><div class="content-card"><h3>WIND · m/s</h3><div class="chart-box"><canvas id="noaaWindChart"></canvas></div></div><div class="content-card"><h3>HUMIDITY · %</h3><div class="chart-box"><canvas id="noaaHumidityChart"></canvas></div></div></div></section>'+
-    intelNotice('Live AviationWeather.gov METAR values are separate from the NOAA GHCNh raw archive. They are stored with source metadata but are not inserted into the automated QC verification results until a separate acceptance rule has been reviewed.','warning');
+    return pageHeading('Weather Station Network','Four fixed Tamil Nadu airport stations · station observations · forecast archives','<button class="secondary-btn" id="refreshStationNetwork">↻ Refresh station status</button>')+
+    '<section class="content-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h3>TAMIL NADU LIVE METAR NETWORK</h3><p class="metric-foot">AviationWeather.gov fixed-station reports. Each station is checked independently; a missing report does not mean the station or area is hazard-free.</p></div><button class="secondary-btn" id="refreshLiveMetar">↻ Fetch all 4 stations</button></div><div id="liveMetarStatus" class="info-strip">Waiting for the station network check…</div><div id="liveMetarNetwork" class="metric-grid" style="margin-top:12px"></div><div id="liveMetarRaw" class="metric-foot"></div></section>'+
+    '<div class="intel-status-row"><span class="status-pill warn" id="stationNetworkStatus">CHECKING</span><span class="intel-muted">NOAA GHCN-Daily is a delayed historical archive, not a live station feed.</span></div><div id="scienceReadinessMetrics"></div><div id="scienceReadinessNotice" class="content-card" style="margin-top:14px"></div><section class="content-card" style="margin-top:14px"><div class="intel-status-row"><span id="noaaRawQualityBadge" class="status-pill warn">RAW ARCHIVE</span><span id="noaaRawStationStatus" class="intel-muted">Raw NOAA report series are being checked.</span></div><div class="noaa-archive-chart-grid"><div class="content-card"><h3>TEMPERATURE · °C</h3><div class="chart-box"><canvas id="noaaTemperatureChart"></canvas></div></div><div class="content-card"><h3>WIND · m/s</h3><div class="chart-box"><canvas id="noaaWindChart"></canvas></div></div><div class="content-card"><h3>HUMIDITY · %</h3><div class="chart-box"><canvas id="noaaHumidityChart"></canvas></div></div></div></section>'+
+    intelNotice('METAR reports are fixed-airport observations. They are not rainfall-gauge totals or full-city measurements. They remain separate from NOAA GHCN-Daily raw records and are used for forecast comparison only when station coordinates and forecast times match.','warning');
   }
-  function floodMappingPage(){
+    function floodMappingPage(){
     return pageHeading('Flood Inundation Mapping','Explore imported event records and district flood summaries; map only records with verified coordinates','<button class="secondary-btn" id="refreshFloodMap">↻ Refresh inventory</button>')+
     '<div id="floodMapStatus" class="info-strip">Loading historical flood inventory and district summaries…</div><div id="floodMapMetrics"></div><div id="floodEventMap" class="intel-map intel-map-tall"></div><div id="floodEventTable" style="margin-top:14px"></div>'+
     intelNotice('An event is mapped only when its source record contains verified latitude and longitude. Un-geocoded events and district aggregates remain tables; no location is invented. The page does not contain satellite-derived flood boundaries, live inundation or flood depth.','warning');
@@ -4598,28 +4598,51 @@ function renderNoaaRawReportCharts(station) {
   }
 
   async function loadLiveMetar(){
-    const status=$('liveMetarStatus'),metrics=$('liveMetarMetrics'),raw=$('liveMetarRaw');if(!status)return;
-    if(!state.supabase?.functions?.invoke){status.textContent='Supabase is not connected; live METAR retrieval is unavailable.';return;}
-    status.textContent='Requesting the latest VOMM station report…';
-    try{
-      const {data,error}=await state.supabase.functions.invoke('forecastra-live-metar',{body:{action:'latest'}});
-      if(error)throw new Error(await edgeFunctionErrorMessage(error,'Live METAR function request failed.'));
-      if(data?.error)throw new Error(data.error);
-      const report=data.report;
-      if(!report){
-        status.textContent=data.note||'No recent VOMM METAR report was returned.';
-        metrics.innerHTML='';
-        if(raw)raw.textContent='';
-        return;
-      }
-      state.liveMetar=data;
-      metrics.innerHTML='<div class="metric-grid">'+metric('AIR TEMPERATURE',num(report.temperatureC),'°C','METAR station VOMM')+metric('DEW POINT',num(report.dewpointC),'°C','Station report')+metric('WIND SPEED',num(report.windSpeedKph),'km/h',report.windDirectionDeg===null?'Direction unavailable':report.windDirectionDeg+'°')+metric('VISIBILITY',num(report.visibilityKm),'km','METAR visibility')+'</div>';
-      status.textContent='Station VOMM · '+(report.observedAt?new Date(report.observedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Observation time not supplied')+' IST · checked '+new Date(data.checkedAt||Date.now()).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.';
-      if(raw)raw.textContent='Raw report: '+(report.rawText||'Not supplied')+' · stored in live observations: '+(data.stored?'yes':'no');
-    }catch(error){
-      status.innerHTML='<span class="warning-text">Live METAR unavailable: '+escapeHTML(error?.message||String(error))+'</span>';
-      if(metrics)metrics.innerHTML='';
+    const status=$('liveMetarStatus'),grid=$('liveMetarNetwork'),raw=$('liveMetarRaw');
+    if(!status||!grid)return;
+    if(!state.supabase?.functions?.invoke){
+      status.textContent='Supabase is not connected; station METAR retrieval is unavailable.';
+      grid.innerHTML='';
+      return;
     }
+    const stations=[
+      {id:'VOMM',name:'Chennai International Airport'},
+      {id:'VOCB',name:'Coimbatore International Airport'},
+      {id:'VOMD',name:'Madurai Airport'},
+      {id:'VOTR',name:'Tiruchirappalli International Airport'}
+    ];
+    status.textContent='Checking four fixed airport stations independently…';
+    grid.innerHTML=stations.map(station=>'<article class="content-card"><h3>'+escapeHTML(station.name)+'</h3><p class="metric-foot">Station '+station.id+' · checking…</p></article>').join('');
+    const results=await Promise.all(stations.map(async station=>{
+      try{
+        const {data,error}=await state.supabase.functions.invoke('forecastra-live-metar',{body:{action:'latest',stationId:station.id}});
+        if(error)throw new Error(await edgeFunctionErrorMessage(error,'Station '+station.id+' request failed.'));
+        if(data?.error)throw new Error(data.error);
+        return {station,data,error:null};
+      }catch(error){
+        return {station,data:null,error:error?.message||String(error)};
+      }
+    }));
+    state.liveMetarNetwork=results;
+    state.liveMetar=results.find(item=>item.station.id==='VOMM')?.data||null;
+    const responding=results.filter(item=>!item.error).length;
+    const reports=results.filter(item=>item.data?.report).length;
+    status.textContent=responding+' / '+stations.length+' station endpoints responded · '+reports+' current reports returned · checked '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.';
+    grid.innerHTML=results.map(item=>{
+      const station=item.station,report=item.data?.report;
+      if(item.error)return '<article class="content-card"><div class="intel-status-row"><h3>'+escapeHTML(station.name)+'</h3><span class="status-pill off">UNAVAILABLE</span></div><p class="metric-foot">Station '+station.id+'</p><p class="warning-text">'+escapeHTML(item.error)+'</p></article>';
+      if(!report)return '<article class="content-card"><div class="intel-status-row"><h3>'+escapeHTML(station.name)+'</h3><span class="status-pill warn">NO RECENT REPORT</span></div><p class="metric-foot">Station '+station.id+' · endpoint responded</p><p class="metric-foot">'+escapeHTML(item.data?.note||'No report was returned in the provider time window. This is not an all-clear.')+'</p></article>';
+      const observed=report.observedAt?new Date(report.observedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Time not supplied';
+      return '<article class="content-card"><div class="intel-status-row"><h3>'+escapeHTML(station.name)+'</h3><span class="status-pill">'+escapeHTML(station.id)+'</span></div>'+
+        '<div class="metric-grid">'+
+        '<div><span class="metric-label">AIR TEMPERATURE</span><strong>'+escapeHTML(num(report.temperatureC))+' °C</strong></div>'+
+        '<div><span class="metric-label">WIND SPEED</span><strong>'+escapeHTML(num(report.windSpeedKph))+' km/h</strong></div>'+
+        '<div><span class="metric-label">DEW POINT</span><strong>'+escapeHTML(num(report.dewpointC))+' °C</strong></div>'+
+        '<div><span class="metric-label">VISIBILITY</span><strong>'+escapeHTML(num(report.visibilityKm))+' km</strong></div></div>'+
+        '<p class="metric-foot">Observed '+escapeHTML(observed)+' IST · '+(item.data?.freshnessMinutes!=null?escapeHTML(String(item.data.freshnessMinutes))+' min old':'age not supplied')+'</p>'+
+        '<p class="metric-foot">Source: AviationWeather.gov METAR · '+(item.data?.stored?'stored':'not stored')+' · Temperature/wind comparisons require matching archived forecast times.</p></article>';
+    }).join('');
+    if(raw)raw.textContent='Station reports are point observations at airport locations, not representative measurements for every neighbourhood. METAR does not provide a measured precipitation total in this integration.';
   }
 
   async function loadFloodMapping(){
