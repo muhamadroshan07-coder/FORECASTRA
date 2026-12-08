@@ -1648,7 +1648,7 @@ Deno.serve(async (req: Request) => {
   } catch {
     return json({ error: "The request body must be valid JSON." }, 400);
   }
-  const allowedActions = new Set(["ingest_all", "ingest_era5_land", "ingest_marine_model", "ingest_noaa_ghcnd_chennai", "ingest_noaa_ghcnd_window", "ingest_nasa_power_extended_year", "ingest_worldpop_exposure", "ingest_soilgrids_tn_samples"]);
+  const allowedActions = new Set(["ingest_all", "ingest_era5_land", "ingest_marine_model", "ingest_noaa_oisst", "ingest_noaa_ghcnd_chennai", "ingest_noaa_ghcnd_window", "ingest_nasa_power_extended_year", "ingest_worldpop_exposure", "ingest_soilgrids_tn_samples"]);
   if (typeof body.action !== "string" || !allowedActions.has(body.action)) {
     return json({ error: "Unsupported ingestion action." }, 400);
   }
@@ -1679,6 +1679,8 @@ Deno.serve(async (req: Request) => {
       jobs = [async () => await ingestEra5Land(db)];
     } else if (body.action === "ingest_marine_model") {
       jobs = [async () => await ingestMarineModel(db)];
+    } else if (body.action === "ingest_noaa_oisst") {
+      jobs = [async () => await ingestNoaaOisst(db)];
     } else if (body.action === "ingest_noaa_ghcnd_chennai") {
       jobs = [async () => await ingestNoaaGhcnDaily(db)];
     } else if (body.action === "ingest_worldpop_exposure") {
