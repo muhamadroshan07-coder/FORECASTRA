@@ -16,6 +16,26 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: corsHeaders });
 
+function getPublishableKeys(): string[] {
+  const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.filter((value): value is string => typeof value === "string" && value.length > 0);
+      if (parsed && typeof parsed === "object") return Object.values(parsed).filter((value): value is string => typeof value === "string" && value.length > 0);
+    } catch { console.error("Could not parse SUPABASE_PUBLISHABLE_KEYS."); }
+  }
+  return [Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "", Deno.env.get("SUPABASE_ANON_KEY") || ""].filter(Boolean);
+}
+function hasValidPublishableKey(req: Request): boolean {
+  const supplied = req.headers.get("apikey") || "";
+  return getPublishableKeys().some((expected) => {
+    if (!supplied || supplied.length !== expected.length) return false;
+    let difference = 0;
+    for (let index = 0; index < expected.length; index++) difference |= supplied.charCodeAt(index) ^ expected.charCodeAt(index);
+    return difference === 0;
+  });
+}
 async function hash(value: string): Promise<string> {
   const bytes = new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -80,13 +100,16 @@ Deno.serve(async (req: Request) => {
     return new Response("ok", { headers });
   }
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
+  const origin = req.headers.get("origin");
+  if (origin && origin !== "https://muhamadroshan07-coder.github.io") return json({ error: "Origin is not allowed." }, 403);
+  if (!hasValidPublishableKey(req)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !serviceKey) return json({ error: "Supabase server configuration is missing." }, 503);
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const { data: allowed, error: limitError } = await db.rpc("consume_forecastra_ai_limit", {
     p_ip_hash: await hash("sachet:" + ip),
     p_limit: 30,
