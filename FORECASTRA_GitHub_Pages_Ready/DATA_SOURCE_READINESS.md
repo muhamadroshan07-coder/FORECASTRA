@@ -1,6 +1,6 @@
 # FORECASTRA — Official Sources and Data Readiness
 
-Last reviewed: 8 December 2026
+Last reviewed: 9 December 2026
 
 ## Product rules
 
@@ -9,42 +9,56 @@ Last reviewed: 8 December 2026
 - A missing feed, empty table, stale cache, API failure or unknown validity is a data-coverage state — never convert it into a disaster warning or an all-clear.
 - FORECASTRA displays government-issued warnings; it does not issue or replace them. Original CAP wording must be preserved without rewriting, and every bulletin must show its issuing sender, area, issue time, expiry/validity and source link.
 
-## Current verified state — 8 December 2026
+## Current verified state — 9 December 2026
 
-This section supersedes older point-in-time row counts and implementation notes further below. It reports live database contents checked on 8 December 2026; a successful deployment is not the same as scientific validation.
+This section supersedes older point-in-time row counts and implementation notes further below. Counts were checked against the live Supabase database on 9 December 2026. They describe stored rows and coverage, not scientific accuracy.
 
 ### Live data inventory
 
 | Dataset / table | Current rows | Interpretation |
 |---|---:|---|
-| `official_alerts` | 132 | NDMA SACHET CAP bulletins. Feed ingestion is active; each bulletin still needs its own issue/expiry and affected-area interpretation. |
-| `historical_weather` | 16,772 | NASA POWER historical daily series; gridded reference-point data, not a local rain-gauge archive. |
-| `historical_climate_observations` | 290,799 | NASA POWER, ERA5-Land, ERA5 and GISTEMP series. NOAA OISST currently contributes 0 rows. |
-| `ghcnd_daily_observations` | 44,285 | Historical Madras Minambakkam records from one station; coverage ends 24 Aug 2025. |
-| `live_observations` | 502 | 493 raw NOAA GHCNh reports plus 9 fixed-station AviationWeather.gov METAR rows. Three new airport stations were smoke-tested on 8 Dec; raw NOAA values without accepted source-specific QC are not score-eligible. |
-| `forecast_predictions` | 1,440 | Stored Open-Meteo forecast vintages across Chennai, Chennai Airport, Porur and three newly added Tamil Nadu airport reference points; these are forecasts, not observations. |
-| `forecast_archive_runs` | 30 | Forecast retrieval/archive runs; the three new airport points each passed a 48-hour archive smoke test on 8 Dec. |
-| `forecast_verification_results` | 24 | Same-station VOMM METAR comparisons across 24 forecast vintages and 3 independent station observation times. The new airport stations have not yet accumulated matched verification pairs. |
-| `india_flood_inventory` | 6,876 | Historical event records; 6,856 parseable dates and 0 verified latitude/longitude pairs. |
-| `model_comparison_runs` / `model_comparison_event_scores` | 0 / 0 | No flood-model comparison experiment or event-level score exists. |
-| `river_water_levels_raw` | 98,196 | Four Tamil Nadu SW-GW station series; 98,196 unique station/timestamp pairs, no duplicate pair rows, but all readings carry review flags and no discharge values. |
-| `drainage_infrastructure` | 10,256 | Mapped inventory features, not verified capacity, condition, blockage or flow measurements. |
-| `soilgrids_reference_samples` | 0 | No SoilGrids values stored; ISRIC has temporarily paused its REST API v2.0. |
-| `modis_thermal_daily` / `modis_thermal_statistics` | 68 / 520 | Old sampled thermal records with missing QC metadata; not a current QA-screened thermal series. |
-| `modis_vegetation_summary_stats` | 1,228 | Spatial provenance remains unresolved; local NDVI/EVI interpretation stays disabled. |
+| `official_alerts` | 132 | NDMA SACHET CAP bulletins; 7 met the CAP Actual + future-expiry active rule and 125 were expired at the live check. A current feed check is still needed before treating any bulletin as current. |
+| `historical_weather` | 16,772 | NASA POWER daily gridded history at one Chennai reference point, 1981-01-01 to 2026-12-02; not a local rain-gauge archive. |
+| `historical_climate_observations` | 290,799 | Exact live rows across NASA GISTEMP global monthly anomaly, NASA POWER Chennai daily estimates, ERA5 and ERA5-Land. OISST contributes 0 rows. |
+| `ghcnd_daily_observations` | 44,285 | NOAA GHCN-Daily Madras Minambakkam station; 1901-01-01 to 2025-08-24. One historical station, not a live network. |
+| `live_observations` | 629 | 493 raw NOAA GHCNh reports plus 136 AviationWeather.gov METAR rows from VOMM, VOCB, VOMD and VOTR. GHCNh raw values did not pass the configured numeric QC acceptance rule; METAR is airport-point coverage. |
+| `forecast_predictions` | 2,400 | Stored Open-Meteo forecast vintages; forecasts, not observations. |
+| `forecast_archive_runs` | 50 | Forecast archive retrieval runs across configured Tamil Nadu reference points. |
+| `forecast_verification_results` | 285 | 168 VOMM pairs / 21 distinct reports; 41 VOCB / 17; 39 VOMD / 18; 37 VOTR / 19. These are repeated forecast vintages against 75 distinct station reports, not 285 independent weather observations. No precipitation pairs exist. |
+| `india_flood_inventory` | 6,876 | Historical events dated 1967-07-02 to 2023-09-12; 20 rows lack start dates and 0 events have both source latitude and longitude. |
+| `model_comparison_runs` / `model_comparison_event_scores` | 0 / 0 | No flood-model experiment or event-level score exists. |
+| `river_water_levels_raw` | 98,196 | Four stations, 2021-12-15 to 2026-11-12. All 98,196 rows carry a quality-review flag and have no discharge value; do not treat them as verified flow or danger thresholds. |
+| `drainage_infrastructure` | 10,256 | Mapped geometry inventory, not verified capacity, condition, blockage or flow measurements. |
+| `soilgrids_reference_samples` / `dfsi` | 0 / 0 | No source values are stored in either table; do not present catalogue entries as ingested evidence. |
+| `modis_thermal_daily` / `modis_thermal_statistics` | 68 / 520 | Thermal daily rows run 2015-11-04 to 2015-12-31; all 68 lack both daily QC fields. Not a current QA-screened thermal series. |
+| `modis_ndvi_pixels` / `modis_vegetation_16day` | 81 / 0 | The 81 pixels are all from 2015-11-01; this is a single-day historical sample, not current vegetation monitoring. |
+| `modis_vegetation_summary_stats` | 1,228 | Spatial provenance remains unresolved; do not treat these summaries as validated local NDVI/EVI coverage. |
 | `district_flooded_area` / `district_flood_impact` | 732 / 732 | District-level summaries, not geolocated event footprints or satellite-derived inundation polygons. |
-| `dataset_ingestion_runs` | 3 | Historical audit coverage remains incomplete, but the new climate-ingestion wrapper now records each attempted import, including skipped, partial and failed runs. Smoke test: one recent-ingestion skip and one OISST timeout were both recorded. |
-| `push_subscriptions` / push events / deliveries | 0 / 0 / 0 | The notification pipeline has no registered browser subscriptions and no demonstrated deliveries. |
+| `cyclone_events` / `cyclone_track_points` | 1,861 / 62,910 | Historical best-track records; these are not current storm forecasts. |
+| `global_hazard_events` | 1,121 | Global event archive; not a substitute for local official warning feeds. |
+| `population_exposure_context` | 1,360 | Modelled population exposure context; not a direct population census or live occupancy measurement. |
+| `weather_radar_frames` | 13 | Latest stored frame time is 2026-12-06 15:00 UTC and latest retrieval 15:04 UTC; stale at the 9 Dec review. |
+| `dataset_ingestion_runs` | 4 | Audit now records success, skipped and failed outcomes. Latest run completed 2026-12-09 04:15 UTC and was a freshness-window skip, not a new data import. |
+| `push_subscriptions` / push events / deliveries | 0 / 0 / 0 | No registered browser subscriptions or demonstrated end-to-end push deliveries. |
 
 ### Validation results — weather and flood must stay separate
 
-**Weather forecast verification is running, but its sample is still a pilot.** The current VOMM comparison table contains 24 archived Open-Meteo forecast vintages matched to 3 distinct AviationWeather.gov METAR observation times at Chennai Airport. Forecast valid times are within 30 minutes of the observation and the forecast vintages were generated before the observation. The comparisons span 1–48 hour lead times. Twenty-four forecast vintages matched to only three independent station reports must not be presented as 24 independent weather observations.
+**Weather verification has expanded to four fixed airport stations, but remains a pilot.** The live table contains 285 forecast-vintage/observation pairs linked to 75 distinct METAR observations: VOMM has 168 pairs / 21 reports, VOCB 41 / 17, VOMD 39 / 18 and VOTR 37 / 19. A single station observation can be matched to several earlier forecast vintages, so pair rows must not be described as independent observations. The current integration has no measured precipitation pairs.
 
-For these 24 VOMM vintage comparisons only: temperature bias = −0.842 °C, MAE = 0.842 °C, RMSE = 0.913 °C; wind-speed bias = −1.163 km/h, MAE = 1.539 km/h, RMSE = 2.105 km/h. The METAR does not report a measured precipitation total in this integration, so precipitation verification is not calculated. These figures describe one airport station and do not validate flood predictions.
+For the current stored pairs, forecast-minus-observation metrics are:
 
-**Tamil Nadu station-network expansion — smoke-tested 8 Dec 2026.** The server-side METAR collector now supports Chennai (VOMM), Coimbatore (VOCB), Madurai (VOMD) and Tiruchirappalli (VOTR). The three newly added stations each returned a valid report at 15:00 UTC on 8 Dec and were stored separately with their configured airport coordinates. The forecast archive also stored 48 future hourly Open-Meteo values for each of those three locations. Recurring METAR collection and six-hour forecast archive jobs are now active for all three. These are integration smoke tests, not a validation sample: the three new stations each have only one stored report so far, and their forecast/observation pairs have not yet been matched for verification. Chennai VOMM retains its separate 24-vintage / 3-observation pilot sample.
+| Station | Temp bias °C | Temp MAE °C | Temp RMSE °C | Wind bias km/h | Wind MAE km/h | Wind RMSE km/h |
+|---|---:|---:|---:|---:|---:|---:|
+| VOMM · Chennai | -0.553 | 0.820 | 0.968 | 0.184 | 2.220 | 2.799 |
+| VOCB · Coimbatore | -0.324 | 0.739 | 0.924 | 2.180 | 2.419 | 2.888 |
+| VOMD · Madurai | -1.736 | 1.736 | 1.805 | 3.570 | 4.144 | 4.922 |
+| VOTR · Tiruchirappalli | -1.041 | 1.051 | 1.219 | 1.846 | 3.656 | 4.939 |
 
-**Flood prediction validation remains NOT EVALUATED.** The 6,876-event inventory currently has 0 verified coordinate pairs; there are 0 Model A/Model B comparison runs and 0 event-score rows. No flood accuracy, precision, recall, false-alarm rate, flood lead-time score or probability calibration may be claimed. Coordinates must come from source-backed event records or independently verified event polygons; district centroids must not be substituted for event locations. Bulk geocoding through a shared public geocoding service is not being used as a shortcut; use a permitted, auditable dataset or a properly licensed/hosted geocoding workflow.
+These statistics are descriptive pilot results for the stored matching procedure and current sample. They do not establish seasonal, regional or all-India forecast skill; no precipitation verification is calculated.
+
+**Tamil Nadu station-network status — 9 Dec 2026.** METAR storage contains 37 VOMM, 34 VOCB, 31 VOMD and 34 VOTR reports. The latest stored reports at the check were 08:00 UTC for VOMM, VOCB and VOMD and 07:30 UTC for VOTR on 9 Dec. These are fixed airport observations, not neighbourhood coverage. NOAA GHCNh raw reports remain excluded from score calculations unless source-specific QC is satisfied.
+
+**Flood prediction validation remains NOT EVALUATED.** The 6,876-event inventory currently has 0 verified coordinate pairs; there are 0 Model A/Model B comparison runs and 0 event-score rows. No flood accuracy, precision, recall, false-alarm rate, flood lead-time score or probability calibration may be claimed. Coordinates must come from source-backed event records or independently verified event polygons; district centroids must not be substituted for event locations.
 
 ### Security and public no-login architecture
 
@@ -52,12 +66,12 @@ For these 24 VOMM vintage comparisons only: temperature bias = −0.842 °C, MAE
 - The privileged `public.forecastra_location_drainage_context` RPC can be executed only by `service_role`. The public browser now calls `forecastra-drainage-context`; that endpoint validates the GitHub Pages origin and publishable key, caps the request body, bounds latitude/longitude/radius, applies a durable edge-IP quota and keeps service-role access server-side. A Chennai smoke test returned HTTP 200 and 82 nearby inventory features.
 - Public no-login Edge Function calls are protected with the publishable API key and appropriate origin rules. The audited source/AI/archive routes now use durable quotas where they can trigger expensive upstream reads or writes; the push scanner also requires its dedicated private cron secret. Local-development origins are retained only for the Google Routes function's explicit allowlist.
 - Deployed protection updates cover Research AI, weather cross-check, Visual Crossing, historical catalogue/GISTEMP verification, forecast archive, NOAA station status/import, climate ingestion, drainage context, multi-hazard, cyclone, ocean, SACHET All-India/Tamil feeds, intelligence cache/hub, traffic routing and push actions. Body-size, coordinate, date-range and action checks remain in place where applicable.
-- Supabase security/performance/health advisor returned no warning-level issues in the 8 Dec review. Informational RLS-enabled/no-policy findings on internal tables are intentional; do not solve them by adding broad public read policies.
+- Supabase security/performance/health advisor returned no warning-level issues in the 9 Dec review; security, performance and health checks completed. Informational RLS-enabled/no-policy findings on internal tables are intentional; do not solve them by adding broad public read policies.
 - Smoke checks on 8 Dec: historical catalogue HTTP 200; NASA GISTEMP source verification HTTP 200 (source reachable, not a new ingestion); NOAA validation status HTTP 200; intelligence status HTTP 200; Tamil SACHET HTTP 200; All-India SACHET HTTP 200; push public-key configuration HTTP 200; invalid Visual Crossing-source coordinates correctly rejected HTTP 400.
 - The Forecast Validation Centre reads the current readiness endpoint and shows stored weather metrics, distinct observation counts and lead-time breakdowns. It keeps flood-model validation separate and lists blockers instead of showing blank charts or fabricated scores.
 - Dataset Laboratory summaries are saved locally in the browser (up to 20 summaries). They are not uploaded to an account or shared with Supabase; this preserves the public no-login design.
 - METAR verification is scheduled every 30 minutes. The NOAA GHCNh strict source-specific QC policy is unchanged.
-- **Ingestion audit is being repaired:** the climate-ingestion Edge Function v30 now routes each importer through a common audit wrapper and records success, partial, failure and skipped outcomes with the result payload. On 8 Dec, a recent-ingestion skip for ERA5-Land and a failed NOAA OISST attempt were both written to the audit table. The table contains 3 rows at this review, so older imports still have no complete historical audit trail; future jobs must continue to populate it.
+- **Ingestion audit:** climate-ingestion Edge Function v31 routes importers through a common audit wrapper and records success, partial, failure and skipped outcomes. The live audit table contains 4 rows; the latest run on 9 Dec was a freshness-window skip for the marine model, while the 8 Dec NOAA OISST attempt failed before writing data. Older imports still lack a complete historical audit trail; future jobs must continue to populate it.
 - **Push delivery remains unproven:** the settings endpoint returns its public VAPID configuration, but `push_subscriptions`, push events and deliveries are all zero. Browser permission and subscription registration are still required before notifications can be described as working end-to-end.
 
 ### Provider availability and retry policy
@@ -65,11 +79,11 @@ For these 24 VOMM vintage comparisons only: temperature bias = −0.842 °C, MAE
 - **NOAA OISST remains unavailable in the current import path:** the explicit bounded retry again timed out on 8 Dec before saving any rows. The new ingestion audit captured the failure. Keep OISST isolated from the weekly all-source batch so one slow mirror cannot delay all other imports; no OISST coverage is claimed.
 - **River observation quality clarification:** the 98,196 raw rows contain 98,196 unique `(station, observed_at_local)` pairs, so this audit found no duplicate station/timestamp rows. The flags do not mean that database rows are duplicates. They indicate that discharge is unavailable (57,929 rows), an unchanged level persisted across a 24-plus-read sequence (19,805 rows), or a level-equals-mean-sea-level review flag is present (20,462 rows, including records that also have a same-level-run flag). The latest stored reading is 12 Nov 2026. Treat these as station-level context with review flags, not a verified discharge or danger-level network.
 - **Drainage inventory:** the 10,256 mapped line features all have geometries, but the current properties contain none of the checked hydraulic attributes (capacity, flow, condition, blockage, diameter or similar). It remains a mapped inventory, not a hydraulic model.
-- **Official warning snapshot:** 132 SACHET bulletins are stored; 9 were unexpired and 123 expired at the latest check on 8 Dec. There was no unexpired IMD-Chennai-sender bulletin in this snapshot. This is feed coverage only, not evidence that no local hazard or warning exists.
-- **Station-network coverage:** the four fixed airport METAR locations now have collector and archive paths. Only Chennai VOMM has a small multi-report verification sample; the three new stations are still building independent observation histories.
+- **Official warning snapshot:** 132 SACHET bulletins are stored; 7 met the CAP Actual + future-expiry active rule and 125 were expired at the 9 Dec live check. This is feed coverage only, not evidence that no local hazard or warning exists.
+- **Station-network coverage:** all four fixed airport METAR locations have stored report histories and verification pairs. Current verification comprises 285 forecast-vintage pairs across 75 distinct station reports; the sample remains small and pair rows are not independent.
 
 
-- **SoilGrids:** ISRIC's official documentation says the SoilGrids REST API v2.0 has been temporarily paused. The failed request produced no rows, so the catalogue is marked unavailable and the recurring REST retry is disabled. WCS/WebDAV are the documented alternatives, but a proper raster extraction, coordinate transformation, units and provenance workflow is still needed before adding values.
+- **SoilGrids:** no SoilGrids reference samples are stored in the live database. Recheck the official access path before retrying; a usable workflow still needs raster extraction, coordinate transformation, depth, units, product version and provenance before values can be added.
 - **NOAA OISST:** the ERDDAP source is catalogued, but the FORECASTRA point-series import timed out before writing any rows. The series remains at 0 records. OISST has been removed from the all-in-one weekly ingestion batch so one slow source cannot block other imports; its explicit import action remains available for a later bounded retry.
 - **NASA GPM IMERG:** still requires authorised NASA Earthdata access and a tested product/run parser.
 - **Sentinel-1 / Sentinel-2:** source catalogue entries are not proof of ingested acquisitions or flood boundaries. No verified assets or inundation polygons are currently present.
