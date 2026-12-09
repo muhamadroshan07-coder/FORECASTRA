@@ -261,11 +261,11 @@
       const active=button.dataset.language===language;
       button.classList.toggle('active',active);
       button.setAttribute('aria-pressed',String(active));
-      button.title=translateValue(languageName(button.dataset.language));
-      button.setAttribute('aria-label',translateValue(languageName(button.dataset.language)));
+      button.title=languageName(button.dataset.language);
+      button.setAttribute('aria-label',languageName(button.dataset.language));
     });
     const switcher=$('languageSwitcher');
-    if(switcher)switcher.setAttribute('aria-label',translateValue('Choose language'));
+    if(switcher)switcher.setAttribute('aria-label','Choose language');
     localizeElement(document.body);
     clockTick();
     refreshAiVoiceSelector();
