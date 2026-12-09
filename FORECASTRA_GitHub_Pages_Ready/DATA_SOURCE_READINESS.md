@@ -22,9 +22,9 @@ This section supersedes older point-in-time row counts and implementation notes 
 | `historical_climate_observations` | 290,799 | Exact live rows across NASA GISTEMP global monthly anomaly, NASA POWER Chennai daily estimates, ERA5 and ERA5-Land. OISST contributes 0 rows. |
 | `ghcnd_daily_observations` | 44,285 | NOAA GHCN-Daily Madras Minambakkam station; 1901-01-01 to 2025-08-24. One historical station, not a live network. |
 | `live_observations` | 629 | 493 raw NOAA GHCNh reports plus 136 AviationWeather.gov METAR rows from VOMM, VOCB, VOMD and VOTR. GHCNh raw values did not pass the configured numeric QC acceptance rule; METAR is airport-point coverage. |
-| `forecast_predictions` | 2,400 | Stored Open-Meteo forecast vintages; forecasts, not observations. |
-| `forecast_archive_runs` | 50 | Forecast archive retrieval runs across configured Tamil Nadu reference points. |
-| `forecast_verification_results` | 285 | 168 VOMM pairs / 21 distinct reports; 41 VOCB / 17; 39 VOMD / 18; 37 VOTR / 19. These are repeated forecast vintages against 75 distinct station reports, not 285 independent weather observations. No precipitation pairs exist. |
+| `forecast_predictions` | 2,640 | Stored Open-Meteo forecast vintages; forecasts, not observations. |
+| `forecast_archive_runs` | 55 | Forecast archive retrieval runs across configured Tamil Nadu reference points. |
+| `forecast_verification_results` | 371 | 200 VOMM pairs / 25 distinct reports; 57 VOCB / 21; 56 VOMD / 23; 58 VOTR / 25. These are repeated forecast vintages against 94 distinct station reports, not 371 independent weather observations. No precipitation pairs exist. |
 | `india_flood_inventory` | 6,876 | Historical events dated 1967-07-02 to 2023-09-12; 20 rows lack start dates and 0 events have both source latitude and longitude. |
 | `model_comparison_runs` / `model_comparison_event_scores` | 0 / 0 | No flood-model experiment or event-level score exists. |
 | `river_water_levels_raw` | 98,196 | Four stations, 2021-12-15 to 2026-11-12. All 98,196 rows carry a quality-review flag and have no discharge value; do not treat them as verified flow or danger thresholds. |
@@ -43,18 +43,18 @@ This section supersedes older point-in-time row counts and implementation notes 
 
 ### Validation results — weather and flood must stay separate
 
-**Weather verification has expanded to four fixed airport stations, but remains a pilot.** The live table contains 285 forecast-vintage/observation pairs linked to 75 distinct METAR observations: VOMM has 168 pairs / 21 reports, VOCB 41 / 17, VOMD 39 / 18 and VOTR 37 / 19. A single station observation can be matched to several earlier forecast vintages, so pair rows must not be described as independent observations. The current integration has no measured precipitation pairs.
+**Weather verification has expanded to four fixed airport stations, but remains a pilot.** The later 9 December live SQL re-check contains 371 forecast-vintage/observation pairs linked to 94 distinct METAR observation IDs: VOMM has 200 pairs / 25 reports, VOCB 57 / 21, VOMD 56 / 23 and VOTR 58 / 25. Several forecast vintages are matched to the same station report, so 371 pairs are not 371 independent observations. No precipitation error values are recorded in any of the 371 pairs.
 
 For the current stored pairs, forecast-minus-observation metrics are:
 
 | Station | Temp bias °C | Temp MAE °C | Temp RMSE °C | Wind bias km/h | Wind MAE km/h | Wind RMSE km/h |
 |---|---:|---:|---:|---:|---:|---:|
-| VOMM · Chennai | -0.553 | 0.820 | 0.968 | 0.184 | 2.220 | 2.799 |
-| VOCB · Coimbatore | -0.324 | 0.739 | 0.924 | 2.180 | 2.419 | 2.888 |
-| VOMD · Madurai | -1.736 | 1.736 | 1.805 | 3.570 | 4.144 | 4.922 |
-| VOTR · Tiruchirappalli | -1.041 | 1.051 | 1.219 | 1.846 | 3.656 | 4.939 |
+| VOMM · Chennai | -0.484 | 0.736 | 0.898 | -0.636 | 2.656 | 3.265 |
+| VOCB · Coimbatore | -0.253 | 0.646 | 0.830 | 1.481 | 2.343 | 2.860 |
+| VOMD · Madurai | -1.857 | 1.857 | 1.920 | 1.477 | 4.418 | 5.294 |
+| VOTR · Tiruchirappalli | -1.236 | 1.243 | 1.366 | 0.712 | 2.938 | 4.150 |
 
-These statistics are descriptive pilot results for the stored matching procedure and current sample. They do not establish seasonal, regional or all-India forecast skill; no precipitation verification is calculated.
+These statistics were recalculated from all 371 currently stored matched pairs. They are descriptive pilot results for the stored matching procedure and repeated forecast vintages; they do not establish seasonal, regional or all-India forecast skill. No precipitation verification is calculated.
 
 **Tamil Nadu station-network status — 9 Dec 2026.** METAR storage contains 37 VOMM, 34 VOCB, 31 VOMD and 34 VOTR reports. The latest stored reports at the check were 08:00 UTC for VOMM, VOCB and VOMD and 07:30 UTC for VOTR on 9 Dec. These are fixed airport observations, not neighbourhood coverage. NOAA GHCNh raw reports remain excluded from score calculations unless source-specific QC is satisfied.
 
