@@ -237,7 +237,8 @@
     });
   }
   function dailyAxisLabels(daily, indices) {
-    return indices.map(index => formatDateOnly(daily.time[index], 'en-IN', { weekday:'short', day:'numeric', month:'short' }));
+    const locale=currentLanguage()==='ta'?'ta-IN':currentLanguage()==='hi'?'hi-IN':'en-IN';
+    return indices.map(index => formatDateOnly(daily.time[index], locale, { weekday:'short', day:'numeric', month:'short' }));
   }
   function computeMetrics() {
     const weather=state.weather;
@@ -5667,6 +5668,7 @@ ${weatherInsightsMarkup('overview')}
       'Settings': settingsPage
     };
     view.innerHTML = (templates[state.page] || globalIntelligencePage)();
+    if(state.page==='Data Laboratory'&&state.dataset)renderDatasetOutput();
     if(state.page==='Ocean & Tsunami'){
       loadPsmSlChennai();
       loadMarineModelEvidence();
@@ -6689,7 +6691,7 @@ ${weatherReportHtml(d)}
       }
     }
     const values=valid.map(item=>item.value);
-    const min=Math.min(...values),max=Math.max(...values),binCount=10;
+    const min=Math.min(...values),max=Math.max(...values),binCount=max===min?1:10;
     const width=max===min?1:(max-min)/binCount;
     const bins=Array.from({length:binCount},(_,index)=>({low:min+index*width,high:index===binCount-1?max:min+(index+1)*width,count:0}));
     values.forEach(value=>{
