@@ -5,7 +5,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const ORIGIN = "https://muhamadroshan07-coder.github.io";
 const cors = {
   "Access-Control-Allow-Origin": ORIGIN,
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
   "Cache-Control": "no-store",
