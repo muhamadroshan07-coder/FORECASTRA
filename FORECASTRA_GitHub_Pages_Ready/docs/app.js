@@ -6550,7 +6550,7 @@ ${weatherInsightsMarkup('overview')}
 
   function datasetCorrelationPairs(d){
     if(!d||!Array.isArray(d.numeric)||!Array.isArray(d.rows)||d.rows.length<10)return [];
-    const candidates=d.numeric.filter(column=>!/(^id$|_id$|latitude|longitude|\\blat\\b|\\blon\\b|postcode|postal|zip|code$|index$)/i.test(String(column))).slice(0,14);
+    const candidates=d.numeric.filter(column=>!/(^id$|_id$|latitude|longitude|\blat\b|\blon\b|postcode|postal|zip|code$|index$)/i.test(String(column))).slice(0,14);
     const pairs=[];
     for(let a=0;a<candidates.length;a++){
       for(let b=a+1;b<candidates.length;b++){
