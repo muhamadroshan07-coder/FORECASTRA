@@ -58,7 +58,6 @@
     const specials = '.*+?^' + String.fromCharCode(36) + '{}()|[]\\';
     return String(value).split('').map(character => specials.includes(character) ? '\\' + character : character).join('');
   }
-  const DAY = 86400000;
   function translateValue(value) {
     const dictionary = I18N[currentLanguage()];
     if (!dictionary) return value;
