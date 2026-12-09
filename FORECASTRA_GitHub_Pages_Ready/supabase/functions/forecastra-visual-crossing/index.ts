@@ -6,7 +6,7 @@ const ALLOWED_ORIGIN = "https://muhamadroshan07-coder.github.io";
 const corsHeaders = {
   ...supabaseCorsHeaders,
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-  "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"],
+  "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"] + ", x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
