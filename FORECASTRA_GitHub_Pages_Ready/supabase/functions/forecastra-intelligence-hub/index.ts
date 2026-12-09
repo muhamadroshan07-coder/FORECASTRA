@@ -42,7 +42,12 @@ async function exactCount(db: ReturnType<typeof createClient>, table: string) {
 async function status(db: ReturnType<typeof createClient>) {
   const [catalog, historicalWeather, riverLevels, drainage, waterFeatures, waterways,
     thermal, cycloneEvents, cyclonePoints, floodInventory, floodedArea, floodImpact,
-    forecastPredictions, forecastRuns, verification, comparisonRuns, comparisonScores] = await Promise.all([
+    forecastPredictions, forecastRuns, verification, comparisonRuns, comparisonScores,
+    liveObservationRows, ghcndDailyRows, historicalClimateObservationRows, ndviPixelRows,
+    dfsiRows, soilGridsSampleRows, officialAlertRows, globalHazardEventRows,
+    ingestionAuditRows, radarFrameRows, worldPopRows, floodGeocodedResult,
+    latestRiverResult, latestGhcnResult, latestMetarResult, latestNdviResult,
+    latestThermalResult, latestRadarResult, latestIngestionResult] = await Promise.all([
     db.from("historical_dataset_catalog").select("dataset_key,provider,title,status,requires_auth,last_verified_at,last_ingested_at,metadata").order("provider").order("title"),
     exactCount(db, "historical_weather"),
     exactCount(db, "river_water_levels_raw"),
@@ -59,7 +64,35 @@ async function status(db: ReturnType<typeof createClient>) {
     exactCount(db, "forecast_archive_runs"),
     exactCount(db, "forecast_verification_results"),
     exactCount(db, "model_comparison_runs"),
-    exactCount(db, "model_comparison_event_scores")
+    exactCount(db, "model_comparison_event_scores"),
+    exactCount(db, "live_observations"),
+    exactCount(db, "ghcnd_daily_observations"),
+    exactCount(db, "historical_climate_observations"),
+    exactCount(db, "modis_ndvi_pixels"),
+    exactCount(db, "dfsi"),
+    exactCount(db, "soilgrids_reference_samples"),
+    exactCount(db, "official_alerts"),
+    exactCount(db, "global_hazard_events"),
+    exactCount(db, "dataset_ingestion_runs"),
+    exactCount(db, "weather_radar_frames"),
+    exactCount(db, "population_exposure_context"),
+    db.from("india_flood_inventory").select("id", { count: "exact", head: true })
+      .not("latitude", "is", null).not("longitude", "is", null),
+    db.from("river_water_levels_raw").select("observed_at_local")
+      .order("observed_at_local", { ascending: false }).limit(1).maybeSingle(),
+    db.from("ghcnd_daily_observations").select("observation_date")
+      .order("observation_date", { ascending: false }).limit(1).maybeSingle(),
+    db.from("live_observations").select("observed_at,provider_location")
+      .eq("provider", "AviationWeather.gov METAR")
+      .order("observed_at", { ascending: false }).limit(1).maybeSingle(),
+    db.from("modis_ndvi_pixels").select("calendar_date")
+      .order("calendar_date", { ascending: false }).limit(1).maybeSingle(),
+    db.from("modis_thermal_daily").select("observation_date")
+      .order("observation_date", { ascending: false }).limit(1).maybeSingle(),
+    db.from("weather_radar_frames").select("fetched_at,frame_time")
+      .order("fetched_at", { ascending: false }).limit(1).maybeSingle(),
+    db.from("dataset_ingestion_runs").select("run_completed_at,dataset_key,status")
+      .order("run_completed_at", { ascending: false }).limit(1).maybeSingle()
   ]);
   if (catalog.error) throw new Error("Could not load source catalogue: " + catalog.error.message);
   const catalogRows = Array.isArray(catalog.data) ? catalog.data : [];
@@ -83,9 +116,59 @@ async function status(db: ReturnType<typeof createClient>) {
     forecastArchiveRuns: forecastRuns,
     verifiedForecastPairs: verification,
     modelComparisonRuns: comparisonRuns,
-    modelComparisonEventScores: comparisonScores
+    modelComparisonEventScores: comparisonScores,
+    liveObservationRows,
+    ghcndDailyRows,
+    historicalClimateObservationRows,
+    modisNdviPixelRows: ndviPixelRows,
+    dfsiRows,
+    soilGridsReferenceRows: soilGridsSampleRows,
+    officialAlertRows,
+    globalHazardEventRows,
+    datasetIngestionAuditRows: ingestionAuditRows,
+    weatherRadarFrameRows: radarFrameRows,
+    populationExposureRows: worldPopRows,
+    floodGeocodedEventRows: Number(floodGeocodedResult.count || 0)
   };
-  return { checkedAt: new Date().toISOString(), summary, datasets: catalogRows };
+  const dataQuality = {
+    floodInventory: {
+      totalEvents: floodInventory,
+      eventsWithSourceCoordinates: Number(floodGeocodedResult.count || 0),
+      eventsWithoutSourceCoordinates: Math.max(0, floodInventory - Number(floodGeocodedResult.count || 0)),
+      interpretation: "Historical inventory records without verified event coordinates must not be plotted at inferred district centroids or used as point-level model labels."
+    },
+    weatherObservations: {
+      liveObservationRows, ghcndDailyRows,
+      ghcndLatestDate: latestGhcnResult.data?.observation_date || null,
+      latestMetarObservationAt: latestMetarResult.data?.observed_at || null,
+      latestMetarStation: latestMetarResult.data?.provider_location || null,
+      historicalClimateObservationRows,
+      interpretation: "Forecast grids, airport METAR reports, GHCN station measurements and reanalysis are distinct evidence classes. Match by place, valid time, variable and QC before calculating skill."
+    },
+    riverObservations: {
+      rows: riverLevels,
+      latestStoredObservationAt: latestRiverResult.data?.observed_at_local || null,
+      interpretation: "Raw station water levels with source review flags are not discharge measurements or calibrated flood-danger thresholds."
+    },
+    satelliteObservations: {
+      thermalRows: thermal,
+      latestThermalObservationDate: latestThermalResult.data?.observation_date || null,
+      ndviPixelRows,
+      latestNdviPixelDate: latestNdviResult.data?.calendar_date || null,
+      interpretation: "Satellite values must retain product, acquisition date, pixel location, QA fields and scale factors. Old or QC-incomplete scenes are historical context, not current conditions."
+    },
+    sourceOperations: {
+      officialAlertRows, globalHazardEventRows,
+      latestRadarFrameFetchedAt: latestRadarResult.data?.fetched_at || null,
+      latestRadarFrameTime: latestRadarResult.data?.frame_time || null,
+      latestIngestionCompletedAt: latestIngestionResult.data?.run_completed_at || null,
+      latestIngestionDataset: latestIngestionResult.data?.dataset_key || null,
+      latestIngestionStatus: latestIngestionResult.data?.status || null,
+      dfsiRows, soilGridsReferenceRows: soilGridsSampleRows,
+      interpretation: "A registered source or historic row count does not prove current feed availability, continuous coverage or QA acceptance. Check each retrieval and ingestion timestamp."
+    }
+  };
+  return { checkedAt: new Date().toISOString(), summary, dataQuality, datasets: catalogRows };
 }
 async function river(db: ReturnType<typeof createClient>, lat: number, lon: number) {
   const { data, error } = await db.from("river_water_levels_raw")
@@ -136,7 +219,7 @@ async function flood(db: ReturnType<typeof createClient>) {
     note: "India Flood Inventory and district summaries are historical imported datasets. Only records with source coordinates are mapped; un-geocoded records are shown in tables, not assigned inferred points. No remote-sensing flood boundaries or live inundation are included."
   };
 }async function fetchOpenStreetMapContext(lat: number, lon: number) {
-  const query = `[out:json][timeout:12];(way(around:2500,${lat},${lon})["highway"~"motorway|trunk|primary|secondary|tertiary|residential|unclassified|service"];way(around:2500,${lat},${lon})["bridge"];);out center tags;`;
+  const query = `[out:json][timeout:6];(way(around:2500,${lat},${lon})["highway"~"motorway|trunk|primary|secondary|tertiary|residential|unclassified|service"];way(around:2500,${lat},${lon})["bridge"];);out center tags;`;
   try {
     const response = await fetch("https://maps.mail.ru/osm/tools/overpass/api/interpreter", {
       method: "POST",
@@ -147,7 +230,7 @@ async function flood(db: ReturnType<typeof createClient>) {
         "Referer": "https://muhamadroshan07-coder.github.io/FORECASTRA/"
       },
       body: new URLSearchParams({ data: query }).toString(),
-      signal: AbortSignal.timeout(15_000)
+      signal: AbortSignal.timeout(8_000)
     });
     if (!response.ok) throw new Error("Overpass returned HTTP " + response.status);
     const payload = await response.json();

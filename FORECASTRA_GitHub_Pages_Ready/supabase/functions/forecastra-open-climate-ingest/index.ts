@@ -94,10 +94,10 @@ function getDb() {
   });
 }
 
-async function fetchText(url: string, maximumBytes: number, accept: string): Promise<string> {
+async function fetchText(url: string, maximumBytes: number, accept: string, timeoutMs = 90_000): Promise<string> {
   const response = await fetch(url, {
     headers: { Accept: accept, "User-Agent": "FORECASTRA/1.0 (public environmental research)" },
-    signal: AbortSignal.timeout(90_000),
+    signal: AbortSignal.timeout(timeoutMs),
     redirect: "follow",
   });
   if (!response.ok) throw new Error("Source returned HTTP " + response.status + ".");
@@ -847,6 +847,7 @@ async function ingestNoaaOisst(db: ReturnType<typeof createClient>) {
     "https://upwell.pfeg.noaa.gov/erddap/info/oisst_rclone/index.json",
     500_000,
     "application/json",
+    12_000,
   );
   const parsedInfo = JSON.parse(infoJson);
   const metadataText = typeof parsedInfo === "string" ? parsedInfo : infoJson;
@@ -869,7 +870,7 @@ async function ingestNoaaOisst(db: ReturnType<typeof createClient>) {
     "T12:00:00Z)][(0.0)][(" + cellLatitude + ")][(" + cellLongitude + ")]";
   const url = "https://upwell.pfeg.noaa.gov/erddap/griddap/oisst_rclone.csv?" +
     encodeURIComponent(constraint);
-  const csv = await fetchText(url, 8_000_000, "text/csv,text/plain");
+  const csv = await fetchText(url, 8_000_000, "text/csv,text/plain", 12_000);
   const points = parseErddapPointCsv(csv);
   if (!points.length) {
     throw new Error("NOAA ERDDAP returned no parsable OISST point records for the selected Chennai grid cell.");

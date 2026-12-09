@@ -54,10 +54,56 @@ const names: Record<string, string> = {
 async function fetchJSON(url: string) {
   const response = await fetch(url, {
     headers: { Accept: "application/json" },
-    signal: AbortSignal.timeout(14_000)
+    signal: AbortSignal.timeout(8_000)
   });
   if (!response.ok) throw new Error("HTTP " + response.status);
-  return await response.json();
+  const contentLength = Number(response.headers.get("content-length") || 0);
+  if (contentLength > 12_000_000) throw new Error("Source response exceeded 12 MB.");
+  const text = await response.text();
+  if (text.length > 12_000_000) throw new Error("Source response exceeded 12 MB.");
+  return JSON.parse(text);
+}
+
+async function cachedSourceRecords(
+  db: ReturnType<typeof createClient>,
+  sourceName: string,
+  hazardType: string,
+  fromISO: string,
+  toISO: string
+) {
+  const { data, error } = await db.from("global_hazard_events")
+    .select("source_name,source_event_id,source_type,hazard_type,title,severity,affected_area,issued_at,updated_at,status,source_url,latitude,longitude,last_seen_at,fetched_at")
+    .eq("source_name", sourceName)
+    .eq("hazard_type", hazardType)
+    .gte("issued_at", fromISO + "Z")
+    .lte("issued_at", toISO + "Z")
+    .order("issued_at", { ascending: false })
+    .limit(120);
+  if (error) throw new Error("Could not read cached " + sourceName + " records: " + error.message);
+  return (data || []).map((row: any) => {
+    const latitude = row.latitude == null ? NaN : Number(row.latitude);
+    const longitude = row.longitude == null ? NaN : Number(row.longitude);
+    const lastSeenAt = row.last_seen_at || row.fetched_at || null;
+    return {
+      id: String(row.source_event_id),
+      source: String(row.source_name),
+      hazard: String(row.hazard_type || hazardType),
+      title: String(row.title || row.hazard_type || "Cached event"),
+      severity: row.severity || "Not specified",
+      area: row.affected_area || "Not specified",
+      issuedAt: row.issued_at || null,
+      updatedAt: row.updated_at || null,
+      status: "cached snapshot · last seen " + (lastSeenAt || "time not supplied"),
+      url: row.source_url || (row.source_type === "USGS"
+        ? "https://earthquake.usgs.gov/earthquakes/map/"
+        : "https://www.gdacs.org/"),
+      geometry: Number.isFinite(latitude) && Number.isFinite(longitude)
+        ? { lat: latitude, lon: longitude } : null,
+      kind: row.source_type === "USGS" ? "observed_event" : "global_event",
+      cachedSnapshot: true,
+      lastSeenAt
+    };
+  });
 }
 
 function gdacs(feature: any) {
@@ -171,59 +217,86 @@ Deno.serve(async (request: Request) => {
   if (allowed !== true) return json({ error: "Multi-hazard source request limit reached. Try again later." }, 429);
 
   const tasks = [
-    ...types.map((type) => async () => {
-      const url = new URL("https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH");
-      url.search = new URLSearchParams({
-        eventlist: type, fromdate: fromISO, todate: toISO, alertlevel: "red;orange;green"
-      }).toString();
-      const data = await fetchJSON(url.href);
-      return (data.features || []).slice(0, 120).map(gdacs);
-    }),
-    async () => {
-      const data = await fetchJSON("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_month.geojson");
-      return (data.features || []).slice(0, 250).map((feature: any) => {
-        const properties = feature.properties || {};
-        const coordinates = feature.geometry?.coordinates || [];
-        return {
-          id: "USGS-" + feature.id, source: "USGS", hazard: "Earthquake",
-          title: properties.title || "Earthquake",
-          severity: "Magnitude " + (properties.mag ?? "unknown"),
-          area: properties.place || "Not specified",
-          issuedAt: properties.time ? new Date(properties.time).toISOString() : null,
-          status: "observed event",
-          url: properties.url || "https://earthquake.usgs.gov/earthquakes/map/",
-          geometry: { lon: coordinates[0], lat: coordinates[1] }, kind: "observed_event"
-        };
-      });
+    ...types.map((type) => ({
+      name: "GDACS " + names[type],
+      sourceName: "GDACS · European Commission / UN",
+      hazardType: names[type],
+      run: async () => {
+        const url = new URL("https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH");
+        url.search = new URLSearchParams({
+          eventlist: type, fromdate: fromISO, todate: toISO, alertlevel: "red;orange;green"
+        }).toString();
+        const data = await fetchJSON(url.href);
+        return (data.features || []).slice(0, 120).map(gdacs);
+      }
+    })),
+    {
+      name: "USGS earthquakes",
+      sourceName: "USGS",
+      hazardType: "Earthquake",
+      run: async () => {
+        const url = new URL("https://earthquake.usgs.gov/fdsnws/event/1/query");
+        url.search = new URLSearchParams({
+          format: "geojson", starttime: from, endtime: to, orderby: "time", limit: "500"
+        }).toString();
+        const data = await fetchJSON(url.href);
+        return (data.features || []).slice(0, 500).map((feature: any) => {
+          const properties = feature.properties || {};
+          const coordinates = feature.geometry?.coordinates || [];
+          return {
+            id: "USGS-" + feature.id, source: "USGS", hazard: "Earthquake",
+            title: properties.title || "Earthquake",
+            severity: "Magnitude " + (properties.mag ?? "unknown"),
+            area: properties.place || "Not specified",
+            issuedAt: properties.time ? new Date(properties.time).toISOString() : null,
+            status: "observed event",
+            url: properties.url || "https://earthquake.usgs.gov/earthquakes/map/",
+            geometry: Number.isFinite(Number(coordinates[0])) && Number.isFinite(Number(coordinates[1]))
+              ? { lon: Number(coordinates[0]), lat: Number(coordinates[1]) } : null,
+            kind: "observed_event"
+          };
+        });
+      }
     }
   ];
-  const jobs: PromiseSettledResult<any[]>[] = [];
-  for (const task of tasks) {
-    jobs.push(...await Promise.allSettled([task()]));
-  }
 
-  const sourceNames = [
-    ...types.map((type) => "GDACS " + names[type]),
-    "USGS earthquakes"
-  ];
-
-  const sources = jobs.map((job, index) => ({
-    name: sourceNames[index],
-    ok: job.status === "fulfilled",
-    error: job.status === "rejected"
-      ? String(job.reason).slice(0, 180)
-      : null
+  // Fetch all providers concurrently; a failed provider must not block the others.
+  const sourceResults = await Promise.all(tasks.map(async (task) => {
+    try {
+      const records = await task.run();
+      return {
+        source: { name: task.name, ok: true, cacheFallback: false, recordsReturned: records.length, error: null },
+        records, persistRecords: records
+      };
+    } catch (error) {
+      const message = String(error instanceof Error ? error.message : error).slice(0, 180);
+      let cachedRecords: any[] = [];
+      let cacheError: string | null = null;
+      try {
+        cachedRecords = await cachedSourceRecords(db, task.sourceName, task.hazardType, fromISO, toISO);
+      } catch (cacheFailure) {
+        cacheError = String(cacheFailure instanceof Error ? cacheFailure.message : cacheFailure).slice(0, 160);
+      }
+      const lastSeenAt = cachedRecords.reduce((latest, row) =>
+        !latest || String(row.lastSeenAt || "") > latest ? String(row.lastSeenAt || "") : latest, "");
+      return {
+        source: {
+          name: task.name, ok: false, cacheFallback: cachedRecords.length > 0,
+          recordsReturned: cachedRecords.length, lastSeenAt: lastSeenAt || null,
+          error: cacheError ? message + " · cache: " + cacheError : message
+        },
+        records: cachedRecords, persistRecords: []
+      };
+    }
   }));
 
-  const records = jobs
-    .flatMap((job) => job.status === "fulfilled" ? job.value : [])
+  const sources = sourceResults.map((result) => result.source);
+  const freshRecords = sourceResults.flatMap((result) => result.persistRecords);
+  const records = sourceResults.flatMap((result) => result.records)
     .filter((record: any) => {
       const timestamp = Date.parse(record.issuedAt || "");
       return !Number.isFinite(timestamp) ||
-        (
-          timestamp >= Date.parse(fromISO + "Z") &&
-          timestamp <= Date.parse(toISO + "Z")
-        );
+        (timestamp >= Date.parse(fromISO + "Z") && timestamp <= Date.parse(toISO + "Z"));
     })
     .sort((a: any, b: any) =>
       Date.parse(b.issuedAt || "") - Date.parse(a.issuedAt || "")
@@ -233,7 +306,7 @@ Deno.serve(async (request: Request) => {
   const fetchedAt = new Date().toISOString();
   let persistence: Record<string, unknown> = { status: "not_configured", saved: 0 };
   try {
-    const rows = records.map((record: any) => ({
+    const rows = freshRecords.map((record: any) => ({
       source_name: record.source,
       source_event_id: String(record.id),
       source_type: String(record.id).startsWith("USGS-") ? "USGS" : "GDACS",
@@ -263,14 +336,13 @@ Deno.serve(async (request: Request) => {
       to_date: to,
       checked_at: fetchedAt,
       ok: Boolean(source.ok),
-      records_received: source.name === "USGS earthquakes"
-        ? records.filter((record: any) => record.source === "USGS").length
-        : records.filter((record: any) =>
-            record.source === "GDACS · European Commission / UN" &&
-            record.hazard === names[types[index]]
-          ).length,
+      records_received: Number(source.recordsReturned || 0),
       error_message: source.error || null,
-      metadata: { source_status: source.ok ? "retrieved" : "unavailable" }
+      metadata: {
+        source_status: source.ok ? "retrieved" : source.cacheFallback ? "cached_fallback" : "unavailable",
+        cache_fallback: Boolean(source.cacheFallback),
+        last_seen_at: source.lastSeenAt || null
+      }
     }));
     const { error: checkError } = await db.from("global_hazard_feed_checks").insert(checks);
     if (checkError) throw new Error("Feed-check archive write failed: " + checkError.message);

@@ -5,7 +5,7 @@
   const state = {
     page: 'Overview',
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
-    config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, weatherSources: null, weatherSourcesFetchedAt: null, weatherSourcesError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
+    config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, weatherCacheUsed: false, weatherSources: null, weatherSourcesFetchedAt: null, weatherSourcesError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
     trafficLastResult: null,
     overviewEvidenceRequestToken:0,
@@ -352,8 +352,27 @@
       statusToast('The analysis is available now, but this browser could not save its summary.', true);
     }
   }
+  function restoreWeatherCache() {
+    try {
+      const cached = JSON.parse(localStorage.getItem('forecastraWeatherCache') || 'null');
+      const key = state.location.lat.toFixed(4) + ',' + state.location.lon.toFixed(4);
+      const savedAt = cached?.savedAt ? Date.parse(cached.savedAt) : NaN;
+      if (cached?.locationKey !== key || !cached?.weather?.current ||
+          !Number.isFinite(savedAt) || Date.now() - savedAt > 24 * 60 * 60 * 1000) return false;
+      state.weather = cached.weather;
+      state.weatherLocationKey = key;
+      state.weatherFetchedAt = cached.fetchedAt || cached.savedAt;
+      state.elevation = cached.elevation == null ? null : Number(cached.elevation);
+      state.weatherCacheUsed = true;
+      computeMetrics();
+      return true;
+    } catch {
+      return false;
+    }
+  }
   async function loadWeather() {
     const { lat, lon } = state.location;
+    const locationKey = lat.toFixed(4) + ',' + lon.toFixed(4);
     const params = new URLSearchParams({
       latitude: lat, longitude: lon,
       current: 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,showers,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m',
@@ -366,15 +385,37 @@
       throw new Error('Open-Meteo returned an incomplete weather response. The previous successful data has been retained.');
     }
     state.weather=weather;
-    state.weatherLocationKey=`${lat.toFixed(4)},${lon.toFixed(4)}`;
+    state.weatherLocationKey=locationKey;
     state.weatherFetchedAt=new Date().toISOString();
     state.weatherRefreshError=null;
+    state.weatherCacheUsed=false;
+    state.elevation=null;
     try {
-      const elevation = await getJSON(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`);
-      state.elevation = elevation.elevation?.[0] ?? null;
-    } catch { state.elevation = null; }
+      localStorage.setItem('forecastraWeatherCache', JSON.stringify({
+        locationKey, savedAt: state.weatherFetchedAt, fetchedAt: state.weatherFetchedAt,
+        weather, elevation: null
+      }));
+    } catch (_) { /* The live forecast remains usable when local storage is full. */ }
     computeMetrics();
-    // Archive a server-fetched forecast vintage without blocking the live weather view.
+
+    // Elevation is supporting context; it must not delay forecast rendering.
+    getJSON(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`, {
+      signal: AbortSignal.timeout(5_500)
+    }).then(elevation => {
+      if (state.location.lat.toFixed(4) !== lat.toFixed(4) ||
+          state.location.lon.toFixed(4) !== lon.toFixed(4)) return;
+      state.elevation = elevation.elevation?.[0] ?? null;
+      const elevationNode = $('overviewElevationValue');
+      if (elevationNode) elevationNode.textContent = state.elevation == null ? 'Not available' : num(state.elevation,0) + ' m';
+      try {
+        const cached = JSON.parse(localStorage.getItem('forecastraWeatherCache') || 'null');
+        if (cached?.locationKey === locationKey) {
+          cached.elevation = state.elevation;
+          localStorage.setItem('forecastraWeatherCache', JSON.stringify(cached));
+        }
+      } catch (_) {}
+    }).catch(() => { /* Elevation failure must not delay or invalidate weather. */ });
+
     captureForecastArchive(lat,lon);
     return weather;
   }
@@ -1339,7 +1380,8 @@ function overviewPage() {
     const weatherStamp = current?.time ? current.time.replace('T',' ')+' · '+(weather?.timezone_abbreviation || weather?.timezone || 'local time') : 'Waiting for update';
     const retrievedAtLabel=state.weatherFetchedAt?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(state.weatherFetchedAt))+' IST':'TIME NOT RECORDED';
     const retrievedAtFull=state.weatherFetchedAt?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(state.weatherFetchedAt))+' IST':'Retrieval time not recorded';
-    const overviewFreshness='<span class="overview-live'+(state.weatherRefreshError?' is-stale':'')+'" title="Last successful retrieval: '+escapeHTML(retrievedAtFull)+(state.weatherRefreshError?' · latest refresh failed':'')+'"><i></i> '+(state.weatherRefreshError?'LAST GOOD UPDATE · REFRESH FAILED':'UPDATED '+retrievedAtLabel)+'</span>';
+    const freshnessLabel=state.weatherRefreshError?'LAST GOOD UPDATE · REFRESH FAILED':state.weatherCacheUsed?'SAVED FORECAST · CHECKING LIVE':'UPDATED '+retrievedAtLabel;
+    const overviewFreshness='<span class="overview-live'+(state.weatherRefreshError||state.weatherCacheUsed?' is-stale':'')+'" title="Last successful retrieval: '+escapeHTML(retrievedAtFull)+(state.weatherRefreshError?' · latest refresh failed':state.weatherCacheUsed?' · cached forecast while live refresh runs':'')+'"><i></i> '+freshnessLabel+'</span>';
     const location = escapeHTML(state.location.name);
     const temp = num(current?.temperature_2m,0);
     const feels = num(current?.apparent_temperature,0);
@@ -1432,7 +1474,7 @@ function overviewPage() {
         </section>
 <section class="overview-lower-grid">
           <div class="overview-data-card"><div class="overview-data-heading"><div><span class="overview-eyebrow">INTRADAY TREND</span><h2>Temperature movement</h2></div><span class="overview-unit">°C · HOURLY</span></div><div class="overview-temp-chart"><canvas id="overviewChart"></canvas></div></div>
-          <div class="overview-data-card overview-location-card"><span class="overview-eyebrow">SELECTED LOCATION</span><h2>${location}</h2><div class="overview-coordinate-row"><span>LATITUDE</span><strong>${state.location.lat.toFixed(4)}°</strong></div><div class="overview-coordinate-row"><span>LONGITUDE</span><strong>${state.location.lon.toFixed(4)}°</strong></div><div class="overview-coordinate-row"><span>ELEVATION</span><strong>${state.elevation == null ? 'Not available' : num(state.elevation,0)+' m'}</strong></div><div class="overview-location-actions"><button class="secondary-btn" data-go="3D Earth">Open 3D Earth</button><button class="secondary-btn" data-go="Research AI">Research AI</button></div></div>
+          <div class="overview-data-card overview-location-card"><span class="overview-eyebrow">SELECTED LOCATION</span><h2>${location}</h2><div class="overview-coordinate-row"><span>LATITUDE</span><strong>${state.location.lat.toFixed(4)}°</strong></div><div class="overview-coordinate-row"><span>LONGITUDE</span><strong>${state.location.lon.toFixed(4)}°</strong></div><div class="overview-coordinate-row"><span>ELEVATION</span><strong id="overviewElevationValue">${state.elevation == null ? 'Not available' : num(state.elevation,0)+' m'}</strong></div><div class="overview-location-actions"><button class="secondary-btn" data-go="3D Earth">Open 3D Earth</button><button class="secondary-btn" data-go="Research AI">Research AI</button></div></div>
         </section>
         <div class="overview-data-caption">Data source: Open-Meteo forecast grid · Times shown in the selected location's local time where supplied by the provider. Forecast-grid values are not official station observations.</div>
       </section>`;
@@ -2232,7 +2274,7 @@ function overviewPage() {
   }
   function renderHazardRows(){
     const rows=$('hazardRows');if(!rows)return;const records=state.hazardRecords||[];
-    rows.innerHTML=records.length?records.map(r=>'<tr><td><strong>'+escapeHTML(r.title)+'</strong><div class="cyclone-row-sub">'+escapeHTML(r.source)+' · '+escapeHTML(r.hazard)+'</div></td><td>'+escapeHTML(r.severity||'Not specified')+'</td><td>'+escapeHTML(r.area||'Not specified')+'</td><td>'+(r.issuedAt?escapeHTML(new Date(r.issuedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not supplied')+'</td><td><a class="text-link" href="'+escapeHTML(r.url)+'" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>').join(''):'<tr><td colspan="5" class="empty-cell">No events returned for this period. This does not establish that no hazard exists.</td></tr>';
+    rows.innerHTML=records.length?records.map(r=>'<tr><td><strong>'+escapeHTML(r.title)+'</strong><div class="cyclone-row-sub">'+escapeHTML(r.source)+' · '+escapeHTML(r.hazard)+(r.cachedSnapshot?' · CACHED SNAPSHOT · last seen '+escapeHTML(r.lastSeenAt||'time not supplied'):'')+'</div></td><td>'+escapeHTML(r.severity||'Not specified')+'</td><td>'+escapeHTML(r.area||'Not specified')+'</td><td>'+(r.issuedAt?escapeHTML(new Date(r.issuedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not supplied')+'</td><td><a class="text-link" href="'+escapeHTML(r.url)+'" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>').join(''):'<tr><td colspan="5" class="empty-cell">No events returned for this period. This does not establish that no hazard exists.</td></tr>';
     const count=$('hazardRecordCount');if(count)count.textContent=records.length+' records';
   }
   function restoreHazardCache(){try{const c=JSON.parse(localStorage.getItem('forecastraHazardCache')||'null');if(c?.records){state.hazardRecords=c.records;state.hazardSources=c.sources||[];state.hazardFetchedAt=c.fetchedAt;state.hazardOffline=true;}}catch{}}
@@ -7208,6 +7250,10 @@ ${weatherReportHtml(d)}
     if($('topTitle'))$('topTitle').textContent=state.page;
     if($('pageView')&&!$('pageView').children.length)$('pageView').innerHTML='<div class="content-card" style="margin:24px 0;text-align:center;padding:48px 20px"><div class="metric-foot" style="letter-spacing:.14em">LOADING</div><h2 style="margin:10px 0 6px">Fetching live weather for '+escapeHTML(state.location?.name||'your location')+'…</h2><p class="metric-foot">This usually takes a few seconds.</p></div>';
     restoreCycloneCache();restoreHazardCache();
+    if (restoreWeatherCache()) {
+      updateTopLocation();
+      renderPage();
+    }
     loadOfficialWarningsForNotifications().catch(error=>console.warn('Initial official-warning check failed:',error));
     setInterval(()=>{loadOfficialWarningsForNotifications().catch(error=>console.warn('Scheduled official-warning check failed:',error));},5*60*1000);
     await refreshLocationData(false);

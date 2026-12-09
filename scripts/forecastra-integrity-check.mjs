@@ -28,4 +28,22 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 
+const multihazard = read('supabase/functions/forecastra-multihazard/index.ts');
+const warnings = read('supabase/functions/forecastra-india-warnings/index.ts');
+const climateIngest = read('supabase/functions/forecastra-open-climate-ingest/index.ts');
+const intelligenceHub = read('supabase/functions/forecastra-intelligence-hub/index.ts');
+
+assert.match(multihazard, /Promise\\.all\\(tasks\\.map/, 'multi-hazard providers must run concurrently');
+assert.match(multihazard, /AbortSignal\\.timeout\\(8_000\\)/, 'multi-hazard upstream requests need bounded timeouts');
+assert.match(multihazard, /cachedSourceRecords/, 'failed hazard feeds must be able to use labelled database snapshots');
+assert.match(warnings, /cacheReused/, 'SACHET warm-cache use must remain visible in provenance');
+assert.match(warnings, /runPool\\(nodes, 10/, 'SACHET detail retrieval must use bounded concurrency');
+assert.match(climateIngest, /AbortSignal\\.timeout\\(timeoutMs\\)/, 'climate imports must support source-specific deadlines');
+assert.match(climateIngest, /application\\/json',[\\s\\S]{0,100}12_000/, 'OISST metadata fetch must fail fast');
+assert.match(app, /restoreWeatherCache/, 'the Overview must restore a recent cached forecast');
+assert.match(app, /weatherCacheUsed/, 'cached forecast state must be visibly labelled');
+assert.match(app, /overviewElevationValue/, 'elevation must update separately from forecast rendering');
+assert.match(intelligenceHub, /dataQuality/, 'hub status must include data-quality context');
+assert.match(intelligenceHub, /floodGeocodedEventRows/, 'hub must expose flood geolocation coverage');
+
 console.log('FORECASTRA integrity checks passed.');

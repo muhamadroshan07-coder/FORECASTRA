@@ -93,6 +93,7 @@ type CapFetchResult = {
   alert: any | null;
   xml: string | null;
   cacheFallback: boolean;
+  cacheReused: boolean;
   cachedAt: string | null;
 };
 
@@ -101,6 +102,7 @@ async function fetchCap(db: any, link: string): Promise<CapFetchResult> {
     alert: null,
     xml: null,
     cacheFallback: false,
+    cacheReused: false,
     cachedAt: null,
   };
   const safe = safeCapUrl(link);
@@ -110,7 +112,7 @@ async function fetchCap(db: any, link: string): Promise<CapFetchResult> {
   const cacheId = "sachet_cap_" + identifier;
   let cached: any = null;
 
-  const fromCache = (cacheFallback: boolean): CapFetchResult => {
+  const fromCache = (cacheFallback: boolean, cacheReused = false): CapFetchResult => {
     if (!cached?.xml_content) return empty;
     try {
       const parsed = parser.parse(cached.xml_content);
@@ -120,6 +122,7 @@ async function fetchCap(db: any, link: string): Promise<CapFetchResult> {
         alert,
         xml: cached.xml_content,
         cacheFallback,
+        cacheReused,
         cachedAt: cached.fetched_at ?? null,
       };
     } catch {
@@ -135,11 +138,16 @@ async function fetchCap(db: any, link: string): Promise<CapFetchResult> {
     cached = data;
     if (cacheError) console.warn("CAP cache read failed:", String(cacheError.message));
 
+    const cachedAtMs = cached?.fetched_at ? Date.parse(cached.fetched_at) : NaN;
+    if (cached?.xml_content && Number.isFinite(cachedAtMs) && Date.now() - cachedAtMs < 10 * 60 * 1000) {
+      return fromCache(false, true);
+    }
+
     const headers: Record<string, string> = { Accept: "application/xml, text/xml" };
     if (cached?.etag) headers["If-None-Match"] = cached.etag;
     const response = await fetch(safe, {
       headers,
-      signal: AbortSignal.timeout(6500),
+      signal: AbortSignal.timeout(4500),
     });
 
     if (response.status === 304) {
@@ -171,7 +179,7 @@ async function fetchCap(db: any, link: string): Promise<CapFetchResult> {
       http_status: response.status,
     }, { onConflict: "source_id" });
     if (saveError) console.warn("CAP cache write failed:", String(saveError.message));
-    return { alert, xml, cacheFallback: false, cachedAt: fetchedAt };
+    return { alert, xml, cacheFallback: false, cacheReused: false, cachedAt: fetchedAt };
   } catch (error) {
     const fallback = fromCache(true);
     if (fallback.alert) return fallback;
@@ -243,7 +251,7 @@ function extractItems(payload: string): any[] {
 }
 async function makeRows(db: any, xml: string) {
   const nodes = extractItems(xml);
-  return await runPool(nodes, 5, async (node: any) => {
+  return await runPool(nodes, 10, async (node: any) => {
     const headline = pick(node, ["title"]) || "Official disaster alert";
     const rssLink = getText(node?.link);
     let safeLink = "https://sachet.ndma.gov.in/";
@@ -298,6 +306,7 @@ async function makeRows(db: any, xml: string) {
         rss: node,
         cap: alert ?? null,
         cap_details_cache_fallback: cap.cacheFallback,
+        cap_details_cache_reused: cap.cacheReused,
         cap_details_cache_fetched_at: cap.cachedAt,
       },
       ingested_at: new Date().toISOString(),
@@ -363,7 +372,7 @@ Deno.serve(async (req: Request) => {
     try {
       const headers: Record<string, string> = { Accept: "application/rss+xml, application/xml, text/xml" };
       if (etag) headers["If-None-Match"] = etag;
-      const upstream = await fetch(FEED_URL, { headers, signal: AbortSignal.timeout(12000) });
+      const upstream = await fetch(FEED_URL, { headers, signal: AbortSignal.timeout(8000) });
       httpStatus = upstream.status;
       if (upstream.status === 304 && xml) {
         fetchedAt = new Date().toISOString();
@@ -416,7 +425,8 @@ Deno.serve(async (req: Request) => {
       expired: rows.filter((row) => row.alert_status === "expired").length,
       cancelled: rows.filter((row) => row.alert_status === "cancelled").length,
       validityUnknown: rows.filter((row) => row.alert_status === "unknown").length,
-      capDetailsFresh: rows.filter((row) => Boolean(row.raw_payload.cap) && !row.raw_payload.cap_details_cache_fallback).length,
+      capDetailsFresh: rows.filter((row) => Boolean(row.raw_payload.cap) && !row.raw_payload.cap_details_cache_fallback && !row.raw_payload.cap_details_cache_reused).length,
+      capDetailsWarmCache: rows.filter((row) => row.raw_payload.cap_details_cache_reused === true).length,
       capDetailsFromCache: rows.filter((row) => row.raw_payload.cap_details_cache_fallback === true).length,
       capDetailsUnavailable: rows.filter((row) => !row.raw_payload.cap).length,
     };
