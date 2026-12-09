@@ -7,7 +7,7 @@ const SNAPSHOT_ID = "sachet_india";
 const FEED_LABEL = "NDMA SACHET · ALL INDIA CAP RSS";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://muhamadroshan07-coder.github.io",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "600",
   "Vary": "Origin, Access-Control-Request-Headers",
