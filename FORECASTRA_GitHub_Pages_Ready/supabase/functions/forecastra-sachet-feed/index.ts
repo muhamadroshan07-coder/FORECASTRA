@@ -6,7 +6,7 @@ const FEED_URL = "https://sachet.ndma.gov.in/cap_public_website/rss/rss_tamil.xm
 const SOURCE_ID = "sachet_tamil";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://muhamadroshan07-coder.github.io",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "600",
   "Vary": "Origin, Access-Control-Request-Headers",
