@@ -1630,3 +1630,12 @@ body.research-ai-active html{height:auto!important;min-height:100%!important;ove
 .traffic-india-card .traffic-actions{margin-left:auto}
 @media(max-width:850px){.traffic-location-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.traffic-india-map{height:55vh;min-height:380px}}
 @media(max-width:510px){.traffic-location-grid{grid-template-columns:1fr 1fr}.traffic-india-map{height:430px;min-height:360px}.traffic-location-grid>div{padding:9px}}
+
+/* FORECASTRA drawback-remediation: simple navigation and visible Research AI entry. */
+body.simple-navigation .advanced-nav-group{display:none}
+.simple-navigation-toggle{color:#a9bbce}
+.simple-navigation-toggle:hover{color:#e3faff}
+.overview-research-ai-card{border-color:#28556c;background:linear-gradient(125deg,#102b3e 0%,#101f31 72%)}
+.overview-research-ai-card p{font-size:12px;line-height:1.65;color:#a9bfd1;margin:2px 0 13px}
+.overview-research-ai-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:560px){.overview-research-ai-actions>*{flex:1 1 100%;text-align:center}}

@@ -1395,6 +1395,11 @@ function overviewPage() {
         </section>
         
        <section class="overview-evidence-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:14px 0">
+          <article class="overview-data-card overview-research-ai-card">
+            <div class="overview-data-heading"><div><span class="overview-eyebrow">CROSS-MODULE RESEARCH</span><h2>Ask Research AI</h2></div><span class="overview-unit">EVIDENCE-AWARE</span></div>
+            <p>Ask in everyday English. Research AI can bring together relevant weather, flood, river, infrastructure, cyclone, air-quality and historical evidence when those sources are available, and explain what is missing.</p>
+            <div class="overview-research-ai-actions"><button class="primary-btn" type="button" data-go="Research AI">Start a research conversation</button><button class="secondary-btn" type="button" data-go="Data Laboratory">Analyse uploaded data</button></div>
+          </article>
           <article class="overview-data-card">
             <div class="overview-data-heading"><div><span class="overview-eyebrow">OFFICIAL WARNING FEED</span><h2>Area-matched alerts</h2></div><span class="overview-unit">NDMA SACHET</span></div>
             <div id="overviewAlertsValue" class="overview-evidence-value">Checking official alert records…</div>
@@ -2964,7 +2969,7 @@ function overviewPage() {
     <div class="chat-layout chat-layout-full"><section class="chat-shell chat-shell-full">
       <div class="chat-head chat-head-prominent"><img class="research-brand-icon" src="./icon.png" alt="FORECASTRA logo"><div class="chat-head-copy"><strong>FORECASTRA Research AI</strong><div>Your environmental research assistant · clear explanations backed by real data</div></div><button type="button" class="research-history-toggle" id="researchHistoryToggle" aria-expanded="false" aria-controls="researchHistoryPanel"><span aria-hidden="true">◷</span> History <span class="research-history-count" id="researchHistoryCount">0</span></button><span class="status-pill off" id="aiConnectionStatus">CHECKING…</span></div>
       <aside class="research-history-panel" id="researchHistoryPanel" hidden aria-hidden="true"><div class="research-history-panel-head"><div><strong>Research history</strong><p>Your earlier questions and answers are kept here.</p></div><button type="button" class="research-history-close" id="closeResearchHistory" aria-label="Close history">×</button></div><div class="research-history-items" id="researchHistoryItems"></div></aside>
-      <div class="chat-stream" id="chatStream"><div class="chat-welcome"><img class="research-welcome-icon" src="./icon.png" alt="FORECASTRA"><h2>What would you like to investigate?</h2><p>Ask me anything about weather, climate, rainfall, floods or environmental datasets. I’ll explain it clearly and use the available evidence.</p><div class="suggestions"><button class="suggestion" data-prompt="Explain the current weather at my selected location in simple words.">Explain current weather</button><button class="suggestion" data-prompt="Show me a graph of the next three days of weather at my selected location.">Show a weather graph</button><button class="suggestion" data-prompt="Explain the rainfall signals relevant to flood screening at this location.">Explain flood indicators</button><button class="suggestion" data-prompt="Analyse the dataset I uploaded and explain its main trends and limitations.">Analyse uploaded data</button></div></div></div>
+      <div class="chat-stream" id="chatStream"><div class="chat-welcome"><img class="research-welcome-icon" src="./icon.png" alt="FORECASTRA"><h2>What would you like to investigate?</h2><p>Ask me anything about weather, climate, rainfall, floods or environmental datasets. I’ll explain it clearly and use the available evidence.</p><div class="suggestions"><button class="suggestion" data-prompt="Explain the current weather at my selected location in simple words.">Explain current weather</button><button class="suggestion" data-prompt="Show me a graph of the next three days of weather at my selected location.">Show a weather graph</button><button class="suggestion" data-prompt="Compare rainfall forecasts with nearby river observations and historical flood evidence for my selected location. Explain the limits of the comparison.">Compare flood evidence</button><button class="suggestion" data-prompt="Explain the rainfall signals relevant to flood screening at this location.">Explain flood indicators</button><button class="suggestion" data-prompt="Analyse the dataset I uploaded and explain its main trends and limitations.">Analyse uploaded data</button></div></div></div>
       <form class="chat-compose chat-compose-full" id="chatForm"><div class="composer-box"><textarea id="chatInput" rows="1" placeholder="Ask FORECASTRA anything…" aria-label="Message FORECASTRA"></textarea><div class="composer-tools"><div class="composer-left"><button type="button" class="tool-btn" id="micButton" title="Dictate your message">🎙 Microphone</button><button type="button" class="tool-btn" id="talkButton" title="Start voice conversation">◉ Talk mode</button><span class="tool-status" id="voiceStatus">Enter to send · Shift + Enter for a new line</span></div><button class="send-btn" id="chatSend" type="submit" aria-label="Send message">↑</button></div></div><div class="composer-disclaimer">AI analysis can be incomplete · Not an official emergency warning</div></form>
     </section></div>`;
   }
@@ -6529,9 +6534,289 @@ ${weatherReportHtml(d)}
       chart('researchStationChart','line',rows.map(r=>r.observed_at_local||''),[{label:'Observed river water level (m)',data:rows.map(r=>Number(r.water_level_m)),borderColor:'#70d6b1',backgroundColor:'rgba(112,214,177,.10)',fill:true,tension:.18,pointRadius:1}]);
     }catch(error){if(status)status.textContent='Station observations could not be loaded: '+error.message;}
   }
+
+  async function cachedResearchEvidence(key, ttlMs, loader) {
+    const cache = state.researchModuleCache || (state.researchModuleCache = {});
+    const existing = cache[key];
+    if (existing && Date.now() - existing.cachedAt < ttlMs) {
+      return { ...existing.payload, cacheState: 'cached', checkedAt: existing.checkedAt };
+    }
+    try {
+      const payload = await loader();
+      const checkedAt = new Date().toISOString();
+      cache[key] = { cachedAt: Date.now(), checkedAt, payload };
+      return { ...payload, cacheState: 'refreshed', checkedAt };
+    } catch (error) {
+      const message = String(error?.message || error).slice(0, 220);
+      if (existing) return { ...existing.payload, cacheState: 'stale_cache', refreshError: message, checkedAt: existing.checkedAt };
+      return { status: 'unavailable', error: message, cacheState: 'failed', checkedAt: new Date().toISOString() };
+    }
+  }
+
+  async function collectInterconnectedResearchEvidence(question = '') {
+    const q = String(question || '').toLowerCase();
+    const needsFlood = /\b(flood|inundation|waterlogging|water.logged)\b/.test(q);
+    const needsRiver = /\b(river|water.?level|streamflow|discharge|gauge|flood)\b/.test(q);
+    const needsInfrastructure = /\b(drainage|infrastructure|road|bridge|culvert|blockage|landslide|flood)\b/.test(q);
+    const needsCyclone = /\b(cyclone|tropical storm|storm track)\b/.test(q);
+    const needsGlobalHazards = /\b(earthquake|wildfire|multi.?hazard|disaster event)\b/.test(q);
+    const needsOcean = /\b(ocean|tsunami|wave|sea level|swell|marine)\b/.test(q);
+    const needsAirQuality = /\b(air quality|aqi|pm2.?5|pm10|pollution)\b/.test(q);
+    const needsTraffic = /\b(traffic|road closure|road disruption|response route)\b/.test(q);
+    const needsVisualCrossing = /\b(visual crossing|historical weather|weather history|past 30 days|last 30 days)\b/.test(q);
+    const needsRegistry = /\b(source|dataset|data catalog|coverage|validation|accuracy|reliability|all modules|interconnect|project status|system status|climate archive|historical data)\b/.test(q);
+    const evidence = {};
+    const tasks = [];
+    const schedule = (key, ttl, loader) => {
+      tasks.push(cachedResearchEvidence(key, ttl, loader).then(value => { evidence[key] = value; }));
+    };
+
+    if (state.supabase?.functions?.invoke) {
+      if (needsRegistry) {
+        schedule('sourceAndValidationRegistry', 10 * 60 * 1000, async () => {
+          const data = await callIntelligenceHub('status');
+          state.intelHubData = data;
+          state.intelHubFetchedAt = data.checkedAt || new Date().toISOString();
+          const datasets = Array.isArray(data.datasets) ? data.datasets : [];
+          return {
+            status: 'retrieved', summary: data.summary || {}, checkedAt: data.checkedAt || null,
+            registeredDatasetCount: datasets.length,
+            sources: datasets.slice(0, 18).map(row => ({
+              key: row.dataset_key, provider: row.provider, title: row.title,
+              integrationStatus: row.integration_status || row.status,
+              lastVerifiedAt: row.last_verified_at || null, lastIngestedAt: row.last_ingested_at || null
+            }))
+          };
+        });
+      }
+      if (needsFlood) {
+        schedule('historicalFloodInventory', 10 * 60 * 1000, async () => {
+          const data = await callIntelligenceHub('flood');
+          state.floodIntelData = data;
+          const events = Array.isArray(data.events) ? data.events : [];
+          const unlocated = Array.isArray(data.ungeocodedEvents) ? data.ungeocodedEvents : [];
+          const area = Array.isArray(data.districtArea) ? data.districtArea : [];
+          return {
+            status: 'retrieved', checkedAt: data.checkedAt || null,
+            inventoryCount: data.inventoryCount ?? events.length + unlocated.length,
+            geocodedCount: data.geocodedCount ?? events.length,
+            ungeocodedCount: data.ungeocodedCount ?? unlocated.length,
+            eventExamples: events.slice(0, 6).map(row => ({
+              location: row.location || row.districts || null, state: row.state || null,
+              startDate: row.start_date || null, cause: row.main_cause || null,
+              source: row.event_source || null, latitude: row.latitude ?? null, longitude: row.longitude ?? null
+            })),
+            districtAreaExamples: area.slice(0, 5).map(row => ({
+              district: row.Dist_Name || null,
+              floodedAreaPercent: row.Corrected_Percent_Flooded_Area ?? row.Percent_Flooded_Area ?? null,
+              source: row.import_source || null
+            })),
+            limitation: data.note || 'Historical inventory records are not a validated flood-model test set.'
+          };
+        });
+      }
+      if (needsRiver) {
+        schedule('nearbyRiverEvidence', 5 * 60 * 1000, async () => {
+          const data = await callIntelligenceHub('river', { lat: state.location.lat, lon: state.location.lon });
+          state.riverIntelData = data;
+          const rows = Array.isArray(data.records) ? data.records : [];
+          return {
+            status: 'retrieved', checkedAt: data.checkedAt || null, note: data.note || null,
+            recordCount: rows.length,
+            records: rows.slice(0, 10).map(row => ({
+              station: row.station || null, river: row.river || null, district: row.district || null,
+              observedAt: row.observed_at_local || null, waterLevelM: row.water_level_m ?? null,
+              qualityFlags: row.quality_review_flags || null, discharge: row.discharge ?? null
+            })),
+            limitation: 'These are source water-level records. Do not infer discharge, flow or flood-danger thresholds unless supplied and quality-accepted.'
+          };
+        });
+      }
+      if (needsInfrastructure) {
+        schedule('nearbyInfrastructureEvidence', 10 * 60 * 1000, async () => {
+          const data = await callIntelligenceHub('infrastructure', { lat: state.location.lat, lon: state.location.lon });
+          state.infrastructureIntelData = data;
+          const waterways = Array.isArray(data.waterways) ? data.waterways : [];
+          const waterBodies = Array.isArray(data.waterBodies) ? data.waterBodies : [];
+          const osmFeatures = Array.isArray(data.osmFeatures) ? data.osmFeatures : [];
+          return {
+            status: 'retrieved', checkedAt: data.checkedAt || null,
+            waterwaysCount: waterways.length, waterBodiesCount: waterBodies.length,
+            mappedInfrastructureFeatures: osmFeatures.length,
+            examples: osmFeatures.slice(0, 8).map(item => ({
+              name: item.name || item.properties?.name || null,
+              type: item.highway || item.properties?.highway || item.bridge || item.properties?.bridge || null
+            })),
+            limitation: 'Mapped features do not establish drainage capacity, blockage, condition, flow or hydraulic performance.'
+          };
+        });
+      }
+      if (needsCyclone) {
+        schedule('cycloneSources', 5 * 60 * 1000, async () => {
+          const { data, error } = await state.supabase.functions.invoke('forecastra-cyclone-intel', {
+            body: { mode: 'current', from: dateAgo(30), to: isoDate() }
+          });
+          if (error) throw new Error(await edgeFunctionErrorMessage(error, 'Cyclone source request failed.'));
+          if (data?.error) throw new Error(data.error);
+          const records = Array.isArray(data?.records) ? data.records : [];
+          return {
+            status: 'retrieved', fetchedAt: data.fetchedAt || null,
+            sources: (data.sources || []).map(source => ({ name: source.name, ok: source.ok, status: source.status, error: source.error || null })),
+            recordCount: records.length,
+            records: records.slice(0, 8).map(row => ({
+              title: row.title, source: row.source, kind: row.kind, severity: row.severity,
+              area: row.area, issuedAt: row.issuedAt, expiresAt: row.expiresAt, status: row.status
+            })),
+            limitation: 'Historical tracks, global events and official warnings are different evidence types.'
+          };
+        });
+      }
+      if (needsGlobalHazards) {
+        schedule('globalHazardEvents', 5 * 60 * 1000, async () => {
+          const { data, error } = await state.supabase.functions.invoke('forecastra-multihazard', {
+            body: { mode: 'history', from: dateAgo(14), to: isoDate() }
+          });
+          if (error) throw new Error(await edgeFunctionErrorMessage(error, 'Multi-hazard source request failed.'));
+          if (data?.error) throw new Error(data.error);
+          const records = Array.isArray(data?.records) ? data.records : [];
+          return {
+            status: 'retrieved', fetchedAt: data.fetchedAt || null, summary: data.summary || {},
+            sources: (data.sources || []).map(source => ({ name: source.name, ok: source.ok, status: source.status, error: source.error || null })),
+            records: records.slice(0, 8).map(row => ({
+              title: row.title, source: row.source, hazard: row.hazard, severity: row.severity,
+              area: row.area, issuedAt: row.issuedAt, status: row.status
+            })),
+            limitation: 'Global event-detection records are not official local warnings or forecasts.'
+          };
+        });
+      }
+      if (needsOcean) {
+        schedule('oceanAndTsunamiSources', 10 * 60 * 1000, async () => {
+          const { data, error } = await state.supabase.functions.invoke('forecastra-ocean-intel', {
+            body: { latitude: state.location.lat, longitude: state.location.lon }
+          });
+          if (error) throw new Error(await edgeFunctionErrorMessage(error, 'Ocean source request failed.'));
+          if (data?.error) throw new Error(data.error);
+          state.oceanOfficial = data;
+          state.tsunamiCheck = data.tsunami || { status: 'unverified' };
+          return {
+            status: data.tsunami?.status || 'official status unverified',
+            checkedAt: data.checkedAt || null, tsunami: data.tsunami || null,
+            sources: data.sources || [],
+            limitation: 'An unavailable or unverified official bulletin is not an all-clear. Check INCOIS directly.'
+          };
+        });
+      }
+      if (needsVisualCrossing) {
+        schedule('visualCrossingHistory', 30 * 60 * 1000, async () => {
+          const { data, error } = await state.supabase.functions.invoke('forecastra-visual-crossing', {
+            body: { lat: state.location.lat, lon: state.location.lon, start: 'last30days' }
+          });
+          if (error) throw new Error(await edgeFunctionErrorMessage(error, 'Visual Crossing history request failed.'));
+          if (data?.error) throw new Error(data.error);
+          const days = Array.isArray(data?.days) ? data.days : [];
+          return {
+            status: days.length ? 'retrieved' : 'no daily records returned',
+            source: data.source || 'Visual Crossing', resolvedAddress: data.resolvedAddress || null,
+            timezone: data.timezone || null, dayCount: days.length,
+            recentDailyRecords: days.slice(-12).map(day => ({
+              date: day.datetime, temperatureC: day.temp, minTemperatureC: day.tempmin,
+              maxTemperatureC: day.tempmax, precipitationMm: day.precip,
+              precipitationProbabilityPercent: day.precipprob, windSpeedKph: day.windspeed,
+              conditions: day.conditions
+            })),
+            limitation: 'This optional provider response is recent historical comparison data, not a long-term climate normal or proof of forecast accuracy.'
+          };
+        });
+      }
+    }
+
+    if (needsAirQuality) {
+      schedule('airQuality', 10 * 60 * 1000, async () => {
+        const data = await loadAirQuality(false);
+        if (!data?.current) throw new Error(state.airQualityError || 'Air-quality source did not return current values.');
+        return {
+          status: 'retrieved', source: 'Open-Meteo Air Quality API · CAMS global domain',
+          retrievedAt: state.airQualityFetchedAt || null, location: state.location.name,
+          current: {
+            usAqi: data.current.us_aqi ?? null, pm2_5: data.current.pm2_5 ?? null,
+            pm10: data.current.pm10 ?? null, ozone: data.current.ozone ?? null,
+            nitrogenDioxide: data.current.nitrogen_dioxide ?? null,
+            sulphurDioxide: data.current.sulphur_dioxide ?? null
+          },
+          timezone: data.timezone || null
+        };
+      });
+    }
+
+    if (needsTraffic) {
+      schedule('nearbyTrafficContext', 5 * 60 * 1000, async () => {
+        const url = 'https://api.reclaim.city/traffic/v1/near?lat=' +
+          encodeURIComponent(state.location.lat) + '&lon=' + encodeURIComponent(state.location.lon) + '&radius=5000';
+        const data = await getJSON(url);
+        const alerts = Array.isArray(data.alerts) ? data.alerts : [];
+        const speeds = Array.isArray(data.speeds) ? data.speeds : [];
+        return {
+          status: 'retrieved', city: data.city || null, fetchedAt: data.freshness?.source_updated || null,
+          activeAlertCount: alerts.length, observedBusRoadSegments: speeds.length,
+          cityMedianBusSpeedKph: data.city_median_kmph_now ?? null,
+          alertExamples: alerts.slice(0, 5), speedExamples: speeds.slice(0, 5),
+          limitation: 'Traffic values may describe public-bus samples and police alerts, not all vehicles or every road.'
+        };
+      });
+    }
+
+    await Promise.allSettled(tasks);
+
+    const loaded = {
+      weather: {
+        status: state.weather ? (state.weatherRefreshError ? 'last successful forecast retained; latest refresh failed' : 'loaded') : 'not loaded',
+        source: 'Open-Meteo forecast grid', selectedLocation: state.location?.name || null,
+        retrievedAt: state.weatherFetchedAt || null
+      },
+      airQuality: state.airQuality ? {
+        status: 'loaded', retrievedAt: state.airQualityFetchedAt || null,
+        current: { usAqi: state.airQuality.current?.us_aqi ?? null, pm2_5: state.airQuality.current?.pm2_5 ?? null, pm10: state.airQuality.current?.pm10 ?? null }
+      } : { status: state.airQualityError ? 'unavailable' : 'not loaded in this session', error: state.airQualityError || null },
+      ocean: state.ocean ? { status: 'loaded', retrievedAt: state.oceanFetchedAt || null, current: state.ocean.current || null } : { status: state.oceanError ? 'unavailable' : 'not loaded in this session', error: state.oceanError || null },
+      cyclone: {
+        status: state.cycloneOffline ? 'cached offline data' : state.cycloneFetchedAt ? 'loaded' : 'not loaded in this session',
+        fetchedAt: state.cycloneFetchedAt || null, sourceStatuses: (state.cycloneSources || []).slice(0, 8),
+        records: (state.cycloneRecords || []).slice(0, 5).map(row => ({ title: row.title, source: row.source, kind: row.kind, status: row.status, area: row.area, issuedAt: row.issuedAt }))
+      },
+      multiHazard: {
+        status: state.hazardOffline ? 'cached offline data' : state.hazardFetchedAt ? 'loaded' : 'not loaded in this session',
+        fetchedAt: state.hazardFetchedAt || null,
+        records: (state.hazardRecords || []).slice(0, 5).map(row => ({ title: row.title, source: row.source, hazard: row.hazard, severity: row.severity, area: row.area, issuedAt: row.issuedAt }))
+      },
+      floodInventory: state.floodIntelData ? {
+        status: 'loaded', inventoryCount: state.floodIntelData.inventoryCount ?? null,
+        geocodedCount: state.floodIntelData.geocodedCount ?? null, ungeocodedCount: state.floodIntelData.ungeocodedCount ?? null
+      } : { status: 'not loaded in this session' },
+      river: state.riverIntelData ? { status: 'loaded', recordCount: (state.riverIntelData.records || []).length, note: state.riverIntelData.note || null } : { status: 'not loaded in this session' },
+      infrastructure: state.infrastructureIntelData ? {
+        status: 'loaded', waterwaysCount: (state.infrastructureIntelData.waterways || []).length,
+        waterBodiesCount: (state.infrastructureIntelData.waterBodies || []).length, mappedFeatureCount: (state.infrastructureIntelData.osmFeatures || []).length
+      } : { status: 'not loaded in this session' },
+      ensemble: state.ensembleData ? { status: 'loaded', models: state.ensembleData.map(model => ({ name: model.name, id: model.id, members: model.members || null })) } : { status: 'not loaded in this session' },
+      traffic: state.trafficContext ? {
+        status: state.trafficContextError ? 'refresh failed; last state may be stale' : 'loaded',
+        city: state.trafficContext.city || null, fetchedAt: state.trafficFetchedAt || null
+      } : { status: state.trafficContextError ? 'unavailable' : 'not loaded in this session', error: state.trafficContextError || null },
+      sourceAndValidationRegistry: state.intelHubData ? { status: 'loaded', checkedAt: state.intelHubFetchedAt || null, summary: state.intelHubData.summary || {} } : { status: 'not loaded in this session' }
+    };
+    return {
+      selectedLocation: state.location?.name || null, retrievedAt: new Date().toISOString(),
+      evidenceFetchedForThisQuestion: Object.keys(evidence), onDemand: evidence,
+      alreadyLoadedModules: loaded,
+      reasoningRule: 'Synthesize only evidence supplied here. Check source type, timestamps, spatial match, units, quality flags and coverage before comparing modules. Treat missing modules as not loaded or unavailable, never as zero or safe. Cascading-hazard links are hypotheses unless directly validated.'
+    };
+  }
+
   async function aiContext(question='') {
     const q=String(question||'').toLowerCase();
     const needsRiver=/\b(river|water.?level|gauge|station observation|flood)\b/.test(q);
+    const interconnectedModuleEvidence = await collectInterconnectedResearchEvidence(question);
     const databaseContext={
       riverObservations:[],
       riverStatus:needsRiver?'not loaded':'not requested for this question',
@@ -6622,6 +6907,7 @@ ${weatherReportHtml(d)}
       location:state.location,
       retrievedAt:new Date().toISOString(),
       timezone:selectedTimeZone(),
+      interconnectedModuleEvidence,
       geographicCoverage:{
         userQuestionRequestsNationwide:/\b(all india|whole india|nationwide|pan india|across india|india-wide)\b/i.test(question),
         selectedWeatherLocation:state.location?.name||null,
@@ -6654,6 +6940,8 @@ ${weatherReportHtml(d)}
         'Do not claim that correlation proves causation. Explain plausible mechanisms as possibilities unless the supplied evidence establishes them.',
         'For climate claims, require an appropriate long-term, quality-controlled record and reference period; do not infer climate trends from a short forecast.',
         'When a graph is requested, interpret only the chart data supplied by the application. Never make up a graph or claim that a graph was plotted if no valid data series exists.',
+        'When interconnectedModuleEvidence is supplied, combine relevant modules only after checking timestamps, spatial proximity, source type, units and quality flags. Distinguish a source that was retrieved for this question from one merely loaded earlier in the session. Explain when two datasets are not directly comparable. Treat missing or not-loaded modules as unknown, not as zero or safe.',
+        'For flood and landslide questions, connect rainfall, terrain, river and mapped infrastructure context only as evidence permits. A mapped drain or road is not proof of hydraulic capacity, blockage, condition or failure; a historical flood inventory is not a validation set unless event locations and held-out predictions are independently verified.',
         'Keep emergency information educational. Direct users to the responsible official authority for protective instructions; FORECASTRA is not an emergency-warning service.'
       ],
       dataCatalog:{
@@ -6882,12 +7170,26 @@ ${weatherReportHtml(d)}
     if(state.talkMode){window.speechSynthesis?.cancel();voiceStatus('Talk mode on · speak after listening starts');startListening(true);}
     else{stopListening();window.speechSynthesis?.cancel();voiceStatus('Talk mode off · type or use microphone');}
   }
+
+  function applySimpleNavigation(enabled, persist = true) {
+    document.body.classList.toggle('simple-navigation', Boolean(enabled));
+    const button = $('simpleNavigationToggle');
+    if (button) {
+      button.setAttribute('aria-pressed', String(Boolean(enabled)));
+      button.setAttribute('aria-label', enabled ? 'Show advanced research pages' : 'Use simple navigation');
+      const label = button.querySelector('span:last-child');
+      if (label) label.textContent = enabled ? 'Show advanced pages' : 'Use simple navigation';
+    }
+    if (persist) localStorage.setItem('forecastraSimpleNavigation', String(Boolean(enabled)));
+    if (enabled && document.querySelector('.advanced-nav-group .nav-item.active')) navigate('Overview');
+  }
   function bindNavigationAndHeader(){
     document.querySelectorAll('.nav-item').forEach(button=>{button.title=button.dataset.page||'';button.setAttribute('aria-label',button.dataset.page||'Navigation');button.addEventListener('click',()=>navigate(button.dataset.page));});
     document.addEventListener('click',event=>{const button=event.target.closest('[data-go]');if(button)navigate(button.dataset.go);});
     $('locationSearch').addEventListener('submit',event=>{event.preventDefault();searchLocation($('locationQuery').value);});
     $('coordinatePill').addEventListener('click',()=>statusToast(`${state.location.name} · ${state.location.lat.toFixed(4)}, ${state.location.lon.toFixed(4)}`));
     $('collapseNav').addEventListener('click',()=>{const collapsed=!document.body.classList.contains('collapsed');document.body.classList.toggle('collapsed',collapsed);localStorage.setItem('forecastraNavCollapsed',String(collapsed));});
+    $('simpleNavigationToggle')?.addEventListener('click',()=>applySimpleNavigation(!document.body.classList.contains('simple-navigation')));
     $('themeToggle').addEventListener('click',()=>{document.body.classList.toggle('light');localStorage.setItem('forecastraTheme',document.body.classList.contains('light')?'light':'dark');});
     $('openSidebar').addEventListener('click',()=>{$('sidebar').classList.add('open');$('mobileScrim').classList.add('show');});
     $('closeSidebar').addEventListener('click',()=>{$('sidebar').classList.remove('open');$('mobileScrim').classList.remove('show');});
@@ -6900,6 +7202,8 @@ ${weatherReportHtml(d)}
     if(localStorage.getItem('forecastraTheme')==='light')document.body.classList.add('light');
     if(new URLSearchParams(window.location.search).get('page')==='Notification')state.page='Notification';
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
+    const simpleNavigationSetting=localStorage.getItem('forecastraSimpleNavigation');
+    applySimpleNavigation(simpleNavigationSetting===null || simpleNavigationSetting!=='false');
     bindNavigationAndHeader();clockTick();setInterval(clockTick,1000);updateTopLocation();
     if($('topTitle'))$('topTitle').textContent=state.page;
     if($('pageView')&&!$('pageView').children.length)$('pageView').innerHTML='<div class="content-card" style="margin:24px 0;text-align:center;padding:48px 20px"><div class="metric-foot" style="letter-spacing:.14em">LOADING</div><h2 style="margin:10px 0 6px">Fetching live weather for '+escapeHTML(state.location?.name||'your location')+'…</h2><p class="metric-foot">This usually takes a few seconds.</p></div>';
