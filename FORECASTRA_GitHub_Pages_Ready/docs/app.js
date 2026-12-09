@@ -2024,7 +2024,7 @@ ${weatherInsightsMarkup('overview')}
     ].join('');
     return pageHeading('Weather','Live conditions and a selectable 7- or 14-day Open-Meteo forecast for the selected location.',horizonControl)
       + weatherInsightsMarkup('weather')
-      + `<div class="forecast-context-strip">`
+      + `<div class="forecast-context-strip">
         <div><span>SELECTED LOCATION</span><strong>${escapeHTML(state.location.name)}</strong></div>
         <div><span>MODEL TIME ZONE</span><strong>${escapeHTML(timezone)}</strong></div>
         <div><span>DATA RETRIEVED</span><strong>${escapeHTML(retrieved)}</strong></div>
