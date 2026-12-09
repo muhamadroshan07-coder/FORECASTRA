@@ -1318,7 +1318,7 @@ function renderNoaaRawReportCharts(station) {
         return terms.some(term=>source.includes(term));
       });
       alertsValue.textContent=matches.length?(matches.length+' matching active alert'+(matches.length===1?'':'s')):'No area-matched active alert';
-      alertsMeta.textContent='NDMA SACHET cache · '+active.length+' active national-feed record'+(active.length===1?'':'s')+' · checked '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+      alertsMeta.textContent='NDMA SACHET cache · '+active.length+' active national-feed record'+(active.length===1?'':'s')+' · checked '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST';
       if(alertsList)alertsList.innerHTML=matches.slice(0,3).map(item=>{
         const title=escapeHTML(item.headline||item.hazard_type||'Official alert');
         const area=escapeHTML(item.affected_area||'Area not specified');
