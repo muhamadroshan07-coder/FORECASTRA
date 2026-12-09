@@ -5554,7 +5554,11 @@ function overviewPage() {
         set.values.forEach((value,i)=>{if(!Number.isFinite(value))return;const yy=y(value),zero=y(Math.max(min,Math.min(max,0)));svg+='<rect x="'+(x(i)-barW/2)+'" y="'+Math.min(yy,zero)+'" width="'+barW+'" height="'+Math.max(1,Math.abs(zero-yy))+'" fill="'+set.color+'" opacity=".78"><title>'+esc(safeLabels[i])+': '+esc(value)+'</title></rect>';});
       }else{
         let segment=[];
-        const flush=()=>{if(segment.length>1)svg+='<polyline points="'+segment.join(' ')+'" fill="none" stroke="'+set.color+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';segment=[];};
+        const flush=()=>{
+          if(segment.length>1)svg+='<polyline points="'+segment.join(' ')+'" fill="none" stroke="'+set.color+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+          else if(segment.length===1){const [cx,cy]=segment[0].split(',');svg+='<circle cx="'+cx+'" cy="'+cy+'" r="3.2" fill="'+set.color+'"/>';}
+          segment=[];
+        };
         set.values.forEach((value,i)=>{if(!Number.isFinite(value)){flush();return;}segment.push(x(i)+','+y(value));});flush();
       }
     });
@@ -5562,7 +5566,10 @@ function overviewPage() {
     safeSets.forEach(set=>{svg+='<line x1="'+legendX+'" y1="'+legendY+'" x2="'+(legendX+17)+'" y2="'+legendY+'" stroke="'+set.color+'" stroke-width="3"/><text x="'+(legendX+22)+'" y="'+(legendY+4)+'" class="svg-chart-legend">'+esc(set.label.slice(0,34))+'</text>';legendX+=Math.min(230,Math.max(100,set.label.length*5.2+35));});
     svg+='</svg>';
     const wrapper=document.createElement('div');wrapper.className='chart-svg-fallback';wrapper.setAttribute('role','img');wrapper.setAttribute('aria-label','Chart.js unavailable; showing a basic chart from the same stored values');wrapper.innerHTML=svg;
-    canvas.hidden=true;container.append(wrapper);
+    canvas.hidden=true;
+    canvas.setAttribute('aria-hidden','true');
+    canvas.style.setProperty('display','none','important');
+    container.append(wrapper);
   }
 
   function chart(id, type, labels, datasets, options = {}) {
@@ -5595,6 +5602,8 @@ function overviewPage() {
     container?.querySelectorAll('.chart-empty-state,.chart-svg-fallback').forEach(node => node.remove());
     if (!safeLabels.length || !hasValues) {
       canvas.hidden = true;
+      canvas.setAttribute('aria-hidden','true');
+      canvas.style.setProperty('display','none','important');
       if (container) {
         const empty = document.createElement('div');
         empty.className = 'chart-empty-state';
@@ -5605,6 +5614,8 @@ function overviewPage() {
       return null;
     }
     canvas.hidden = false;
+    canvas.removeAttribute('aria-hidden');
+    canvas.style.removeProperty('display');
     const textColor = getComputedStyle(document.body).getPropertyValue('--muted').trim() || '#8799ad';
     const lineColor = getComputedStyle(document.body).getPropertyValue('--line').trim() || '#20354b';
     const baseScales = {
@@ -6472,13 +6483,6 @@ ${weatherReportHtml(d)}
   }
   function attachInlineResearchChart(bubble,spec){
     if(!bubble||!spec)return;
-    if(!window.Chart){
-      const unavailable=document.createElement('p');
-      unavailable.className='chat-inline-chart-source';
-      unavailable.textContent='The graph could not be displayed because the chart library did not load. The numerical answer is separate from a rendered chart.';
-      bubble.append(unavailable);
-      return;
-    }
     const wrap=document.createElement('section');wrap.className='chat-inline-chart';
     const heading=document.createElement('div');heading.className='chat-inline-chart-heading';heading.textContent=spec.title||'Research graph';
     const canvas=document.createElement('canvas');canvas.id='inline-research-chart-'+Date.now()+'-'+Math.floor(Math.random()*100000);
