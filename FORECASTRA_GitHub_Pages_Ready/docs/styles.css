@@ -1648,3 +1648,50 @@ body.simple-navigation .advanced-nav-group{display:none}
 .chat-inline-chart-frame canvas[hidden] {
   display: none !important;
 }
+
+/* Compact top-right language switcher — keeps the existing dashboard header controls. */
+.language-switcher{
+  display:inline-flex;
+  align-items:center;
+  flex:0 0 auto;
+  gap:2px;
+  margin-left:4px;
+  padding:3px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:var(--panel2);
+  box-shadow:0 2px 8px rgba(0,0,0,.12);
+}
+.language-choice{
+  min-width:34px;
+  height:28px;
+  padding:0 7px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:var(--muted);
+  font:700 10px "DM Sans",sans-serif;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background .15s ease,color .15s ease,box-shadow .15s ease;
+}
+.language-choice:hover{color:var(--text);background:var(--panel3)}
+.language-choice.active{
+  color:#e8fbff;
+  background:#0c5a75;
+  box-shadow:inset 0 0 0 1px rgba(91,211,238,.32);
+}
+.language-choice:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+@media(max-width:980px){
+  .language-switcher{margin-left:2px;padding:2px}
+  .language-choice{min-width:31px;height:27px;padding:0 6px;font-size:10px}
+}
+@media(max-width:760px){
+  .language-switcher{gap:1px;margin-left:1px}
+  .language-choice{min-width:29px;height:26px;padding:0 5px;font-size:9px}
+}
+@media(max-width:510px){
+  .language-switcher{padding:2px}
+  .language-choice{min-width:27px;height:25px;padding:0 4px;font-size:9px}
+  .top-icon#themeToggle{display:none}
+}
