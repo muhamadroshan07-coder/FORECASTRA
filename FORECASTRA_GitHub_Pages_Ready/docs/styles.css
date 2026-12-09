@@ -1639,3 +1639,12 @@ body.simple-navigation .advanced-nav-group{display:none}
 .overview-research-ai-card p{font-size:12px;line-height:1.65;color:#a9bfd1;margin:2px 0 13px}
 .overview-research-ai-actions{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:560px){.overview-research-ai-actions>*{flex:1 1 100%;text-align:center}}
+
+/* Keep hidden chart canvases hidden despite the chart sizing rules above.
+   This lets the SVG fallback and empty-data message occupy the chart panel. */
+.chart-box canvas[hidden],
+.overview-temp-chart canvas[hidden],
+.overview-wind-chart canvas[hidden],
+.chat-inline-chart-frame canvas[hidden] {
+  display: none !important;
+}
