@@ -568,48 +568,57 @@ function renderNoaaRawReportCharts(station) {
     const series=Array.isArray(station?.rawReportSeries)?station.rawReportSeries:[];
     if(!series.length){
       if(status)status.textContent=station?.rawReportSeriesError
-        ? 'NOAA raw-report history could not be loaded: '+station.rawReportSeriesError
-        : 'No NOAA raw reports were returned for the bounded archive window. The graph remains empty; no values are inferred.';
-      ['noaaTemperatureChart','noaaWindChart','noaaHumidityChart'].forEach(id=>chart(id,'line',[],[]));
+        ? 'NOAA archive is temporarily unavailable: '+station.rawReportSeriesError
+        : 'No reports are available for this archive period. Charts are left empty rather than filling missing values.';
+      ['noaaTemperatureChart','noaaWindChart','noaaHumidityChart'].forEach(id=>chart(id,'bar',[],[]));
       return;
     }
     const ordered=series.filter(row=>row?.observedAt).slice().sort((a,b)=>String(a.observedAt).localeCompare(String(b.observedAt)));
-    const labels=ordered.map(row=>String(row.observedAt).replace('T',' ').slice(0,16));
-    const plot=(id,label,field,unit,color)=>{
-      const values=ordered.map(row=>{
+    const byDay=new Map();
+    const fields=['temperatureC','windSpeedMs','relativeHumidityPercent'];
+    ordered.forEach(row=>{
+      const day=String(row.observedAt||'').slice(0,10);
+      if(!day)return;
+      if(!byDay.has(day))byDay.set(day,{date:day,temperatureC:[],windSpeedMs:[],relativeHumidityPercent:[]});
+      const bucket=byDay.get(day);
+      fields.forEach(field=>{
         const value=row[field];
-        return value===null||value===undefined||value===''||!Number.isFinite(Number(value))?null:Number(value);
+        if(value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value)))bucket[field].push(Number(value));
       });
-      chart(id,'line',labels,[{
-        label:label+' · raw report, QC not supplied',
+    });
+    const dailyRows=[...byDay.values()].sort((a,b)=>a.date.localeCompare(b.date));
+    const dayLabels=dailyRows.map(row=>row.date);
+    const average=(values)=>values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null;
+    const plot=(id,label,field,unit,color)=>{
+      const values=dailyRows.map(row=>average(row[field]));
+      chart(id,'bar',dayLabels,[{
+        label:tr(label),
         data:values,
+        backgroundColor:color+'99',
         borderColor:color,
-        backgroundColor:color+'22',
-        borderDash:[5,4],
-        borderWidth:2,
-        pointRadius:1.5,
-        pointHoverRadius:4,
-        tension:.12,
-        spanGaps:false
-      }],{plugins:{legend:{display:false}},scales:{y:{title:{display:true,text:unit}}}});
+        borderWidth:1,
+        borderRadius:4
+      }],{plugins:{legend:{display:false}},scales:{y:{beginAtZero:field!=='temperatureC',title:{display:true,text:tr(unit)}}}});
     };
-    plot('noaaTemperatureChart','Raw air temperature','temperatureC','Temperature (°C)','#ffad68');
-    plot('noaaWindChart','Raw wind speed','windSpeedMs','Wind speed (m/s)','#56b9e9');
-    plot('noaaHumidityChart','Raw relative humidity','relativeHumidityPercent','Relative humidity (%)','#71d6b0');
+    plot('noaaTemperatureChart','Daily average air temperature (°C)','temperatureC','Temperature (°C)','#ffad68');
+    plot('noaaWindChart','Daily average wind speed (m/s)','windSpeedMs','Wind speed (m/s)','#56b9e9');
+    plot('noaaHumidityChart','Daily average relative humidity (%)','relativeHumidityPercent','Relative humidity (%)','#71d6b0');
     const latest=ordered[ordered.length-1];
     const latestDate=latest?.observedAt?new Date(latest.observedAt).toISOString().replace('T',' ').slice(0,16)+' UTC':'not supplied';
-    const sourceCodes=[...new Set(ordered.map(row=>String(row.sourceCode||'not supplied')))].join(', ');
-    const reportTypes=[...new Set(ordered.map(row=>String(row.reportType||'not supplied')))].join(', ');
     const missingQc=ordered.filter(row=>!row.qualityCode).length;
-    if(status)status.textContent=ordered.length+' raw NOAA reports plotted · '+numberFormat(station?.observationsStored)+' total reports stored · latest observation '+latestDate+' · source code '+sourceCodes+' · report types '+reportTypes+' · quality flag missing on '+missingQc+'/'+ordered.length+' displayed rows. Raw-only context; none eligible for model scoring.';
+    if(status){
+      if(currentLanguage()==='ta')status.textContent=ordered.length+' தனிப்பட்ட NOAA பதிவுகள் '+dailyRows.length+' நாட்களாக தொகுக்கப்பட்டுள்ளன. ஒவ்வொரு பட்டையும் அந்த நாளில் கிடைத்த மதிப்புகளின் சராசரியைக் காட்டுகிறது. தரச் சரிபார்ப்பு குறியீடு '+missingQc+'/'+ordered.length+' பதிவுகளில் இல்லை; எனவே இவை ஆரம்பநிலை பதிவுகள், சரிபார்க்கப்பட்ட நில அளவீடுகள் அல்ல. கடைசி பதிவு: '+latestDate+'.';
+      else if(currentLanguage()==='hi')status.textContent=ordered.length+' NOAA रिकॉर्ड '+dailyRows.length+' दिनों के अनुसार समूहित किए गए हैं। हर बार उस दिन उपलब्ध मानों का औसत दिखाता है। '+missingQc+'/'+ordered.length+' रिकॉर्ड में गुणवत्ता जाँच फ़्लैग नहीं है; इसलिए इन्हें प्रारंभिक रिकॉर्ड मानें, सत्यापित ज़मीनी माप नहीं। नवीनतम रिकॉर्ड: '+latestDate+'.';
+      else status.textContent=ordered.length+' individual NOAA reports have been grouped into '+dailyRows.length+' days. Each bar shows the average of the available reports for that date. Quality flags are missing on '+missingQc+'/'+ordered.length+' reports, so treat these as preliminary archived records, not verified live conditions. Latest archived report: '+latestDate+'.';
+    }
     if(badge){
-      badge.textContent=missingQc===ordered.length?'RAW ONLY · QC MISSING':'RAW SERIES · REVIEW QC';
+      badge.textContent=tr(missingQc===ordered.length?'PRELIMINARY · QC NOT PROVIDED':'PRELIMINARY · REVIEW QC');
       badge.classList.add('warn');
       badge.classList.remove('off');
-      badge.title='Raw reports are shown separately from source-specific QC-eligible NOAA observations.';
+      badge.title='Daily bars summarize raw archived reports. Source quality flags are not supplied for all records; these charts are not used for model scoring.';
     }
   }
-  function numberFormat(value) { return Number(value||0).toLocaleString('en-IN'); }
+    function numberFormat(value) { return Number(value||0).toLocaleString('en-IN'); }
 
     function renderScienceReadiness(data) {
     const target = $('scienceReadinessMetrics');
@@ -3390,14 +3399,14 @@ ${weatherInsightsMarkup('overview')}
         <div class="info-strip warning-strip" id="scienceReadinessNotice" role="note">Counts will be loaded from the server. Archived weather observations are not automatically treated as ground truth, and station checks are not flood-event validation.</div>
       </section>
       <section class="content-card" style="margin-top:16px" aria-labelledby="noaaRawArchiveTitle">
-        <div class="section-heading"><div><div class="eyebrow">NOAA GHCNh · CHENNAI AIRPORT</div><h2 id="noaaRawArchiveTitle">Archived raw station reports</h2><p class="muted">Original source values are shown for context. The current METAR source stream has no accepted quality flags, so these graphs are excluded from forecast scoring and model validation.</p></div><span class="status-pill warn" id="noaaRawQualityBadge">RAW ONLY · QC NOT SUPPLIED</span></div>
+        <div class="section-heading"><div><div class="eyebrow">NOAA GHCNh · CHENNAI AIRPORT</div><h2 id="noaaRawArchiveTitle">Chennai Airport: daily weather patterns</h2><p class="muted">Individual archived reports are grouped by date. Each bar shows the average of the available reports that day, making day-to-day patterns easier to compare. Source quality flags are not supplied for every report, so this is preliminary context—not verified live weather.</p></div><span class="status-pill warn" id="noaaRawQualityBadge">PRELIMINARY · QC NOT PROVIDED</span></div>
         <div id="noaaRawStationStatus" class="info-strip warning-strip" role="status" aria-live="polite">Waiting for NOAA raw-report archive data…</div>
         <div class="noaa-archive-chart-grid">
-          <article class="content-card noaa-archive-chart-card"><h3>Reported air temperature</h3><div class="chart-box"><canvas id="noaaTemperatureChart"></canvas></div><p class="metric-foot">Dry-bulb temperature · °C · UTC observation time</p></article>
-          <article class="content-card noaa-archive-chart-card"><h3>Reported wind speed</h3><div class="chart-box"><canvas id="noaaWindChart"></canvas></div><p class="metric-foot">Wind speed · m/s · UTC observation time</p></article>
-          <article class="content-card noaa-archive-chart-card"><h3>Reported relative humidity</h3><div class="chart-box"><canvas id="noaaHumidityChart"></canvas></div><p class="metric-foot">Relative humidity · % · UTC observation time</p></article>
+          <article class="content-card noaa-archive-chart-card"><h3>Daily average air temperature</h3><div class="chart-box"><canvas id="noaaTemperatureChart"></canvas></div><p class="metric-foot">Average of available archived reports · °C · grouped by UTC date</p></article>
+          <article class="content-card noaa-archive-chart-card"><h3>Daily average wind speed</h3><div class="chart-box"><canvas id="noaaWindChart"></canvas></div><p class="metric-foot">Average of available archived reports · m/s · grouped by UTC date</p></article>
+          <article class="content-card noaa-archive-chart-card"><h3>Daily average relative humidity</h3><div class="chart-box"><canvas id="noaaHumidityChart"></canvas></div><p class="metric-foot">Average of available archived reports · % · grouped by UTC date</p></article>
         </div>
-        <p class="metric-foot" style="margin-top:10px">These are delayed NOAA archive reports, not live observations or government warnings. Missing source QC remains missing; raw values are not silently promoted to ground truth.</p>
+        <p class="metric-foot" style="margin-top:10px">These daily bars summarize delayed NOAA archive reports, not live observations or government warnings. Missing quality flags remain missing; daily averages are easier to compare but are still preliminary and are not treated as verified ground truth.</p>
       </section>
       <section class="content-card" style="margin-top:16px" aria-labelledby="modelComparisonTitle">
         <div class="section-heading"><div><div class="eyebrow">MODEL EVALUATION</div><h2 id="modelComparisonTitle">Fair Flood-Model Comparison</h2><p class="muted">Baseline Model A vs Enhanced Model B · Chennai and Tamil Nadu</p></div><span class="status-pill warn" id="modelComparisonStatus">NOT EVALUATED</span></div>
