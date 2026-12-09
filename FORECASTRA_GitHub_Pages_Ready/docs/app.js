@@ -8,6 +8,7 @@
     config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, weatherSources: null, weatherSourcesFetchedAt: null, weatherSourcesError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
     trafficLastResult: null,
+    overviewEvidenceRequestToken:0,
     trafficContext:null,trafficHistory:null,trafficContextLoading:false,trafficContextLocationKey:null,trafficContextError:null,trafficHistoryError:null,trafficFetchedAt:null,trafficRouteResult:null,
     trafficIndiaMap:null,trafficIndiaLayers:null,trafficIndiaCityData:[],trafficIndiaCityDataFetchedAt:null,trafficLocationDetails:null,
     notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
@@ -42,7 +43,7 @@
     return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
   }
   function formatDateOnly(value, locale = 'en-IN', options = {}) {
-    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(value || ''));
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
     if (!match) return '—';
     const date = new Date(Date.UTC(Number(match[1]), Number(match[2])-1, Number(match[3]), 12));
     return new Intl.DateTimeFormat(locale, { timeZone:'UTC', ...options }).format(date);
@@ -745,7 +746,7 @@ function renderNoaaRawReportCharts(station) {
     const localParts = new Intl.DateTimeFormat('en-GB', { timeZone:zone, hour:'2-digit', minute:'2-digit', hour12:false }).formatToParts(new Date());
     const part = type => localParts.find(item => item.type === type)?.value || '00';
     const hour = Number(part('hour')), minute = Number(part('minute')), nowMinutes = hour * 60 + minute;
-    const toMinutes = value => value && /^\\d{2}:\\d{2}$/.test(value.slice(11,16)) ? Number(value.slice(11,13))*60 + Number(value.slice(14,16)) : null;
+    const toMinutes = value => value && /^\d{2}:\d{2}$/.test(value.slice(11,16)) ? Number(value.slice(11,13))*60 + Number(value.slice(14,16)) : null;
     const solarDayIndex=Math.max(0,currentDailyIndex(daily));
     const sunrise = toMinutes(daily?.sunrise?.[solarDayIndex]), sunset = toMinutes(daily?.sunset?.[solarDayIndex]);
     let phase = hour >= 6 && hour < 17 ? 'day' : 'night';
@@ -818,7 +819,7 @@ function renderNoaaRawReportCharts(station) {
         homeButton:false, sceneModePicker:false, navigationHelpButton:false,
         fullscreenButton:false, infoBox:false, selectionIndicator:false,
         requestRenderMode:false, scene3DOnly:true,
-        imageryProvider:new C.OpenStreetMapImageryProvider({ url:'https://tile.openstreetmap.org/' })
+        baseLayer:new C.ImageryLayer(new C.OpenStreetMapImageryProvider({ url:'https://tile.openstreetmap.org/' }))
       };
       state.viewer = new C.Viewer(element, options);
       const viewer = state.viewer;
@@ -858,7 +859,9 @@ function renderNoaaRawReportCharts(station) {
       if(state.page==='Cyclone Tracking')drawCycloneEntities();
     } catch (error) {
       console.error('Cesium could not initialise', error);
-      element.innerHTML = '<div class="globe-fallback"><div class="fallback-earth"></div><span>3D globe unavailable · check your internet connection</span></div>';
+      const gl = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (error) { console.warn('WebGL capability check failed', error); return false; } })();
+      const reason = gl ? '3D globe could not start · try reloading the page' : '3D globe needs WebGL · turn on hardware acceleration in your browser settings';
+      element.innerHTML = '<div class="globe-fallback"><div class="fallback-earth"></div><span>' + reason + '</span></div>';
     }
   }
   function addLocationMarker() {
@@ -934,9 +937,12 @@ function renderNoaaRawReportCharts(station) {
       stormRows.forEach(row=>{
         const distance=haversineDistanceKm(lat,lon,Number(row.latitude),Number(row.longitude));
         if(distance>100)return;
-        const current=stormMap.get(row.sid)||{...row,nearestKm:distance,maxWindKt:Number(row.wmo_wind_kt)||0};
+        const rawWind=row.wmo_wind_kt;
+        const parsedWind=rawWind===null||rawWind===undefined||rawWind===''?null:Number(rawWind);
+        const windKt=Number.isFinite(parsedWind)?parsedWind:null;
+        const current=stormMap.get(row.sid)||{...row,nearestKm:distance,maxWindKt:windKt};
         current.nearestKm=Math.min(current.nearestKm,distance);
-        current.maxWindKt=Math.max(current.maxWindKt,Number(row.wmo_wind_kt)||0);
+        if(windKt!==null)current.maxWindKt=current.maxWindKt===null?windKt:Math.max(current.maxWindKt,windKt);
         if(String(row.iso_time)>String(current.iso_time))current.iso_time=row.iso_time;
         stormMap.set(row.sid,current);
       });
@@ -961,7 +967,7 @@ function renderNoaaRawReportCharts(station) {
       }catch(error){console.warn('Selected-point drainage inventory unavailable',error);}
     }
     if(state.locationImpactRequestToken!==requestToken)return;
-    const stormRows=storms.slice(0,6).map(storm=>`<tr><td>${escapeHTML(storm.name||'Unnamed storm')} · ${escapeHTML(storm.season)}</td><td>${num(storm.nearestKm,1)} km</td><td>${num(storm.maxWindKt*1.852,0)} km/h</td><td>${escapeHTML(String(storm.basin||'—'))}</td></tr>`).join('');
+    const stormRows=storms.slice(0,6).map(storm=>`<tr><td>${escapeHTML(storm.name||'Unnamed storm')} · ${escapeHTML(storm.season)}</td><td>${num(storm.nearestKm,1)} km</td><td>${storm.maxWindKt===null?'No data':num(storm.maxWindKt*1.852,0)+' km/h'}</td><td>${escapeHTML(String(storm.basin||'—'))}</td></tr>`).join('');
     const riverRows=rivers.slice(0,5).map(row=>{
       const ageHours=row.observed_at_local?Math.max(0,(Date.now()-new Date(row.observed_at_local).getTime())/3600000):null;
       const freshness=ageHours===null?'time unknown':ageHours>48?'STALE':'latest stored';
@@ -1218,7 +1224,82 @@ function renderNoaaRawReportCharts(station) {
     else shape = cloud;
     return `<svg class="weather-symbol" width="${size}" height="${size}" viewBox="0 0 24 24" role="img" aria-label="${escapeHTML(weatherDescription(value))}" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
   }
-  function overviewPage() {
+  async function loadOverviewEvidence(){
+    const alertsValue=$('overviewAlertsValue'),alertsMeta=$('overviewAlertsMeta'),alertsList=$('overviewAlertsList');
+    const riverValue=$('overviewRiverValue'),riverMeta=$('overviewRiverMeta');
+    if(!alertsValue||!riverValue)return;
+    const requestToken=++state.overviewEvidenceRequestToken;
+    const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
+    const locationName=String(state.location?.name||'Selected location');
+    alertsValue.textContent='Checking official alert records…';
+    riverValue.textContent='Searching nearby river stations…';
+    if(!state.supabase||!Number.isFinite(lat)||!Number.isFinite(lon)){
+      alertsValue.textContent='No data';alertsMeta.textContent='Supabase or selected coordinates are unavailable.';
+      riverValue.textContent='No data';riverMeta.textContent='Supabase or selected coordinates are unavailable.';return;
+    }
+    const radius=1.25;
+    const [alertResult,riverResult]=await Promise.all([
+      state.supabase.from('official_alerts').select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,source_url').eq('alert_status','active').order('issued_at',{ascending:false}).limit(150),
+      state.supabase.from('river_water_levels_raw').select('station,agency,district,river,latitude,longitude,observed_at_local,water_level_m,quality_review_flags,repeated_run_records').gte('latitude',lat-radius).lte('latitude',lat+radius).gte('longitude',lon-radius).lte('longitude',lon+radius).not('observed_at_local','is',null).order('observed_at_local',{ascending:false}).limit(1500)
+    ]);
+    if(requestToken!==state.overviewEvidenceRequestToken||state.page!=='Overview')return;
+    const now=Date.now();
+    if(alertResult.error){
+      console.error('Overview official-alert query failed',alertResult.error);
+      alertsValue.textContent='Alert data unavailable';alertsMeta.textContent='The official alert cache could not be read. Try Refresh.';
+      if(alertsList)alertsList.textContent='';
+    }else{
+      const active=(alertResult.data||[]).filter(item=>{
+        if(item.alert_status!=='active')return false;
+        if(!item.expires_at)return true;
+        const expiry=Date.parse(item.expires_at);return !Number.isFinite(expiry)||expiry>now;
+      });
+      const parts=locationName.split(',').map(x=>x.trim()).filter(Boolean);
+      const terms=[parts[0],parts[1]].filter(x=>x&&x.length>2).map(x=>x.toLowerCase());
+      const matches=active.filter(item=>{
+        const source=[item.headline,item.description,item.affected_area,item.hazard_type].filter(Boolean).join(' ').toLowerCase();
+        return terms.some(term=>source.includes(term));
+      });
+      alertsValue.textContent=matches.length?(matches.length+' matching active alert'+(matches.length===1?'':'s')):'No area-matched active alert';
+      alertsMeta.textContent='NDMA SACHET cache · '+active.length+' active national-feed record'+(active.length===1?'':'s')+' · checked '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+      if(alertsList)alertsList.innerHTML=matches.slice(0,3).map(item=>{
+        const title=escapeHTML(item.headline||item.hazard_type||'Official alert');
+        const area=escapeHTML(item.affected_area||'Area not specified');
+        const severity=escapeHTML(item.severity||'Severity not specified');
+        return '<div class="overview-evidence-row"><strong>'+title+'</strong><span>'+severity+' · '+area+'</span></div>';
+      }).join('')||'<div class="overview-evidence-row">No matching alert in the current cache. This does not mean local conditions are risk-free.</div>';
+    }
+    if(riverResult.error){
+      console.error('Overview river-station query failed',riverResult.error);
+      riverValue.textContent='River data unavailable';riverMeta.textContent='Stored river observations could not be read. Try Refresh.';return;
+    }
+    const rows=riverResult.data||[],stationMap=new Map();
+    const parseLocalTime=value=>{
+      if(!value)return NaN;const raw=String(value).trim(),iso=raw.includes('T')?raw:raw.replace(' ','T');
+      return Date.parse(/[zZ]|[+-]\d{2}:\d{2}$/.test(iso)?iso:iso+'+05:30');
+    };
+    const distanceKm=(aLat,aLon,bLat,bLon)=>{
+      const rad=value=>value*Math.PI/180,dLat=rad(bLat-aLat),dLon=rad(bLon-aLon);
+      const h=Math.sin(dLat/2)**2+Math.cos(rad(aLat))*Math.cos(rad(bLat))*Math.sin(dLon/2)**2;
+      return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(Math.max(0,1-h)));
+    };
+    rows.forEach(row=>{
+      const rLat=Number(row.latitude),rLon=Number(row.longitude);if(!Number.isFinite(rLat)||!Number.isFinite(rLon))return;
+      const key=[row.station||'',row.agency||'',row.river||'',rLat.toFixed(5),rLon.toFixed(5)].join('|');
+      const existing=stationMap.get(key),stamp=parseLocalTime(row.observed_at_local);
+      if(!existing||stamp>existing._stamp)stationMap.set(key,{...row,_stamp:stamp,_distance:distanceKm(lat,lon,rLat,rLon)});
+    });
+    const nearest=[...stationMap.values()].sort((a,b)=>a._distance-b._distance||b._stamp-a._stamp)[0];
+    if(!nearest){riverValue.textContent='No station records found';riverMeta.textContent='No stored station observation was returned within '+radius.toFixed(2)+'° of '+locationName+'.';return;}
+    const ageHours=Number.isFinite(nearest._stamp)?Math.max(0,(now-nearest._stamp)/3600000):null;
+    const ageLabel=ageHours===null?'observation time unknown':ageHours<1?Math.round(ageHours*60)+' min old':ageHours<48?ageHours.toFixed(1)+' h old':Math.round(ageHours/24)+' days old';
+    const freshness=ageHours===null?'TIME UNKNOWN':ageHours>48?'STALE':'RECENT';
+    const station=escapeHTML(nearest.station||'Unnamed station'),river=escapeHTML(nearest.river||'River not specified'),district=escapeHTML(nearest.district||'District not specified');
+    riverValue.textContent=nearest.water_level_m===null||nearest.water_level_m===undefined?'No level value':num(nearest.water_level_m,2)+' m';
+    riverMeta.innerHTML='<strong>'+station+'</strong> · '+river+' · '+district+'<br>'+nearest._distance.toFixed(1)+' km from selected point · '+escapeHTML(ageLabel)+' · '+freshness+'<br><span>Source: '+escapeHTML(nearest.agency||'Not specified')+' · raw station record; no flood threshold is inferred.</span>';
+  }
+
+function overviewPage() {
     const current = currentData(), daily = state.weather?.daily, weather = state.weather;
     const code = current?.weather_code;
     const headline = ({0:'Clear skies',1:'Mostly sunny',2:'Partly cloudy',3:'Overcast',45:'Foggy conditions',48:'Foggy conditions',51:'Light drizzle',53:'Drizzle',55:'Dense drizzle',61:'Light rain',63:'Rain showers',65:'Heavy rain',71:'Light snow',73:'Snowfall',75:'Heavy snowfall',80:'Rain showers',81:'Rain showers',82:'Heavy showers',95:'Thunderstorms',96:'Thunderstorms',99:'Thunderstorms'})[code] || weatherDescription(code);
@@ -1297,6 +1378,19 @@ function renderNoaaRawReportCharts(station) {
           </div>
         </section>
         
+       <section class="overview-evidence-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:14px 0">
+          <article class="overview-data-card">
+            <div class="overview-data-heading"><div><span class="overview-eyebrow">OFFICIAL WARNING FEED</span><h2>Area-matched alerts</h2></div><span class="overview-unit">NDMA SACHET</span></div>
+            <div id="overviewAlertsValue" class="overview-evidence-value">Checking official alert records…</div>
+            <div id="overviewAlertsMeta" class="overview-data-caption">Reading the cached official feed.</div>
+            <div id="overviewAlertsList"></div>
+          </article>
+          <article class="overview-data-card">
+            <div class="overview-data-heading"><div><span class="overview-eyebrow">HYDROLOGICAL CONTEXT</span><h2>Nearest river station</h2></div><span class="overview-unit">STORED OBSERVATION</span></div>
+            <div id="overviewRiverValue" class="overview-evidence-value">Searching nearby river stations…</div>
+            <div id="overviewRiverMeta" class="overview-data-caption">Selecting the nearest station and showing its observation age.</div>
+          </article>
+        </section>
        <section class="overview-forecast-section">
           <div class="overview-section-heading"><div><span class="overview-eyebrow">FORECAST OUTLOOK</span><h2>Next seven days</h2></div><button class="text-link-btn" data-go="Weather">Full forecast ↗</button></div>
           <div class="overview-forecast-grid">${forecast}</div>
@@ -1479,6 +1573,7 @@ function renderNoaaRawReportCharts(station) {
     }
     if(!state.trafficIndiaMap){
       const map=L.map(element,{scrollWheelZoom:true,preferCanvas:true}).fitBounds([[6.3,68.0],[37.8,97.6]]);
+      setTimeout(()=>{try{map.invalidateSize();map.fitBounds([[6.3,68.0],[37.8,97.6]]);}catch(error){console.warn('Traffic map resize retry failed',error);}},250);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,
         attribution:'&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors'}).addTo(map);
       state.trafficIndiaMap=map;
@@ -4668,7 +4763,7 @@ function renderNoaaRawReportCharts(station) {
       const impactRows=impact.slice(0,100).map(row=>'<tr><td>'+escapeHTML(row.Dist_Name||'—')+'</td><td>'+escapeHTML(row.Population??'—')+'</td><td>'+escapeHTML(row.Human_fatality??'—')+'</td><td>'+escapeHTML(row.Human_injured??'—')+'</td><td>'+escapeHTML(row.Mean_Flood_Duration??'—')+'</td></tr>').join('');
       table.innerHTML='<section class="content-card"><h3>HISTORICAL FLOOD INVENTORY · UN-GEOCODED ROWS</h3><p class="metric-foot">First 100 of '+Number(data.ungeocodedCount||unlocated.length).toLocaleString('en-IN')+' records. A table row is not assigned a map location when coordinates are missing.</p><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>LOCATION</th><th>STATE</th><th>START</th><th>CAUSE</th><th>SEVERITY</th><th>SOURCE</th></tr></thead><tbody>'+(eventRows||'<tr><td colspan="6" class="empty-cell">No un-geocoded records were returned.</td></tr>')+'</tbody></table></div></section><div class="two-col" style="margin-top:14px"><section class="content-card"><h3>DISTRICT FLOODED-AREA SUMMARIES</h3><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>DISTRICT</th><th>AREA %</th><th>PERMANENT WATER</th><th>SOURCE</th></tr></thead><tbody>'+areaRows+'</tbody></table></div></section><section class="content-card"><h3>DISTRICT IMPACT SUMMARIES</h3><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>DISTRICT</th><th>POPULATION</th><th>FATALITIES</th><th>INJURED</th><th>MEAN DURATION</th></tr></thead><tbody>'+impactRows+'</tbody></table></div></section></div>';
       status.textContent=(data.note||'Historical flood inventory loaded.')+' · '+Number(data.inventoryCount||unlocated.length+events.length).toLocaleString('en-IN')+' inventory records.';
-    }catch(error){status.innerHTML='<span class="warning-text">Historical flood evidence unavailable: '+escapeHTML(error?.message||String(error))+'</span>';}
+    }catch(error){console.error('Flood evidence load failed',error);status.innerHTML='<span class="warning-text">Historical flood records could not load right now. Please try again in a moment.</span> <button class="small-btn" type="button" onclick="document.getElementById(\'refreshFloodMap\')?.click()">↻ Retry</button>';}
   }
   async function loadRiverIntelligence(){
     const status=$('riverIntelStatus'),metrics=$('riverIntelMetrics'),table=$('riverIntelTable');if(!status)return;status.textContent='Retrieving source records around the selected coordinates…';
@@ -5240,6 +5335,10 @@ function renderNoaaRawReportCharts(station) {
     $('runRainScenario')?.addEventListener('click',calculateRainScenario);
     ['scenarioRainBase','scenarioRainChange','scenarioDurationHours','scenarioAreaHa','scenarioRunoffC'].forEach(id=>$(id)?.addEventListener('input',calculateRainScenario));
     document.querySelectorAll('[data-open-intel]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.openIntel)));
+    if(state.page==='Overview'){
+      loadOverviewEvidence();
+      $('refreshOverview')?.addEventListener('click',loadOverviewEvidence);
+    }
     if(state.page==='Event Intelligence')loadEventIntelligence();
     if(state.page==='Weather Radar')loadWeatherRadar();
     if(state.page==='Ensemble Forecasting')loadEnsembleModels();
@@ -6206,9 +6305,9 @@ ${weatherReportHtml(d)}
   }
   function exportDatasetCsv() {
     const d=state.dataset;if(!d)return;
-    const quote=value=>{const text=datasetCellValue(value);return /[",\\n\\r]/.test(text)?'"'+text.replace(/"/g,'""')+'"':text;};
-    const csv=[d.columns.map(quote).join(','),...d.rows.map(row=>d.columns.map(column=>quote(row[column])).join(','))].join('\\n');
-    createDownload(`${d.name.replace(/\\.[^.]+$/,'')}-cleaned.csv`,csv,'text/csv;charset=utf-8');
+    const quote=value=>{const text=datasetCellValue(value);return /[",\n\r]/.test(text)?'"'+text.replace(/"/g,'""')+'"':text;};
+    const csv=[d.columns.map(quote).join(','),...d.rows.map(row=>d.columns.map(column=>quote(row[column])).join(','))].join('\n');
+    createDownload(`${d.name.replace(/\.[^.]+$/,'')}-cleaned.csv`,csv,'text/csv;charset=utf-8');
   }
   function exportDatasetSummary() {
     const d=state.dataset;if(!d)return;
@@ -6638,7 +6737,7 @@ ${weatherReportHtml(d)}
   async function sendAIMessage(forcedText) {
     const input=$('chatInput');const question=String(forcedText??input?.value??'').trim();if(!question||state.aiBusy)return;
     const previousAnswer=[...state.chat].reverse().find(item=>item.role==='assistant')?.content||'';
-    const wantsShortExplanation=/^(?:please\\s+)?(?:explain(?:\\s+it)?\\s+(?:more\\s+)?short(?:ly)?|make\\s+(?:it|this)\\s+shorter|shorten\\s+(?:it|that)|in\\s+short|summari[sz]e\\s+(?:it\\s+)?briefly|explain\\s+briefly)[.!?\\s]*$/i.test(question);
+    const wantsShortExplanation=/^(?:please\s+)?(?:explain(?:\s+it)?\s+(?:more\s+)?short(?:ly)?|make\s+(?:it|this)\s+shorter|shorten\s+(?:it|that)|in\s+short|summari[sz]e\s+(?:it\s+)?briefly|explain\s+briefly)[.!?\s]*$/i.test(question);
     if(wantsShortExplanation&&!previousAnswer){
       if(input){input.value='';input.style.height='auto';}
       addChatMessage('user',question);state.chat.push({role:'user',content:question});
@@ -6772,6 +6871,8 @@ ${weatherReportHtml(d)}
     if(new URLSearchParams(window.location.search).get('page')==='Notification')state.page='Notification';
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
     bindNavigationAndHeader();clockTick();setInterval(clockTick,1000);updateTopLocation();
+    if($('topTitle'))$('topTitle').textContent=state.page;
+    if($('pageView')&&!$('pageView').children.length)$('pageView').innerHTML='<div class="content-card" style="margin:24px 0;text-align:center;padding:48px 20px"><div class="metric-foot" style="letter-spacing:.14em">LOADING</div><h2 style="margin:10px 0 6px">Fetching live weather for '+escapeHTML(state.location?.name||'your location')+'…</h2><p class="metric-foot">This usually takes a few seconds.</p></div>';
     restoreCycloneCache();restoreHazardCache();
     loadOfficialWarningsForNotifications().catch(error=>console.warn('Initial official-warning check failed:',error));
     setInterval(()=>{loadOfficialWarningsForNotifications().catch(error=>console.warn('Scheduled official-warning check failed:',error));},5*60*1000);
