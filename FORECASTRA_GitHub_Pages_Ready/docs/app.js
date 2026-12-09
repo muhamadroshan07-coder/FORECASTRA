@@ -790,7 +790,7 @@ function renderNoaaRawReportCharts(station) {
       badge.title='Daily bars summarize raw archived reports. Source quality flags are not supplied for all records; these charts are not used for model scoring.';
     }
   }
-    function numberFormat(value) { return Number(value||0).toLocaleString('en-IN'); }
+    function numberFormat(value) { return Number(value||0).toLocaleString(languageLocale()); }
 
     function renderScienceReadiness(data) {
     const target = $('scienceReadinessMetrics');
@@ -798,7 +798,7 @@ function renderNoaaRawReportCharts(station) {
     const station = data?.station || {};
     const flood = data?.floodDataset || {};
     const comparison = data?.modelComparison || {};
-    const number = value => Number(value || 0).toLocaleString('en-IN');
+    const number = value => Number(value || 0).toLocaleString(languageLocale());
     const metrics = [
       { label: 'NOAA STATION REPORTS', value: number(station.observationsStored), foot: 'Raw fixed-station reports archived' },
       { label: 'QC-ELIGIBLE REPORTS', value: number(station.qualityEligibleRows), foot: 'Rows allowed into numerical scoring' },
@@ -905,10 +905,10 @@ function renderNoaaRawReportCharts(station) {
     const totalMatches = Number(validation.totalMatchedForecastRows || 0);
     const groups = Array.isArray(validation.metricsByReferenceProvider) ? validation.metricsByReferenceProvider : [];
     const metrics = [
-      { label: 'MATCHED WEATHER FORECAST ROWS', value: totalMatches.toLocaleString('en-IN'), foot: 'Archived forecast vintages matched to station observations' },
-      { label: 'INDEPENDENT OBSERVATION TIMES', value: Number(validation.uniqueReferenceObservations || 0).toLocaleString('en-IN'), foot: 'Distinct timestamps, not forecast-vintage rows' },
-      { label: 'QC-ELIGIBLE NOAA REPORTS', value: Number(station.qualityEligibleRows || 0).toLocaleString('en-IN'), foot: 'Strict source-specific GHCNh acceptance only' },
-      { label: 'GEOCODED FLOOD EVENTS', value: Number(flood.geocodedEvents || 0).toLocaleString('en-IN'), foot: 'Of ' + Number(flood.inventoryEvents || 0).toLocaleString('en-IN') + ' imported event rows' }
+      { label: 'MATCHED WEATHER FORECAST ROWS', value: totalMatches.toLocaleString(languageLocale()), foot: 'Archived forecast vintages matched to station observations' },
+      { label: 'INDEPENDENT OBSERVATION TIMES', value: Number(validation.uniqueReferenceObservations || 0).toLocaleString(languageLocale()), foot: 'Distinct timestamps, not forecast-vintage rows' },
+      { label: 'QC-ELIGIBLE NOAA REPORTS', value: Number(station.qualityEligibleRows || 0).toLocaleString(languageLocale()), foot: 'Strict source-specific GHCNh acceptance only' },
+      { label: 'GEOCODED FLOOD EVENTS', value: Number(flood.geocodedEvents || 0).toLocaleString(languageLocale()), foot: 'Of ' + Number(flood.inventoryEvents || 0).toLocaleString(languageLocale()) + ' imported event rows' }
     ];
     const metricCards = metrics.map(item =>
       '<div class="metric-card"><div class="metric-label">' + escapeHTML(item.label) +
@@ -920,10 +920,10 @@ function renderNoaaRawReportCharts(station) {
 
     const status = $('validationStatus');
     if (status) {
-      const checked = data.checkedAt ? new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(data.checkedAt)) : 'time unavailable';
-      const latest = validation.latestVerifiedAt ? new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(validation.latestVerifiedAt)) : 'no completed match yet';
-      status.textContent = 'Database check: ' + checked + ' · ' + totalMatches.toLocaleString('en-IN') +
-        ' forecast-vintage matches from ' + Number(validation.uniqueReferenceObservations || 0).toLocaleString('en-IN') +
+      const checked = data.checkedAt ? new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(data.checkedAt)) : 'time unavailable';
+      const latest = validation.latestVerifiedAt ? new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(validation.latestVerifiedAt)) : 'no completed match yet';
+      status.textContent = 'Database check: ' + checked + ' · ' + totalMatches.toLocaleString(languageLocale()) +
+        ' forecast-vintage matches from ' + Number(validation.uniqueReferenceObservations || 0).toLocaleString(languageLocale()) +
         ' distinct observation times · latest verification: ' + latest;
     }
 
@@ -936,7 +936,7 @@ function renderNoaaRawReportCharts(station) {
           const detail = (label, value, unit) => {
             const n = Number(value?.samples || 0);
             if (!n) return '<div><strong>' + label + '</strong><span>No accepted matched samples</span></div>';
-            return '<div><strong>' + label + '</strong><span>N=' + n.toLocaleString('en-IN') +
+            return '<div><strong>' + label + '</strong><span>N=' + n.toLocaleString(languageLocale()) +
               ' · Bias ' + validationNumber(value.bias) + ' ' + unit +
               ' · MAE ' + validationNumber(value.mae) + ' ' + unit +
               ' · RMSE ' + validationNumber(value.rmse) + ' ' + unit + '</span></div>';
@@ -948,8 +948,8 @@ function renderNoaaRawReportCharts(station) {
             return leadLabel + ' · N=' + Number(lead.matchedForecastRows || 0) + ' · ' + temp + ' · ' + wind;
           }).join(' | ');
           return '<div class="intel-list"><div><strong>REFERENCE SOURCE</strong><span>' + escapeHTML(group.provider || 'Unknown') +
-            ' · ' + Number(group.matchedForecastRows || 0).toLocaleString('en-IN') + ' forecast-vintage matches across ' +
-            Number(group.uniqueReferenceObservations || 0).toLocaleString('en-IN') + ' observation times</span></div>' +
+            ' · ' + Number(group.matchedForecastRows || 0).toLocaleString(languageLocale()) + ' forecast-vintage matches across ' +
+            Number(group.uniqueReferenceObservations || 0).toLocaleString(languageLocale()) + ' observation times</span></div>' +
             detail('TEMPERATURE',group.temperature,'°C') +
             detail('PRECIPITATION',group.precipitation,'mm') +
             detail('WIND SPEED',group.wind,'km/h') +
@@ -968,11 +968,11 @@ function renderNoaaRawReportCharts(station) {
       hazardTarget.innerHTML =
         '<div class="intel-status-row"><span class="status-pill warn">' + stateLabel + '</span></div>' +
         '<div class="intel-list">' +
-        '<div><strong>FLOOD INVENTORY EVENTS</strong><span>' + Number(flood.inventoryEvents || 0).toLocaleString('en-IN') + '</span></div>' +
-        '<div><strong>DATE-PARSED EVENTS</strong><span>' + Number(flood.dateParseableEvents || 0).toLocaleString('en-IN') + '</span></div>' +
-        '<div><strong>VERIFIED COORDINATE EVENTS</strong><span>' + Number(flood.geocodedEvents || 0).toLocaleString('en-IN') + '</span></div>' +
-        '<div><strong>MODEL COMPARISON RUNS</strong><span>' + Number(flood.comparisonRuns || 0).toLocaleString('en-IN') + '</span></div>' +
-        '<div><strong>EVENT-LEVEL SCORE ROWS</strong><span>' + Number(flood.eventScoreRows || 0).toLocaleString('en-IN') + '</span></div>' +
+        '<div><strong>FLOOD INVENTORY EVENTS</strong><span>' + Number(flood.inventoryEvents || 0).toLocaleString(languageLocale()) + '</span></div>' +
+        '<div><strong>DATE-PARSED EVENTS</strong><span>' + Number(flood.dateParseableEvents || 0).toLocaleString(languageLocale()) + '</span></div>' +
+        '<div><strong>VERIFIED COORDINATE EVENTS</strong><span>' + Number(flood.geocodedEvents || 0).toLocaleString(languageLocale()) + '</span></div>' +
+        '<div><strong>MODEL COMPARISON RUNS</strong><span>' + Number(flood.comparisonRuns || 0).toLocaleString(languageLocale()) + '</span></div>' +
+        '<div><strong>EVENT-LEVEL SCORE ROWS</strong><span>' + Number(flood.eventScoreRows || 0).toLocaleString(languageLocale()) + '</span></div>' +
         '</div>' +
         '<div class="info-strip warning-strip" style="margin-top:10px"><strong>Why flood scores are unavailable</strong><ul>' +
         (blockers.length ? blockers : ['No complete independent event-evaluation dataset is available.']).map(item => '<li>' + escapeHTML(item) + '</li>').join('') +
@@ -1090,7 +1090,7 @@ function renderNoaaRawReportCharts(station) {
     const clock = document.getElementById('skyLocalTime');
     if (clock) clock.textContent = new Intl.DateTimeFormat('en-GB', { timeZone:zone, hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false }).format(new Date());
     const date = document.getElementById('skyLocalDate');
-    if (date) date.textContent = new Intl.DateTimeFormat('en-IN', { timeZone:zone, weekday:'long', day:'2-digit', month:'short' }).format(new Date()).toUpperCase();
+    if (date) date.textContent = new Intl.DateTimeFormat(languageLocale(), { timeZone:zone, weekday:'long', day:'2-digit', month:'short' }).format(new Date()).toUpperCase();
     const label = document.getElementById('skyPhaseLabel');
     if (label) label.textContent = ({day:'DAYLIGHT',dawn:'SUNRISE',dusk:'SUNSET',night:'AFTER DARK'})[phase];
     const solarArc=document.querySelector('.sun-arc-progress');
@@ -1362,7 +1362,7 @@ function renderNoaaRawReportCharts(station) {
       });
       state.radarLayer=viewer.imageryLayers.addImageryProvider(provider);
       state.radarLayer.alpha=.7;
-      globeLayerStatus('Rain radar layer added · latest past frame '+new Date(Number(frame.time)*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.');
+      globeLayerStatus('Rain radar layer added · latest past frame '+new Date(Number(frame.time)*1000).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})+' IST.');
     }catch(error){
       if(requestToken!==state.radarRequestToken)return;
       state.globeLayerEnabled.rain=false;
@@ -1452,7 +1452,7 @@ function renderNoaaRawReportCharts(station) {
     const timeLabel=value=>{
       if(!value)return 'Not recorded in this session';
       const date=new Date(value);
-      return Number.isFinite(date.getTime())?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(date)+' IST':'Timestamp unavailable';
+      return Number.isFinite(date.getTime())?new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(date)+' IST':'Timestamp unavailable';
     };
     const entries=[];
     let note='Use the source notes on this page for the exact variable, unit, date range and spatial coverage.';
@@ -1525,14 +1525,14 @@ function renderNoaaRawReportCharts(station) {
     const hazards=state.hazardRecords||[],cyclones=state.cycloneRecords||[];
     const earthquakes=hazards.filter(item=>/earthquake/i.test(String(item.hazard||item.title||''))).length;
     const activeOfficial=(state.officialAlerts||[]).filter(item=>item.status==='active').length;
-    const recent=hazards.slice(0,8).map(item=>'<tr><td><strong>'+escapeHTML(item.title||'Global event')+'</strong><div class="cyclone-row-sub">'+escapeHTML(item.source||'Event feed')+' · '+escapeHTML(item.hazard||'Hazard event')+'</div></td><td>'+escapeHTML(item.severity||'Not specified')+'</td><td>'+escapeHTML(item.area||'Not supplied')+'</td><td>'+(item.issuedAt?escapeHTML(new Date(item.issuedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not supplied')+'</td><td><a class="text-link" href="'+escapeHTML(item.url||'https://www.gdacs.org/')+'" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>').join('')||'<tr><td colspan="5" class="empty-cell">Global event feeds are loading, or no records were returned for the selected period.</td></tr>';
+    const recent=hazards.slice(0,8).map(item=>'<tr><td><strong>'+escapeHTML(item.title||'Global event')+'</strong><div class="cyclone-row-sub">'+escapeHTML(item.source||'Event feed')+' · '+escapeHTML(item.hazard||'Hazard event')+'</div></td><td>'+escapeHTML(item.severity||'Not specified')+'</td><td>'+escapeHTML(item.area||'Not supplied')+'</td><td>'+(item.issuedAt?escapeHTML(new Date(item.issuedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})):'Not supplied')+'</td><td><a class="text-link" href="'+escapeHTML(item.url||'https://www.gdacs.org/')+'" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>').join('')||'<tr><td colspan="5" class="empty-cell">Global event feeds are loading, or no records were returned for the selected period.</td></tr>';
     const localRow=current?'<tr><td>'+escapeHTML(state.location.name)+'</td><td>'+escapeHTML(weatherDescription(current.weather_code))+'</td><td>'+num(current.temperature_2m)+'</td><td>'+num(daily?.temperature_2m_min?.[todayIndex])+' / '+num(daily?.temperature_2m_max?.[todayIndex])+'</td><td>'+num(current.precipitation)+'</td><td>'+num(current.relative_humidity_2m,0)+'</td></tr>':'<tr><td colspan="6" class="empty-cell">Waiting for selected-location forecast data…</td></tr>';
     const sourceStatus=(state.hazardSources||[]).concat(state.cycloneSources||[]);
     const online=sourceStatus.filter(item=>item.ok).length;
     return pageHeading('Global Intelligence','Worldwide event monitoring with clearly separated selected-location weather evidence', '<button class="small-btn" id="refreshGlobal">↻ Refresh intelligence</button>')+
       '<div class="kpis">'+kpi('GLOBAL HAZARD EVENTS',hazards.length,'','GDACS / USGS · recent 30-day window','cyan')+kpi('TROPICAL SYSTEM RECORDS',cyclones.length,'','Cyclone source adapter · current mode')+kpi('EARTHQUAKE EVENTS',earthquakes,'','Detected catalogue events')+kpi('ACTIVE INDIA CAP BULLETINS',activeOfficial,'','NDMA SACHET · national feed')+'</div>'+
       '<div class="primary-grid"><section class="map-card"><div id="globalGlobe" class="map-canvas"></div><div class="map-overlay"><div class="globe-layer-menu"><button class="map-chip" type="button" id="layersBtn" aria-expanded="false" aria-controls="globeLayersPanel">▱ &nbsp;LAYERS ▾</button><section id="globeLayersPanel" class="globe-layer-panel" hidden><div class="globe-layer-panel-head"><strong>MAP LAYERS</strong><button type="button" id="closeGlobeLayers" aria-label="Close map layers">×</button></div><div class="globe-layer-group"><div class="globe-layer-group-title">WEATHER</div><label><input type="checkbox" data-globe-layer="rain"><span><strong>Rain radar</strong><small>RainViewer · latest past frame</small></span></label></div><div class="globe-layer-group"><div class="globe-layer-group-title">LAND & VEGETATION</div><label><input type="checkbox" data-globe-layer="vegetation"><span><strong>Vegetation · NDVI</strong><small>MODIS Terra · 8-day browse imagery</small></span></label><label><input type="checkbox" data-globe-layer="evi"><span><strong>Vegetation · EVI</strong><small>MODIS Terra · rolling 8-day browse imagery</small></span></label><label><input type="checkbox" data-globe-layer="truecolor"><span><strong>True-colour satellite imagery</strong><small>MODIS Terra · corrected reflectance</small></span></label></div><div class="globe-layer-group"><div class="globe-layer-group-title">THERMAL & HAZARD CONTEXT</div><label><input type="checkbox" data-globe-layer="lst"><span><strong>Land-surface temperature</strong><small>MODIS Terra · daytime · Kelvin colour scale</small></span></label><label><input type="checkbox" data-globe-layer="cloud"><span><strong>Cloud-top temperature</strong><small>MODIS Terra · daytime</small></span></label><label><input type="checkbox" data-globe-layer="fires"><span><strong>Thermal anomalies / fire detections</strong><small>MODIS combined browse layer</small></span></label></div><div id="globeLayerStatus" class="globe-layer-status" role="status" aria-live="polite">Select one or more layers. Each overlay can be switched off independently.</div></section></div></div><div class="map-overlay right"><button class="map-chip" id="openEarthBtn">⤢ &nbsp;Open 3D Earth</button></div><div class="map-foot">GLOBAL EVENT CONTEXT · SELECT A LOCATION FOR LOCAL FORECAST</div></section><div class="side-stack">'+
-      panel('GLOBAL FEED STATUS',online+' / '+sourceStatus.length+' connected source checks','<div class="hazard-row"><span>Multi-hazard records</span><strong>'+hazards.length+'</strong></div><div class="hazard-row"><span>Cyclone records</span><strong>'+cyclones.length+'</strong></div><div class="hazard-row"><span>Last event refresh</span><strong>'+escapeHTML(state.hazardFetchedAt?new Date(state.hazardFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Not yet checked')+'</strong></div><div class="hazard-row"><span>Feed mode</span><strong>'+((state.hazardOffline||state.cycloneOffline)?'Cached / offline':'Live check')+'</strong></div>')+
+      panel('GLOBAL FEED STATUS',online+' / '+sourceStatus.length+' connected source checks','<div class="hazard-row"><span>Multi-hazard records</span><strong>'+hazards.length+'</strong></div><div class="hazard-row"><span>Cyclone records</span><strong>'+cyclones.length+'</strong></div><div class="hazard-row"><span>Last event refresh</span><strong>'+escapeHTML(state.hazardFetchedAt?new Date(state.hazardFetchedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'}):'Not yet checked')+'</strong></div><div class="hazard-row"><span>Feed mode</span><strong>'+((state.hazardOffline||state.cycloneOffline)?'Cached / offline':'Live check')+'</strong></div>')+
       panel('SELECTED-LOCATION WEATHER','Not a global average','<div class="hazard-row"><span>Location</span><strong>'+escapeHTML(state.location.name)+'</strong></div><div class="hazard-row"><span>Current temperature</span><strong>'+num(current?.temperature_2m)+' °C</strong></div><div class="hazard-row"><span>Today rainfall forecast</span><strong>'+num(daily?.precipitation_sum?.[todayIndex])+' mm</strong></div><div class="hazard-row"><span>Wind</span><strong>'+num(current?.wind_speed_10m)+' km/h</strong></div>')+
       '</div></div>'+
       panel('RECENT GLOBAL EVENT REGISTER','Detected events · not equivalent to official local warnings','<div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>EVENT / SOURCE</th><th>SEVERITY</th><th>AREA</th><th>ISSUED</th><th>DETAIL</th></tr></thead><tbody>'+recent+'</tbody></table></div>')+
@@ -1603,7 +1603,7 @@ function renderNoaaRawReportCharts(station) {
         return terms.some(term=>source.includes(term));
       });
       alertsValue.textContent=matches.length?(matches.length+' matching active alert'+(matches.length===1?'':'s')):'No area-matched active alert';
-      alertsMeta.textContent='NDMA SACHET cache · '+active.length+' active national-feed record'+(active.length===1?'':'s')+' · checked '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST';
+      alertsMeta.textContent='NDMA SACHET cache · '+active.length+' active national-feed record'+(active.length===1?'':'s')+' · checked '+new Date().toLocaleTimeString(languageLocale(),{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST';
       if(alertsList)alertsList.innerHTML=matches.slice(0,3).map(item=>{
         const title=escapeHTML(item.headline||item.hazard_type||'Official alert');
         const area=escapeHTML(item.affected_area||'Area not specified');
@@ -1657,7 +1657,7 @@ function renderNoaaRawReportCharts(station) {
     const river=state.researchNearestStation||null;
     const riverRow=Array.isArray(state.researchStationRows)?state.researchStationRows.filter(row=>finite(row.water_level_m)&&row.observed_at_local).sort((a,b)=>String(b.observed_at_local).localeCompare(String(a.observed_at_local)))[0]:null;
     const activeAlerts=(state.officialAlerts||[]).filter(item=>item.status==='active').length;
-    const fmtDate=value=>value?formatDateOnly(value,'en-IN',{weekday:'short',day:'numeric',month:'short'}):'';
+    const fmtDate=value=>value?formatDateOnly(value,languageLocale(),{weekday:'short',day:'numeric',month:'short'}):'';
     let temperatureText='',rainText='',airText='',connectionText='';
     if(language==='ta'){
       temperatureText=temp!==null&&feels!==null?'தேர்ந்தெடுத்த இடத்தில் Open-Meteo கணிப்பு வெப்பநிலை '+num(temp,1)+'°C; உணரப்படும் வெப்பநிலை '+num(feels,1)+'°C. இந்த வேறுபாடு ஈரப்பதம் மற்றும் காற்று போன்ற காரணிகளையும் கணக்கில் எடுத்துக் கொள்கிறது.':'தற்போதைய வெப்பநிலை விளக்கத்திற்கு தேவையான மதிப்புகள் இன்னும் கிடைக்கவில்லை.';
@@ -1705,8 +1705,8 @@ function renderNoaaRawReportCharts(station) {
     const headline = ({0:'Clear skies',1:'Mostly sunny',2:'Partly cloudy',3:'Overcast',45:'Foggy conditions',48:'Foggy conditions',51:'Light drizzle',53:'Drizzle',55:'Dense drizzle',61:'Light rain',63:'Rain showers',65:'Heavy rain',71:'Light snow',73:'Snowfall',75:'Heavy snowfall',80:'Rain showers',81:'Rain showers',82:'Heavy showers',95:'Thunderstorms',96:'Thunderstorms',99:'Thunderstorms'})[code] || weatherDescription(code);
     const todayIndex = Math.max(0,currentDailyIndex(daily));
     const forecastIndices = dailyForecastIndices(daily,7);
-    const dayLabel = date => date ? formatDateOnly(date,'en-IN',{weekday:'long'}) : '—';
-    const shortDay = date => date===isoDate() ? 'Today' : (date ? formatDateOnly(date,'en-IN',{weekday:'short'}) : '—');
+    const dayLabel = date => date ? formatDateOnly(date,languageLocale(),{weekday:'long'}) : '—';
+    const shortDay = date => date===isoDate() ? 'Today' : (date ? formatDateOnly(date,languageLocale(),{weekday:'short'}) : '—');
     const sunrise = daily?.sunrise?.[todayIndex] ? daily.sunrise[todayIndex].slice(11,16) : '—';
     const sunset = daily?.sunset?.[todayIndex] ? daily.sunset[todayIndex].slice(11,16) : '—';
     const forecast = forecastIndices.map(dataIndex=>{
@@ -1721,8 +1721,8 @@ function renderNoaaRawReportCharts(station) {
       </article>`;
     }).join('') || '<div class="overview-no-data">Seven-day forecast is not available yet.</div>';
     const weatherStamp = current?.time ? current.time.replace('T',' ')+' · '+(weather?.timezone_abbreviation || weather?.timezone || 'local time') : 'Waiting for update';
-    const retrievedAtLabel=state.weatherFetchedAt?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(state.weatherFetchedAt))+' IST':'TIME NOT RECORDED';
-    const retrievedAtFull=state.weatherFetchedAt?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(state.weatherFetchedAt))+' IST':'Retrieval time not recorded';
+    const retrievedAtLabel=state.weatherFetchedAt?new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(state.weatherFetchedAt))+' IST':'TIME NOT RECORDED';
+    const retrievedAtFull=state.weatherFetchedAt?new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(state.weatherFetchedAt))+' IST':'Retrieval time not recorded';
     const freshnessLabel=state.weatherRefreshError?'LAST GOOD UPDATE · REFRESH FAILED':state.weatherCacheUsed?'SAVED FORECAST · CHECKING LIVE':'UPDATED '+retrievedAtLabel;
     const overviewFreshness='<span class="overview-live'+(state.weatherRefreshError||state.weatherCacheUsed?' is-stale':'')+'" title="Last successful retrieval: '+escapeHTML(retrievedAtFull)+(state.weatherRefreshError?' · latest refresh failed':state.weatherCacheUsed?' · cached forecast while live refresh runs':'')+'"><i></i> '+freshnessLabel+'</span>';
     const location = escapeHTML(state.location.name);
@@ -1875,7 +1875,7 @@ ${weatherInsightsMarkup('overview')}
   }
   function trafficImpactPage() {
     const origin=Number(state.location.lat).toFixed(5)+', '+Number(state.location.lon).toFixed(5);
-    const fetched=state.trafficFetchedAt?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(state.trafficFetchedAt))+' IST':'Not refreshed yet';
+    const fetched=state.trafficFetchedAt?new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(state.trafficFetchedAt))+' IST':'Not refreshed yet';
     const routeResult=state.trafficRouteResult?trafficRouteResultMarkup(state.trafficRouteResult):'<div class="info-strip">Enter a destination and calculate a road-network route. The route ETA is separate from live congestion observations.</div>';
     return pageHeading('Traffic Impact','Keyless traffic intelligence · police alerts, observed bus speeds, past disruption reports and road routing','<button class="small-btn" data-go="3D Earth">⌖ &nbsp;Choose map point</button><button class="small-btn" id="refreshTrafficContext">↻ &nbsp;Refresh traffic</button>')+
     '<div class="info-strip">No Google API key is required. FORECASTRA reads public traffic observations and uses the OpenStreetMap road network for route estimates. Bus speeds are measured from public buses and are not direct measurements of every car.</div>'+
@@ -1888,13 +1888,13 @@ ${weatherInsightsMarkup('overview')}
     '<div class="two-col" style="margin-top:12px"><section class="content-card"><h3>WHAT THE LIVE DATA REPRESENTS</h3><p>Police alerts are published advisories. Bus speeds describe the stop-to-stop roads used by the measured public-bus sample, with a last-hour speed and typical-hour comparison. They do not reveal each private vehicle speed or a complete city-wide queue.</p></section><section class="content-card"><h3>LOCATION & SIM PRIVACY</h3><p>A website cannot read a SIM card carrier location or private network history. FORECASTRA uses only a location manually selected or explicitly shared through browser permission. It does not track people in the background.</p></section></div>';
   }
   function trafficFeatureList(value){if(Array.isArray(value))return value;if(value&&Array.isArray(value.features))return value.features;return [];}
-  function trafficTimeLabel(value){const seconds=Number(value);if(!Number.isFinite(seconds)||seconds<=0)return 'Time not supplied';return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(seconds*1000))+' IST';}
+  function trafficTimeLabel(value){const seconds=Number(value);if(!Number.isFinite(seconds)||seconds<=0)return 'Time not supplied';return new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(seconds*1000))+' IST';}
   function trafficDurationLabel(seconds){const value=Number(seconds);if(!Number.isFinite(value)||value<0)return 'Not supplied';const minutes=Math.round(value/60);return minutes>=60?Math.floor(minutes/60)+' h '+(minutes%60)+' min':minutes+' min';}
   function trafficDistanceLabel(metres){const value=Number(metres);return !Number.isFinite(value)?'—':value>=1000?(value/1000).toFixed(2)+' km':Math.round(value)+' m';}
   function trafficRouteResultMarkup(result){
     if(!result||result.ok!==true)return '<div class="info-strip warning-strip">'+escapeHTML(result&&result.message||'The route could not be calculated.')+'</div>';
     const alternatives=(result.alternatives||[]).map((item,index)=>'<tr><td>Alternative '+(index+1)+'</td><td>'+trafficDistanceLabel(item.distance)+'</td><td>'+trafficDurationLabel(item.duration)+'</td></tr>').join('');
-    return '<div class="traffic-result-grid"><div class="metric-card"><div class="metric-label">ROUTING-ENGINE TIME</div><div class="metric-value">'+trafficDurationLabel(result.duration)+'</div><div class="metric-foot">OSRM road-network estimate · not live traffic</div></div><div class="metric-card"><div class="metric-label">ROUTE DISTANCE</div><div class="metric-value">'+trafficDistanceLabel(result.distance)+'</div><div class="metric-foot">OpenStreetMap road network</div></div></div>'+(alternatives?'<div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>ALTERNATIVE</th><th>DISTANCE</th><th>ROUTING TIME</th></tr></thead><tbody>'+alternatives+'</tbody></table></div>':'')+'<p class="metric-foot">Route calculated '+escapeHTML(new Date(result.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+' IST. Live congestion and past-event duration are not inferred from this route estimate.</p>';
+    return '<div class="traffic-result-grid"><div class="metric-card"><div class="metric-label">ROUTING-ENGINE TIME</div><div class="metric-value">'+trafficDurationLabel(result.duration)+'</div><div class="metric-foot">OSRM road-network estimate · not live traffic</div></div><div class="metric-card"><div class="metric-label">ROUTE DISTANCE</div><div class="metric-value">'+trafficDistanceLabel(result.distance)+'</div><div class="metric-foot">OpenStreetMap road network</div></div></div>'+(alternatives?'<div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>ALTERNATIVE</th><th>DISTANCE</th><th>ROUTING TIME</th></tr></thead><tbody>'+alternatives+'</tbody></table></div>':'')+'<p class="metric-foot">Route calculated '+escapeHTML(new Date(result.checkedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'}))+' IST. Live congestion and past-event duration are not inferred from this route estimate.</p>';
   }
 
   function setTrafficLocationField(id,value){
@@ -2179,10 +2179,10 @@ ${weatherInsightsMarkup('overview')}
     const daily = state.weather?.daily;
     const horizon = [7,14].includes(Number(state.settings.forecastDays)) ? Number(state.settings.forecastDays) : 7;
     const forecastIndices = dailyForecastIndices(daily,horizon);
-    const rows = forecastIndices.map(i => '<tr><td>' + formatDateOnly(daily.time[i], 'en-IN', {weekday:'short',day:'numeric',month:'short'}) + '</td><td>' + weatherDescription(daily.weather_code?.[i]) + '</td><td>' + num(daily.temperature_2m_min?.[i]) + '° / ' + num(daily.temperature_2m_max?.[i]) + '°</td><td>' + num(daily.precipitation_sum?.[i]) + ' mm</td><td>' + num(daily.precipitation_probability_max?.[i],0) + '%</td><td>' + num(daily.wind_speed_10m_max?.[i]) + ' km/h</td></tr>').join('') || '<tr><td colspan="6" class="empty-cell">Forecast data not loaded.</td></tr>';
+    const rows = forecastIndices.map(i => '<tr><td>' + formatDateOnly(daily.time[i], languageLocale(), {weekday:'short',day:'numeric',month:'short'}) + '</td><td>' + weatherDescription(daily.weather_code?.[i]) + '</td><td>' + num(daily.temperature_2m_min?.[i]) + '° / ' + num(daily.temperature_2m_max?.[i]) + '°</td><td>' + num(daily.precipitation_sum?.[i]) + ' mm</td><td>' + num(daily.precipitation_probability_max?.[i],0) + '%</td><td>' + num(daily.wind_speed_10m_max?.[i]) + ' km/h</td></tr>').join('') || '<tr><td colspan="6" class="empty-cell">Forecast data not loaded.</td></tr>';
     const c = currentData();
     const timezone = state.weather?.timezone_abbreviation || state.weather?.timezone || 'provider timezone unavailable';
-    const retrieved = state.weatherFetchedAt ? new Intl.DateTimeFormat('en-IN',{timeZone:selectedTimeZone(),dateStyle:'medium',timeStyle:'short'}).format(new Date(state.weatherFetchedAt)) : 'Not retrieved';
+    const retrieved = state.weatherFetchedAt ? new Intl.DateTimeFormat(languageLocale(),{timeZone:selectedTimeZone(),dateStyle:'medium',timeStyle:'short'}).format(new Date(state.weatherFetchedAt)) : 'Not retrieved';
     const horizonControl = `<div class="forecast-toolbar"><div class="forecast-horizon-control" role="group" aria-label="Forecast horizon">
       <button type="button" data-forecast-days="7" class="${horizon===7?'active':''}" aria-pressed="${horizon===7}">7 days</button>
       <button type="button" data-forecast-days="14" class="${horizon===14?'active':''}" aria-pressed="${horizon===14}">14 days</button>
@@ -2211,7 +2211,7 @@ ${weatherInsightsMarkup('overview')}
       + '<div class="forecast-lead-note"><strong>INTERPRETING THE OUTLOOK</strong><span>Longer lead times are more uncertain. The 14-day view is an extended model outlook, not a guarantee; local conditions can differ from grid estimates. Check the latest official forecast and warnings before making safety decisions.</span></div>';
   }
   function weatherProviderCrossCheckPanel(){
-    const checked=state.weatherSourcesFetchedAt?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(state.weatherSourcesFetchedAt)):'Not tested in this session';
+    const checked=state.weatherSourcesFetchedAt?new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(state.weatherSourcesFetchedAt)):'Not tested in this session';
     return '<section class="content-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h3>INDEPENDENT CURRENT-WEATHER SOURCES</h3><p class="metric-foot">Optional provider estimates for the same coordinates. These checks confirm connectivity and current-condition responses only; they do not establish forecast accuracy or station ground truth.</p></div><button class="secondary-btn" id="refreshWeatherProviders">↻ Test providers</button></div><div class="overview-provider-grid" style="margin-top:12px"><article class="overview-provider-card"><div class="overview-provider-header"><span>OPTIONAL CURRENT CONDITIONS</span><span class="overview-provider-mark">REFERENCE ONLY</span></div><div class="overview-provider-provider">WeatherAPI.com</div><div id="forecastProviderWeatherApi" class="overview-provider-state">Not tested. Configure WEATHERAPI_KEY in Supabase Edge Function secrets to enable this source.</div></article><article class="overview-provider-card"><div class="overview-provider-header"><span>OPTIONAL CURRENT CONDITIONS</span><span class="overview-provider-mark">REFERENCE ONLY</span></div><div class="overview-provider-provider">OpenWeather</div><div id="forecastProviderOpenWeather" class="overview-provider-state">Not tested. Configure OPENWEATHER_API_KEY in Supabase Edge Function secrets to enable this source.</div></article></div><p class="metric-foot" style="margin-top:10px">Last provider check: '+escapeHTML(checked)+'. Open-Meteo remains the primary forecast-grid source. Differences can reflect model, sensor, timing and interpolation methods.</p></section>';
   }
 
@@ -2223,7 +2223,7 @@ ${weatherInsightsMarkup('overview')}
     const observation=a?.observationStatus==='captured_provider_current_conditions'?'Provider current conditions captured':a?.observationStatus==='recent_observation_reused'?'Recent provider reference reused':a?.observationStatus==='not_configured'?'Independent reference not configured':a?.observationStatus==='unavailable'?'Provider reference unavailable':a?.observationStatus==='rate_limited'?'Provider request rate-limited':'Not checked';
     const count=a?.recordsWritten??0;
     const checks=a?.verifiedPairsAdded??0;
-    const refreshed=a?.retrievedAt?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(a.retrievedAt)):'Not yet captured';
+    const refreshed=a?.retrievedAt?new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(a.retrievedAt)):'Not yet captured';
     return `<section class="content-card forecast-archive-card" style="margin-top:14px">
       <div class="api-diagnostics-head"><div><h3>FORECAST EVIDENCE ARCHIVE</h3><p class="metric-foot">A separate server-side record of hourly forecast vintages for later evaluation.</p></div><button class="secondary-btn" id="refreshForecastArchive" ${loading?'disabled':''}>↻ Check archive</button></div>
       <div class="forecast-archive-grid">
@@ -2307,7 +2307,7 @@ ${weatherInsightsMarkup('overview')}
       if(!value)return 'Not supplied by issuing agency';
       const date=new Date(value);
       if(!Number.isFinite(date.getTime()))return 'Time unavailable';
-      return new Intl.DateTimeFormat('en-IN',{
+      return new Intl.DateTimeFormat(languageLocale(),{
         timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',
         hour:'2-digit',minute:'2-digit',hour12:true,timeZoneName:'short'
       }).format(date);
@@ -2426,13 +2426,13 @@ ${weatherInsightsMarkup('overview')}
     const imdForecastPoints=imdTracks.reduce((sum,r)=>sum+(Array.isArray(r.forecastTrack)?r.forecastTrack.length:0),0);
     const active=records.filter(r=>r.status==='active'||r.status==='event record · verify latest bulletin');
     const expired=records.filter(r=>r.status==='expired');
-    const rows=records.map((r,i)=>`<tr><td><strong>${escapeHTML(r.title)}</strong><div class="cyclone-row-sub">${escapeHTML(r.event||'Tropical cyclone')} · ${escapeHTML(r.source)}${r.kind==='historical_track'?' · '+(Array.isArray(r.track)?r.track.length:0)+' observed track points · max wind '+(r.maxWindKt??'not reported')+' kt · min pressure '+(r.minPressureHpa??'not reported')+' hPa':''}</div></td><td>${escapeHTML(r.kind==='historical_track'?'Historical best track':(r.severity||'Not specified'))}</td><td>${escapeHTML(r.area||'Not specified')}</td><td>${r.issuedAt?escapeHTML(new Date(r.issuedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not supplied'}</td><td><span class="status-pill ${r.status==='expired'?'off':r.status==='active'?'warn':'off'}">${escapeHTML(r.status||'Unknown')}</span></td><td><a class="text-link" href="${escapeHTML(r.url)}" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>`).join('');
-    const sourceRows=(state.cycloneSources||[]).map(s=>`<div class="list-row"><span>${escapeHTML(s.name)}</span><strong class="${s.ok&&s.status!=='partial_data'?'':'cyclone-source-error'}">${cycloneSourceStatusLabel(s)}${s.recordsReturned!=null?' · '+Number(s.recordsReturned).toLocaleString('en-IN')+' records':''}${s.error?' · '+escapeHTML(s.error):''}</strong></div>`).join('');
+    const rows=records.map((r,i)=>`<tr><td><strong>${escapeHTML(r.title)}</strong><div class="cyclone-row-sub">${escapeHTML(r.event||'Tropical cyclone')} · ${escapeHTML(r.source)}${r.kind==='historical_track'?' · '+(Array.isArray(r.track)?r.track.length:0)+' observed track points · max wind '+(r.maxWindKt??'not reported')+' kt · min pressure '+(r.minPressureHpa??'not reported')+' hPa':''}</div></td><td>${escapeHTML(r.kind==='historical_track'?'Historical best track':(r.severity||'Not specified'))}</td><td>${escapeHTML(r.area||'Not specified')}</td><td>${r.issuedAt?escapeHTML(new Date(r.issuedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})):'Not supplied'}</td><td><span class="status-pill ${r.status==='expired'?'off':r.status==='active'?'warn':'off'}">${escapeHTML(r.status||'Unknown')}</span></td><td><a class="text-link" href="${escapeHTML(r.url)}" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>`).join('');
+    const sourceRows=(state.cycloneSources||[]).map(s=>`<div class="list-row"><span>${escapeHTML(s.name)}</span><strong class="${s.ok&&s.status!=='partial_data'?'':'cyclone-source-error'}">${cycloneSourceStatusLabel(s)}${s.recordsReturned!=null?' · '+Number(s.recordsReturned).toLocaleString(languageLocale())+' records':''}${s.error?' · '+escapeHTML(s.error):''}</strong></div>`).join('');
     const dateDefault=isoDate();
     return `${pageHeading('Cyclone Intelligence','Multi-source tropical cyclone monitoring · official alerts · global events · offline cache',`<button class="primary-btn" id="refreshCyclone">↻ Refresh sources</button>`)}
       <div class="cyclone-hero">
         <div><div class="eyebrow">FORECASTRA · NORTH INDIAN OCEAN WATCH</div><h2>CYCLONE SITUATIONAL AWARENESS</h2><p>Live official bulletins and global event records, with cached last-known data when offline.</p></div>
-        <div class="cyclone-updated"><span id="cycloneConnection" class="status-pill off">${state.cycloneOffline?'OFFLINE CACHE':records.length?'DATA LOADED':'AWAITING REFRESH'}</span><small>Last provider check</small><strong>${state.cycloneFetchedAt?escapeHTML(new Date(state.cycloneFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not available'}</strong></div>
+        <div class="cyclone-updated"><span id="cycloneConnection" class="status-pill off">${state.cycloneOffline?'OFFLINE CACHE':records.length?'DATA LOADED':'AWAITING REFRESH'}</span><small>Last provider check</small><strong>${state.cycloneFetchedAt?escapeHTML(new Date(state.cycloneFetchedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})):'Not available'}</strong></div>
       </div>
       <div class="metric-grid cyclone-metrics">
         ${metric('TRACK / ALERT RECORDS',records.length,'','Current query results')}
@@ -2484,9 +2484,9 @@ ${weatherInsightsMarkup('overview')}
       state.cycloneFetchedAt=data.fetchedAt||new Date().toISOString();state.cycloneOffline=false;
       try{localStorage.setItem('forecastraCycloneCache',JSON.stringify({records:state.cycloneRecords,sources:state.cycloneSources,fetchedAt:state.cycloneFetchedAt}));}catch(e){console.warn('Cyclone cache could not be saved',e);}
       if(status){const responding=state.cycloneSources.filter(s=>s.ok).length;status.textContent=responding+' / '+state.cycloneSources.length+' PROVIDERS RESPONDED';status.className='status-pill '+(responding===state.cycloneSources.length?'':'warn');}
-      if(sources)sources.innerHTML=state.cycloneSources.map(s=>'<div class="list-row"><span>'+escapeHTML(s.name)+'</span><strong class="'+(s.ok&&s.status!=='partial_data'?'':'cyclone-source-error')+'">'+cycloneSourceStatusLabel(s)+(s.recordsReturned!=null?' · '+Number(s.recordsReturned).toLocaleString('en-IN')+' records':'')+(s.error?' · '+escapeHTML(s.error):'')+'</strong></div>').join('');
+      if(sources)sources.innerHTML=state.cycloneSources.map(s=>'<div class="list-row"><span>'+escapeHTML(s.name)+'</span><strong class="'+(s.ok&&s.status!=='partial_data'?'':'cyclone-source-error')+'">'+cycloneSourceStatusLabel(s)+(s.recordsReturned!=null?' · '+Number(s.recordsReturned).toLocaleString(languageLocale())+' records':'')+(s.error?' · '+escapeHTML(s.error):'')+'</strong></div>').join('');
       renderCycloneRows();drawCycloneEntities();
-      const foot=$('cycloneMapFoot');if(foot)foot.textContent='LAST PROVIDER CHECK · '+new Date(state.cycloneFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST';
+      const foot=$('cycloneMapFoot');if(foot)foot.textContent='LAST PROVIDER CHECK · '+new Date(state.cycloneFetchedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})+' IST';
     }catch(error){
       console.error('Cyclone feed refresh failed',error);
       try{const cache=JSON.parse(localStorage.getItem('forecastraCycloneCache')||'null');if(cache?.records){state.cycloneRecords=cache.records;if(!state.cycloneSources.length)state.cycloneSources=cache.sources||[];state.cycloneFetchedAt=cache.fetchedAt;state.cycloneOffline=true;renderCycloneRows();drawCycloneEntities();if(sources)sources.innerHTML='<div class="info-strip warning-strip">Live refresh failed. Showing this browser’s previously cached records.</div>';if(status){status.textContent='OFFLINE · CACHED DATA';status.className='status-pill off';}return;}}catch(cacheError){console.warn(cacheError);}
@@ -2499,7 +2499,7 @@ ${weatherInsightsMarkup('overview')}
     const rows=$('cycloneRecordRows');if(!rows)return;
     const records=state.cycloneRecords||[];
     if(!records.length){rows.innerHTML='<tr><td colspan="6" class="empty-cell">No cyclone records in this period. This does not prove there is no local weather hazard; check official IMD bulletins.</td></tr>';return;}
-    rows.innerHTML=records.map(r=>'<tr><td><strong>'+escapeHTML(r.title)+'</strong><div class="cyclone-row-sub">'+escapeHTML(r.event||'Tropical cyclone')+' · '+escapeHTML(r.source)+(r.kind==='historical_track'?' · '+(Array.isArray(r.track)?r.track.length:0)+' observed track points · max wind '+(r.maxWindKt??'not reported')+' kt · min pressure '+(r.minPressureHpa??'not reported')+' hPa':'')+'</div></td><td>'+escapeHTML(r.kind==='historical_track'?'Historical best track':(r.severity||'Not specified'))+'</td><td>'+escapeHTML(r.area||'Not specified')+'</td><td>'+(r.issuedAt?escapeHTML(new Date(r.issuedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not supplied')+'</td><td><span class="status-pill '+(r.status==='expired'?'off':r.status==='active'?'warn':'off')+'">'+escapeHTML(r.status||'Unknown')+'</span></td><td><a class="text-link" href="'+escapeHTML(r.url)+'" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>').join('');
+    rows.innerHTML=records.map(r=>'<tr><td><strong>'+escapeHTML(r.title)+'</strong><div class="cyclone-row-sub">'+escapeHTML(r.event||'Tropical cyclone')+' · '+escapeHTML(r.source)+(r.kind==='historical_track'?' · '+(Array.isArray(r.track)?r.track.length:0)+' observed track points · max wind '+(r.maxWindKt??'not reported')+' kt · min pressure '+(r.minPressureHpa??'not reported')+' hPa':'')+'</div></td><td>'+escapeHTML(r.kind==='historical_track'?'Historical best track':(r.severity||'Not specified'))+'</td><td>'+escapeHTML(r.area||'Not specified')+'</td><td>'+(r.issuedAt?escapeHTML(new Date(r.issuedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})):'Not supplied')+'</td><td><span class="status-pill '+(r.status==='expired'?'off':r.status==='active'?'warn':'off')+'">'+escapeHTML(r.status||'Unknown')+'</span></td><td><a class="text-link" href="'+escapeHTML(r.url)+'" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>').join('');
   }
   function drawCycloneEntities(){
     const viewer=state.viewer,C=window.Cesium;if(!viewer||viewer.isDestroyed?.()||!C)return;
@@ -2583,11 +2583,11 @@ ${weatherInsightsMarkup('overview')}
   function disasterPage() {
     const a=state.alertMetrics,records=state.hazardRecords||[];
     const counts={};records.forEach(r=>counts[r.hazard]=(counts[r.hazard]||0)+1);
-    const rows=records.map(r=>`<tr><td><strong>${escapeHTML(r.title)}</strong><div class="cyclone-row-sub">${escapeHTML(r.source)} · ${escapeHTML(r.hazard)}</div></td><td>${escapeHTML(r.severity||'Not specified')}</td><td>${escapeHTML(r.area||'Not specified')}</td><td>${r.issuedAt?escapeHTML(new Date(r.issuedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not supplied'}</td><td><a class="text-link" href="${escapeHTML(r.url)}" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>`).join('');
+    const rows=records.map(r=>`<tr><td><strong>${escapeHTML(r.title)}</strong><div class="cyclone-row-sub">${escapeHTML(r.source)} · ${escapeHTML(r.hazard)}</div></td><td>${escapeHTML(r.severity||'Not specified')}</td><td>${escapeHTML(r.area||'Not specified')}</td><td>${r.issuedAt?escapeHTML(new Date(r.issuedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})):'Not supplied'}</td><td><a class="text-link" href="${escapeHTML(r.url)}" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>`).join('');
     const links=[['NDMA SACHET · National multi-hazard alerts','https://sachet.ndma.gov.in/'],['IMD · Weather, cyclone, heat and cold warnings','https://mausam.imd.gov.in/'],['CWC · River and flood forecasts','https://cwc.gov.in/'],['INCOIS · Tsunami and ocean alerts','https://incois.gov.in/'],['GSI · Landslide information','https://www.gsi.gov.in/'],['Forest Survey of India · Fire alerts','https://fsi.nic.in/'],['National Centre for Seismology · Earthquakes','https://seismo.gov.in/']];
     return `${pageHeading('Disaster Monitoring','Multi-hazard alerts · earthquakes · floods · fires · ocean hazards · droughts',`<button class="primary-btn" id="refreshHazards">↻ Refresh all hazards</button>`)}
       ${officialWarningStatusNotice()}<section class="content-card" style="margin-top:14px"><h2>INDIA OFFICIAL WARNING NETWORK · SOURCE COVERAGE</h2><p>FORECASTRA relays official bulletins; it is not the issuing authority. The national SACHET CAP system is designed to disseminate multi-hazard alerts from participating government agencies.</p><div class="list-row"><span>NDMA SACHET · ALL-INDIA CAP</span><strong>${state.indiaWarningMeta?.ok?'FEED CHECK SUCCEEDED':state.indiaWarningMeta?.error?'FEED CHECK FAILED':'NOT YET VERIFIED'}</strong></div><div class="list-row"><span>IMD · CYCLONE, SEVERE WEATHER, HEAT / COLD</span><strong>VIA SACHET CAP · DIRECT FEED NOT SEPARATELY VERIFIED</strong></div><div class="list-row"><span>CWC · RIVER FLOOD FORECASTS</span><strong>VIA SACHET CAP · DIRECT FEED NOT SEPARATELY VERIFIED</strong></div><div class="list-row"><span>INCOIS · TSUNAMI / OCEAN WARNINGS</span><strong>VIA SACHET CAP · DIRECT FEED NOT SEPARATELY VERIFIED</strong></div><div class="list-row"><span>DGRE · AVALANCHE / SNOW HAZARDS</span><strong>VIA SACHET CAP · DIRECT FEED NOT SEPARATELY VERIFIED</strong></div><div class="list-row"><span>FSI · FOREST FIRE</span><strong>VIA SACHET CAP · DIRECT FEED NOT SEPARATELY VERIFIED</strong></div><div class="list-row"><span>GSI / NCS · LANDSLIDE / EARTHQUAKE</span><strong>OFFICIAL PORTALS LINKED · LIVE FEEDS NOT CONNECTED</strong></div><p class="metric-foot">An agency listed in SACHET's national system is not proof that its feed is currently returning alerts to FORECASTRA. Each source must pass an independent retrieval and freshness check before being marked connected.</p></section><section class="content-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h2>OFFICIAL WARNING MESSAGES · ORIGINAL TEXT</h2><p>Original CAP messages, source sender, affected area, issue time and validity where supplied.</p></div><button class="secondary-btn" id="refreshOfficialHazards">↻ Refresh official messages</button></div><div id="officialHazardMessages">${officialHazardMessagesMarkup()}</div></section><div class="info-strip warning-strip">Global event records, satellite detections and model forecasts are not official local warning notifications or evacuation instructions. Missing data does not mean there is no danger. Follow the issuing authority.</div>
-      <div class="cyclone-hero"><div><div class="eyebrow">FORECASTRA · MULTI-HAZARD INTELLIGENCE</div><h2>ALL-HAZARD SITUATIONAL AWARENESS</h2><p>Current event records, source status and last-known offline cache.</p></div><div class="cyclone-updated"><span class="status-pill ${state.hazardOffline?'off':'warn'}" id="hazardStatus">${state.hazardOffline?'OFFLINE CACHE':state.hazardFetchedAt?'DATA CACHED':'AWAITING REFRESH'}</span><small>Last successful refresh</small><strong>${state.hazardFetchedAt?escapeHTML(new Date(state.hazardFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not available'}</strong></div></div>
+      <div class="cyclone-hero"><div><div class="eyebrow">FORECASTRA · MULTI-HAZARD INTELLIGENCE</div><h2>ALL-HAZARD SITUATIONAL AWARENESS</h2><p>Current event records, source status and last-known offline cache.</p></div><div class="cyclone-updated"><span class="status-pill ${state.hazardOffline?'off':'warn'}" id="hazardStatus">${state.hazardOffline?'OFFLINE CACHE':state.hazardFetchedAt?'DATA CACHED':'AWAITING REFRESH'}</span><small>Last successful refresh</small><strong>${state.hazardFetchedAt?escapeHTML(new Date(state.hazardFetchedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})):'Not available'}</strong></div></div>
       <div class="metric-grid cyclone-metrics">${metric('ALL EVENTS',records.length,'','Selected date range')}${metric('EARTHQUAKES',counts.Earthquake||0,'','USGS observed events')}${metric('FLOOD EVENTS',counts.Flood||0,'','GDACS records')}${metric('WILDFIRES',counts.Wildfire||0,'','GDACS records')}</div>
       <div class="content-card cyclone-toolbar"><div class="cyclone-dates"><label>From <input type="date" id="hazardFrom" value="${state.hazardFrom||dateAgo(30)}"></label><label>To <input type="date" id="hazardTo" value="${state.hazardTo||isoDate(new Date())}"></label><button class="secondary-btn" id="loadHazardHistory">Load date range</button></div><span class="text-muted">Up to 10 years per query</span></div>
       <div class="two-col cyclone-grid"><div class="content-card"><div class="cyclone-section-head"><h3>GLOBAL MULTI-HAZARD EVENT REGISTER</h3><span id="hazardRecordCount">${records.length} records</span></div><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>EVENT / SOURCE</th><th>LEVEL / MAGNITUDE</th><th>AREA</th><th>EVENT TIME (IST)</th><th>DETAILS</th></tr></thead><tbody id="hazardRows">${rows||'<tr><td colspan="5" class="empty-cell">Select Refresh all hazards to retrieve records.</td></tr>'}</tbody></table></div></div>
@@ -2621,7 +2621,7 @@ ${weatherInsightsMarkup('overview')}
   }
   function renderHazardRows(){
     const rows=$('hazardRows');if(!rows)return;const records=state.hazardRecords||[];
-    rows.innerHTML=records.length?records.map(r=>'<tr><td><strong>'+escapeHTML(r.title)+'</strong><div class="cyclone-row-sub">'+escapeHTML(r.source)+' · '+escapeHTML(r.hazard)+(r.cachedSnapshot?' · CACHED SNAPSHOT · last seen '+escapeHTML(r.lastSeenAt||'time not supplied'):'')+'</div></td><td>'+escapeHTML(r.severity||'Not specified')+'</td><td>'+escapeHTML(r.area||'Not specified')+'</td><td>'+(r.issuedAt?escapeHTML(new Date(r.issuedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not supplied')+'</td><td><a class="text-link" href="'+escapeHTML(r.url)+'" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>').join(''):'<tr><td colspan="5" class="empty-cell">No events returned for this period. This does not establish that no hazard exists.</td></tr>';
+    rows.innerHTML=records.length?records.map(r=>'<tr><td><strong>'+escapeHTML(r.title)+'</strong><div class="cyclone-row-sub">'+escapeHTML(r.source)+' · '+escapeHTML(r.hazard)+(r.cachedSnapshot?' · CACHED SNAPSHOT · last seen '+escapeHTML(r.lastSeenAt||'time not supplied'):'')+'</div></td><td>'+escapeHTML(r.severity||'Not specified')+'</td><td>'+escapeHTML(r.area||'Not specified')+'</td><td>'+(r.issuedAt?escapeHTML(new Date(r.issuedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})):'Not supplied')+'</td><td><a class="text-link" href="'+escapeHTML(r.url)+'" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>').join(''):'<tr><td colspan="5" class="empty-cell">No events returned for this period. This does not establish that no hazard exists.</td></tr>';
     const count=$('hazardRecordCount');if(count)count.textContent=records.length+' records';
   }
   function restoreHazardCache(){try{const c=JSON.parse(localStorage.getItem('forecastraHazardCache')||'null');if(c?.records){state.hazardRecords=c.records;state.hazardSources=c.sources||[];state.hazardFetchedAt=c.fetchedAt;state.hazardOffline=true;}}catch{}}
@@ -2885,7 +2885,7 @@ ${weatherInsightsMarkup('overview')}
     const data=state.airQuality,current=data?.current||{};
     const aqi=Number(current.us_aqi);
     const band=!Number.isFinite(aqi)?'Unavailable':aqi<=50?'Good':aqi<=100?'Moderate':aqi<=150?'Unhealthy for sensitive groups':aqi<=200?'Unhealthy':aqi<=300?'Very unhealthy':'Hazardous';
-    const status=state.airQualityError?'Model estimate unavailable for this location.':data?'Retrieved '+new Date(state.airQualityFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST · valid '+(current.time||'time not supplied'):'Loading current model estimate…';
+    const status=state.airQualityError?'Model estimate unavailable for this location.':data?'Retrieved '+new Date(state.airQualityFetchedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})+' IST · valid '+(current.time||'time not supplied'):'Loading current model estimate…';
     return '<section class="archive-section"><div class="archive-section-heading"><div><div class="archive-eyebrow">CURRENT LOCATION · CAMS MODEL</div><h2>Live air-quality estimate</h2><p>Modelled pollutant concentrations and US AQI for the selected coordinate; not a CPCB ground-monitor reading.</p></div><button class="secondary-btn" id="refreshAirQuality" type="button">↻ Refresh estimate</button></div><div class="info-strip" id="airQualityStatus">'+escapeHTML(status)+'</div><div class="metric-grid" id="airQualityMetrics">'+metric('US AQI',Number.isFinite(aqi)?String(Math.round(aqi)):'—','',band+' · model estimate')+metric('PM2.5',num(current.pm2_5),'µg/m³','Fine particulate matter')+metric('PM10',num(current.pm10),'µg/m³','Coarse particulate matter')+metric('OZONE',num(current.ozone),'µg/m³','O₃ model concentration')+metric('NITROGEN DIOXIDE',num(current.nitrogen_dioxide),'µg/m³','NO₂ model concentration')+metric('SULPHUR DIOXIDE',num(current.sulphur_dioxide),'µg/m³','SO₂ model concentration')+'</div><div class="chart-box"><canvas id="airQualityHourlyChart" aria-label="Hourly modelled PM2.5 and PM10 forecast"></canvas></div><p class="metric-foot">Source: Open-Meteo Air Quality API · Copernicus CAMS global model for this region. US AQI scale is displayed explicitly; this is not the Indian CPCB AQI. Model grid resolution and forecast availability vary by region.</p></section>';
   }
 
@@ -3418,18 +3418,18 @@ ${weatherInsightsMarkup('overview')}
       metric('NEEDS ACCESS / IMPORT',String(registered+auth),'','Credentials, processing or ingestion pending');
     const population=$('datasetPopulationSummary');
     if(population)population.innerHTML=
-      metric('WORLDPOP RING RECORDS',Number(state.datasetExposureCount||0).toLocaleString('en-IN'),'rows','20 Tamil Nadu reference centres · 2015–2030')+
+      metric('WORLDPOP RING RECORDS',Number(state.datasetExposureCount||0).toLocaleString(languageLocale()),'rows','20 Tamil Nadu reference centres · 2015–2030')+
       metric('REFERENCE CENTRES','20','','Approximate city-centre coordinates')+
       metric('RADIAL BANDS','4','','0–1, 1–3, 3–5 and 5–10 km')+
       metric('TIME SERIES','16','years','2015–2026 estimates · 2027–2030 projections');
     const soilSummary=$('soilGridsSummary');
     if(soilSummary)soilSummary.innerHTML=
-      metric('SOIL PROPERTY RECORDS',Number(state.soilGridsSampleCount||0).toLocaleString('en-IN'),'rows','SoilGrids 250 m reference samples')+
+      metric('SOIL PROPERTY RECORDS',Number(state.soilGridsSampleCount||0).toLocaleString(languageLocale()),'rows','SoilGrids 250 m reference samples')+
       metric('REFERENCE LOCATIONS','5','','Chennai, Coimbatore, Madurai, Tiruchirappalli, Cuddalore')+
       metric('PROPERTY LAYERS','13','','Texture, bulk density, pH, carbon and water-retention proxies')+
       metric('DEPTH INTERVALS','6','','0–5 cm to 100–200 cm');
     const status=$('datasetRegistryStatus');
-    if(status)status.textContent=state.datasetCatalogError?'Catalogue refresh failed: '+state.datasetCatalogError:'Registry loaded · '+all.length+' registered sources · '+Number(state.datasetExposureCount||0).toLocaleString('en-IN')+' population records';
+    if(status)status.textContent=state.datasetCatalogError?'Catalogue refresh failed: '+state.datasetCatalogError:'Registry loaded · '+all.length+' registered sources · '+Number(state.datasetExposureCount||0).toLocaleString(languageLocale())+' population records';
   }
   async function loadDatasetRegistry() {
     const target=$('datasetRegistryRows');
@@ -3481,7 +3481,7 @@ ${weatherInsightsMarkup('overview')}
       const count=Number(item.inserted_or_updated||item.rows_upserted||0);
       const points=Number(item.reference_points_completed||0);
       const failed=Array.isArray(item.failed_points)?item.failed_points.length:0;
-      const message='SoilGrids import finished: '+count.toLocaleString('en-IN')+' values upserted · '+points+' locations completed · '+failed+' failed.';
+      const message='SoilGrids import finished: '+count.toLocaleString(languageLocale())+' values upserted · '+points+' locations completed · '+failed+' failed.';
       if(status)status.textContent=message+' 250 m modelled samples are not field measurements.';
       statusToast(message,failed>0||item.status==='partial');
       await loadDatasetRegistry();
@@ -3515,7 +3515,7 @@ ${weatherInsightsMarkup('overview')}
       const count=Number(item.inserted_or_updated||item.rows_upserted||0);
       const years=Array.isArray(item.years_succeeded)?item.years_succeeded.length:16;
       const failed=Array.isArray(item.years_failed)?item.years_failed.length:0;
-      const message='WorldPop import completed: '+count.toLocaleString('en-IN')+' records upserted · '+years+' years completed · '+failed+' years failed.';
+      const message='WorldPop import completed: '+count.toLocaleString(languageLocale())+' records upserted · '+years+' years completed · '+failed+' years failed.';
       if(status)status.textContent=message+(failed?' Some source years need a retry.':' All requested years were returned.');
       statusToast(message,failed>0||item.status==='partial');
       await loadDatasetRegistry();
@@ -3606,7 +3606,7 @@ ${weatherInsightsMarkup('overview')}
   }
   function officialWarningStatusNotice() {
     const meta=state.indiaWarningMeta||{},tamil=state.tamilWarningMeta||{};
-    const checked=meta.checkedAt?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(meta.checkedAt)):'Not checked in this session';
+    const checked=meta.checkedAt?new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(meta.checkedAt)):'Not checked in this session';
     const processed=Number.isFinite(Number(meta.recordsUpserted))?' · '+Number(meta.recordsUpserted)+' bulletins processed in last check':'';
     const nationalState=meta.error?'All-India feed check failed':meta.stale?'All-India feed stale; saved records retained':meta.ok?'All-India CAP checked '+checked+processed:'All-India feed not yet verified';
     const tamilState=tamil.error?'Tamil Nadu feed check failed':tamil.ok?'Tamil Nadu CAP feed checked':'Tamil Nadu feed not yet verified';
@@ -3864,7 +3864,7 @@ ${weatherInsightsMarkup('overview')}
 
   function officialHazardMessagesMarkup() {
     const items=state.officialAlerts||[];
-    const time=value=>value?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'Not supplied';
+    const time=value=>value?new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'Not supplied';
     if(!items.length)return '<div class="coverage">No saved CAP messages are available. This does not mean no official warning exists. Check the issuing authority directly.</div>';
     return items.map(item=>{
       const status=item.status==='active'?'ACTIVE · EXPIRY VERIFIED':item.status==='expired'?'EXPIRED · HISTORICAL':item.status==='cancelled'?'CANCELLED BY ISSUER':'VALIDITY UNKNOWN';
@@ -3920,7 +3920,7 @@ ${weatherInsightsMarkup('overview')}
       const message=item.original_message||item.headline||'Original issuer message not supplied';
       const capLink=item.source_url&&/^https:\/\/sachet\.ndma\.gov\.in\//.test(item.source_url)?item.source_url:'https://sachet.ndma.gov.in/';
       const authority=officialAuthorityPortal(item);
-      const time=value=>value?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'Not supplied';
+      const time=value=>value?new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'Not supplied';
       const issuer=item.source_sender||item.source_agency||'NDMA SACHET';
       return '<article class="forecast-official-card"><div class="forecast-official-meta"><strong>'+escapeHTML(item.hazard_type||item.event_name||'Official warning')+'</strong><span>ACTIVE · EXPIRY VERIFIED · '+escapeHTML(item.severity||'Severity not specified')+'</span></div><p class="forecast-official-message">'+escapeHTML(message)+'</p>'+(item.original_description?'<p>'+escapeHTML(item.original_description)+'</p>':'')+(item.original_instruction?'<p class="forecast-official-instruction"><strong>ISSUER INSTRUCTION:</strong> '+escapeHTML(item.original_instruction)+'</p>':'')+'<div class="forecast-official-details"><span>Issuing agency: '+escapeHTML(issuer)+'</span><span>Area: '+escapeHTML(item.affected_area||'Not specified')+'</span><span>Issued: '+escapeHTML(time(item.source_sent_at||item.issued_at))+'</span><span>Expires: '+escapeHTML(time(item.expires_at))+'</span></div><div class="official-warning-links"><a href="'+escapeHTML(capLink)+'" target="_blank" rel="noopener noreferrer">Original CAP bulletin · NDMA SACHET ↗</a>'+(authority?' · <a href="'+escapeHTML(authority.url)+'" target="_blank" rel="noopener noreferrer">Issuing authority portal · '+escapeHTML(authority.name)+' ↗</a>':'')+'</div></article>';
     }).join('');
@@ -3948,7 +3948,7 @@ ${weatherInsightsMarkup('overview')}
     const body='<div class="coverage">FORECASTRA keeps original source labels and distinguishes official bulletins, global event feeds and model-based forecast watches. This app is an information and research aid, not an emergency warning authority.</div>';
     const dismissed=dismissedNotificationKeys();
     const official=(state.officialAlerts||[]).filter(item=>!dismissed.has(notificationRecordKey(item)));
-    const formatTime=value=>value?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'Not supplied by issuer';
+    const formatTime=value=>value?new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'Not supplied by issuer';
     const officialCards=official.length?official.map(item=>{
       const statusLabel=item.status==='active'?'ACTIVE · EXPIRY VERIFIED':item.status==='expired'?'EXPIRED · HISTORICAL':item.status==='cancelled'?'CANCELLED BY ISSUER':'VALIDITY UNKNOWN';
       const message=item.original_message||item.headline||'Original message not supplied by the source';
@@ -4490,7 +4490,7 @@ ${weatherInsightsMarkup('overview')}
       return;
     }
 
-    const checkedAt = new Date().toLocaleString('en-IN', {timeZone:'Asia/Kolkata', dateStyle:'medium', timeStyle:'medium'});
+    const checkedAt = new Date().toLocaleString(languageLocale(), {timeZone:'Asia/Kolkata', dateStyle:'medium', timeStyle:'medium'});
     setThermalMapStatus('Requesting ' + product.title.toLowerCase() + ' imagery from NASA GIBS…');
     setThermalMapContext(productDate);
     if (state.thermalOverlay) {
@@ -4585,9 +4585,9 @@ ${weatherInsightsMarkup('overview')}
       data:rows.map(row=>row.relative_sea_level_mm===null?null:Number(row.relative_sea_level_mm)),
       borderColor:'#45b9d6',pointRadius:0,tension:0
     }],{scales:{y:{title:{display:true,text:'Relative sea level (mm RLR)'}},x:{ticks:{maxTicksLimit:10}}}});
-    status.textContent='PSMSL station 205 · Chennai · '+rows.length.toLocaleString('en-IN')+
-      ' month rows · '+numeric.length.toLocaleString('en-IN')+' numeric · '+
-      missing.toLocaleString('en-IN')+' missing (shown as gaps) · '+flagged+
+    status.textContent='PSMSL station 205 · Chennai · '+rows.length.toLocaleString(languageLocale())+
+      ' month rows · '+numeric.length.toLocaleString(languageLocale())+' numeric · '+
+      missing.toLocaleString(languageLocale())+' missing (shown as gaps) · '+flagged+
       ' attention-flagged rows · 1916-01 to 2023-11 · reported completeness about 63%.';
   }
 
@@ -4640,7 +4640,7 @@ ${weatherInsightsMarkup('overview')}
     const tideFreshnessLabel=tideGauge.freshness==='recent'?'LATEST REPORT ≤ 1 HOUR':tideGauge.freshness==='delayed'?'LATEST REPORT 1–6 HOURS OLD':tideGauge.freshness==='stale'?'LATEST REPORT > 6 HOURS OLD':'FRESHNESS NOT VERIFIED';
     const dailyRows=(daily.time||[]).map((day,i)=>'<tr><td>'+escapeHTML(day)+'</td><td>'+num(daily.wave_height_max?.[i])+' m</td><td>'+num(daily.wind_wave_height_max?.[i])+' m</td><td>'+num(daily.swell_wave_height_max?.[i])+' m</td><td>'+num(daily.wave_period_max?.[i])+' s</td></tr>').join('');
     const officialStatus=official?.tsunami?.status;
-    const officialChecked=official?.checkedAt?new Date(official.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'No successful check recorded';
+    const officialChecked=official?.checkedAt?new Date(official.checkedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'}):'No successful check recorded';
     const officialReason=official?.tsunami?.excerpt?escapeHTML(official.tsunami.excerpt):'The INCOIS page could not be retrieved or its current status could not be reliably identified.';
     const tsunamiCard=officialStatus==='no_tsunami'
       ? '<div class="info-strip warning-strip"><strong>INCOIS PAGE SNAPSHOT · NO TSUNAMI-RELATED TEXT DETECTED IN THIS FETCH</strong><br>Last checked: '+escapeHTML(officialChecked)+' IST. This describes only the fetched page text, not the current hazard state. It is not proof that no tsunami exists, not a location-specific assessment and never a safety clearance. Recheck INCOIS directly for current bulletins and instructions.</div>'
@@ -4654,10 +4654,10 @@ ${weatherInsightsMarkup('overview')}
       : '<p class="data-note">Station directory could not be read in this refresh. No bottom-pressure measurements are fabricated.</p>';
     const quakes=state.oceanQuakes||[];
     const quakeList=quakes.length
-      ? '<div class="coverage">'+quakes.map(q=>'<div class="hazard-row"><span><strong>M '+escapeHTML(q.mag??'—')+'</strong> · '+escapeHTML(q.place||'Location unavailable')+'<br><small>'+escapeHTML(new Date(q.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+' IST · '+escapeHTML(q.distanceKm)+' km from selected point</small></span><a class="text-link" href="'+escapeHTML(q.url)+'" target="_blank" rel="noopener noreferrer">USGS ↗</a></div>').join('')+'</div>'
+      ? '<div class="coverage">'+quakes.map(q=>'<div class="hazard-row"><span><strong>M '+escapeHTML(q.mag??'—')+'</strong> · '+escapeHTML(q.place||'Location unavailable')+'<br><small>'+escapeHTML(new Date(q.time).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'}))+' IST · '+escapeHTML(q.distanceKm)+' km from selected point</small></span><a class="text-link" href="'+escapeHTML(q.url)+'" target="_blank" rel="noopener noreferrer">USGS ↗</a></div>').join('')+'</div>'
       : '<p class="data-note">No nearby events were returned in the current 24-hour USGS feed, or the feed could not be read. This does not establish tsunami safety.</p>';
     return `${pageHeading('Ocean & Tsunami Intelligence','Ocean observations, marine forecasts, tide estimates, seismic context and official tsunami-status checks', '<button class="primary-btn" id="refreshOcean">↻ Refresh all ocean data</button>')}
-      <div class="cyclone-hero"><div><div class="eyebrow">FORECASTRA · INDIAN OCEAN OBSERVATION</div><h2>OCEAN & TSUNAMI MONITOR</h2><p>Selected point: ${escapeHTML(state.location.name)} · ${state.location.lat.toFixed(3)}, ${state.location.lon.toFixed(3)} · All feeds shown with source and observation type.</p></div><div class="cyclone-updated"><span class="status-pill ${o?'on':'off'}">${status}</span><small>Last marine update</small><strong>${state.oceanFetchedAt?escapeHTML(new Date(state.oceanFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not available'}</strong></div></div>
+      <div class="cyclone-hero"><div><div class="eyebrow">FORECASTRA · INDIAN OCEAN OBSERVATION</div><h2>OCEAN & TSUNAMI MONITOR</h2><p>Selected point: ${escapeHTML(state.location.name)} · ${state.location.lat.toFixed(3)}, ${state.location.lon.toFixed(3)} · All feeds shown with source and observation type.</p></div><div class="cyclone-updated"><span class="status-pill ${o?'on':'off'}">${status}</span><small>Last marine update</small><strong>${state.oceanFetchedAt?escapeHTML(new Date(state.oceanFetchedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})):'Not available'}</strong></div></div>
       ${coastalSafetyNotice()}
       ${officialWarningStatusNotice()}
       <section class="content-card"><div class="cyclone-section-head"><h3>OFFICIAL TSUNAMI WARNING STATUS · INCOIS</h3><a class="text-link" href="https://tsunami.incois.gov.in/TEWS/" target="_blank" rel="noopener noreferrer">Open official INCOIS bulletin ↗</a></div>${tsunamiCard}
@@ -4753,12 +4753,12 @@ ${weatherInsightsMarkup('overview')}
       const grid=rows[0];
       const latestRun=rows.map(row=>row.source_run_at).filter(Boolean).sort().at(-1)||'unknown';
       const kinds=new Set(rows.map(row=>row.record_kind));
-      status.textContent=rows.length.toLocaleString('en-IN')+' stored hourly values · '+validTimes.length+' timestamps · '+
+      status.textContent=rows.length.toLocaleString(languageLocale())+' stored hourly values · '+validTimes.length+' timestamps · '+
         (kinds.has('recent_model_archive')?'recent archive':'')+
         (kinds.has('recent_model_archive')&&kinds.has('forecast')?' + ':'')+
         (kinds.has('forecast')?'forecast':'')+
         ' · selected sea-grid '+Number(grid.latitude).toFixed(4)+', '+Number(grid.longitude).toFixed(4)+
-        ' · retrieved '+(latestRun==='unknown'?'unknown':new Date(latestRun).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+' IST.';
+        ' · retrieved '+(latestRun==='unknown'?'unknown':new Date(latestRun).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'}))+' IST.';
     }catch(error){
       status.innerHTML='<span class="warning-text">Stored marine model series could not be loaded: '+escapeHTML(error?.message||String(error))+'</span>';
     }
@@ -4933,9 +4933,9 @@ ${weatherInsightsMarkup('overview')}
         });
       }
       sources.innerHTML='<h3>FEED CONNECTIVITY</h3><div class="intel-list">'+feed.map(source=>'<div><strong>'+escapeHTML(source.name)+'</strong><span>'+(source.ok?'Retrieved successfully':'Unavailable')+(source.error?' · '+escapeHTML(source.error):'')+'</span></div>').join('')+'</div>';
-      const rows=records.slice(0,100).map(record=>'<tr><td>'+escapeHTML(record.title||record.hazard||'Event')+'</td><td>'+escapeHTML(record.hazard||'—')+'</td><td>'+escapeHTML(record.source||'—')+'</td><td>'+escapeHTML(record.severity||'Not supplied')+'</td><td>'+escapeHTML(record.area||'Not supplied')+'</td><td>'+(record.issuedAt?escapeHTML(new Date(record.issuedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})):'Not supplied')+'</td><td><a class="text-link" href="'+escapeHTML(record.url||'https://www.gdacs.org/')+'" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>').join('');
+      const rows=records.slice(0,100).map(record=>'<tr><td>'+escapeHTML(record.title||record.hazard||'Event')+'</td><td>'+escapeHTML(record.hazard||'—')+'</td><td>'+escapeHTML(record.source||'—')+'</td><td>'+escapeHTML(record.severity||'Not supplied')+'</td><td>'+escapeHTML(record.area||'Not supplied')+'</td><td>'+(record.issuedAt?escapeHTML(new Date(record.issuedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})):'Not supplied')+'</td><td><a class="text-link" href="'+escapeHTML(record.url||'https://www.gdacs.org/')+'" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>').join('');
       table.innerHTML='<section class="content-card"><h3>EVENT REGISTER · FIRST 100</h3><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>EVENT</th><th>HAZARD</th><th>SOURCE</th><th>SEVERITY</th><th>AREA</th><th>TIME · IST</th><th>LINK</th></tr></thead><tbody>'+(rows||'<tr><td colspan="7" class="empty-cell">No records returned in this window. This is not an all-clear.</td></tr>')+'</tbody></table></div></section>';
-      status.textContent='Event register retrieved '+(data.from||'')+' to '+(data.to||'')+' · '+(data.persistence?.status==='saved'?(data.persistence.saved+' records archived in Supabase'):'archive status: '+(data.persistence?.status||'not reported'))+' · checked '+new Date(data.fetchedAt||Date.now()).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.';
+      status.textContent='Event register retrieved '+(data.from||'')+' to '+(data.to||'')+' · '+(data.persistence?.status==='saved'?(data.persistence.saved+' records archived in Supabase'):'archive status: '+(data.persistence?.status||'not reported'))+' · checked '+new Date(data.fetchedAt||Date.now()).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})+' IST.';
     }catch(error){status.innerHTML='<span class="warning-text">Event intelligence unavailable: '+escapeHTML(error?.message||String(error))+'</span>';}
   }
 
@@ -5001,7 +5001,7 @@ ${weatherInsightsMarkup('overview')}
       const newest=usableFrames.length-1;
       select.innerHTML=usableFrames.map((frame,index)=>
         '<option value="'+index+'" '+(index===newest?'selected':'')+'>'+
-        escapeHTML(new Date(frame.time*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+' IST</option>'
+        escapeHTML(new Date(frame.time*1000).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'}))+' IST</option>'
       ).join('');
       if(state.radarOverlay){try{state.radarOverlay.remove();}catch(_){}state.radarOverlay=null;}
       const map=intelMapCreate('weatherRadarMap',[state.location.lat,state.location.lon],6);
@@ -5028,7 +5028,7 @@ ${weatherInsightsMarkup('overview')}
         overlay.on('load',()=>{
           if(state.radarOverlay!==overlay)return;
           if(tilesLoaded>0&&tilesFailed===0){
-            status.textContent=(usedArchive?'Archived radar imagery loaded':'Live radar imagery loaded')+' · '+tilesLoaded+' map tiles · '+new Date(frame.time*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST.';
+            status.textContent=(usedArchive?'Archived radar imagery loaded':'Live radar imagery loaded')+' · '+tilesLoaded+' map tiles · '+new Date(frame.time*1000).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST.';
           }else if(tilesLoaded>0){
             status.textContent='Partial radar image · '+tilesLoaded+' tiles loaded and '+tilesFailed+' failed. Coverage may be incomplete.';
           }else if(tilesFailed>0){
@@ -5040,7 +5040,7 @@ ${weatherInsightsMarkup('overview')}
         overlay.addTo(map);
         state.radarOverlay=overlay;
         window.requestAnimationFrame(()=>map.invalidateSize({pan:false,debounceMoveend:true}));
-        if(time)time.textContent=new Date(frame.time*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST';
+        if(time)time.textContent=new Date(frame.time*1000).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})+' IST';
         status.textContent=(usedArchive?'Using the recent Supabase radar-frame archive':'Frame selected')+' · requesting image tiles…';
       };
       select.addEventListener('change',apply);
@@ -5103,7 +5103,7 @@ ${weatherInsightsMarkup('overview')}
         const failure=failures.find(item=>item.startsWith(model.name));
         return '<div><strong>'+escapeHTML(model.name)+'</strong><span>'+(returned?'Temperature '+(returned.members?.temperature||0)+' · precipitation '+(returned.members?.precipitation||0)+' · wind '+(returned.members?.wind||0)+' members':escapeHTML(failure||'Unavailable'))+'</span></div>';
       }).join('')+'</div></section>';
-      status.textContent='Retrieved '+success.length+' of '+models.length+' ensemble-model feeds · '+(archive?.persistence?.modelsSaved||0)+' model runs archived in Supabase · '+new Date(archive?.retrievedAt||Date.now()).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.'+(failures.length?' Some feeds were unavailable.':'');
+      status.textContent='Retrieved '+success.length+' of '+models.length+' ensemble-model feeds · '+(archive?.persistence?.modelsSaved||0)+' model runs archived in Supabase · '+new Date(archive?.retrievedAt||Date.now()).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})+' IST.'+(failures.length?' Some feeds were unavailable.':'');
     }catch(error){
       state.ensembleData=[];
       status.innerHTML='<span class="warning-text">Ensemble request failed: '+escapeHTML(error?.message||String(error))+'</span>';
@@ -5144,12 +5144,12 @@ ${weatherInsightsMarkup('overview')}
     state.liveMetar=results.find(item=>item.station.id==='VOMM')?.data||null;
     const responding=results.filter(item=>!item.error).length;
     const reports=results.filter(item=>item.data?.report).length;
-    status.textContent=responding+' / '+stations.length+' station endpoints responded · '+reports+' current reports returned · checked '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST.';
+    status.textContent=responding+' / '+stations.length+' station endpoints responded · '+reports+' current reports returned · checked '+new Date().toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})+' IST.';
     grid.innerHTML=results.map(item=>{
       const station=item.station,report=item.data?.report;
       if(item.error)return '<article class="content-card"><div class="intel-status-row"><h3>'+escapeHTML(station.name)+'</h3><span class="status-pill off">UNAVAILABLE</span></div><p class="metric-foot">Station '+station.id+'</p><p class="warning-text">'+escapeHTML(item.error)+'</p></article>';
       if(!report)return '<article class="content-card"><div class="intel-status-row"><h3>'+escapeHTML(station.name)+'</h3><span class="status-pill warn">NO RECENT REPORT</span></div><p class="metric-foot">Station '+station.id+' · endpoint responded</p><p class="metric-foot">'+escapeHTML(item.data?.note||'No report was returned in the provider time window. This is not an all-clear.')+'</p></article>';
-      const observed=report.observedAt?new Date(report.observedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Time not supplied';
+      const observed=report.observedAt?new Date(report.observedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'}):'Time not supplied';
       return '<article class="content-card"><div class="intel-status-row"><h3>'+escapeHTML(station.name)+'</h3><span class="status-pill">'+escapeHTML(station.id)+'</span></div>'+
         '<div class="metric-grid">'+
         '<div><span class="metric-label">AIR TEMPERATURE</span><strong>'+escapeHTML(num(report.temperatureC))+' °C</strong></div>'+
@@ -5183,8 +5183,8 @@ ${weatherInsightsMarkup('overview')}
       const eventRows=unlocated.slice(0,100).map(event=>'<tr><td>'+escapeHTML(event.location||event.districts||'Unspecified')+'</td><td>'+escapeHTML(event.state||'—')+'</td><td>'+escapeHTML(event.start_date||'—')+'</td><td>'+escapeHTML(event.main_cause||'—')+'</td><td>'+escapeHTML(event.severity||'Not supplied')+'</td><td>'+escapeHTML(event.event_source||'—')+'</td></tr>').join('');
       const areaRows=area.slice(0,100).map(row=>'<tr><td>'+escapeHTML(row.Dist_Name||'—')+'</td><td>'+escapeHTML(row.Corrected_Percent_Flooded_Area??row.Percent_Flooded_Area??'—')+'</td><td>'+escapeHTML(row.Permanant_Water??'—')+'</td><td>'+escapeHTML(row.import_source||'—')+'</td></tr>').join('');
       const impactRows=impact.slice(0,100).map(row=>'<tr><td>'+escapeHTML(row.Dist_Name||'—')+'</td><td>'+escapeHTML(row.Population??'—')+'</td><td>'+escapeHTML(row.Human_fatality??'—')+'</td><td>'+escapeHTML(row.Human_injured??'—')+'</td><td>'+escapeHTML(row.Mean_Flood_Duration??'—')+'</td></tr>').join('');
-      table.innerHTML='<section class="content-card"><h3>HISTORICAL FLOOD INVENTORY · UN-GEOCODED ROWS</h3><p class="metric-foot">First 100 of '+Number(data.ungeocodedCount||unlocated.length).toLocaleString('en-IN')+' records. A table row is not assigned a map location when coordinates are missing.</p><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>LOCATION</th><th>STATE</th><th>START</th><th>CAUSE</th><th>SEVERITY</th><th>SOURCE</th></tr></thead><tbody>'+(eventRows||'<tr><td colspan="6" class="empty-cell">No un-geocoded records were returned.</td></tr>')+'</tbody></table></div></section><div class="two-col" style="margin-top:14px"><section class="content-card"><h3>DISTRICT FLOODED-AREA SUMMARIES</h3><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>DISTRICT</th><th>AREA %</th><th>PERMANENT WATER</th><th>SOURCE</th></tr></thead><tbody>'+areaRows+'</tbody></table></div></section><section class="content-card"><h3>DISTRICT IMPACT SUMMARIES</h3><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>DISTRICT</th><th>POPULATION</th><th>FATALITIES</th><th>INJURED</th><th>MEAN DURATION</th></tr></thead><tbody>'+impactRows+'</tbody></table></div></section></div>';
-      status.textContent=(data.note||'Historical flood inventory loaded.')+' · '+Number(data.inventoryCount||unlocated.length+events.length).toLocaleString('en-IN')+' inventory records.';
+      table.innerHTML='<section class="content-card"><h3>HISTORICAL FLOOD INVENTORY · UN-GEOCODED ROWS</h3><p class="metric-foot">First 100 of '+Number(data.ungeocodedCount||unlocated.length).toLocaleString(languageLocale())+' records. A table row is not assigned a map location when coordinates are missing.</p><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>LOCATION</th><th>STATE</th><th>START</th><th>CAUSE</th><th>SEVERITY</th><th>SOURCE</th></tr></thead><tbody>'+(eventRows||'<tr><td colspan="6" class="empty-cell">No un-geocoded records were returned.</td></tr>')+'</tbody></table></div></section><div class="two-col" style="margin-top:14px"><section class="content-card"><h3>DISTRICT FLOODED-AREA SUMMARIES</h3><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>DISTRICT</th><th>AREA %</th><th>PERMANENT WATER</th><th>SOURCE</th></tr></thead><tbody>'+areaRows+'</tbody></table></div></section><section class="content-card"><h3>DISTRICT IMPACT SUMMARIES</h3><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>DISTRICT</th><th>POPULATION</th><th>FATALITIES</th><th>INJURED</th><th>MEAN DURATION</th></tr></thead><tbody>'+impactRows+'</tbody></table></div></section></div>';
+      status.textContent=(data.note||'Historical flood inventory loaded.')+' · '+Number(data.inventoryCount||unlocated.length+events.length).toLocaleString(languageLocale())+' inventory records.';
     }catch(error){console.error('Flood evidence load failed',error);status.innerHTML='<span class="warning-text">Historical flood records could not load right now. Please try again in a moment.</span> <button class="small-btn" type="button" onclick="document.getElementById(\'refreshFloodMap\')?.click()">↻ Retry</button>';}
   }
   async function loadRiverIntelligence(){
@@ -5290,7 +5290,7 @@ ${weatherInsightsMarkup('overview')}
         :eventData?.error?String(eventData.error):'';
     const events=Array.isArray(eventData?.records)?eventData.records:[];
     const eventSources=Array.isArray(eventData?.sources)?eventData.sources:[];
-    const count=(value)=>Number(value||0).toLocaleString('en-IN');
+    const count=(value)=>Number(value||0).toLocaleString(languageLocale());
     metrics.innerHTML='<div class="metric-grid">'+
       metric('HISTORICAL WEATHER',count(summary.historicalWeatherRows),'rows','NASA POWER · Chennai reference point')+
       metric('RIVER LEVEL RECORDS',count(summary.riverLevelRows),'rows','Imported raw source reports')+
@@ -5313,7 +5313,7 @@ ${weatherInsightsMarkup('overview')}
     ];
     evidence.innerHTML='<h3>DATA READINESS BY COMPONENT</h3><div class="intel-list">'+ready.map(item=>'<div><strong>'+escapeHTML(item[0])+'</strong><span>'+escapeHTML(item[1])+'</span></div>').join('')+'</div><h3 style="margin-top:16px">GLOBAL FEED CONNECTIVITY</h3><div class="intel-list">'+feedRows+'</div>'+(dbError?'<p class="metric-foot">Database request failed: '+escapeHTML(dbError)+'</p>':'')+(eventError?'<p class="metric-foot">Event request failed: '+escapeHTML(eventError)+'</p>':'')+'<p class="metric-foot">No calibrated multi-hazard model is active. Evidence coverage is not a probability, impact score or all-clear.</p>';
     state.multiHazardEvidence={checkedAt:new Date().toISOString(),summary,events:events.length,sources:eventSources,eventError:eventError||null};
-    status.textContent='Evidence assembly finished '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST. Source-level failures and missing verification are shown separately.';
+    status.textContent='Evidence assembly finished '+new Date().toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})+' IST. Source-level failures and missing verification are shown separately.';
   }
 
   async function loadLandslideTerrainContext(){
@@ -5362,7 +5362,7 @@ ${weatherInsightsMarkup('overview')}
         metric('LOCAL GRID RELIEF',num(relief,1),'m','Maximum minus minimum sample')+
         metric('GRID SPACING',Math.round((dx+dy)/4),'m','Mean adjacent 3 × 3 sample spacing')+
         '</div>';
-      status.textContent='Elevation sample received '+new Date(state.landslideTerrain.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST. This is terrain context, not a susceptibility classification.';
+      status.textContent='Elevation sample received '+new Date(state.landslideTerrain.checkedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})+' IST. This is terrain context, not a susceptibility classification.';
     }catch(error){
       state.landslideTerrain={error:error?.message||String(error),checkedAt:new Date().toISOString()};
       status.innerHTML='<span class="warning-text">Local terrain sample unavailable: '+escapeHTML(error?.message||String(error))+'</span>';
@@ -5394,28 +5394,28 @@ ${weatherInsightsMarkup('overview')}
         }))
       };
       metrics.innerHTML='<div class="metric-grid">'+
-        metric('FORECAST VINTAGES',Number(summary.archivedForecastRows||0).toLocaleString('en-IN'),'rows','Stored model forecast snapshots')+
-        metric('VERIFIED PAIRS',Number(summary.verifiedForecastPairs||0).toLocaleString('en-IN'),'pairs','Time-matched independent references')+
-        metric('RIVER RECORDS',Number(summary.riverLevelRows||0).toLocaleString('en-IN'),'rows','Imported raw station records')+
-        metric('FLOOD INVENTORY',Number(summary.floodInventoryRows||0).toLocaleString('en-IN'),'rows','Historical event inventory')+
-        metric('DRAINAGE INVENTORY',Number(summary.drainageRecords||0).toLocaleString('en-IN'),'rows','Not a capacity or condition score')+
-        metric('CYCLONE TRACK POINTS',Number(summary.cycloneTrackPoints||0).toLocaleString('en-IN'),'points','IBTrACS archive rows')+
+        metric('FORECAST VINTAGES',Number(summary.archivedForecastRows||0).toLocaleString(languageLocale()),'rows','Stored model forecast snapshots')+
+        metric('VERIFIED PAIRS',Number(summary.verifiedForecastPairs||0).toLocaleString(languageLocale()),'pairs','Time-matched independent references')+
+        metric('RIVER RECORDS',Number(summary.riverLevelRows||0).toLocaleString(languageLocale()),'rows','Imported raw station records')+
+        metric('FLOOD INVENTORY',Number(summary.floodInventoryRows||0).toLocaleString(languageLocale()),'rows','Historical event inventory')+
+        metric('DRAINAGE INVENTORY',Number(summary.drainageRecords||0).toLocaleString(languageLocale()),'rows','Not a capacity or condition score')+
+        metric('CYCLONE TRACK POINTS',Number(summary.cycloneTrackPoints||0).toLocaleString(languageLocale()),'points','IBTrACS archive rows')+
         '</div>';
       const flood=quality.floodInventory||{},weather=quality.weatherObservations||{},river=quality.riverObservations||{},
         satellite=quality.satelliteObservations||{},ops=quality.sourceOperations||{};
       const qualityRows=[
-        ['Flood event coordinates',Number(flood.eventsWithSourceCoordinates||0).toLocaleString('en-IN')+' / '+Number(flood.totalEvents||0).toLocaleString('en-IN'),Number(flood.eventsWithoutSourceCoordinates||0).toLocaleString('en-IN')+' still lack source coordinates'],
+        ['Flood event coordinates',Number(flood.eventsWithSourceCoordinates||0).toLocaleString(languageLocale())+' / '+Number(flood.totalEvents||0).toLocaleString(languageLocale()),Number(flood.eventsWithoutSourceCoordinates||0).toLocaleString(languageLocale())+' still lack source coordinates'],
         ['Latest GHCN-Daily date',weather.ghcndLatestDate||'Not available','One fixed station archive; not a live station feed'],
-        ['Latest METAR observation',weather.latestMetarObservationAt?new Date(weather.latestMetarObservationAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Not available',weather.latestMetarStation||'Airport station not supplied'],
-        ['Latest river record',river.latestStoredObservationAt||'Not available',Number(river.rowsWithQualityReviewFlags||0).toLocaleString('en-IN')+' records carry review flags'],
+        ['Latest METAR observation',weather.latestMetarObservationAt?new Date(weather.latestMetarObservationAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'}):'Not available',weather.latestMetarStation||'Airport station not supplied'],
+        ['Latest river record',river.latestStoredObservationAt||'Not available',Number(river.rowsWithQualityReviewFlags||0).toLocaleString(languageLocale())+' records carry review flags'],
         ['Latest MODIS thermal scene',satellite.latestThermalObservationDate||'Not available','QC metadata must be present before current-condition interpretation'],
         ['Latest NDVI pixel date',satellite.latestNdviPixelDate||'Not available','Pixel coverage and product version remain spatial constraints'],
-        ['Official CAP alerts',Number(ops.verifiedActiveOfficialAlertRows||0).toLocaleString('en-IN')+' verified active','Only Actual records with a future expiry are counted'],
-        ['Latest radar frame fetch',ops.latestRadarFrameFetchedAt?new Date(ops.latestRadarFrameFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Not available',ops.latestRadarFrameTime||'Frame valid time not supplied'],
+        ['Official CAP alerts',Number(ops.verifiedActiveOfficialAlertRows||0).toLocaleString(languageLocale())+' verified active','Only Actual records with a future expiry are counted'],
+        ['Latest radar frame fetch',ops.latestRadarFrameFetchedAt?new Date(ops.latestRadarFrameFetchedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'}):'Not available',ops.latestRadarFrameTime||'Frame valid time not supplied'],
         ['DFSI / SoilGrids',Number(ops.dfsiRows||0)+' / '+Number(ops.soilGridsReferenceRows||0),'No source rows are currently stored']
       ];
       metrics.insertAdjacentHTML('beforeend','<section class="content-card" style="margin-top:14px"><h3>LIVE DATA QUALITY &amp; FRESHNESS</h3><p class="metric-foot">These are database coverage checks, not accuracy scores. A stored record can still be stale, flagged or unsuitable for a given analysis.</p><div class="intel-list">'+qualityRows.map(row=>'<div><strong>'+escapeHTML(row[0])+' · '+escapeHTML(row[1])+'</strong><span>'+escapeHTML(row[2])+'</span></div>').join('')+'</div></section>');
-      status.textContent='Report evidence counts and data quality checked '+new Date(payload.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST. Use Export JSON for the structured snapshot or Print / Save as PDF for the current report page.';
+      status.textContent='Report evidence counts and data quality checked '+new Date(payload.checkedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})+' IST. Use Export JSON for the structured snapshot or Print / Save as PDF for the current report page.';
     }catch(error){
       status.innerHTML='<span class="warning-text">Report evidence could not be loaded: '+escapeHTML(error?.message||String(error))+'</span>';
       metrics.innerHTML='';
@@ -5478,7 +5478,7 @@ ${weatherInsightsMarkup('overview')}
           scales:{y:{beginAtZero:true,title:{display:true,text:'Volumetric soil water content (m³/m³)'}},x:{ticks:{maxTicksLimit:8}}}
         });
       }
-      status.textContent=rows.length.toLocaleString('en-IN')+' stored daily variable rows · '+labels.length+' distinct dates · latest '+labels[labels.length-1]+'. ERA5-Land ~0.1° gridded reanalysis; not a ground soil probe.';
+      status.textContent=rows.length.toLocaleString(languageLocale())+' stored daily variable rows · '+labels.length+' distinct dates · latest '+labels[labels.length-1]+'. ERA5-Land ~0.1° gridded reanalysis; not a ground soil probe.';
     }catch(error){
       status.innerHTML='<span class="warning-text">Soil-moisture context unavailable: '+escapeHTML(error?.message||String(error))+'</span>';
     }
@@ -5690,7 +5690,7 @@ ${weatherInsightsMarkup('overview')}
         backgroundColor:'rgba(53,181,220,.58)',borderColor:'#35b5dc',borderWidth:1
       }],{scales:{y:{beginAtZero:true,title:{display:true,text:'mm/month'}},x:{ticks:{maxTicksLimit:10}}}});
       const stationDays=stationRows.reduce((sum,row)=>sum+Number(row.daily_records||0),0);
-      if(stationStatus)stationStatus.textContent='NOAA station IN020040900 · '+stationRows.length.toLocaleString('en-IN')+' monthly groups · '+stationDays.toLocaleString('en-IN')+' daily station-date records · '+String(stationRows[0].observation_month)+' to '+String(stationRows[stationRows.length-1].observation_month)+' · daily series are incomplete by variable and have not been gap-filled.';
+      if(stationStatus)stationStatus.textContent='NOAA station IN020040900 · '+stationRows.length.toLocaleString(languageLocale())+' monthly groups · '+stationDays.toLocaleString(languageLocale())+' daily station-date records · '+String(stationRows[0].observation_month)+' to '+String(stationRows[stationRows.length-1].observation_month)+' · daily series are incomplete by variable and have not been gap-filled.';
     }else{
       emptyChart('ghcndStationTempChart');
       emptyChart('ghcndStationRainChart','bar');
@@ -5703,12 +5703,12 @@ ${weatherInsightsMarkup('overview')}
     const gistempStart=globalRows[0]?.observed_at?.slice(0,7)||'not loaded';
     const gistempEnd=globalRows[globalRows.length-1]?.observed_at?.slice(0,7)||'not loaded';
     status.textContent=
-      powerRows.length.toLocaleString('en-IN')+' NASA POWER daily rows · latest '+powerEnd+
-      ' · '+era5TemperatureRows.length.toLocaleString('en-IN')+' ERA5 temperature days / '+
-      era5RainRows.length.toLocaleString('en-IN')+' rainfall days · latest '+era5End+
-      ' · '+landRows.length.toLocaleString('en-IN')+' ERA5-Land daily variable rows since 2017 · latest '+landEnd+
-      ' · '+globalRows.length.toLocaleString('en-IN')+' global GISTEMP months ('+gistempStart+' to '+gistempEnd+')'+
-      ' · '+stationRows.length.toLocaleString('en-IN')+' NOAA monthly station groups'+
+      powerRows.length.toLocaleString(languageLocale())+' NASA POWER daily rows · latest '+powerEnd+
+      ' · '+era5TemperatureRows.length.toLocaleString(languageLocale())+' ERA5 temperature days / '+
+      era5RainRows.length.toLocaleString(languageLocale())+' rainfall days · latest '+era5End+
+      ' · '+landRows.length.toLocaleString(languageLocale())+' ERA5-Land daily variable rows since 2017 · latest '+landEnd+
+      ' · '+globalRows.length.toLocaleString(languageLocale())+' global GISTEMP months ('+gistempStart+' to '+gistempEnd+')'+
+      ' · '+stationRows.length.toLocaleString(languageLocale())+' NOAA monthly station groups'+
       (failures.length?' · '+failures.length+' source(s) need attention; unaffected graphs were still rendered.':' · all archive source queries completed.');
     if(failures.length)status.classList.add('warning-strip');else status.classList.remove('warning-strip');
   }
@@ -6877,7 +6877,7 @@ ${weatherReportHtml(d)}
           reduced.push({label:chunk.length===1?chunk[0][0]:chunk[0][0]+' – '+chunk[chunk.length-1][0],mean:nums.reduce((a,b)=>a+b,0)/nums.length,count:nums.length});
         }
         const note=$('datasetColumnExplanation');
-        if(note)note.insertAdjacentHTML('beforeend','<p class="metric-foot">'+escapeHTML(datasetChartDescription('time'))+' '+reduced.reduce((sum,item)=>sum+item.count,0).toLocaleString('en-IN')+' valid records grouped into '+reduced.length+' time bins. Missing values are excluded.</p>');
+        if(note)note.insertAdjacentHTML('beforeend','<p class="metric-foot">'+escapeHTML(datasetChartDescription('time'))+' '+reduced.reduce((sum,item)=>sum+item.count,0).toLocaleString(languageLocale())+' valid records grouped into '+reduced.length+' time bins. Missing values are excluded.</p>');
         chart('datasetChart','bar',reduced.map(item=>item.label),[{
           label:column+' · '+(currentLanguage()==='ta'?'கால இடைவெளி சராசரி':currentLanguage()==='hi'?'समय समूह औसत':'grouped average'),
           data:reduced.map(item=>item.mean),
@@ -6896,7 +6896,7 @@ ${weatherReportHtml(d)}
     });
     const labels=bins.map((bin,index)=>max===min?String(bin.low.toFixed(2)):bin.low.toFixed(2)+'–'+bin.high.toFixed(2));
     const note=$('datasetColumnExplanation');
-    if(note)note.insertAdjacentHTML('beforeend','<p class="metric-foot">'+escapeHTML(datasetChartDescription('distribution'))+' '+values.length.toLocaleString('en-IN')+' valid values were used; missing values were excluded.</p>');
+    if(note)note.insertAdjacentHTML('beforeend','<p class="metric-foot">'+escapeHTML(datasetChartDescription('distribution'))+' '+values.length.toLocaleString(languageLocale())+' valid values were used; missing values were excluded.</p>');
     chart('datasetChart','bar',labels,[{
       label:currentLanguage()==='ta'?'பதிவுகளின் எண்ணிக்கை':currentLanguage()==='hi'?'रिकॉर्ड की संख्या':'Number of records',
       data:bins.map(bin=>bin.count),
@@ -7022,7 +7022,7 @@ ${weatherReportHtml(d)}
       let dayLabel='Earlier saved messages';
       if(rawDate){
         const date=new Date(rawDate);
-        if(Number.isFinite(date.getTime()))dayLabel=new Intl.DateTimeFormat('en-IN',{dateStyle:'full'}).format(date);
+        if(Number.isFinite(date.getTime()))dayLabel=new Intl.DateTimeFormat(languageLocale(),{dateStyle:'full'}).format(date);
       }
       if(dayLabel!==lastDay){
         const divider=document.createElement('div');
@@ -7040,7 +7040,7 @@ ${weatherReportHtml(d)}
       const time=document.createElement('span');
       if(rawDate){
         const date=new Date(rawDate);
-        time.textContent=Number.isFinite(date.getTime())?new Intl.DateTimeFormat('en-IN',{hour:'2-digit',minute:'2-digit'}).format(date):'';
+        time.textContent=Number.isFinite(date.getTime())?new Intl.DateTimeFormat(languageLocale(),{hour:'2-digit',minute:'2-digit'}).format(date):'';
       }else time.textContent='';
       meta.append(role,time);
       const message=document.createElement('div');
@@ -7545,7 +7545,7 @@ ${weatherReportHtml(d)}
     const hourly=weather?.hourly||{};
     const todayIndex=currentDailyIndex(daily);
     const selectedLocation=state.location?.name||'selected location';
-    const retrievedAt=new Date().toLocaleString('en-IN',{timeZone:selectedTimeZone()});
+    const retrievedAt=new Date().toLocaleString(languageLocale(),{timeZone:selectedTimeZone()});
     const isWeekly=/\b(next week|7.?day|seven.?day|weekly)\b/.test(q);
     const isHourly=/\b(hourly|by hour|each hour|next 24|next 48|24.?hour|48.?hour)\b/.test(q);
     const sourceForecast='Open-Meteo forecast grid · '+selectedLocation+' · retrieved '+retrievedAt+' · modelled forecast values, not ground-station measurements';
