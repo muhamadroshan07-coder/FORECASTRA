@@ -43,12 +43,171 @@
       'Data Laboratory':'डेटा प्रयोगशाला','Upload datasets, explore environmental data and compare flood-model performance':'डेटासेट अपलोड करें, पर्यावरणीय डेटा देखें और बाढ़ मॉडल के प्रदर्शन की तुलना करें','Archived raw station reports':'चेन्नई मौसम रिकॉर्ड — सरल व्याख्या','Reported air temperature':'दैनिक औसत वायु तापमान','Reported wind speed':'दैनिक औसत हवा की गति','Reported relative humidity':'दैनिक औसत सापेक्ष आर्द्रता','PRELIMINARY · QC NOT PROVIDED':'प्रारंभिक · गुणवत्ता जाँच उपलब्ध नहीं','RAW ONLY · QC NOT SUPPLIED':'केवल मूल रिकॉर्ड · गुणवत्ता जाँच उपलब्ध नहीं','DATASET WORKSPACE':'डेटासेट कार्यस्थान','What is this data?':'यह डेटा क्या है?','What is it useful for?':'यह किस काम आता है?','What area and period does it cover?':'यह किस क्षेत्र और अवधि को कवर करता है?','Which variables move together?':'कौन-से चर साथ में बदलते हैं?','Correlation is a pattern, not proof of cause.':'सहसंबंध एक पैटर्न है, कारण का प्रमाण नहीं।','Daily average air temperature (°C)':'दैनिक औसत वायु तापमान (°C)','Daily average wind speed (m/s)':'दैनिक औसत हवा की गति (मी/से)','Daily average relative humidity (%)':'दैनिक औसत सापेक्ष आर्द्रता (%)','Source reports grouped by day':'स्रोत रिकॉर्ड दिन के अनुसार समूहित','View technical source notes':'तकनीकी स्रोत नोट देखें',
       'VARIABLE RELATIONSHIPS':'चर संबंध','Correlation (r)':'सहसंबंध (r)','Show original sample rows (first 8)':'मूल नमूना रिकॉर्ड दिखाएँ (पहले 8)','Chennai Airport: daily weather patterns':'चेन्नई हवाई अड्डा: दैनिक मौसम के पैटर्न','SEVEN-DAY RAINFALL':'सात-दिन की वर्षा','Rainfall by forecast day':'पूर्वानुमान के दिन के अनुसार वर्षा','PRELIMINARY · REVIEW QC':'प्रारंभिक · गुणवत्ता जाँच देखें','English':'English','Tamil':'தமிழ்','Hindi':'हिन्दी','No valid source values are available for this chart. Missing data is not zero.':'इस चार्ट के लिए मान्य स्रोत मान उपलब्ध नहीं हैं। अनुपलब्ध डेटा शून्य नहीं होता।'
     }
+
   };
+
+  // Broader product vocabulary keeps page workspaces, live status messages,
+  // explanations and chart captions consistent in the selected language.
+  Object.assign(I18N.ta, {
+    'Language updated.':'மொழி மாற்றப்பட்டது.',
+    'Loading':'ஏற்றப்படுகிறது','Loading…':'ஏற்றப்படுகிறது…','Please wait…':'காத்திருக்கவும்…',
+    'Not available':'கிடைக்கவில்லை','Unavailable':'கிடைக்கவில்லை','Unknown':'தெரியவில்லை',
+    'Data unavailable':'தரவு கிடைக்கவில்லை','No data available':'தரவு கிடைக்கவில்லை',
+    'No records found':'பதிவுகள் எதுவும் இல்லை','No matching records':'பொருந்தும் பதிவுகள் இல்லை',
+    'Not yet checked':'இன்னும் சரிபார்க்கப்படவில்லை','Not verified':'சரிபார்க்கப்படவில்லை',
+    'Not evaluated':'மதிப்பீடு செய்யப்படவில்லை','Not loaded':'ஏற்றப்படவில்லை',
+    'Not configured':'அமைக்கப்படவில்லை','Unable to load':'ஏற்ற முடியவில்லை',
+    'Last updated':'கடைசியாகப் புதுப்பிக்கப்பட்டது','Last checked':'கடைசியாகச் சரிபார்க்கப்பட்டது',
+    'Last retrieved':'கடைசியாகப் பெறப்பட்டது','Updated at':'புதுப்பிக்கப்பட்ட நேரம்',
+    'Retrieved at':'பெறப்பட்ட நேரம்','Checked at':'சரிபார்க்கப்பட்ட நேரம்',
+    'Data source':'தரவு மூலம்','Source data':'மூலத் தரவு','Source':'மூலம்',
+    'Data quality':'தரவு தரம்','Quality check':'தரச் சரிபார்ப்பு','Quality':'தரம்',
+    'Data coverage':'தரவு பரவல்','Coverage':'கிடைக்கும் தரவு பரப்பு',
+    'Provenance':'தரவு மூல விவரம்','Freshness':'தரவு புதுப்பிப்பு நிலை',
+    'Limitations':'வரம்புகள்','Important limitations':'முக்கிய வரம்புகள்',
+    'Status':'நிலை','Current status':'தற்போதைய நிலை','Error':'பிழை',
+    'Warning':'எச்சரிக்கை','Success':'வெற்றி','Pending':'நிலுவையில்',
+    'Active':'செயலில்','Inactive':'செயலற்ற','Expired':'காலாவதியானது',
+    'Retry':'மீண்டும் முயற்சி','Try again':'மீண்டும் முயற்சிக்கவும்',
+    'Show details':'விவரங்களைக் காட்டு','Hide details':'விவரங்களை மறை',
+    'View all':'அனைத்தையும் பார்','Download':'பதிவிறக்கு','Export':'ஏற்றுமதி செய்',
+    'Select':'தேர்ந்தெடு','Search':'தேடு','Search location':'இடத்தைத் தேடு',
+    'Current':'தற்போதைய','Historical':'வரலாற்று','Observed':'அளவிடப்பட்ட',
+    'Estimated':'மதிப்பிடப்பட்ட','Modelled':'மாதிரி கணிக்கப்பட்ட',
+    'Forecast model':'முன்னறிவிப்பு மாதிரி','Forecast data':'முன்னறிவிப்புத் தரவு',
+    'Observation data':'அளவீட்டுத் தரவு','Reference data':'ஒப்பீட்டுத் தரவு',
+    'Rain':'மழை','Temperature':'வெப்பநிலை','Wind':'காற்று','Humidity':'ஈரப்பதம்',
+    'Pressure':'அழுத்தம்','Cloud':'மேகம்','Precipitation':'மழைப்பொழிவு',
+    'Probability':'சாத்தியம்','Risk':'ஆபத்து','Risk level':'ஆபத்து நிலை',
+    'Low':'குறைவு','Moderate':'மிதமான','High':'அதிகம்','Severe':'கடுமையான',
+    'Extreme':'மிகக் கடுமையான','Flood':'வெள்ளம்','Cyclone':'புயல்',
+    'Earthquake':'நிலநடுக்கம்','Landslide':'நிலச்சரிவு','River':'நதி',
+    'Ocean':'கடல்','Satellite':'செயற்கைக்கோள்','Station':'நிலையம்',
+    'Observation':'கண்காணிப்பு','Analysis':'பகுப்பாய்வு','Explanation':'விளக்கம்',
+    'Interpretation':'பொருள் விளக்கம்','Key findings':'முக்கிய கண்டுபிடிப்புகள்',
+    'What this means':'இதன் பொருள்','Why it matters':'இது ஏன் முக்கியம்',
+    'How to read this chart':'இந்த விளக்கப்படத்தை எப்படிப் படிப்பது',
+    'Graph':'வரைபடம்','Chart':'விளக்கப்படம்','Daily':'தினசரி','Hourly':'மணிநேர',
+    'Weekly':'வாராந்திர','Monthly':'மாதாந்திர','Annual':'ஆண்டு',
+    'Total':'மொத்தம்','Average':'சராசரி','Maximum':'அதிகபட்சம்',
+    'Minimum':'குறைந்தபட்சம்','Recorded':'பதிவான','Records':'பதிவுகள்',
+    'Value':'மதிப்பு','Count':'எண்ணிக்கை','Unit':'அலகு','Location':'இடம்',
+    'Latitude':'அட்சரேகை','Longitude':'தீர்க்கரேகை','Elevation':'உயரம்',
+    'Nearby':'அருகிலுள்ள','Details':'விவரங்கள்','Available':'கிடைக்கிறது',
+    'Data':'தரவு','Environment':'சுற்றுச்சூழல்','Climate':'காலநிலை',
+    'Research':'ஆராய்ச்சி','Comparison':'ஒப்பீடு',
+    'No forecast data was returned.':'முன்னறிவிப்புத் தரவு எதுவும் கிடைக்கவில்லை.',
+    'No valid source values are available for this chart. Missing data is not zero.':'இந்த விளக்கப்படத்திற்கு சரியான மூல மதிப்புகள் இல்லை. விடுபட்ட தரவு பூஜ்யம் அல்ல.',
+    'Forecast precipitation (mm/day)':'முன்னறிவிக்கப்பட்ட மழைப்பொழிவு (மி.மீ./நாள்)',
+    'Observed river water level (m)':'அளவிடப்பட்ட நதி நீர்மட்டம் (மீட்டர்)',
+    'Global temperature anomaly (°C)':'உலகளாவிய வெப்பநிலை விலகல் (°C)',
+    'Monthly relative sea level (mm RLR)':'மாதாந்திர ஒப்பீட்டு கடல் மட்டம் (மி.மீ. RLR)',
+    'Daily precipitation (mm)':'தினசரி மழைப்பொழிவு (மி.மீ.)',
+    'Hourly precipitation (mm)':'மணிநேர மழைப்பொழிவு (மி.மீ.)',
+    'No values are inferred.':'மதிப்புகள் எதுவும் ஊகித்துச் சேர்க்கப்படவில்லை.',
+    'Missing data is not zero.':'விடுபட்ட தரவு பூஜ்யம் அல்ல.',
+    'Source and date range are shown in the chart data.':'விளக்கப்படத் தரவில் மூலமும் தேதிக் காலவரம்பும் காட்டப்பட்டுள்ளன.',
+    'Research graph':'ஆராய்ச்சி விளக்கப்படம்','Number of records':'பதிவுகளின் எண்ணிக்கை',
+    'Records by date':'தேதிவாரியான பதிவுகள்','Data summary':'தரவு சுருக்கம்',
+    'Plain-language explanation':'எளிய மொழி விளக்கம்','What the data shows':'தரவு காட்டுவது என்ன?',
+    'What the data cannot tell us':'இந்தத் தரவு எதை உறுதிப்படுத்த முடியாது?',
+    'Forecast, not an observation':'இது முன்னறிவிப்பு; நேரடி அளவீடு அல்ல',
+    'Model estimate, not a ground measurement':'இது மாதிரி மதிப்பீடு; தரை அளவீடு அல்ல',
+    'Official warning':'அதிகாரப்பூர்வ எச்சரிக்கை',
+    'Preliminary screening':'ஆரம்பநிலை இடர் சோதனை',
+    'Not a validated prediction':'அறிவியல் ரீதியாகச் சரிபார்க்கப்பட்ட முன்னறிவிப்பு அல்ல',
+    'No official warning records are currently stored.':'தற்போது அதிகாரப்பூர்வ எச்சரிக்கை பதிவுகள் சேமிக்கப்படவில்லை.',
+    'This is not evidence that no warning exists.':'இதனால் எச்சரிக்கை எதுவும் இல்லை என்று உறுதிப்படுத்த முடியாது.',
+    'Check the issuing authority directly.':'எச்சரிக்கை வெளியிட்ட அதிகாரப்பூர்வ அமைப்பை நேரடியாகச் சரிபார்க்கவும்.'
+  });
+
+  Object.assign(I18N.hi, {
+    'Language updated.':'भाषा बदल दी गई है।',
+    'Loading':'लोड हो रहा है','Loading…':'लोड हो रहा है…','Please wait…':'कृपया प्रतीक्षा करें…',
+    'Not available':'उपलब्ध नहीं','Unavailable':'उपलब्ध नहीं','Unknown':'अज्ञात',
+    'Data unavailable':'डेटा उपलब्ध नहीं','No data available':'कोई डेटा उपलब्ध नहीं',
+    'No records found':'कोई रिकॉर्ड नहीं मिला','No matching records':'कोई मेल खाता रिकॉर्ड नहीं',
+    'Not yet checked':'अभी जाँचा नहीं गया','Not verified':'सत्यापित नहीं',
+    'Not evaluated':'मूल्यांकन नहीं हुआ','Not loaded':'लोड नहीं हुआ',
+    'Not configured':'कॉन्फ़िगर नहीं है','Unable to load':'लोड नहीं किया जा सका',
+    'Last updated':'अंतिम बार अपडेट','Last checked':'अंतिम बार जाँचा गया',
+    'Last retrieved':'अंतिम बार प्राप्त','Updated at':'अपडेट का समय',
+    'Retrieved at':'प्राप्ति का समय','Checked at':'जाँच का समय',
+    'Data source':'डेटा स्रोत','Source data':'स्रोत डेटा','Source':'स्रोत',
+    'Data quality':'डेटा गुणवत्ता','Quality check':'गुणवत्ता जाँच','Quality':'गुणवत्ता',
+    'Data coverage':'डेटा कवरेज','Coverage':'कवरेज',
+    'Provenance':'डेटा का स्रोत विवरण','Freshness':'डेटा की नवीनता',
+    'Limitations':'सीमाएँ','Important limitations':'महत्वपूर्ण सीमाएँ',
+    'Status':'स्थिति','Current status':'वर्तमान स्थिति','Error':'त्रुटि',
+    'Warning':'चेतावनी','Success':'सफलता','Pending':'लंबित',
+    'Active':'सक्रिय','Inactive':'निष्क्रिय','Expired':'समाप्त',
+    'Retry':'फिर से प्रयास करें','Try again':'दोबारा कोशिश करें',
+    'Show details':'विवरण दिखाएँ','Hide details':'विवरण छिपाएँ',
+    'View all':'सभी देखें','Download':'डाउनलोड','Export':'निर्यात करें',
+    'Select':'चुनें','Search':'खोजें','Search location':'स्थान खोजें',
+    'Current':'वर्तमान','Historical':'ऐतिहासिक','Observed':'अवलोकित',
+    'Estimated':'अनुमानित','Modelled':'मॉडल आधारित',
+    'Forecast model':'पूर्वानुमान मॉडल','Forecast data':'पूर्वानुमान डेटा',
+    'Observation data':'अवलोकन डेटा','Reference data':'संदर्भ डेटा',
+    'Rain':'बारिश','Temperature':'तापमान','Wind':'हवा','Humidity':'आर्द्रता',
+    'Pressure':'दबाव','Cloud':'बादल','Precipitation':'वर्षा',
+    'Probability':'संभावना','Risk':'जोखिम','Risk level':'जोखिम स्तर',
+    'Low':'कम','Moderate':'मध्यम','High':'अधिक','Severe':'गंभीर',
+    'Extreme':'अत्यधिक','Flood':'बाढ़','Cyclone':'चक्रवात',
+    'Earthquake':'भूकंप','Landslide':'भूस्खलन','River':'नदी',
+    'Ocean':'समुद्र','Satellite':'उपग्रह','Station':'केंद्र',
+    'Observation':'अवलोकन','Analysis':'विश्लेषण','Explanation':'व्याख्या',
+    'Interpretation':'अर्थ समझना','Key findings':'मुख्य निष्कर्ष',
+    'What this means':'इसका अर्थ','Why it matters':'यह क्यों महत्वपूर्ण है',
+    'How to read this chart':'इस चार्ट को कैसे पढ़ें',
+    'Graph':'ग्राफ़','Chart':'चार्ट','Daily':'दैनिक','Hourly':'प्रति घंटा',
+    'Weekly':'साप्ताहिक','Monthly':'मासिक','Annual':'वार्षिक',
+    'Total':'कुल','Average':'औसत','Maximum':'अधिकतम',
+    'Minimum':'न्यूनतम','Recorded':'दर्ज','Records':'रिकॉर्ड',
+    'Value':'मान','Count':'संख्या','Unit':'इकाई','Location':'स्थान',
+    'Latitude':'अक्षांश','Longitude':'देशांतर','Elevation':'ऊँचाई',
+    'Nearby':'पास में','Details':'विवरण','Available':'उपलब्ध',
+    'Data':'डेटा','Environment':'पर्यावरण','Climate':'जलवायु',
+    'Research':'अनुसंधान','Comparison':'तुलना',
+    'No forecast data was returned.':'पूर्वानुमान डेटा प्राप्त नहीं हुआ।',
+    'No valid source values are available for this chart. Missing data is not zero.':'इस चार्ट के लिए मान्य स्रोत मान उपलब्ध नहीं हैं। अनुपलब्ध डेटा शून्य नहीं होता।',
+    'Forecast precipitation (mm/day)':'पूर्वानुमानित वर्षा (मिमी/दिन)',
+    'Observed river water level (m)':'मापा गया नदी जलस्तर (मीटर)',
+    'Global temperature anomaly (°C)':'वैश्विक तापमान विचलन (°C)',
+    'Monthly relative sea level (mm RLR)':'मासिक सापेक्ष समुद्र स्तर (मिमी RLR)',
+    'Daily precipitation (mm)':'दैनिक वर्षा (मिमी)',
+    'Hourly precipitation (mm)':'प्रति घंटा वर्षा (मिमी)',
+    'No values are inferred.':'कोई मान अनुमान से नहीं जोड़ा गया है।',
+    'Missing data is not zero.':'अनुपलब्ध डेटा शून्य नहीं होता।',
+    'Source and date range are shown in the chart data.':'चार्ट डेटा में स्रोत और तारीख की अवधि दिखाई गई है।',
+    'Research graph':'अनुसंधान ग्राफ़','Number of records':'रिकॉर्ड की संख्या',
+    'Records by date':'तारीख के अनुसार रिकॉर्ड','Data summary':'डेटा सारांश',
+    'Plain-language explanation':'सरल भाषा में व्याख्या','What the data shows':'डेटा क्या दिखाता है?',
+    'What the data cannot tell us':'यह डेटा क्या साबित नहीं कर सकता?',
+    'Forecast, not an observation':'यह पूर्वानुमान है, प्रत्यक्ष अवलोकन नहीं',
+    'Model estimate, not a ground measurement':'यह मॉडल का अनुमान है, ज़मीनी माप नहीं',
+    'Official warning':'आधिकारिक चेतावनी',
+    'Preliminary screening':'प्रारंभिक जोखिम जाँच',
+    'Not a validated prediction':'यह सत्यापित पूर्वानुमान नहीं है',
+    'No official warning records are currently stored.':'अभी कोई आधिकारिक चेतावनी रिकॉर्ड संग्रहीत नहीं है।',
+    'This is not evidence that no warning exists.':'इससे यह साबित नहीं होता कि कोई चेतावनी नहीं है।',
+    'Check the issuing authority directly.':'जारी करने वाली आधिकारिक एजेंसी से सीधे जाँच करें।'
+  });
+
   const originalTextNodes = new WeakMap();
   const originalAttributes = new WeakMap();
   let localeObserver = null;
   function currentLanguage() {
     return ['en','ta','hi'].includes(state.settings.language) ? state.settings.language : 'en';
+  }
+  function languageLocale() {
+    return currentLanguage()==='ta'?'ta-IN':currentLanguage()==='hi'?'hi-IN':'en-IN';
+  }
+  function speechLocale() {
+    return currentLanguage()==='ta'?'ta-IN':currentLanguage()==='hi'?'hi-IN':'en-IN';
+  }
+  function languageName(code) {
+    return ({en:'English',ta:'Tamil',hi:'Hindi'})[code]||'English';
   }
   function tr(value) {
     const language = currentLanguage();
@@ -78,7 +237,7 @@
   }
   function localizeElement(element) {
     if (!element || element.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA|CODE|PRE)$/.test(element.tagName)) return;
-    const attrs = ['placeholder','title','aria-label'];
+    const attrs = ['placeholder','title','aria-label','aria-description','alt'];
     let originals = originalAttributes.get(element);
     if (!originals) { originals = {}; originalAttributes.set(element, originals); }
     attrs.forEach(name=>{
@@ -98,9 +257,19 @@
   function applyInterfaceLanguage() {
     const language = currentLanguage();
     document.documentElement.lang = language === 'ta' ? 'ta' : language === 'hi' ? 'hi' : 'en';
-    const selector = $('languageSelect');
-    if (selector && selector.value !== language) selector.value = language;
+    document.querySelectorAll('[data-language]').forEach(button=>{
+      const active=button.dataset.language===language;
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-pressed',String(active));
+      button.title=translateValue(languageName(button.dataset.language));
+      button.setAttribute('aria-label',translateValue(languageName(button.dataset.language)));
+    });
+    const switcher=$('languageSwitcher');
+    if(switcher)switcher.setAttribute('aria-label',translateValue('Choose language'));
     localizeElement(document.body);
+    clockTick();
+    refreshAiVoiceSelector();
+    if(state.recognition)state.recognition.lang=speechLocale();
     if (!localeObserver && document.body) {
       localeObserver = new MutationObserver(records=>{
         records.forEach(record=>{
@@ -117,9 +286,10 @@
   function setInterfaceLanguage(language) {
     state.settings.language = ['en','ta','hi'].includes(language) ? language : 'en';
     localStorage.setItem('forecastraSettings', JSON.stringify(state.settings));
+    window.speechSynthesis?.cancel();
     applyInterfaceLanguage();
     renderPage();
-    statusToast(state.settings.language === 'ta' ? 'மொழி மாற்றப்பட்டது.' : state.settings.language === 'hi' ? 'भाषा बदल दी गई है।' : 'Language updated.');
+    statusToast('Language updated.');
   }
 
   const DAY = 86400000;
@@ -146,7 +316,7 @@
     const d = new Date(Date.UTC(p.year, p.month - 1, p.day - Number(days), 12));
     return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
   }
-  function formatDateOnly(value, locale = 'en-IN', options = {}) {
+  function formatDateOnly(value, locale = languageLocale(), options = {}) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
     if (!match) return '—';
     const date = new Date(Date.UTC(Number(match[1]), Number(match[2])-1, Number(match[3]), 12));
@@ -155,7 +325,7 @@
   const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
   const num = (value, digits = 1) => value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? '—' : Number(value).toFixed(digits);
   const statusToast = (message, error = false) => {
-    const node = document.createElement('div'); node.className = 'toast' + (error ? ' error' : ''); node.textContent = message;
+    const node = document.createElement('div'); node.className = 'toast' + (error ? ' error' : ''); node.textContent = translateValue(message);
     $('toastRegion').append(node); setTimeout(() => node.remove(), 4200);
   };
   async function getJSON(url, options = {}) {
@@ -950,9 +1120,9 @@ function renderNoaaRawReportCharts(station) {
     $('utcClock').textContent = new Intl.DateTimeFormat('en-GB', {
       timeZone: zone, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
     }).format(now);
-    $('utcDate').textContent = new Intl.DateTimeFormat('en-IN', {
+    $('utcDate').textContent = new Intl.DateTimeFormat(languageLocale(), {
       timeZone: zone, day: '2-digit', month: 'short', year: 'numeric'
-    }).format(now).toUpperCase() + ' · ' + zone;
+    }).format(now) + ' · ' + zone;
     syncSkyTheme();
   }
   function destroyCharts() { Object.values(state.charts).forEach(chart => { try { chart.destroy(); } catch {} }); state.charts = {}; }
@@ -5751,31 +5921,49 @@ ${weatherInsightsMarkup('overview')}
     container.append(wrapper);
   }
 
+  function localizedChartOptions(options = {}) {
+    const localized={...options};
+    if(options.scales){
+      localized.scales=Object.fromEntries(Object.entries(options.scales).map(([axis,config])=>{
+        if(!config||typeof config!=='object')return [axis,config];
+        const title=config.title;
+        const localizedTitle=title&&typeof title==='object'
+          ? {...title,text:Array.isArray(title.text)?title.text.map(translateValue):translateValue(title.text??'')}
+          : title;
+        return [axis,{...config,title:localizedTitle}];
+      }));
+    }
+    return localized;
+  }
+
   function chart(id, type, labels, datasets, options = {}) {
     const canvas=$(id);
     if(!canvas)return null;
+    const safeLabels=Array.isArray(labels)?labels.map(value=>translateValue(String(value??''))):[];
+    const safeDatasets=(Array.isArray(datasets)?datasets:[]).map(dataset=>{
+      const values=Array.isArray(dataset.data)?dataset.data:[];
+      return {
+        ...dataset,
+        label:dataset.label?translateValue(String(dataset.label)):'',
+        data:safeLabels.map((_,index)=>{
+          const value=values[index];
+          if(value===null||value===undefined||value==='')return null;
+          const numeric=typeof datasetNumber==='function'?datasetNumber(value):Number(value);
+          return Number.isFinite(numeric)?numeric:null;
+        }),
+        spanGaps:false
+      };
+    });
+    const localizedOptions=localizedChartOptions(options);
     if(!window.Chart){
-      renderChartSvgFallback(canvas,type,labels,datasets);
+      renderChartSvgFallback(canvas,type,safeLabels,safeDatasets);
       return null;
     }
     if (state.charts[id]) {
       try { state.charts[id].destroy(); } catch (_) {}
       delete state.charts[id];
     }
-    const safeLabels = Array.isArray(labels) ? labels.map(value => String(value ?? '')) : [];
-    const safeDatasets = (Array.isArray(datasets) ? datasets : []).map(dataset => {
-      const values = Array.isArray(dataset.data) ? dataset.data : [];
-      return {
-        ...dataset,
-        data: safeLabels.map((_, index) => {
-          const value = values[index];
-          if (value === null || value === undefined || value === '') return null;
-          const numeric = typeof datasetNumber === 'function' ? datasetNumber(value) : Number(value);
-          return Number.isFinite(numeric) ? numeric : null;
-        }),
-        spanGaps: false
-      };
-    });
+
     const hasValues = safeDatasets.some(dataset => dataset.data.some(value => Number.isFinite(value)));
     const container = canvas.parentElement;
     container?.querySelectorAll('.chart-empty-state,.chart-svg-fallback').forEach(node => node.remove());
@@ -5787,7 +5975,7 @@ ${weatherInsightsMarkup('overview')}
         const empty = document.createElement('div');
         empty.className = 'chart-empty-state';
         empty.setAttribute('role','status');
-        empty.textContent = 'No valid source values are available for this chart. Missing data is not zero.';
+        empty.textContent = translateValue('No valid source values are available for this chart. Missing data is not zero.');
         container.append(empty);
       }
       return null;
@@ -5810,7 +5998,7 @@ ${weatherInsightsMarkup('overview')}
         title:{display:false}
       }
     };
-    const suppliedScales = options.scales || {};
+    const suppliedScales = localizedOptions.scales || {};
     const scales = {
       x:{...baseScales.x,...(suppliedScales.x || {})},
       y:{...baseScales.y,...(suppliedScales.y || {})}
@@ -5830,7 +6018,7 @@ ${weatherInsightsMarkup('overview')}
         intersect:false
       }
     };
-    const suppliedPlugins = options.plugins || {};
+    const suppliedPlugins = localizedOptions.plugins || {};
     const plugins = {
       ...basePlugins,
       ...suppliedPlugins,
@@ -5838,7 +6026,7 @@ ${weatherInsightsMarkup('overview')}
       tooltip:{...basePlugins.tooltip,...(suppliedPlugins.tooltip || {})}
     };
     const config = {
-      ...options,
+      ...localizedOptions,
       responsive:true,
       maintainAspectRatio:false,
       animation:false,
@@ -6221,7 +6409,14 @@ ${weatherInsightsMarkup('overview')}
       else drawCycloneEntities();
     }
     $('aiVoiceSelect')?.addEventListener('change',event=>{state.settings.speechVoice=event.target.value;localStorage.setItem('forecastraSettings',JSON.stringify(state.settings));refreshAiVoiceSelector();});
-    $('testAiVoice')?.addEventListener('click',()=>{speakAnswer('Hello. I am FORECASTRA Research AI. I will explain environmental data clearly in a natural Indian English voice.');voiceStatus('Playing a voice sample…');});
+    $('testAiVoice')?.addEventListener('click',()=>{
+      const sample=currentLanguage()==='ta'
+        ? 'வணக்கம். நான் FORECASTRA ஆராய்ச்சி AI. சுற்றுச்சூழல் தரவைத் தெளிவாகவும் எளிமையாகவும் விளக்குவேன்.'
+        : currentLanguage()==='hi'
+        ? 'नमस्कार। मैं FORECASTRA अनुसंधान AI हूँ। मैं पर्यावरणीय डेटा को स्पष्ट और सरल भाषा में समझाऊँगा।'
+        : 'Hello. I am FORECASTRA Research AI. I will explain environmental data clearly in natural English.';
+      speakAnswer(sample);voiceStatus('Playing a voice sample…');
+    });
     refreshAiVoiceSelector();
     if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=refreshAiVoiceSelector;
     $('autoSpeakSetting')?.addEventListener('change',event=>state.settings.autoSpeak=event.target.checked);
@@ -7493,10 +7688,10 @@ ${weatherReportHtml(d)}
     }
     finally{state.aiBusy=false;if($('chatSend'))$('chatSend').disabled=false;if(state.talkMode&&!window.speechSynthesis?.speaking)startListening(true);}
   }
-  function voiceStatus(message,error=false){const node=$('voiceStatus');if(node){node.textContent=message;node.style.color=error?'#f09a9a':'';}}
+  function voiceStatus(message,error=false){const node=$('voiceStatus');if(node){node.textContent=translateValue(message);node.style.color=error?'#f09a9a':'';}}
   function buildRecognition(){
     const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech)return null;
-    const recognition=new Speech();recognition.lang='en-IN';recognition.interimResults=true;recognition.continuous=false;
+    const recognition=new Speech();recognition.lang=speechLocale();recognition.interimResults=true;recognition.continuous=false;
     recognition.onstart=()=>{state.listening=true;$('micButton')?.classList.add('listening');$('talkButton')?.classList.add('listening');voiceStatus(state.talkMode?'Talk mode listening…':'Listening… speak now');};
     recognition.onresult=event=>{let finalText='';let interim='';for(let i=event.resultIndex;i<event.results.length;i++){const piece=event.results[i][0].transcript;if(event.results[i].isFinal)finalText+=piece;else interim+=piece;}
       if(state.talkMode){if(finalText.trim())sendAIMessage(finalText.trim());else voiceStatus(interim||'Listening…');}
@@ -7515,9 +7710,36 @@ ${weatherReportHtml(d)}
   }
   function stopListening(){try{state.recognition?.stop();}catch{}state.listening=false;$('micButton')?.classList.remove('listening');$('talkButton')?.classList.remove('listening');}
   function availableSpeechVoices(){return window.speechSynthesis?.getVoices?.()||[];}
-  function preferredSpeechVoice(){const voices=availableSpeechVoices();const selected=state.settings.speechVoice||'auto-female-en-IN';if(selected!=='auto-female-en-IN'){const exact=voices.find(v=>v.name===selected);if(exact)return exact;}
-    const englishIndia=voices.filter(v=>/^en[-_]IN$/i.test(v.lang)||/india/i.test(v.name+' '+v.lang));const pool=englishIndia.length?englishIndia:voices.filter(v=>/^en/i.test(v.lang));const femaleHints=/female|woman|heera|aditi|raveena|priya|veena|samantha|zira|aria|jenny|sonia|kajal/i;return pool.find(v=>femaleHints.test(v.name))||pool.find(v=>/natural|online/i.test(v.name))||pool[0]||null;}
-  function refreshAiVoiceSelector(){const select=$('aiVoiceSelect');if(!select)return;const voices=availableSpeechVoices();const chosen=state.settings.speechVoice||'auto-female-en-IN';select.innerHTML='<option value="auto-female-en-IN">Female · Indian English (recommended)</option>'+voices.map(v=>'<option value="'+escapeHTML(v.name)+'">'+escapeHTML(v.name)+' · '+escapeHTML(v.lang)+'</option>').join('');select.value=chosen;if(select.value!==chosen)select.value='auto-female-en-IN';const voice=preferredSpeechVoice();const status=$('aiVoiceStatus');if(status)status.textContent=voice?'Selected voice: '+voice.name+' ('+voice.lang+'). Voice availability depends on your browser/device.':'No speech voices detected yet. Try refreshing the page or use Chrome/Edge.';}
+  function preferredSpeechVoice(){
+    const voices=availableSpeechVoices(),selected=state.settings.speechVoice||'auto-female-en-IN';
+    const languagePrefix=currentLanguage();
+    const matchesLanguage=voice=>String(voice.lang||'').toLowerCase().startsWith(languagePrefix);
+    if(selected!=='auto-female-en-IN'){
+      const exact=voices.find(voice=>voice.name===selected);
+      if(exact&&matchesLanguage(exact))return exact;
+    }
+    const languageVoices=voices.filter(matchesLanguage);
+    const femaleHints=/female|woman|heera|aditi|raveena|priya|veena|samantha|zira|aria|jenny|sonia|kajal/i;
+    return languageVoices.find(voice=>femaleHints.test(voice.name))
+      ||languageVoices.find(voice=>/natural|online/i.test(voice.name))
+      ||languageVoices[0]
+      ||null;
+  }
+  function refreshAiVoiceSelector(){
+    const select=$('aiVoiceSelect');if(!select)return;
+    const voices=availableSpeechVoices(),chosen=state.settings.speechVoice||'auto-female-en-IN';
+    const autoLabel=currentLanguage()==='ta'?'தேர்ந்தெடுத்த மொழிக்கான தானியங்கி குரல்'
+      :currentLanguage()==='hi'?'चुनी गई भाषा के लिए स्वचालित आवाज़'
+      :'Automatic voice for selected language';
+    select.innerHTML='<option value="auto-female-en-IN">'+escapeHTML(autoLabel)+'</option>'
+      +voices.map(voice=>'<option value="'+escapeHTML(voice.name)+'">'+escapeHTML(voice.name)+' · '+escapeHTML(voice.lang)+'</option>').join('');
+    select.value=chosen;
+    if(select.value!==chosen)select.value='auto-female-en-IN';
+    const voice=preferredSpeechVoice(),status=$('aiVoiceStatus');
+    if(status)status.textContent=voice
+      ? (currentLanguage()==='ta'?'தேர்ந்தெடுக்கப்பட்ட குரல்: ':currentLanguage()==='hi'?'चुनी गई आवाज़: ':'Selected voice: ')+voice.name+' ('+voice.lang+'). '+(currentLanguage()==='ta'?'குரல் கிடைப்பது சாதனம் மற்றும் உலாவியைப் பொறுத்தது.':currentLanguage()==='hi'?'आवाज़ की उपलब्धता आपके डिवाइस और ब्राउज़र पर निर्भर करती है।':'Voice availability depends on your browser/device.')
+      : (currentLanguage()==='ta'?'இந்த மொழிக்கான குரல் உங்கள் உலாவியில் இல்லை.':currentLanguage()==='hi'?'आपके ब्राउज़र में इस भाषा की आवाज़ उपलब्ध नहीं है।':'No voice for this language was found in your browser.');
+  }
   function speechFriendlyText(value){
     return String(value??'').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'$1').replace(/^#{1,6}\s*/gm,'').replace(/\*\*(.*?)\*\*/g,'$1').replace(/\*(.*?)\*/g,'$1').replace(/^\s*[-*•]\s+/gm,'').replace(/^\s*\d+[.)]\s+/gm,'').replace(/[|*_#<>]/g,' ').replace(/https?:\/\/\S+/g,'').replace(/\s+/g,' ').trim();
   }
@@ -7526,7 +7748,7 @@ ${weatherReportHtml(d)}
     const voice=preferredSpeechVoice(),clean=speechFriendlyText(text);
     const sentences=clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[clean];const chunks=[];let part='';
     for(const sentence of sentences){const next=(part+' '+sentence).trim();if(next.length>230&&part){chunks.push(part);part=sentence.trim();}else part=next;}if(part)chunks.push(part);
-    chunks.forEach((chunk,index)=>{const utterance=new SpeechSynthesisUtterance(chunk);if(voice){utterance.voice=voice;utterance.lang=voice.lang||'en-IN';}else utterance.lang='en-IN';utterance.rate=.92;utterance.pitch=1.02;utterance.volume=1;if(index===chunks.length-1)utterance.onend=()=>{if(state.talkMode&&!state.aiBusy)startListening(true);};window.speechSynthesis.speak(utterance);});
+    chunks.forEach((chunk,index)=>{const utterance=new SpeechSynthesisUtterance(chunk);if(voice){utterance.voice=voice;utterance.lang=voice.lang||speechLocale();}else utterance.lang=speechLocale();utterance.rate=.92;utterance.pitch=1.02;utterance.volume=1;if(index===chunks.length-1)utterance.onend=()=>{if(state.talkMode&&!state.aiBusy)startListening(true);};window.speechSynthesis.speak(utterance);});
   }
   function toggleTalkMode(){
     state.talkMode=!state.talkMode;
@@ -7549,7 +7771,7 @@ ${weatherReportHtml(d)}
   }
   function bindNavigationAndHeader(){
     document.querySelectorAll('.nav-item').forEach(button=>{button.title=button.dataset.page||'';button.setAttribute('aria-label',button.dataset.page||'Navigation');button.addEventListener('click',()=>navigate(button.dataset.page));});
-    $('languageSelect')?.addEventListener('change',event=>setInterfaceLanguage(event.target.value));
+    document.querySelectorAll('[data-language]').forEach(button=>button.addEventListener('click',()=>setInterfaceLanguage(button.dataset.language)));
     document.addEventListener('click',event=>{const button=event.target.closest('[data-go]');if(button)navigate(button.dataset.go);});
     $('locationSearch').addEventListener('submit',event=>{event.preventDefault();searchLocation($('locationQuery').value);});
     $('coordinatePill').addEventListener('click',()=>statusToast(`${state.location.name} · ${state.location.lat.toFixed(4)}, ${state.location.lon.toFixed(4)}`));
