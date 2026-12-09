@@ -1460,7 +1460,65 @@ function renderNoaaRawReportCharts(station) {
     riverMeta.innerHTML='<strong>'+station+'</strong> · '+river+' · '+district+'<br>'+nearest._distance.toFixed(1)+' km from selected point · '+escapeHTML(ageLabel)+' · '+freshness+'<br><span>Source: '+escapeHTML(nearest.agency||'Not specified')+' · raw station record; no flood threshold is inferred.</span>';
   }
 
-function overviewPage() {
+  function weatherInsightsMarkup(kind='weather') {
+    const language=currentLanguage(), current=state.weather?.current||{}, daily=state.weather?.daily||{};
+    const indices=dailyForecastIndices(daily,7);
+    const finite=value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value));
+    const temp=finite(current.temperature_2m)?Number(current.temperature_2m):null;
+    const feels=finite(current.apparent_temperature)?Number(current.apparent_temperature):null;
+    const humidity=finite(current.relative_humidity_2m)?Number(current.relative_humidity_2m):null;
+    const wind=finite(current.wind_speed_10m)?Number(current.wind_speed_10m):null;
+    const rainValues=indices.map(i=>daily.precipitation_sum?.[i]).filter(finite).map(Number);
+    const totalRain=indices.length===7&&rainValues.length===7?rainValues.reduce((a,b)=>a+b,0):null;
+    const wettest=indices.map(i=>({date:daily.time?.[i],rain:daily.precipitation_sum?.[i]})).filter(x=>finite(x.rain)).sort((a,b)=>Number(b.rain)-Number(a.rain))[0];
+    const soilTop=finite(state.alertMetrics?.soilMoistureTop)?Number(state.alertMetrics.soilMoistureTop):null;
+    const soilSub=finite(state.alertMetrics?.soilMoistureSub)?Number(state.alertMetrics.soilMoistureSub):null;
+    const river=state.researchNearestStation||null;
+    const riverRow=Array.isArray(state.researchStationRows)?state.researchStationRows.filter(row=>finite(row.water_level_m)&&row.observed_at_local).sort((a,b)=>String(b.observed_at_local).localeCompare(String(a.observed_at_local)))[0]:null;
+    const activeAlerts=(state.officialAlerts||[]).filter(item=>item.status==='active').length;
+    const fmtDate=value=>value?formatDateOnly(value,'en-IN',{weekday:'short',day:'numeric',month:'short'}):'';
+    let temperatureText='',rainText='',airText='',connectionText='';
+    if(language==='ta'){
+      temperatureText=temp!==null&&feels!==null?'தேர்ந்தெடுத்த இடத்தில் Open-Meteo கணிப்பு வெப்பநிலை '+num(temp,1)+'°C; உணரப்படும் வெப்பநிலை '+num(feels,1)+'°C. இந்த வேறுபாடு ஈரப்பதம் மற்றும் காற்று போன்ற காரணிகளையும் கணக்கில் எடுத்துக் கொள்கிறது.':'தற்போதைய வெப்பநிலை விளக்கத்திற்கு தேவையான மதிப்புகள் இன்னும் கிடைக்கவில்லை.';
+      rainText=totalRain!==null?'அடுத்த ஏழு நாட்களுக்கான கணிக்கப்பட்ட மழை மொத்தம் '+num(totalRain,1)+' மி.மீ. அதிக மழை கணிக்கப்பட்ட நாள் '+fmtDate(wettest?.date)+' ('+num(wettest?.rain,1)+' மி.மீ.). இது மாதிரி கட்டத்தின் முன்னறிவிப்பு; மழைமானி அளவீடு அல்ல.':'முழுமையான ஏழு நாள் மழை மொத்தத்தை கணக்கிட போதுமான தினசரி மதிப்புகள் இல்லை. விடுபட்ட நாட்களை பூஜ்யமாகக் கருதவில்லை.';
+      airText='சார்பு ஈரப்பதம் '+(humidity===null?'கிடைக்கவில்லை':num(humidity,0)+'%')+'; காற்றின் வேகம் '+(wind===null?'கிடைக்கவில்லை':num(wind,1)+' கி.மீ./மணி')+'. இவை காற்றின் ஈரத்தன்மை மற்றும் அருகிலுள்ள காற்றின் இயக்கத்தை விவரிக்கின்றன; ஈரப்பதம் மட்டும் மழையை நிரூபிக்காது.';
+      connectionText='விளக்கப்படங்களை ஒன்றாகப் பாருங்கள்: வெப்பநிலை மற்றும் காற்று வளிமண்டல நிலையைச் சொல்கின்றன; மழை பட்டைகள் எந்த நாட்களில் மழை அதிகமாக இருக்கலாம் என்பதைக் காட்டுகின்றன. மண் ஈரப்பதம் அல்லது நதி அளவீடுகள் கிடைத்தால் அவை கூடுதல் நீரியல் சூழலை வழங்கும். இவை சரிபார்க்கப்பட்ட வெள்ள நிகழ்தகவு கணக்காக இணைக்கப்படவில்லை.';
+    }else if(language==='hi'){
+      temperatureText=temp!==null&&feels!==null?'चुने गए स्थान पर Open-Meteo का तापमान अनुमान '+num(temp,1)+'°C है और महसूस होने वाला तापमान '+num(feels,1)+'°C है। यह अंतर आर्द्रता और हवा जैसे कारकों को भी ध्यान में रखता है।':'वर्तमान तापमान की व्याख्या के लिए आवश्यक मान अभी उपलब्ध नहीं हैं।';
+      rainText=totalRain!==null?'अगले सात दिनों की अनुमानित कुल वर्षा '+num(totalRain,1)+' मिमी है। सबसे अधिक वर्षा का अनुमान '+fmtDate(wettest?.date)+' को '+num(wettest?.rain,1)+' मिमी है। यह मॉडल ग्रिड का पूर्वानुमान है, वर्षामापी का माप नहीं।':'सात दिनों की पूरी वर्षा राशि निकालने के लिए पर्याप्त दैनिक मान उपलब्ध नहीं हैं। अनुपलब्ध दिनों को शून्य नहीं माना गया है।';
+      airText='सापेक्ष आर्द्रता '+(humidity===null?'उपलब्ध नहीं':num(humidity,0)+'%')+' है और हवा की गति '+(wind===null?'उपलब्ध नहीं':num(wind,1)+' किमी/घंटा')+' है। ये हवा में नमी और सतह के पास हवा की गति बताते हैं; केवल आर्द्रता से बारिश की पुष्टि नहीं होती।';
+      connectionText='चार्ट को साथ देखकर समझें: तापमान और हवा वायुमंडलीय स्थिति बताते हैं; वर्षा के बार बताते हैं कि किन दिनों में अधिक बारिश हो सकती है। उपलब्ध होने पर मिट्टी की नमी या नदी के माप अतिरिक्त जलवैज्ञानिक संदर्भ देते हैं। इनसे प्रमाणित बाढ़ संभावना नहीं निकाली जाती।';
+    }else{
+      temperatureText=temp!==null&&feels!==null?'At the selected location, Open-Meteo estimates an air temperature of '+num(temp,1)+'°C and a feels-like temperature of '+num(feels,1)+'°C. The feels-like value also reflects factors such as humidity and wind.':'The values needed to explain the current temperature are not available yet.';
+      rainText=totalRain!==null?'The forecast total for the next seven days is '+num(totalRain,1)+' mm. The wettest forecast day is '+fmtDate(wettest?.date)+' at '+num(wettest?.rain,1)+' mm. These are model-grid estimates, not rain-gauge measurements.':'There are not enough daily values for a complete seven-day rainfall total. Missing days have not been treated as zero.';
+      airText='Relative humidity is '+(humidity===null?'not available':num(humidity,0)+'%')+' and wind speed is '+(wind===null?'not available':num(wind,1)+' km/h')+'. Together they describe moisture in the air and near-surface air movement; humidity alone does not prove that rain will fall.';
+      connectionText='Read the charts together: temperature and wind describe near-term atmospheric conditions, while the rainfall bars show which forecast days may be wetter. Soil-moisture or river records, when available, add hydrological context. These sources are not combined into a validated flood probability.';
+    }
+    let extra='';
+    if(soilTop!==null||soilSub!==null){
+      if(language==='ta')extra=' மண் ஈரப்பத மாதிரி மதிப்புகள்: மேல் 0–7 செ.மீ. '+(soilTop===null?'கிடைக்கவில்லை':num(soilTop,3))+'; 7–28 செ.மீ. '+(soilSub===null?'கிடைக்கவில்லை':num(soilSub,3))+'. இவை ERA5-Land பகுதி அளவிலான மதிப்பீடுகள்; நேரடி மண் சென்சார் அளவீடுகள் அல்ல.';
+      else if(language==='hi')extra=' मिट्टी की नमी के मॉडल मान: ऊपरी 0–7 सेमी '+(soilTop===null?'उपलब्ध नहीं':num(soilTop,3))+'; 7–28 सेमी '+(soilSub===null?'उपलब्ध नहीं':num(soilSub,3))+'. ये ERA5-Land के क्षेत्रीय अनुमान हैं, सीधे मिट्टी सेंसर के माप नहीं।';
+      else extra=' Modelled soil moisture is '+(soilTop===null?'not available':num(soilTop,3)+' m³/m³ in the upper 0–7 cm')+' and '+(soilSub===null?'not available':num(soilSub,3)+' m³/m³ at 7–28 cm')+'. These are regional ERA5-Land estimates, not readings from a local soil probe.';
+    }
+    if(riverRow&&river){
+      if(language==='ta')extra+=' அருகிலுள்ள சேமிக்கப்பட்ட நதி பதிவு '+(river.name||river.station||'நிலையம்')+'-இல் '+num(riverRow.water_level_m,2)+' மீட்டர்; பதிவு நேரம் '+String(riverRow.observed_at_local)+'. இது சேமிக்கப்பட்ட பதிவு; நேரடி அளவீடு என்று கருத வேண்டாம்.';
+      else if(language==='hi')extra+=' निकटतम संग्रहीत नदी रिकॉर्ड '+(river.name||river.station||'केंद्र')+' पर '+num(riverRow.water_level_m,2)+' मीटर है; रिकॉर्ड समय '+String(riverRow.observed_at_local)+' है। यह संग्रहीत रिकॉर्ड है, इसे लाइव माप न मानें।';
+      else extra+=' The nearest stored river record is '+num(riverRow.water_level_m,2)+' m at '+(river.name||river.station||'the selected station')+', recorded '+String(riverRow.observed_at_local)+'. This is a stored observation, not necessarily live.';
+    }
+    if(activeAlerts&&language==='ta')extra+=' தற்போது பதிவுகளில் '+activeAlerts+' செயலில் உள்ள அதிகாரப்பூர்வ எச்சரிக்கை(கள்) உள்ளன; வெளியிட்ட நிறுவனத்தின் அசல் அறிவுறுத்தலைச் சரிபார்க்கவும்.';
+    else if(activeAlerts&&language==='hi')extra+=' उपलब्ध रिकॉर्ड में '+activeAlerts+' सक्रिय आधिकारिक चेतावनी(याँ) हैं; जारी करने वाली एजेंसी का मूल निर्देश देखें।';
+    else if(activeAlerts)extra+=' The currently loaded records include '+activeAlerts+' active official alert(s); check the issuing agency’s original instructions.';
+    const title=language==='ta'?'வானிலை விளக்கமும் தரவு தொடர்புகளும்':language==='hi'?'मौसम की व्याख्या और डेटा के संबंध':'Weather explained: what the charts tell you';
+    const intro=language==='ta'?'மூல எண்களை மட்டும் காட்டாமல், தேர்ந்தெடுத்த இடத்திற்கான தரவு எதைச் சொல்கிறது என்பதை இந்த விளக்கம் கூறுகிறது.':language==='hi'?'यह सारांश केवल कच्चे अंक दिखाने के बजाय चुने गए स्थान के डेटा का अर्थ समझाता है।':'This plain-language summary explains what the selected-location data means, rather than leaving people to interpret raw numbers.';
+    const labels=language==='ta'?['வெப்பநிலை','ஏழு நாள் மழை முன்னறிவிப்பு','ஈரப்பதம் மற்றும் காற்று','தரவு ஒன்றுடன் ஒன்று எப்படி தொடர்புபடுகிறது']:language==='hi'?['तापमान','सात-दिन वर्षा पूर्वानुमान','आर्द्रता और हवा','डेटा आपस में कैसे जुड़ता है']:['Temperature','Seven-day rainfall outlook','Humidity and wind','How the evidence connects'];
+    return '<section class="content-card weather-insight-panel"><h2>'+title+'</h2><p class="insight-intro">'+intro+'</p><div class="weather-insight-grid">'+
+      '<article class="weather-insight-item"><strong>'+labels[0]+'</strong><p>'+temperatureText+'</p></article>'+
+      '<article class="weather-insight-item"><strong>'+labels[1]+'</strong><p>'+rainText+'</p></article>'+
+      '<article class="weather-insight-item"><strong>'+labels[2]+'</strong><p>'+airText+'</p></article>'+
+      '<article class="weather-insight-item"><strong>'+labels[3]+'</strong><p>'+connectionText+extra+'</p></article>'+
+      '</div></section>';
+  }
+  function overviewPage() {
     const current = currentData(), daily = state.weather?.daily, weather = state.weather;
     const code = current?.weather_code;
     const headline = ({0:'Clear skies',1:'Mostly sunny',2:'Partly cloudy',3:'Overcast',45:'Foggy conditions',48:'Foggy conditions',51:'Light drizzle',53:'Drizzle',55:'Dense drizzle',61:'Light rain',63:'Rain showers',65:'Heavy rain',71:'Light snow',73:'Snowfall',75:'Heavy snowfall',80:'Rain showers',81:'Rain showers',82:'Heavy showers',95:'Thunderstorms',96:'Thunderstorms',99:'Thunderstorms'})[code] || weatherDescription(code);
