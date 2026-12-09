@@ -1634,9 +1634,11 @@ function renderNoaaRawReportCharts(station) {
           <div class="overview-section-heading"><div><span class="overview-eyebrow">FORECAST OUTLOOK</span><h2>Next seven days</h2></div><button class="text-link-btn" data-go="Weather">Full forecast ↗</button></div>
           <div class="overview-forecast-grid">${forecast}</div>
         </section>
-<section class="overview-lower-grid">
+${weatherInsightsMarkup('overview')}
+        <section class="overview-lower-grid">
           <div class="overview-data-card"><div class="overview-data-heading"><div><span class="overview-eyebrow">INTRADAY TREND</span><h2>Temperature movement</h2></div><span class="overview-unit">°C · HOURLY</span></div><div class="overview-temp-chart"><canvas id="overviewChart"></canvas></div></div>
-          <div class="overview-data-card overview-location-card"><span class="overview-eyebrow">SELECTED LOCATION</span><h2>${location}</h2><div class="overview-coordinate-row"><span>LATITUDE</span><strong>${state.location.lat.toFixed(4)}°</strong></div><div class="overview-coordinate-row"><span>LONGITUDE</span><strong>${state.location.lon.toFixed(4)}°</strong></div><div class="overview-coordinate-row"><span>ELEVATION</span><strong id="overviewElevationValue">${state.elevation == null ? 'Not available' : num(state.elevation,0)+' m'}</strong></div><div class="overview-location-actions"><button class="secondary-btn" data-go="3D Earth">Open 3D Earth</button><button class="secondary-btn" data-go="Research AI">Research AI</button></div></div>
+          <div class="overview-data-card"><div class="overview-data-heading"><div><span class="overview-eyebrow">SEVEN-DAY RAINFALL</span><h2>Rainfall by forecast day</h2></div><span class="overview-unit">MM / DAY</span></div><div class="chart-box"><canvas id="overviewRain7Chart" aria-label="Seven day daily rainfall totals"></canvas></div><p class="metric-foot">A bar chart makes it easier to compare which forecast days may receive more rain.</p></div>
+          <div class="overview-data-card overview-location-card><span class="overview-eyebrow">SELECTED LOCATION</span><h2>${location}</h2><div class="overview-coordinate-row"><span>LATITUDE</span><strong>${state.location.lat.toFixed(4)}°</strong></div><div class="overview-coordinate-row"><span>LONGITUDE</span><strong>${state.location.lon.toFixed(4)}°</strong></div><div class="overview-coordinate-row"><span>ELEVATION</span><strong id="overviewElevationValue">${state.elevation == null ? 'Not available' : num(state.elevation,0)+' m'}</strong></div><div class="overview-location-actions"><button class="secondary-btn" data-go="3D Earth">Open 3D Earth</button><button class="secondary-btn" data-go="Research AI">Research AI</button></div></div>
         </section>
         <div class="overview-data-caption">Data source: Open-Meteo forecast grid · Times shown in the selected location's local time where supplied by the provider. Forecast-grid values are not official station observations.</div>
       </section>`;
@@ -2011,7 +2013,8 @@ function renderNoaaRawReportCharts(station) {
       panel('MAXIMUM WIND', 'Daily maximum wind speed · km/h', '<div class="chart-box"><canvas id="forecastWindChart" aria-label="Daily maximum wind forecast"></canvas></div>')
     ].join('');
     return pageHeading('Weather','Live conditions and a selectable 7- or 14-day Open-Meteo forecast for the selected location.',horizonControl)
-      + `<div class="forecast-context-strip">
+      + weatherInsightsMarkup('weather')
+      + `<div class="forecast-context-strip">`
         <div><span>SELECTED LOCATION</span><strong>${escapeHTML(state.location.name)}</strong></div>
         <div><span>MODEL TIME ZONE</span><strong>${escapeHTML(timezone)}</strong></div>
         <div><span>DATA RETRIEVED</span><strong>${escapeHTML(retrieved)}</strong></div>
@@ -2059,6 +2062,7 @@ function renderNoaaRawReportCharts(station) {
     const todayTotal = todayIndex >= 0 ? daily?.precipitation_sum?.[todayIndex] : null;
     const todayChance = todayIndex >= 0 ? daily?.precipitation_probability_max?.[todayIndex] : null;
     return pageHeading('Rainfall','Hourly precipitation and daily forecast totals for the selected location')
+      + weatherInsightsMarkup('rainfall')
       + '<div class="metric-grid">' + metric('RAIN RIGHT NOW',num(currentOrDash('precipitation')),'mm','Current model estimate') + metric('TODAY TOTAL',num(todayTotal),'mm','Daily forecast for local today') + metric('NEXT 72 HOURS',num(state.alertMetrics.nextRain),'mm','Forecast accumulation from now') + metric('RAIN CHANCE',num(todayChance,0),'%','Maximum daily forecast probability') + '</div>'
       + '<div class="two-col">' + panel('HOURLY PRECIPITATION','mm per hour · recent 12 hours and next 48 hours','<div class="chart-box"><canvas id="rainHourChart"></canvas></div>') + panel('DAILY PRECIPITATION','mm per day · today and next six days','<div class="chart-box"><canvas id="rainDayChart"></canvas></div>') + '</div>'
       + '<div class="info-strip" style="margin-top:13px">Precipitation estimates are forecast-grid values, not a local rain-gauge reading. Rainfall can vary substantially over short distances.</div>';
@@ -5863,7 +5867,7 @@ function renderNoaaRawReportCharts(station) {
 
     if (state.page === 'Overview') {
       chart('overviewChart','line',hourLabels,[{
-        label:'Temperature (°C)',
+        label:tr('Temperature (°C)'),
         data:(hourly.temperature_2m || []).slice(hourStart,hourEnd),
         borderColor:'#d6edf4',
         backgroundColor:'rgba(146,207,222,.12)',
@@ -5876,7 +5880,7 @@ function renderNoaaRawReportCharts(station) {
         scales:{y:{title:{display:true,text:'Temperature (°C)'}}}
       });
       chart('overviewWindChart','line',hourLabels,[{
-        label:'Wind speed (km/h)',
+        label:tr('Wind speed (km/h)'),
         data:(hourly.wind_speed_10m || []).slice(hourStart,hourEnd),
         borderColor:'#ffffff',
         backgroundColor:'rgba(255,255,255,.08)',
@@ -5888,6 +5892,11 @@ function renderNoaaRawReportCharts(station) {
         plugins:{legend:{display:false}},
         scales:{x:{display:false},y:{display:false}}
       });
+      chart('overviewRain7Chart','bar',futureLabels,[{
+        label:tr('Daily rainfall (mm)'),
+        data:futureIndices.map(i=>valueAt('precipitation_sum',i)),
+        backgroundColor:'rgba(53,169,213,.62)',borderColor:'#35a9d5',borderWidth:1,borderRadius:5
+      }],{scales:{y:{beginAtZero:true,title:{display:true,text:tr('Daily rainfall (mm)')}}}});
     }
 
     if (state.page === 'Weather') {
@@ -5901,11 +5910,11 @@ function renderNoaaRawReportCharts(station) {
         }
       });
       chart('forecastOutlookChart','line',futureLabels,[
-        {label:'Minimum temperature (°C)',data:futureIndices.map(i=>valueAt('temperature_2m_min',i)),borderColor:'#35c8e5',backgroundColor:'rgba(53,200,229,.08)',fill:false,tension:.15,pointRadius:3,borderWidth:2},
-        {label:'Maximum temperature (°C)',data:futureIndices.map(i=>valueAt('temperature_2m_max',i)),borderColor:'#f4ad62',backgroundColor:'rgba(244,173,98,.08)',fill:'-1',tension:.15,pointRadius:3,borderWidth:2}
+        {label:tr('Minimum temperature (°C)'),data:futureIndices.map(i=>valueAt('temperature_2m_min',i)),borderColor:'#35c8e5',backgroundColor:'rgba(53,200,229,.08)',fill:false,tension:.15,pointRadius:3,borderWidth:2},
+        {label:tr('Maximum temperature (°C)'),data:futureIndices.map(i=>valueAt('temperature_2m_max',i)),borderColor:'#f4ad62',backgroundColor:'rgba(244,173,98,.08)',fill:'-1',tension:.15,pointRadius:3,borderWidth:2}
       ],{scales:{y:{title:{display:true,text:'Temperature (°C)'}}}});
       chart('forecastRainChart','bar',futureLabels,[{
-        label:'Daily precipitation (mm)',
+        label:tr('Daily precipitation total (mm)'),
         data:futureIndices.map(i=>valueAt('precipitation_sum',i)),
         backgroundColor:'rgba(53,169,213,.58)',
         borderColor:'#35a9d5',
@@ -5913,7 +5922,7 @@ function renderNoaaRawReportCharts(station) {
         borderRadius:4
       }],{scales:{y:{beginAtZero:true,title:{display:true,text:'Rainfall (mm)'}}}});
       chart('forecastProbabilityChart','line',futureLabels,[{
-        label:'Maximum precipitation probability (%)',
+        label:tr('Maximum precipitation probability (%)'),
         data:futureIndices.map(i=>valueAt('precipitation_probability_max',i)),
         borderColor:'#70d6b1',
         backgroundColor:'rgba(112,214,177,.12)',
@@ -5923,7 +5932,7 @@ function renderNoaaRawReportCharts(station) {
         borderWidth:2
       }],{scales:{y:{beginAtZero:true,min:0,max:100,title:{display:true,text:'Probability (%)'}}}});
       chart('forecastWindChart','line',futureLabels,[{
-        label:'Maximum wind speed (km/h)',
+        label:tr('Maximum wind speed (km/h)'),
         data:futureIndices.map(i=>valueAt('wind_speed_10m_max',i)),
         borderColor:'#e5a13b',
         backgroundColor:'rgba(229,161,59,.10)',
@@ -5936,7 +5945,7 @@ function renderNoaaRawReportCharts(station) {
 
     if (state.page === 'Rainfall') {
       chart('rainHourChart','bar',hourLabels,[{
-        label:'Hourly precipitation (mm)',
+        label:tr('Hourly precipitation (mm)'),
         data:(hourly.precipitation || []).slice(hourStart,hourEnd),
         backgroundColor:'rgba(40,189,224,.62)',
         borderColor:'#28bde0',
