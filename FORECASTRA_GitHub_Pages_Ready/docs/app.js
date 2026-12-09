@@ -16,8 +16,111 @@
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false,
     supabase: null, authSession: null, authSubscription: null, appStarted: false, globalFeedsLoading: false, globalFeedsFetchedAt: null, airQuality: null, airQualityFetchedAt: null, airQualityError: null, airQualityLocationKey: null, airQualityLoading: false, supabaseConversationId: null, researchOwnerToken: null, researchHistoryLoading: false, scienceReadiness: null, scienceReadinessLoading: false, scienceReadinessError: null, alertMetrics: { available:false, complete:false, red:0, orange:0, total:0, pastRain:null, nextRain:null, maxWind:null, antecedent72Rain:null, forecast24MaxRain:null, peakForecastHourly:null, soilMoistureTop:null, soilMoistureSub:null, floodScreeningScore:null, floodScreeningClass:'UNAVAILABLE', rainfall24Score:null, hourlyBurstScore:null },
-    settings: { units: 'metric', voice: true, autoSpeak: true, speechVoice: 'auto-female-en-IN', forecastDays: 7 }
+    settings: { units: 'metric', voice: true, autoSpeak: true, speechVoice: 'auto-female-en-IN', forecastDays: 7, language: 'en' }
   };
+  const I18N = {
+    ta: {
+      'OPERATIONS':'செயல்பாடுகள்','OBSERVATION':'கண்காணிப்பு','ANALYSIS':'பகுப்பாய்வு','RESEARCH':'ஆராய்ச்சி','ADVANCED MONITORING':'மேம்பட்ட கண்காணிப்பு','HAZARD RESEARCH':'பேரிடர் ஆராய்ச்சி','SPATIAL RESEARCH':'இடவியல் ஆராய்ச்சி','MOBILITY & RESPONSE':'போக்குவரத்து மற்றும் பதிலளிப்பு','SYSTEM':'அமைப்பு',
+      'Overview':'மேலோட்டம்','Global Intelligence':'உலகளாவிய நுண்ணறிவு','3D Earth':'3D பூமி','Forecast':'முன்னறிவிப்பு','Weather':'வானிலை','Rainfall':'மழைப்பொழிவு','Flood Intelligence':'வெள்ள நுண்ணறிவு','Ocean & Tsunami':'கடல் மற்றும் சுனாமி','Thermal Satellite':'வெப்ப செயற்கைக்கோள்','Cyclone Tracking':'புயல் கண்காணிப்பு','Climate Analytics':'காலநிலை பகுப்பாய்வு','Disaster Monitoring':'பேரிடர் கண்காணிப்பு','Historical Explorer':'வரலாற்று தரவு ஆய்வு','Research AI':'ஆராய்ச்சி AI','Data Laboratory':'தரவு ஆய்வகம்','Reports':'அறிக்கைகள்','Event Intelligence':'நிகழ்வு நுண்ணறிவு','Weather Radar':'வானிலை ரேடார்','Ensemble Forecasting':'பல மாதிரி முன்னறிவிப்பு','Weather Station Network':'வானிலை நிலைய வலைப்பின்னல்','Flood Inundation Mapping':'வெள்ளப் பரவல் வரைபடம்','Waterlogging & Stagnant Water':'நீர்த்தேக்கம் மற்றும் தேங்கிய நீர்','Landslide Susceptibility Screening':'நிலச்சரிவு சாத்தியக்கூறு ஆய்வு','River Intelligence':'நதி நுண்ணறிவு','Multi-Hazard Interaction':'பல பேரிடர் தொடர்புகள்','Forecast Validation Centre':'முன்னறிவிப்பு சரிபார்ப்பு மையம்','Infrastructure Intelligence':'உள்கட்டமைப்பு நுண்ணறிவு','Environmental Digital Twin':'சுற்றுச்சூழல் டிஜிட்டல் இரட்டை','What-If Scenario Lab':'என்ன ஆகும்? சூழ்நிலை ஆய்வகம்','Interactive Timeline':'ஊடாடும் காலவரிசை','Scientific Reports':'அறிவியல் அறிக்கைகள்','Traffic Impact':'போக்குவரத்து பாதிப்பு','Notification':'அறிவிப்புகள்','API Management':'API மேலாண்மை','Settings':'அமைப்புகள்','Show more pages':'மேலும் பக்கங்களைக் காட்டு','Collapse':'சுருக்கு','MADE BY QUANTUM MINDS':'குவாண்டம் மைண்ட்ஸ் உருவாக்கியது',
+      'Ask Research AI':'ஆராய்ச்சி AI-யிடம் கேள்','Search location…':'இடத்தைத் தேடு…','Choose language':'மொழியைத் தேர்ந்தெடு','LANGUAGE':'மொழி','Weather overview':'வானிலை மேலோட்டம்','Atmospheric conditions and the seven-day outlook for your selected location.':'தேர்ந்தெடுத்த இடத்தின் வளிமண்டல நிலைகளும் அடுத்த ஏழு நாட்களுக்கான முன்னறிவிப்பும்.',
+      'CURRENT CONDITIONS':'தற்போதைய நிலைகள்','Current conditions':'தற்போதைய நிலைகள்','WIND STATUS':'காற்றின் நிலை','DAYLIGHT WINDOW':'பகல் நேரம்','LOCAL TIME':'உள்ளூர் நேரம்','SUNRISE':'சூரிய உதயம்','SUNSET':'சூரிய அஸ்தமனம்','Feels like':'உணரப்படும் வெப்பநிலை','Relative humidity':'சார்பு ஈரப்பதம்','Selected location':'தேர்ந்தெடுத்த இடம்','PRECIPITATION':'மழைப்பொழிவு','HUMIDITY':'ஈரப்பதம்','WIND':'காற்று','TODAY\'S HIGH / LOW':'இன்றைய அதிகபட்சம் / குறைந்தபட்சம்','Cross-module research':'தொகுதி இணைந்த ஆராய்ச்சி','Ask in everyday English. Research AI can bring together relevant weather, flood, river, infrastructure, cyclone, air-quality and historical evidence when those sources are available, and explain what is missing.':'வானிலை, வெள்ளம், நதி, உள்கட்டமைப்பு, புயல், காற்றுத் தரம் மற்றும் வரலாற்றுத் தரவுகளை இணைத்து எளிய மொழியில் விளக்க ஆராய்ச்சி AI உதவும். கிடைக்காத ஆதாரங்களையும் அது தெளிவுபடுத்தும்.',
+      'Start a research conversation':'ஆராய்ச்சி உரையாடலைத் தொடங்கு','Analyse uploaded data':'பதிவேற்றிய தரவைப் பகுப்பாய்வு செய்','OFFICIAL WARNING FEED':'அதிகாரப்பூர்வ எச்சரிக்கை ஊட்டம்','Area-matched alerts':'இடத்திற்குப் பொருந்தும் எச்சரிக்கைகள்','Checking official alert records…':'அதிகாரப்பூர்வ எச்சரிக்கை பதிவுகளைச் சரிபார்க்கிறது…','HYDROLOGICAL CONTEXT':'நீரியல் சூழல்','Nearest river station':'அருகிலுள்ள நதி அளவீட்டு நிலையம்','Searching nearby river stations…':'அருகிலுள்ள நதி நிலையங்களைத் தேடுகிறது…','SHORT-RANGE PRECIPITATION':'குறுகியகால மழைப்பொழிவு','Rain next 24 hours':'அடுத்த 24 மணி நேர மழை','Checking hourly forecast…':'மணிநேர முன்னறிவிப்பைச் சரிபார்க்கிறது…','A total is shown only when all 24 hourly values are present.':'24 மணிநேரத்திற்கான அனைத்து மதிப்புகளும் கிடைத்தால் மட்டுமே மொத்தம் காட்டப்படும்.',
+      'WORKSPACE NAVIGATION':'பணியிட வழிசெலுத்தல்','Explore detail pages':'விரிவான பக்கங்களைப் பாருங்கள்','QUICK LINKS':'விரைவு இணைப்புகள்','Flood & River':'வெள்ளம் மற்றும் நதி','FORECAST OUTLOOK':'முன்னறிவிப்பு பார்வை','Next seven days':'அடுத்த ஏழு நாட்கள்','Full forecast':'முழு முன்னறிவிப்பு','INTRADAY TREND':'நாளுக்குள் ஏற்படும் மாற்றம்','Temperature movement':'வெப்பநிலை மாற்றம்','LATITUDE':'அட்சரேகை','LONGITUDE':'தீர்க்கரேகை','ELEVATION':'உயரம்','Open 3D Earth':'3D பூமியைத் திற','Refresh':'புதுப்பி','Updated':'புதுப்பிக்கப்பட்டது',
+      'What the forecast means':'முன்னறிவிப்பு என்ன சொல்கிறது','How the evidence connects':'ஆதாரங்கள் ஒன்றுடன் ஒன்று எவ்வாறு தொடர்புபடுகின்றன','The daily rainfall bars show which forecast days may receive more rain.':'தினசரி மழை பட்டைகள் எந்த நாட்களில் அதிக மழை இருக்கலாம் என்பதைக் காட்டுகின்றன.','Forecast-grid estimate, not a rain-gauge measurement.':'முன்னறிவிப்பு கட்டத்தின் மதிப்பீடு; மழைமானி அளவீடு அல்ல.','Temperature range':'வெப்பநிலை வரம்பு','DAILY RAINFALL':'தினசரி மழைப்பொழிவு','RAIN PROBABILITY':'மழைக்கான சாத்தியம்','MAXIMUM WIND':'அதிகபட்ச காற்று வேகம்','HOURLY TEMPERATURE & WIND':'மணிநேர வெப்பநிலை மற்றும் காற்று','TEMPERATURE RANGE':'வெப்பநிலை வரம்பு','DAILY PRECIPITATION':'தினசரி மழைப்பொழிவு','Hourly precipitation (mm)':'மணிநேர மழைப்பொழிவு (மி.மீ.)','Daily precipitation total (mm)':'தினசரி மழை மொத்தம் (மி.மீ.)','Daily rainfall (mm)':'தினசரி மழை (மி.மீ.)','Maximum precipitation probability (%)':'மழைக்கான அதிகபட்ச சாத்தியம் (%)','Temperature (°C)':'வெப்பநிலை (°C)','Wind speed (km/h)':'காற்றின் வேகம் (கி.மீ./மணி)','Minimum temperature (°C)':'குறைந்தபட்ச வெப்பநிலை (°C)','Maximum temperature (°C)':'அதிகபட்ச வெப்பநிலை (°C)',
+      'LIVE CONDITIONS':'நேரடி நிலைகள்','7 days':'7 நாட்கள்','14 days':'14 நாட்கள்','Refresh forecast':'முன்னறிவிப்பைப் புதுப்பி','SELECTED LOCATION':'தேர்ந்தெடுத்த இடம்','DATA RETRIEVED':'தரவு பெறப்பட்ட நேரம்','FORECAST HORIZON':'முன்னறிவிப்பு காலம்','INTERPRETING THE OUTLOOK':'முன்னறிவிப்பைப் புரிந்துகொள்வது','Rain right now':'தற்போதைய மழை','Today total':'இன்றைய மொத்தம்','Next 72 hours':'அடுத்த 72 மணி நேரம்','Rain chance':'மழை சாத்தியம்','HOURLY PRECIPITATION':'மணிநேர மழைப்பொழிவு','DAILY PRECIPITATION':'தினசரி மழைப்பொழிவு',
+      'Data Laboratory':'தரவு ஆய்வகம்','Upload datasets, explore environmental data and compare flood-model performance':'தரவுத் தொகுப்புகளைப் பதிவேற்றி சுற்றுச்சூழல் தரவை ஆராய்ந்து வெள்ள மாதிரிகளை ஒப்பிடுங்கள்','Archived raw station reports':'சென்னை வானிலை பதிவுகள் — எளிய விளக்கம்','Reported air temperature':'தினசரி சராசரி காற்று வெப்பநிலை','Reported wind speed':'தினசரி சராசரி காற்று வேகம்','Reported relative humidity':'தினசரி சராசரி சார்பு ஈரப்பதம்','PRELIMINARY · QC NOT PROVIDED':'ஆரம்பநிலை · தரச் சரிபார்ப்பு இல்லை','RAW ONLY · QC NOT SUPPLIED':'மூலப் பதிவுகள் மட்டும் · தரச் சரிபார்ப்பு இல்லை','DATASET WORKSPACE':'தரவுத் தொகுப்பு பணியிடம்','What is this data?':'இந்தத் தரவு என்ன?','What is it useful for?':'இது எதற்குப் பயன்படும்?','What area and period does it cover?':'எந்தப் பகுதியையும் காலத்தையும் உள்ளடக்குகிறது?','Which variables move together?':'எந்த மாறிகள் ஒன்றாக மாறுகின்றன?','Correlation is a pattern, not proof of cause.':'தொடர்பு என்பது ஒரு முறை; காரணத்திற்கான ஆதாரம் அல்ல.','Daily average air temperature (°C)':'தினசரி சராசரி காற்று வெப்பநிலை (°C)','Daily average wind speed (m/s)':'தினசரி சராசரி காற்று வேகம் (மீ/வினாடி)','Daily average relative humidity (%)':'தினசரி சராசரி சார்பு ஈரப்பதம் (%)','Source reports grouped by day':'மூலப் பதிவுகள் நாள்வாரியாக தொகுக்கப்பட்டுள்ளன','View technical source notes':'தொழில்நுட்ப மூலக் குறிப்புகளைப் பார்க்க',
+      'English':'English','Tamil':'தமிழ்','Hindi':'हिन्दी','No valid source values are available for this chart. Missing data is not zero.':'இந்த விளக்கப்படத்திற்கு சரியான மூல மதிப்புகள் இல்லை. விடுபட்ட தரவு பூஜ்யம் அல்ல.'
+    },
+    hi: {
+      'OPERATIONS':'संचालन','OBSERVATION':'अवलोकन','ANALYSIS':'विश्लेषण','RESEARCH':'अनुसंधान','ADVANCED MONITORING':'उन्नत निगरानी','HAZARD RESEARCH':'आपदा अनुसंधान','SPATIAL RESEARCH':'स्थानिक अनुसंधान','MOBILITY & RESPONSE':'गतिशीलता और प्रतिक्रिया','SYSTEM':'प्रणाली',
+      'Overview':'अवलोकन','Global Intelligence':'वैश्विक जानकारी','3D Earth':'3D पृथ्वी','Forecast':'पूर्वानुमान','Weather':'मौसम','Rainfall':'वर्षा','Flood Intelligence':'बाढ़ जानकारी','Ocean & Tsunami':'समुद्र और सुनामी','Thermal Satellite':'तापीय उपग्रह','Cyclone Tracking':'चक्रवात निगरानी','Climate Analytics':'जलवायु विश्लेषण','Disaster Monitoring':'आपदा निगरानी','Historical Explorer':'ऐतिहासिक खोज','Research AI':'अनुसंधान AI','Data Laboratory':'डेटा प्रयोगशाला','Reports':'रिपोर्ट','Event Intelligence':'घटना जानकारी','Weather Radar':'मौसम रडार','Ensemble Forecasting':'बहु-मॉडल पूर्वानुमान','Weather Station Network':'मौसम केंद्र नेटवर्क','Flood Inundation Mapping':'बाढ़ विस्तार मानचित्र','Waterlogging & Stagnant Water':'जलभराव और जमा पानी','Landslide Susceptibility Screening':'भूस्खलन संवेदनशीलता जाँच','River Intelligence':'नदी जानकारी','Multi-Hazard Interaction':'बहु-आपदा संबंध','Forecast Validation Centre':'पूर्वानुमान सत्यापन केंद्र','Infrastructure Intelligence':'बुनियादी ढाँचा जानकारी','Environmental Digital Twin':'पर्यावरण डिजिटल ट्विन','What-If Scenario Lab':'क्या हो अगर? प्रयोगशाला','Interactive Timeline':'इंटरैक्टिव समयरेखा','Scientific Reports':'वैज्ञानिक रिपोर्ट','Traffic Impact':'यातायात प्रभाव','Notification':'सूचनाएँ','API Management':'API प्रबंधन','Settings':'सेटिंग्स','Show more pages':'और पृष्ठ दिखाएँ','Collapse':'समेटें','MADE BY QUANTUM MINDS':'क्वांटम माइंड्स द्वारा निर्मित',
+      'Ask Research AI':'Research AI से पूछें','Search location…':'स्थान खोजें…','Choose language':'भाषा चुनें','LANGUAGE':'भाषा','Weather overview':'मौसम का अवलोकन','Atmospheric conditions and the seven-day outlook for your selected location.':'चुने गए स्थान की वायुमंडलीय स्थिति और अगले सात दिनों का पूर्वानुमान।',
+      'CURRENT CONDITIONS':'वर्तमान स्थिति','Current conditions':'वर्तमान स्थिति','WIND STATUS':'हवा की स्थिति','DAYLIGHT WINDOW':'दिन का प्रकाश समय','LOCAL TIME':'स्थानीय समय','SUNRISE':'सूर्योदय','SUNSET':'सूर्यास्त','Feels like':'महसूस होने वाला तापमान','Relative humidity':'सापेक्ष आर्द्रता','Selected location':'चुना गया स्थान','PRECIPITATION':'वर्षण','HUMIDITY':'आर्द्रता','WIND':'हवा','TODAY\'S HIGH / LOW':'आज का अधिकतम / न्यूनतम','Cross-module research':'मॉड्यूलों का संयुक्त अनुसंधान','Ask in everyday English. Research AI can bring together relevant weather, flood, river, infrastructure, cyclone, air-quality and historical evidence when those sources are available, and explain what is missing.':'Research AI उपलब्ध मौसम, बाढ़, नदी, बुनियादी ढाँचे, चक्रवात, वायु गुणवत्ता और ऐतिहासिक साक्ष्यों को जोड़कर समझा सकता है और अनुपलब्ध जानकारी भी बताएगा।',
+      'Start a research conversation':'अनुसंधान बातचीत शुरू करें','Analyse uploaded data':'अपलोड किए गए डेटा का विश्लेषण करें','OFFICIAL WARNING FEED':'आधिकारिक चेतावनी फ़ीड','Area-matched alerts':'स्थान से मेल खाने वाली चेतावनियाँ','Checking official alert records…':'आधिकारिक चेतावनी रिकॉर्ड जाँचे जा रहे हैं…','HYDROLOGICAL CONTEXT':'जलवैज्ञानिक संदर्भ','Nearest river station':'निकटतम नदी मापन केंद्र','Searching nearby river stations…':'पास के नदी केंद्र खोजे जा रहे हैं…','SHORT-RANGE PRECIPITATION':'अल्पकालिक वर्षा','Rain next 24 hours':'अगले 24 घंटों की वर्षा','Checking hourly forecast…':'प्रति घंटा पूर्वानुमान जाँचा जा रहा है…','A total is shown only when all 24 hourly values are present.':'कुल राशि तभी दिखाई जाती है जब सभी 24 प्रति-घंटे मान उपलब्ध हों।',
+      'WORKSPACE NAVIGATION':'कार्यस्थान नेविगेशन','Explore detail pages':'विस्तृत पृष्ठ देखें','QUICK LINKS':'त्वरित लिंक','Flood & River':'बाढ़ और नदी','FORECAST OUTLOOK':'पूर्वानुमान दृष्टि','Next seven days':'अगले सात दिन','Full forecast':'पूरा पूर्वानुमान','INTRADAY TREND':'दिन के भीतर बदलाव','Temperature movement':'तापमान में बदलाव','LATITUDE':'अक्षांश','LONGITUDE':'देशांतर','ELEVATION':'ऊँचाई','Open 3D Earth':'3D पृथ्वी खोलें','Refresh':'रीफ़्रेश करें','Updated':'अपडेट किया गया',
+      'What the forecast means':'पूर्वानुमान का अर्थ','How the evidence connects':'साक्ष्य आपस में कैसे जुड़ते हैं','The daily rainfall bars show which forecast days may receive more rain.':'दैनिक वर्षा के बार दिखाते हैं कि किन पूर्वानुमान दिनों में अधिक बारिश हो सकती है।','Forecast-grid estimate, not a rain-gauge measurement.':'यह पूर्वानुमान ग्रिड का अनुमान है, वर्षामापी का माप नहीं।','Temperature range':'तापमान सीमा','DAILY RAINFALL':'दैनिक वर्षा','RAIN PROBABILITY':'वर्षा की संभावना','MAXIMUM WIND':'अधिकतम हवा की गति','HOURLY TEMPERATURE & WIND':'प्रति घंटा तापमान और हवा','TEMPERATURE RANGE':'तापमान सीमा','DAILY PRECIPITATION':'दैनिक वर्षण','Hourly precipitation (mm)':'प्रति घंटा वर्षा (मिमी)','Daily precipitation total (mm)':'दैनिक कुल वर्षा (मिमी)','Daily rainfall (mm)':'दैनिक वर्षा (मिमी)','Maximum precipitation probability (%)':'अधिकतम वर्षा संभावना (%)','Temperature (°C)':'तापमान (°C)','Wind speed (km/h)':'हवा की गति (किमी/घंटा)','Minimum temperature (°C)':'न्यूनतम तापमान (°C)','Maximum temperature (°C)':'अधिकतम तापमान (°C)',
+      'LIVE CONDITIONS':'वर्तमान स्थितियाँ','7 days':'7 दिन','14 days':'14 दिन','Refresh forecast':'पूर्वानुमान रीफ़्रेश करें','SELECTED LOCATION':'चुना गया स्थान','DATA RETRIEVED':'डेटा प्राप्त समय','FORECAST HORIZON':'पूर्वानुमान अवधि','INTERPRETING THE OUTLOOK':'पूर्वानुमान को समझना','Rain right now':'अभी की वर्षा','Today total':'आज का कुल','Next 72 hours':'अगले 72 घंटे','Rain chance':'वर्षा की संभावना','HOURLY PRECIPITATION':'प्रति घंटा वर्षा','DAILY PRECIPITATION':'दैनिक वर्षा',
+      'Data Laboratory':'डेटा प्रयोगशाला','Upload datasets, explore environmental data and compare flood-model performance':'डेटासेट अपलोड करें, पर्यावरणीय डेटा देखें और बाढ़ मॉडल के प्रदर्शन की तुलना करें','Archived raw station reports':'चेन्नई मौसम रिकॉर्ड — सरल व्याख्या','Reported air temperature':'दैनिक औसत वायु तापमान','Reported wind speed':'दैनिक औसत हवा की गति','Reported relative humidity':'दैनिक औसत सापेक्ष आर्द्रता','PRELIMINARY · QC NOT PROVIDED':'प्रारंभिक · गुणवत्ता जाँच उपलब्ध नहीं','RAW ONLY · QC NOT SUPPLIED':'केवल मूल रिकॉर्ड · गुणवत्ता जाँच उपलब्ध नहीं','DATASET WORKSPACE':'डेटासेट कार्यस्थान','What is this data?':'यह डेटा क्या है?','What is it useful for?':'यह किस काम आता है?','What area and period does it cover?':'यह किस क्षेत्र और अवधि को कवर करता है?','Which variables move together?':'कौन-से चर साथ में बदलते हैं?','Correlation is a pattern, not proof of cause.':'सहसंबंध एक पैटर्न है, कारण का प्रमाण नहीं।','Daily average air temperature (°C)':'दैनिक औसत वायु तापमान (°C)','Daily average wind speed (m/s)':'दैनिक औसत हवा की गति (मी/से)','Daily average relative humidity (%)':'दैनिक औसत सापेक्ष आर्द्रता (%)','Source reports grouped by day':'स्रोत रिकॉर्ड दिन के अनुसार समूहित','View technical source notes':'तकनीकी स्रोत नोट देखें',
+      'English':'English','Tamil':'தமிழ்','Hindi':'हिन्दी','No valid source values are available for this chart. Missing data is not zero.':'इस चार्ट के लिए मान्य स्रोत मान उपलब्ध नहीं हैं। अनुपलब्ध डेटा शून्य नहीं होता।'
+    }
+  };
+  const originalTextNodes = new WeakMap();
+  const originalAttributes = new WeakMap();
+  let localeObserver = null;
+  function currentLanguage() {
+    return ['en','ta','hi'].includes(state.settings.language) ? state.settings.language : 'en';
+  }
+  function tr(value) {
+    const language = currentLanguage();
+    return language === 'en' ? value : (I18N[language]?.[value] || value);
+  }
+  function escapeRegExp(value) {
+    return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\  const DAY = 86400000;');
+  }
+  function translateValue(value) {
+    const dictionary = I18N[currentLanguage()];
+    if (!dictionary) return value;
+    let output = String(value);
+    const entries = Object.entries(dictionary).sort((a,b)=>b[0].length-a[0].length);
+    for (const [source,target] of entries) {
+      const pattern = new RegExp('(^|[^A-Za-z])' + escapeRegExp(source) + '(?=$|[^A-Za-z])', 'gi');
+      output = output.replace(pattern, (_match,prefix)=>prefix+target);
+    }
+    return output;
+  }
+  function localizeTextNode(node) {
+    if (!node || node.nodeType !== 3) return;
+    if (!originalTextNodes.has(node)) originalTextNodes.set(node, node.nodeValue);
+    const source = originalTextNodes.get(node) || '';
+    const translated = currentLanguage() === 'en' ? source : translateValue(source);
+    if (node.nodeValue !== translated) node.nodeValue = translated;
+  }
+  function localizeElement(element) {
+    if (!element || element.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA|CODE|PRE)$/.test(element.tagName)) return;
+    const attrs = ['placeholder','title','aria-label'];
+    let originals = originalAttributes.get(element);
+    if (!originals) { originals = {}; originalAttributes.set(element, originals); }
+    attrs.forEach(name=>{
+      if (!element.hasAttribute(name)) return;
+      if (!(name in originals)) originals[name] = element.getAttribute(name);
+      const source = originals[name] || '';
+      const translated = currentLanguage() === 'en' ? source : translateValue(source);
+      if (element.getAttribute(name) !== translated) element.setAttribute(name, translated);
+    });
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.parentElement && /^(SCRIPT|STYLE|TEXTAREA|CODE|PRE)$/.test(node.parentElement.tagName)) continue;
+      localizeTextNode(node);
+    }
+  }
+  function applyInterfaceLanguage() {
+    const language = currentLanguage();
+    document.documentElement.lang = language === 'ta' ? 'ta' : language === 'hi' ? 'hi' : 'en';
+    const selector = $('languageSelect');
+    if (selector && selector.value !== language) selector.value = language;
+    localizeElement(document.body);
+    if (!localeObserver && document.body) {
+      localeObserver = new MutationObserver(records=>{
+        records.forEach(record=>{
+          if (record.type === 'characterData') localizeTextNode(record.target);
+          record.addedNodes?.forEach(node=>{
+            if (node.nodeType === 3) localizeTextNode(node);
+            else if (node.nodeType === 1) localizeElement(node);
+          });
+        });
+      });
+      localeObserver.observe(document.body,{subtree:true,childList:true,characterData:true});
+    }
+  }
+  function setInterfaceLanguage(language) {
+    state.settings.language = ['en','ta','hi'].includes(language) ? language : 'en';
+    localStorage.setItem('forecastraSettings', JSON.stringify(state.settings));
+    applyInterfaceLanguage();
+    renderPage();
+    statusToast(state.settings.language === 'ta' ? 'மொழி மாற்றப்பட்டது.' : state.settings.language === 'hi' ? 'भाषा बदल दी गई है।' : 'Language updated.');
+  }
+
   const DAY = 86400000;
   const runtimeConfig = window.FORECASTRA_CONFIG || {};
   const apiBaseUrl = '';
@@ -58,6 +161,7 @@
     if (url === '/api/ai') {
       if (!state.supabase) throw new Error('Supabase is not configured. Check docs/config.js.');
       const body = options.body ? JSON.parse(options.body) : {};
+      body.language = currentLanguage();
       const { data, error } = await state.supabase.functions.invoke('forecastra-ai', { body });
       if (error) {
         // Supabase wraps non-2xx Edge Function responses; surface the useful JSON error.
@@ -5517,6 +5621,7 @@ function overviewPage() {
     if (state.page === '3D Earth' || state.page === 'Cyclone Tracking') { createGlobe(state.page==='3D Earth'?'earthGlobe':'cycloneGlobe', true); }
     if(['3D Earth','Waterlogging & Stagnant Water'].includes(state.page))loadSelectedLocationImpact();
     renderChartsForPage();
+    applyInterfaceLanguage();
     if (state.page === 'Research AI') {
       renderChatHistory();
       checkAIConnection();
@@ -6964,6 +7069,7 @@ ${weatherReportHtml(d)}
     }:null;
     return {
       location:state.location,
+      responseLanguage:currentLanguage(),
       retrievedAt:new Date().toISOString(),
       timezone:selectedTimeZone(),
       interconnectedModuleEvidence,
@@ -7244,6 +7350,7 @@ ${weatherReportHtml(d)}
   }
   function bindNavigationAndHeader(){
     document.querySelectorAll('.nav-item').forEach(button=>{button.title=button.dataset.page||'';button.setAttribute('aria-label',button.dataset.page||'Navigation');button.addEventListener('click',()=>navigate(button.dataset.page));});
+    $('languageSelect')?.addEventListener('change',event=>setInterfaceLanguage(event.target.value));
     document.addEventListener('click',event=>{const button=event.target.closest('[data-go]');if(button)navigate(button.dataset.go);});
     $('locationSearch').addEventListener('submit',event=>{event.preventDefault();searchLocation($('locationQuery').value);});
     $('coordinatePill').addEventListener('click',()=>statusToast(`${state.location.name} · ${state.location.lat.toFixed(4)}, ${state.location.lon.toFixed(4)}`));
@@ -7257,13 +7364,13 @@ ${weatherReportHtml(d)}
   async function startWorkspace(){
     if(state.appStarted)return;
     state.appStarted=true;
-    const saved=JSON.parse(localStorage.getItem('forecastraSettings')||'{}');state.settings={...state.settings,...saved};state.settings.forecastDays=[7,14].includes(Number(state.settings.forecastDays))?Number(state.settings.forecastDays):7;try{const localChat=JSON.parse(localStorage.getItem('forecastraResearchChat')||'[]');if(Array.isArray(localChat))state.chat=localChat.filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string').slice(-60);}catch{state.chat=[];}
+    const saved=JSON.parse(localStorage.getItem('forecastraSettings')||'{}');state.settings={...state.settings,...saved};state.settings.forecastDays=[7,14].includes(Number(state.settings.forecastDays))?Number(state.settings.forecastDays):7;state.settings.language=['en','ta','hi'].includes(state.settings.language)?state.settings.language:'en';try{const localChat=JSON.parse(localStorage.getItem('forecastraResearchChat')||'[]');if(Array.isArray(localChat))state.chat=localChat.filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string').slice(-60);}catch{state.chat=[];}
     if(localStorage.getItem('forecastraTheme')==='light')document.body.classList.add('light');
     if(new URLSearchParams(window.location.search).get('page')==='Notification')state.page='Notification';
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
     const simpleNavigationSetting=localStorage.getItem('forecastraSimpleNavigation');
     applySimpleNavigation(simpleNavigationSetting===null || simpleNavigationSetting!=='false');
-    bindNavigationAndHeader();clockTick();setInterval(clockTick,1000);updateTopLocation();
+    bindNavigationAndHeader();applyInterfaceLanguage();clockTick();setInterval(clockTick,1000);updateTopLocation();
     if($('topTitle'))$('topTitle').textContent=state.page;
     if($('pageView')&&!$('pageView').children.length)$('pageView').innerHTML='<div class="content-card" style="margin:24px 0;text-align:center;padding:48px 20px"><div class="metric-foot" style="letter-spacing:.14em">LOADING</div><h2 style="margin:10px 0 6px">Fetching live weather for '+escapeHTML(state.location?.name||'your location')+'…</h2><p class="metric-foot">This usually takes a few seconds.</p></div>';
     restoreCycloneCache();restoreHazardCache();
