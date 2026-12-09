@@ -5034,9 +5034,11 @@ function overviewPage() {
       const summary=payload.summary||{};
       state.intelHubData=payload;
       state.intelHubFetchedAt=payload.checkedAt;
+      const quality=payload.dataQuality||{};
       state.reportEvidence={
         checkedAt:payload.checkedAt,
         summary,
+        dataQuality:quality,
         datasets:(payload.datasets||[]).map(item=>({
           dataset_key:item.dataset_key,
           provider:item.provider,
@@ -5054,7 +5056,21 @@ function overviewPage() {
         metric('DRAINAGE INVENTORY',Number(summary.drainageRecords||0).toLocaleString('en-IN'),'rows','Not a capacity or condition score')+
         metric('CYCLONE TRACK POINTS',Number(summary.cycloneTrackPoints||0).toLocaleString('en-IN'),'points','IBTrACS archive rows')+
         '</div>';
-      status.textContent='Report evidence counts verified '+new Date(payload.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST. Use Export JSON for the structured snapshot or Print / Save as PDF for the current report page.';
+      const flood=quality.floodInventory||{},weather=quality.weatherObservations||{},river=quality.riverObservations||{},
+        satellite=quality.satelliteObservations||{},ops=quality.sourceOperations||{};
+      const qualityRows=[
+        ['Flood event coordinates',Number(flood.eventsWithSourceCoordinates||0).toLocaleString('en-IN')+' / '+Number(flood.totalEvents||0).toLocaleString('en-IN'),Number(flood.eventsWithoutSourceCoordinates||0).toLocaleString('en-IN')+' still lack source coordinates'],
+        ['Latest GHCN-Daily date',weather.ghcndLatestDate||'Not available','One fixed station archive; not a live station feed'],
+        ['Latest METAR observation',weather.latestMetarObservationAt?new Date(weather.latestMetarObservationAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Not available',weather.latestMetarStation||'Airport station not supplied'],
+        ['Latest river record',river.latestStoredObservationAt||'Not available',Number(river.rowsWithQualityReviewFlags||0).toLocaleString('en-IN')+' records carry review flags'],
+        ['Latest MODIS thermal scene',satellite.latestThermalObservationDate||'Not available','QC metadata must be present before current-condition interpretation'],
+        ['Latest NDVI pixel date',satellite.latestNdviPixelDate||'Not available','Pixel coverage and product version remain spatial constraints'],
+        ['Official CAP alerts',Number(ops.verifiedActiveOfficialAlertRows||0).toLocaleString('en-IN')+' verified active','Only Actual records with a future expiry are counted'],
+        ['Latest radar frame fetch',ops.latestRadarFrameFetchedAt?new Date(ops.latestRadarFrameFetchedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Not available',ops.latestRadarFrameTime||'Frame valid time not supplied'],
+        ['DFSI / SoilGrids',Number(ops.dfsiRows||0)+' / '+Number(ops.soilGridsReferenceRows||0),'No source rows are currently stored']
+      ];
+      metrics.insertAdjacentHTML('beforeend','<section class="content-card" style="margin-top:14px"><h3>LIVE DATA QUALITY &amp; FRESHNESS</h3><p class="metric-foot">These are database coverage checks, not accuracy scores. A stored record can still be stale, flagged or unsuitable for a given analysis.</p><div class="intel-list">'+qualityRows.map(row=>'<div><strong>'+escapeHTML(row[0])+' · '+escapeHTML(row[1])+'</strong><span>'+escapeHTML(row[2])+'</span></div>').join('')+'</div></section>');
+      status.textContent='Report evidence counts and data quality checked '+new Date(payload.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST. Use Export JSON for the structured snapshot or Print / Save as PDF for the current report page.';
     }catch(error){
       status.innerHTML='<span class="warning-text">Report evidence could not be loaded: '+escapeHTML(error?.message||String(error))+'</span>';
       metrics.innerHTML='';
@@ -6621,8 +6637,8 @@ ${weatherReportHtml(d)}
           state.intelHubFetchedAt = data.checkedAt || new Date().toISOString();
           const datasets = Array.isArray(data.datasets) ? data.datasets : [];
           return {
-            status: 'retrieved', summary: data.summary || {}, checkedAt: data.checkedAt || null,
-            registeredDatasetCount: datasets.length,
+            status: 'retrieved', summary: data.summary || {}, dataQuality: data.dataQuality || {},
+            checkedAt: data.checkedAt || null, registeredDatasetCount: datasets.length,
             sources: datasets.slice(0, 18).map(row => ({
               key: row.dataset_key, provider: row.provider, title: row.title,
               integrationStatus: row.integration_status || row.status,

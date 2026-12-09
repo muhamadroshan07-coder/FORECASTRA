@@ -47,7 +47,8 @@ async function status(db: ReturnType<typeof createClient>) {
     dfsiRows, soilGridsSampleRows, officialAlertRows, globalHazardEventRows,
     ingestionAuditRows, radarFrameRows, worldPopRows, floodGeocodedResult,
     latestRiverResult, latestGhcnResult, latestMetarResult, latestNdviResult,
-    latestThermalResult, latestRadarResult, latestIngestionResult] = await Promise.all([
+    latestThermalResult, latestRadarResult, latestIngestionResult, riverReviewFlagRows,
+    currentOfficialAlertRows] = await Promise.all([
     db.from("historical_dataset_catalog").select("dataset_key,provider,title,status,requires_auth,last_verified_at,last_ingested_at,metadata").order("provider").order("title"),
     exactCount(db, "historical_weather"),
     exactCount(db, "river_water_levels_raw"),
@@ -92,7 +93,12 @@ async function status(db: ReturnType<typeof createClient>) {
     db.from("weather_radar_frames").select("fetched_at,frame_time")
       .order("fetched_at", { ascending: false }).limit(1).maybeSingle(),
     db.from("dataset_ingestion_runs").select("run_completed_at,dataset_key,status")
-      .order("run_completed_at", { ascending: false }).limit(1).maybeSingle()
+      .order("run_completed_at", { ascending: false }).limit(1).maybeSingle(),
+    db.from("river_water_levels_raw").select("id", { count: "exact", head: true })
+      .not("quality_review_flags", "is", null),
+    db.from("official_alerts").select("id", { count: "exact", head: true })
+      .eq("alert_status", "active").eq("cap_status", "Actual")
+      .gt("expires_at", new Date().toISOString()).neq("cap_msg_type", "Cancel")
   ]);
   if (catalog.error) throw new Error("Could not load source catalogue: " + catalog.error.message);
   const catalogRows = Array.isArray(catalog.data) ? catalog.data : [];
@@ -147,6 +153,7 @@ async function status(db: ReturnType<typeof createClient>) {
     },
     riverObservations: {
       rows: riverLevels,
+      rowsWithQualityReviewFlags: Number(riverReviewFlagRows.count || 0),
       latestStoredObservationAt: latestRiverResult.data?.observed_at_local || null,
       interpretation: "Raw station water levels with source review flags are not discharge measurements or calibrated flood-danger thresholds."
     },
@@ -158,7 +165,8 @@ async function status(db: ReturnType<typeof createClient>) {
       interpretation: "Satellite values must retain product, acquisition date, pixel location, QA fields and scale factors. Old or QC-incomplete scenes are historical context, not current conditions."
     },
     sourceOperations: {
-      officialAlertRows, globalHazardEventRows,
+      officialAlertRows, verifiedActiveOfficialAlertRows: Number(currentOfficialAlertRows.count || 0),
+      globalHazardEventRows,
       latestRadarFrameFetchedAt: latestRadarResult.data?.fetched_at || null,
       latestRadarFrameTime: latestRadarResult.data?.frame_time || null,
       latestIngestionCompletedAt: latestIngestionResult.data?.run_completed_at || null,

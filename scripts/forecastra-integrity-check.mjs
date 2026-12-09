@@ -45,5 +45,9 @@ assert.ok(app.includes('weatherCacheUsed'), 'cached forecast state must be visib
 assert.ok(app.includes('overviewElevationValue'), 'elevation must update separately from forecast rendering');
 assert.ok(intelligenceHub.includes('dataQuality'), 'hub status must include data-quality context');
 assert.ok(intelligenceHub.includes('floodGeocodedEventRows'), 'hub must expose flood geolocation coverage');
+assert.ok(intelligenceHub.includes('rowsWithQualityReviewFlags'), 'hub must expose river review-flag count');
+assert.ok(intelligenceHub.includes('verifiedActiveOfficialAlertRows'), 'hub must expose verified active CAP alert count');
+assert.ok(app.includes('dataQuality: data.dataQuality'), 'Research AI must receive live data quality metadata');
+assert.ok(app.includes('LIVE DATA QUALITY &amp; FRESHNESS'), 'scientific reports must show live dataset freshness');
 
 console.log('FORECASTRA integrity checks passed.');
