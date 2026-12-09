@@ -56,7 +56,8 @@ jobs:
           grep -q '"ingest_noaa_oisst"' FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-open-climate-ingest/index.ts
           grep -q "noaa-oisst-v2-1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
 
-          grep -q "Environmental Intelligence Lab" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          ! grep -q "Environmental Intelligence Lab" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "ADVANCED MONITORING" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           ! grep -q 'data-page="Data Trust Centre"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "Weather Radar Intelligence" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Ensemble Forecasting" FORECASTRA_GitHub_Pages_Ready/docs/app.js
