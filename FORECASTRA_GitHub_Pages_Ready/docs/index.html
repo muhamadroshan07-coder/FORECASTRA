@@ -25,7 +25,7 @@
   <script src="https://cesium.com/downloads/cesiumjs/releases/1.147/Build/Cesium/Cesium.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" defer></script>
   <script src="./config.js?v=20261206-keyless-traffic-v1"></script>
-  <script src="./app.js?v=20261209-data-quality-ui-v2" defer></script>
+  <script src="./app.js?v=20261209-navigation-history-v3" defer></script>
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -59,8 +59,7 @@
           <button class="nav-item" data-page="Data Laboratory"><span class="nav-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.5 9.4A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.6L14 9V3"/><path d="M8 15h8M9.5 12h5"/></svg></span><span>Data Laboratory</span></button>
           <button class="nav-item" data-page="Reports"><span class="nav-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l4 4v13H6z"/><path d="M15 3.5v4h4M9 12h7M9 16h7"/></svg></span><span>Reports</span></button>
         </div>
-        <div class="nav-group advanced-nav-group"><div class="nav-heading">INTELLIGENCE LAB</div>
-          <button class="nav-item" data-page="Environmental Intelligence Lab"><span class="nav-symbol">⌘</span><span>Intelligence Lab</span></button>
+        <div class="nav-group advanced-nav-group"><div class="nav-heading">ADVANCED MONITORING</div>
           <button class="nav-item" data-page="Event Intelligence"><span class="nav-symbol">◎</span><span>Event Intelligence</span></button>
           <button class="nav-item" data-page="Weather Radar"><span class="nav-symbol">◌</span><span>Weather Radar</span></button>
           <button class="nav-item" data-page="Ensemble Forecasting"><span class="nav-symbol">⌁</span><span>Ensemble Forecasting</span></button>
@@ -91,7 +90,7 @@
         </div>
       </nav>
       <div class="sidebar-footer">
-        <button class="collapse-btn simple-navigation-toggle" id="simpleNavigationToggle" type="button" aria-pressed="true"><span>◎</span><span>Show advanced pages</span></button>
+        <button class="collapse-btn simple-navigation-toggle" id="simpleNavigationToggle" type="button" aria-pressed="true"><span>◎</span><span>Show more pages</span></button>
         <button class="collapse-btn" id="collapseNav"><span>‹</span><span class="collapse-label">Collapse</span></button>
         <div class="made-by">MADE BY QUANTUM MINDS</div>
       </div>
