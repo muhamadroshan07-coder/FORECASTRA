@@ -2334,6 +2334,13 @@ function overviewPage() {
         <div class="form-grid"><div class="field"><label for="historyStart">START DATE</label><input id="historyStart" type="date" value="${dateAgo(30)}" max="${dateAgo(6)}"></div><div class="field"><label for="historyEnd">END DATE</label><input id="historyEnd" type="date" value="${dateAgo(6)}" max="${dateAgo(6)}"></div></div>
         <div style="margin-top:12px;display:flex;justify-content:flex-end"><button class="primary-btn" id="loadHistory">Load location history</button></div>
         <div id="historyOutput" style="margin-top:12px">${panel('HISTORICAL DAILY WEATHER','','<div class="coverage">Choose a date range and load the selected coordinate.</div>')}</div>
+      </div>
+      <div class="content-card" style="margin-top:14px">
+        <div class="section-kicker">SECONDARY WEATHER-PROVIDER CHECK</div>
+        <h3 style="margin:6px 0">Visual Crossing · recent daily history</h3>
+        <p class="metric-foot">Compare a second provider’s last 30 days of daily temperature, rainfall and wind for the selected coordinates. This is a separate historical source, not a replacement for the Open-Meteo archive.</p>
+        <div class="report-actions" style="margin-top:10px"><button class="secondary-btn" id="loadVisualHistory">Load Visual Crossing history</button></div>
+        <div id="visualHistoryOutput" style="margin-top:12px"><div class="coverage">Load only when needed. The provider key is kept server-side in Supabase.</div></div>
       </div>`;
   }
   let historicalCatalogCache = [];
@@ -4478,15 +4485,6 @@ function overviewPage() {
     if(data?.error)throw new Error(data.error);return data||{};
   }
   function intelNotice(text,kind=''){return '<div class="intel-note '+(kind?'intel-note-'+kind:'')+'">'+escapeHTML(text)+'</div>';}
-  function intelligenceHomePage(){
-    return pageHeading('Environmental Intelligence Lab','Research workspaces built around available evidence, transparent uncertainty and reproducible analysis')+
-    '<div class="intel-intro-grid">'+
-    '<article class="intel-intro-card"><span>01 / OBSERVE</span><h3>Observe the system</h3><p>Track forecast-grid values, station reports, historical inventories and source limitations before interpreting results.</p><button class="secondary-btn" data-open-intel="Weather Station Network">Open Weather Stations</button></article>'+
-    '<article class="intel-intro-card"><span>02 / ANALYSE</span><h3>Compare real signals</h3><p>Explore historical flood-event records, river observations, rainfall forecasts and multi-model weather output.</p><button class="secondary-btn" data-open-intel="Ensemble Forecasting">Open Ensemble Forecasting</button></article>'+
-    '<article class="intel-intro-card"><span>03 / RESEARCH</span><h3>Test carefully</h3><p>Validate forecasts against observations and explore hypothetical scenarios without labelling them operational warnings.</p><button class="secondary-btn" data-open-intel="Forecast Validation Centre">Open Validation Centre</button></article></div>'+
-    '<div class="intel-tool-grid">'+[['Event Intelligence','Current global event records and source status'],['Weather Radar','Past radar frames only'],['Ensemble Forecasting','Compare ensemble-member output'],['Weather Station Network','Station archive and QC coverage'],['Flood Inundation Mapping','Historical event locations'],['Landslide Susceptibility Screening','Evidence readiness screening'],['River Intelligence','Source water-level records'],['Multi-Hazard Interaction','Cascading-hazard research'],['Infrastructure Intelligence','Drainage and water-feature coverage'],['Environmental Digital Twin','Geospatial context preview'],['What-If Scenario Lab','Transparent arithmetic scenarios'],['Interactive Timeline','Historical Chennai series'],['Scientific Reports','Evidence-backed exports']].map(x=>'<button class="intel-tool-link" data-open-intel="'+escapeHTML(x[0])+'"><strong>'+escapeHTML(x[0])+'</strong><span>'+escapeHTML(x[1])+'</span></button>').join('')+'</div>'+
-    intelNotice('FORECASTRA research outputs are not official emergency warnings. A page being present does not mean its data source or model is complete.','warning');
-  }
   function forecastValidationPage(){
     return pageHeading('Forecast Validation Centre','Separate weather-forecast verification from flood-event model validation. Metrics are calculated only from matched, quality-accepted observations.','<button class="secondary-btn" id="refreshValidation">↻ Refresh validation</button>')+
     '<div id="validationStatus" class="info-strip">Checking matched forecasts and independent reference observations…</div><div id="validationMetrics"></div>'+
@@ -5459,7 +5457,6 @@ function overviewPage() {
     const view = $('pageView');
     const templates = {
       'Global Intelligence': globalIntelligencePage,
-      'Environmental Intelligence Lab': intelligenceHomePage,
       'Event Intelligence': eventIntelligencePage,
       'Weather Radar': weatherRadarPage,
       'Ensemble Forecasting': ensembleForecastPage,
@@ -5509,7 +5506,7 @@ function overviewPage() {
     }
     document.body.classList.toggle('research-ai-active',state.page==='Research AI');
     $('topTitle').textContent = state.page;
-    $('topKicker').textContent = ({'Global Intelligence':'WORLDWIDE SITUATIONAL PICTURE','Environmental Intelligence Lab':'RESEARCH AND ANALYSIS WORKSPACES','Weather Radar':'RADAR OBSERVATION','Ensemble Forecasting':'MULTI-MODEL FORECAST COMPARISON','Weather Station Network':'OBSERVATION ARCHIVE AND QC','Flood Inundation Mapping':'HISTORICAL EVENT MAPPING','River Intelligence':'HYDROLOGICAL OBSERVATION RECORDS','Forecast Validation Centre':'INDEPENDENT MODEL VERIFICATION','Environmental Digital Twin':'GEOSPATIAL CONTEXT PREVIEW','3D Earth':'GLOBAL OBSERVATION','Thermal Satellite':'SATELLITE IMAGERY WORKSPACE','Research AI':'ENVIRONMENTAL RESEARCH ASSISTANT','Data Laboratory':'DATA ANALYSIS WORKSPACE','API Management':'CONNECTED SERVICES','Settings':'WORKSPACE CONFIGURATION'}[state.page] || 'ENVIRONMENTAL INTELLIGENCE WORKSPACE');
+    $('topKicker').textContent = ({'Global Intelligence':'WORLDWIDE SITUATIONAL PICTURE','Weather Radar':'RADAR OBSERVATION','Ensemble Forecasting':'MULTI-MODEL FORECAST COMPARISON','Weather Station Network':'OBSERVATION ARCHIVE AND QC','Flood Inundation Mapping':'HISTORICAL EVENT MAPPING','River Intelligence':'HYDROLOGICAL OBSERVATION RECORDS','Forecast Validation Centre':'INDEPENDENT MODEL VERIFICATION','Environmental Digital Twin':'GEOSPATIAL CONTEXT PREVIEW','3D Earth':'GLOBAL OBSERVATION','Thermal Satellite':'SATELLITE IMAGERY WORKSPACE','Research AI':'ENVIRONMENTAL RESEARCH ASSISTANT','Data Laboratory':'DATA ANALYSIS WORKSPACE','API Management':'CONNECTED SERVICES','Settings':'WORKSPACE CONFIGURATION'}[state.page] || 'ENVIRONMENTAL INTELLIGENCE WORKSPACE');
     document.querySelectorAll('.nav-item').forEach(button => button.classList.toggle('active', button.dataset.page === state.page));
     bindPageEvents();
     bindIntelligencePageEvents();
@@ -6058,13 +6055,13 @@ function overviewPage() {
     document.querySelector('[data-start-talk]')?.addEventListener('click',toggleTalkMode);
   }
   function navigate(page) {
-    if (!['Overview','Waterlogging & Stagnant Water','Traffic Impact','Global Intelligence','Environmental Intelligence Lab','Event Intelligence','Weather Radar','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','River Intelligence','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports','3D Earth','Weather','Rainfall','Flood Intelligence','Cyclone Tracking','Ocean & Tsunami','Thermal Satellite','Climate Analytics','Disaster Monitoring','Historical Explorer','Research AI','Data Laboratory','Reports','Notification','API Management','Settings'].includes(page)) return;
+    if (!['Overview','Waterlogging & Stagnant Water','Traffic Impact','Global Intelligence','Event Intelligence','Weather Radar','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','River Intelligence','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports','3D Earth','Weather','Rainfall','Flood Intelligence','Cyclone Tracking','Ocean & Tsunami','Thermal Satellite','Climate Analytics','Disaster Monitoring','Historical Explorer','Research AI','Data Laboratory','Reports','Notification','API Management','Settings'].includes(page)) return;
     state.page=page; renderPage();
     $('sidebar').classList.remove('open'); $('mobileScrim').classList.remove('show');
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
   }
   async function loadVisualCrossingHistory(){
-    const output=$('historyOutput');if(!output)return;
+    const output=$('visualHistoryOutput');if(!output)return;
     output.innerHTML='<div class="info-strip">Loading Visual Crossing history…</div>';
     try{
       const data=await getJSON(`/api/vc?lat=${state.location.lat}&lon=${state.location.lon}&start=last30days`);
