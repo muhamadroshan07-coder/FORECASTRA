@@ -9,7 +9,7 @@ const TIDE_GAUGE_URL = "https://tsunami.incois.gov.in/ITEWS/Link.do?function=tgS
 const corsHeaders = {
   ...supabaseCorsHeaders,
   "Access-Control-Allow-Origin": ORIGIN,
-  "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"],
+  "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"] + ", x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
