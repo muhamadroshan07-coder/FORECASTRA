@@ -6,7 +6,7 @@ const ORIGIN = "https://muhamadroshan07-coder.github.io";
 const HEADERS = {
   ...corsHeaders,
   "Access-Control-Allow-Origin": ORIGIN,
-  "Access-Control-Allow-Headers": corsHeaders["Access-Control-Allow-Headers"],
+  "Access-Control-Allow-Headers": corsHeaders["Access-Control-Allow-Headers"] + ", x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
