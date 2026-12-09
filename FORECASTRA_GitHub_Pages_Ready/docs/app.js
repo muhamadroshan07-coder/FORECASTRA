@@ -1237,6 +1237,22 @@ function renderNoaaRawReportCharts(station) {
       alertsValue.textContent='No data';alertsMeta.textContent='Supabase or selected coordinates are unavailable.';
       riverValue.textContent='No data';riverMeta.textContent='Supabase or selected coordinates are unavailable.';return;
     }
+    const rainValue=$('overviewRainValue'),rainMeta=$('overviewRainMeta');
+    const hourly=state.weather?.hourly;
+    const hourlyIndex=currentHourlyIndex(state.weather);
+    const rainSeries=Array.isArray(hourly?.precipitation)?hourly.precipitation:[];
+    const nextHours=rainSeries.slice(hourlyIndex,hourlyIndex+24);
+    const validRain=nextHours.filter(value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value)));
+    if(rainValue){
+      if(nextHours.length===24&&validRain.length===24){
+        const total=validRain.reduce((sum,value)=>sum+Number(value),0);
+        rainValue.textContent=num(total,1)+' mm';
+        rainMeta.textContent='Complete 24-hour hourly forecast window · '+(hourly?.time?.[hourlyIndex]||'start time not supplied').replace('T',' ');
+      }else{
+        rainValue.textContent='No data';
+        rainMeta.textContent=validRain.length+' of 24 hourly precipitation values are available; a complete 24-hour total is not shown.';
+      }
+    }
     const radius=1.25;
     const [alertResult,riverResult]=await Promise.all([
       state.supabase.from('official_alerts').select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,source_url').eq('alert_status','active').order('issued_at',{ascending:false}).limit(150),
@@ -1389,6 +1405,20 @@ function overviewPage() {
             <div class="overview-data-heading"><div><span class="overview-eyebrow">HYDROLOGICAL CONTEXT</span><h2>Nearest river station</h2></div><span class="overview-unit">STORED OBSERVATION</span></div>
             <div id="overviewRiverValue" class="overview-evidence-value">Searching nearby river stations…</div>
             <div id="overviewRiverMeta" class="overview-data-caption">Selecting the nearest station and showing its observation age.</div>
+          </article>
+          <article class="overview-data-card">
+            <div class="overview-data-heading"><div><span class="overview-eyebrow">SHORT-RANGE PRECIPITATION</span><h2>Rain next 24 hours</h2></div><span class="overview-unit">OPEN-METEO</span></div>
+            <div id="overviewRainValue" class="overview-evidence-value">Checking hourly forecast…</div>
+            <div id="overviewRainMeta" class="overview-data-caption">A total is shown only when all 24 hourly values are present.</div>
+          </article>
+          <article class="overview-data-card">
+            <div class="overview-data-heading"><div><span class="overview-eyebrow">WORKSPACE NAVIGATION</span><h2>Explore detail pages</h2></div><span class="overview-unit">QUICK LINKS</span></div>
+            <div class="overview-quick-links">
+              <button class="secondary-btn" type="button" data-go="Rainfall">Rainfall</button>
+              <button class="secondary-btn" type="button" data-go="Flood Intelligence">Flood &amp; River</button>
+              <button class="secondary-btn" type="button" data-go="Cyclone Tracking">Cyclone</button>
+              <button class="secondary-btn" type="button" data-go="Traffic Impact">Traffic Impact</button>
+            </div>
           </article>
         </section>
        <section class="overview-forecast-section">
