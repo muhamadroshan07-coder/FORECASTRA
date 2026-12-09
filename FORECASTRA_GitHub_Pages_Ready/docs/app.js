@@ -6544,7 +6544,74 @@ ${weatherInsightsMarkup('overview')}
     return '<section class="context-card" style="margin:0 14px 14px"><div class="eyebrow">DATA LABORATORY · DATASET EXPLAINER</div><h3>What is this data?</h3><p>'+escapeHTML(overview)+'</p><h3>What is it useful for?</h3><p>Depending on the verified source and definitions, these records can support understanding of past conditions, comparing places or periods, checking environmental patterns and research. A dataset by itself does not prove cause, provide a forecast, or issue an official alert.</p><h3>What area and period does it cover?</h3><p>'+(coverage.length?coverage.join(' · '):'No clear location or time fields were detected. Coverage cannot be established from the column names alone.')+'</p><h3>Where did it come from?</h3><p>'+sourceNote+'</p><h3>Field guide · what each column means</h3><p>Meanings below are plain-language matches to common field names. Where the name is ambiguous, the guide explicitly asks you to verify the source documentation.</p><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>FIELD</th><th>EXPLANATION</th></tr></thead><tbody>'+fieldRows+'</tbody></table></div>'+(cols.length>40?'<p class="metric-foot">Showing first 40 fields; all columns remain available in the data profile and preview.</p>':'')+'<h3>Before using it for a risk conclusion</h3><ul><li>Verify source, version, date range, location coverage and units.</li><li>Check missing values, quality flags, duplicates and whether records are independent.</li><li>Separate historical observations, satellite snapshots, forecasts and official warnings.</li><li>Use current official alerts for safety decisions; this analysis is informational and not an emergency warning.</li></ul></section>';
   }
 
-function renderDatasetOutput() {
+  function datasetCorrelationPairs(d){
+    if(!d||!Array.isArray(d.numeric)||!Array.isArray(d.rows)||d.rows.length<10)return [];
+    const candidates=d.numeric.filter(column=>!/(^id$|_id$|latitude|longitude|\\blat\\b|\\blon\\b|postcode|postal|zip|code$|index$)/i.test(String(column))).slice(0,14);
+    const pairs=[];
+    for(let a=0;a<candidates.length;a++){
+      for(let b=a+1;b<candidates.length;b++){
+        const x=[],y=[];
+        for(const row of d.rows){
+          const xv=datasetNumber(row[candidates[a]]),yv=datasetNumber(row[candidates[b]]);
+          if(xv!==null&&yv!==null){x.push(xv);y.push(yv);}
+        }
+        if(x.length<10)continue;
+        const meanX=x.reduce((sum,value)=>sum+value,0)/x.length;
+        const meanY=y.reduce((sum,value)=>sum+value,0)/y.length;
+        let numerator=0,denX=0,denY=0;
+        for(let i=0;i<x.length;i++){
+          const dx=x[i]-meanX,dy=y[i]-meanY;
+          numerator+=dx*dy;denX+=dx*dx;denY+=dy*dy;
+        }
+        const denominator=Math.sqrt(denX*denY);
+        if(!denominator)continue;
+        const r=numerator/denominator;
+        if(Number.isFinite(r))pairs.push({x:candidates[a],y:candidates[b],r,count:x.length});
+      }
+    }
+    return pairs.sort((a,b)=>Math.abs(b.r)-Math.abs(a.r)).slice(0,6);
+  }
+  function datasetCorrelationExplanation(pairs){
+    if(!pairs.length){
+      if(currentLanguage()==='ta')return 'ஒப்பிடக்கூடிய குறைந்தது 10 இணை எண் பதிவுகள் கொண்ட இரண்டு மாறிகள் கிடைக்கவில்லை. எனவே தவறான தொடர்பை காட்டாமல் இந்த விளக்கப்படம் காலியாக வைக்கப்பட்டுள்ளது.';
+      if(currentLanguage()==='hi')return 'कम-से-कम 10 मिलान वाले संख्यात्मक रिकॉर्ड वाले दो चर उपलब्ध नहीं हैं। भ्रामक संबंध दिखाने के बजाय यह चार्ट खाली रखा गया है।';
+      return 'There are not enough paired numeric records to calculate a reliable comparison. The chart is left empty rather than inventing a relationship.';
+    }
+    const top=pairs[0],direction=top.r>=0?'positive':'negative';
+    if(currentLanguage()==='ta')return 'அதிகமான இணைந்த தொடர்பு: “'+top.x+'” மற்றும் “'+top.y+'” (r = '+top.r.toFixed(2)+', '+top.count+' இணைந்த பதிவுகள்). இது '+(top.r>=0?'இரண்டும் பொதுவாக ஒரே திசையில் மாறுகின்றன':'ஒன்று அதிகரிக்கும்போது மற்றொன்று குறையும் போக்கு உள்ளது')+' என்பதைக் குறிக்கிறது. தொடர்பு என்பது காரணத்திற்கான ஆதாரம் அல்ல; இடம், நேரம், அலகுகள் மற்றும் தரத் தரத்தைச் சரிபார்க்கவும்.';
+    if(currentLanguage()==='hi')return 'सबसे मजबूत गणितीय संबंध: “'+top.x+'” और “'+top.y+'” (r = '+top.r.toFixed(2)+', '+top.count+' मिलान रिकॉर्ड). यह '+(top.r>=0?'दोनों के सामान्यतः एक ही दिशा में बदलने':'एक के बढ़ने पर दूसरे के घटने')+' का पैटर्न दिखाता है। सहसंबंध कारण का प्रमाण नहीं है; स्थान, समय, इकाइयों और गुणवत्ता की जाँच करें।';
+    return 'Strongest measured relationship: “'+top.x+'” and “'+top.y+'” (r = '+top.r.toFixed(2)+' across '+top.count+' paired records). This is a '+direction+' correlation, meaning the values tend to move '+(top.r>=0?'in the same direction':'in opposite directions')+'. Correlation does not prove cause; check dates, locations, units and data quality before interpreting it.';
+  }
+  function plotDatasetCorrelations(){
+    const d=state.dataset,canvas=$('datasetCorrelationChart');
+    if(!canvas||!d)return;
+    const pairs=datasetCorrelationPairs(d);
+    const labels=pairs.map(pair=>pair.x+' ↔ '+pair.y);
+    chart('datasetCorrelationChart','bar',labels,[{
+      label:currentLanguage()==='ta'?'தொடர்பு அளவு':currentLanguage()==='hi'?'सहसंबंध':'Correlation',
+      data:pairs.map(pair=>Number(pair.r.toFixed(3))),
+      backgroundColor:pairs.map(pair=>pair.r>=0?'rgba(62,190,151,.68)':'rgba(229,161,90,.68)'),
+      borderColor:pairs.map(pair=>pair.r>=0?'#3ebe97':'#e5a15a'),
+      borderWidth:1,
+      borderRadius:4
+    }],{indexAxis:'y',scales:{x:{min:-1,max:1,title:{display:true,text:'Correlation (r)'}},y:{ticks:{autoSkip:false}}},plugins:{legend:{display:false}}});
+    const note=$('datasetCorrelationExplanation');
+    if(note)note.textContent=datasetCorrelationExplanation(pairs);
+  }
+  function datasetChartDescription(text){
+    const language=currentLanguage();
+    if(language==='ta')return text==='time'
+      ? 'ஒவ்வொரு பட்டையும் அந்த நாளின் கிடைத்த அளவீடுகளின் சராசரியைக் காட்டுகிறது. இது காலப்போக்கில் ஏற்படும் மாற்றத்தை எளிதாக ஒப்பிட உதவும்.'
+      : 'இந்த பட்டைகள் தரவு மதிப்புகள் எந்த வரம்புகளில் அடிக்கடி வருகின்றன என்பதைக் காட்டுகின்றன. அவை காலவரிசை அல்ல; பதிவுகளின் பகிர்வைக் காட்டுகின்றன.';
+    if(language==='hi')return text==='time'
+      ? 'हर बार उस दिन उपलब्ध मापों का औसत दिखाता है। इससे समय के साथ बदलाव की तुलना करना आसान होता है।'
+      : 'ये बार दिखाते हैं कि डेटा मान किन सीमाओं में कितनी बार आते हैं। यह समय-श्रृंखला नहीं, बल्कि मानों का वितरण है।';
+    return text==='time'
+      ? 'Each bar shows the average of available records for that date or month. Grouping makes the overall pattern easier to compare than plotting thousands of raw rows.'
+      : 'These bars show how often values fall within each range. This is a distribution, not a time trend.';
+  }
+
+  function renderDatasetOutput() {
     const d=state.dataset,output=$('datasetOutput');if(!d||!output)return;
     const options=d.numeric.map(c=>`<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
     const missing=d.columns.reduce((sum,c)=>sum+d.columnProfiles[c].missing,0),total=d.rows.length*d.columns.length,complete=total?((total-missing)/total*100).toFixed(1):'0.0';
@@ -6564,6 +6631,7 @@ ${weatherReportHtml(d)}
       <div class="field" style="padding:0 14px 12px"><label for="datasetColumn">CHOOSE A NUMERIC FIELD TO EXPLORE</label><select id="datasetColumn" ${d.numeric.length?'':'disabled'}>${options||'<option>No numeric fields detected</option>'}</select></div>
       <section class="context-card" id="datasetColumnExplanation" style="margin:0 14px 14px">${d.numeric.length?datasetExplainColumn(d.numeric[0]):'<p>No numeric columns were detected. Check whether numeric values contain text or unusual formatting.</p>'}</section>
       <div class="chart-box"><canvas id="datasetChart"></canvas></div>
+      <section class="context-card" style="margin:10px 14px 14px"><div class="eyebrow">VARIABLE RELATIONSHIPS</div><h3>Which variables move together?</h3><p class="metric-foot">This compares numeric columns that share valid records. Values close to +1 tend to move together; values close to −1 tend to move in opposite directions; values near 0 show little linear relationship. Correlation does not prove that one variable causes another.</p><div class="chart-box data-relationship-chart"><canvas id="datasetCorrelationChart"></canvas></div><p id="datasetCorrelationExplanation" class="metric-foot" aria-live="polite">Checking the available pairs…</p></section>
       <h3 style="padding:12px 14px 4px">COLUMN QUALITY PROFILE</h3><p class="metric-foot" style="padding:0 14px">Valid = non-blank values · Unique = distinct values · Complete = percentage of rows with a value.</p>
       <div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>FIELD</th><th>TYPE</th><th>VALID</th><th>MISSING</th><th>UNIQUE</th><th>COMPLETE</th></tr></thead><tbody>${profileRows}</tbody></table></div>
       <h3 style="padding:12px 14px 4px">NUMERIC STATISTICS</h3><p class="metric-foot" style="padding:0 14px">Compare mean with median to understand the centre. A larger standard deviation means greater variation.</p>
@@ -6578,12 +6646,64 @@ ${weatherReportHtml(d)}
      $('askDatasetCustom')?.addEventListener('click',()=>askDatasetAI('custom'));
      $('askWeatherReportAI')?.addEventListener('click',()=>askDatasetAI('deep'));
     if(d.numeric.length)plotDatasetColumn(d.numeric[0]);
+    plotDatasetCorrelations();
   }
   function plotDatasetColumn(column) {
     const d=state.dataset;if(!d||!d.numeric.includes(column))return;
-    const xColumn=d.columns.find(c=>/date|time|year/i.test(c));
-    const rows=d.rows.slice(0,5000);
-    chart('datasetChart','line',rows.map((row,i)=>String(xColumn?row[xColumn]??i+1:i+1)),[{label:column,data:rows.map(row=>datasetNumber(row[column])),borderColor:'#35c8e5',backgroundColor:'#35c8e51b',fill:true,tension:.2,pointRadius:0}]);
+    const xColumn=d.columns.find(c=>/date|time|timestamp/i.test(c));
+    const valid=d.rows.map(row=>({row,value:datasetNumber(row[column])})).filter(item=>item.value!==null);
+    if(!valid.length){chart('datasetChart','bar',[],[]);return;}
+    if(xColumn){
+      const dated=valid.map(item=>{
+        const raw=String(item.row[xColumn]??'').trim();
+        let bucket='';
+        if(/^\d{4}$/.test(raw))bucket=raw;
+        else if(/^\d{4}[-/]\d{1,2}/.test(raw)){
+          const match=/^(\d{4})[-/](\d{1,2})/.exec(raw);
+          if(match)bucket=match[1]+'-'+String(match[2]).padStart(2,'0');
+        }else{
+          const time=Date.parse(raw);
+          if(Number.isFinite(time))bucket=new Date(time).toISOString().slice(0,7);
+        }
+        return bucket?{bucket,value:item.value}:null;
+      }).filter(Boolean);
+      if(dated.length>=10){
+        const groups=new Map();
+        dated.forEach(item=>{if(!groups.has(item.bucket))groups.set(item.bucket,[]);groups.get(item.bucket).push(item.value);});
+        const entries=[...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+        const divisor=Math.max(1,Math.ceil(entries.length/90));
+        const reduced=[];
+        for(let i=0;i<entries.length;i+=divisor){
+          const chunk=entries.slice(i,i+divisor);
+          const nums=chunk.flatMap(([,values])=>values);
+          reduced.push({label:chunk.length===1?chunk[0][0]:chunk[0][0]+' – '+chunk[chunk.length-1][0],mean:nums.reduce((a,b)=>a+b,0)/nums.length,count:nums.length});
+        }
+        const note=$('datasetColumnExplanation');
+        if(note)note.insertAdjacentHTML('beforeend','<p class="metric-foot">'+escapeHTML(datasetChartDescription('time'))+' '+reduced.reduce((sum,item)=>sum+item.count,0).toLocaleString('en-IN')+' valid records grouped into '+reduced.length+' time bins. Missing values are excluded.</p>');
+        chart('datasetChart','bar',reduced.map(item=>item.label),[{
+          label:column+' · '+(currentLanguage()==='ta'?'கால இடைவெளி சராசரி':currentLanguage()==='hi'?'समय समूह औसत':'grouped average'),
+          data:reduced.map(item=>item.mean),
+          backgroundColor:'rgba(53,200,229,.62)',borderColor:'#35c8e5',borderWidth:1,borderRadius:4
+        }],{scales:{y:{title:{display:true,text:column}},x:{ticks:{maxTicksLimit:10}}}});
+        return;
+      }
+    }
+    const values=valid.map(item=>item.value);
+    const min=Math.min(...values),max=Math.max(...values),binCount=10;
+    const width=max===min?1:(max-min)/binCount;
+    const bins=Array.from({length:binCount},(_,index)=>({low:min+index*width,high:index===binCount-1?max:min+(index+1)*width,count:0}));
+    values.forEach(value=>{
+      const index=max===min?0:Math.min(binCount-1,Math.floor((value-min)/width));
+      bins[index].count++;
+    });
+    const labels=bins.map((bin,index)=>max===min?String(bin.low.toFixed(2)):bin.low.toFixed(2)+'–'+bin.high.toFixed(2));
+    const note=$('datasetColumnExplanation');
+    if(note)note.insertAdjacentHTML('beforeend','<p class="metric-foot">'+escapeHTML(datasetChartDescription('distribution'))+' '+values.length.toLocaleString('en-IN')+' valid values were used; missing values were excluded.</p>');
+    chart('datasetChart','bar',labels,[{
+      label:currentLanguage()==='ta'?'பதிவுகளின் எண்ணிக்கை':currentLanguage()==='hi'?'रिकॉर्ड की संख्या':'Number of records',
+      data:bins.map(bin=>bin.count),
+      backgroundColor:'rgba(112,214,177,.64)',borderColor:'#70d6b1',borderWidth:1,borderRadius:4
+    }],{scales:{y:{beginAtZero:true,title:{display:true,text:currentLanguage()==='ta'?'பதிவுகள்':currentLanguage()==='hi'?'रिकॉर्ड':'Records'}},x:{ticks:{maxTicksLimit:10}}}});
   }
   function exportDatasetCsv() {
     const d=state.dataset;if(!d)return;
