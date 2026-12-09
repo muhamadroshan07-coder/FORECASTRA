@@ -55,8 +55,8 @@
     return language === 'en' ? value : (I18N[language]?.[value] || value);
   }
   function escapeRegExp(value) {
-    const specials = '.*+?^${}()|[]\\\\';
-    return String(value).split('').map(character => specials.includes(character) ? '\\\\' + character : character).join('');
+    const specials = '.*+?^' + String.fromCharCode(36) + '{}()|[]\\';
+    return String(value).split('').map(character => specials.includes(character) ? '\\' + character : character).join('');
   }
   const DAY = 86400000;
   function translateValue(value) {
