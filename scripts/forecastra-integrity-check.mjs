@@ -61,6 +61,7 @@ assert.doesNotMatch(app, /muhamadroshan07@gmail\.com/i, 'the approved email must
 assert.match(ownerPreviewMigration, /alter table app_private\.forecastra_workspace_preview_allowlist enable row level security/i, 'owner allowlist must have row-level security');
 assert.match(ownerPreviewMigration, /security invoker/i, 'owner entitlement function must run with caller permissions');
 assert.match(ownerPreviewMigration, /grant execute on function public\.has_forecastra_owner_preview\(\) to authenticated/i, 'only authenticated users may call the entitlement RPC');
+assert.match(ownerPreviewMigration, /revoke all on table app_private\.forecastra_workspace_preview_allowlist from public, anon, authenticated/i, 'public and anonymous roles must not read the owner allowlist');
 assert.doesNotMatch(ownerPreviewMigration, /muhamadroshan07@gmail\.com/i, 'the owner email must not be committed in the public migration');
 
 const multihazard = read('supabase/functions/forecastra-multihazard/index.ts');
