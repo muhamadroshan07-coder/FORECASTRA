@@ -3781,6 +3781,95 @@ ${weatherInsightsMarkup('overview')}
     return `${pageHeading('Reports','Generate a shareable snapshot from the currently loaded environmental context')}
       <div class="two-col"><div class="content-card"><h3>REPORT CONTENT</h3><p>Current selected location, available weather observations and forecast values, screening indicators, data-source status and optional uploaded-dataset summary.</p><div class="report-actions" style="margin-top:16px"><button class="primary-btn" id="exportJson">Export JSON report</button><button class="secondary-btn" id="exportCsv">Export forecast CSV</button><button class="secondary-btn" id="printReport">Print / Save as PDF</button></div></div><div class="content-card"><h3>REPORT LIMITATIONS</h3><p>Hazard indicators are not official alerts or validated probabilities. Forecast-grid values are not station observations. AI summaries may contain errors and should be checked against source data.</p></div></div>`;
   }
+
+  function plansPage() {
+    const translations = {
+      en: {
+        title:'Plans & Access', subtitle:'Keep essential public weather and safety information open. Add deeper research capability for students and institutions.',
+        preview:'PREVIEW ONLY', previewText:'Subscriptions are being designed. Checkout, renewals and paid access are not active yet. Do not send money or enter payment details on this page.',
+        current:'CURRENTLY ACTIVE', freeTitle:'Free Public Access', freePrice:'₹0 · always free', freeDesc:'The public FORECASTRA workspace remains open without login or signup.',
+        freeFeatures:['Core weather and forecast information','Public hazard dashboards and available environmental datasets','Basic Research AI and Data Laboratory access as currently provided','Official warning links and essential safety information'],
+        studentTag:'INDIVIDUAL STUDENTS', studentTitle:'Student Plus', studentPrice:'₹499 / year · proposed', studentDesc:'Planned additions for deeper school and independent research.',
+        studentFeatures:['Higher Research AI usage allowance with fair-use limits','Connected analysis across rainfall, terrain, soil, drainage, river and cyclone context','Saved research projects, notes and reusable investigations','Advanced location and time-period comparisons','Source-linked research report packs and export options','Higher dataset upload and analysis capacity'],
+        studentAction:'Copy Student Plus enquiry',
+        collegeTag:'SCHOOLS & COLLEGES', collegeTitle:'College / Department', collegePrice:'₹15,000–₹25,000 / year · proposed', collegeDesc:'A shared research workspace for an agreed number of students and teachers.',
+        collegeFeatures:['Agreed student and teacher access seats','Shared department research workspaces','Teacher overview of projects and submitted reports','Shared datasets, reports and research templates','Institution-managed access and renewal','Onboarding and priority support'],
+        collegeAction:'Copy college enquiry',
+        campusTag:'LARGER INSTITUTIONS', campusTitle:'Campus / Enterprise', campusPrice:'Custom proposal', campusDesc:'For universities and multi-department research groups.',
+        campusFeatures:['Department-specific research environments','Custom dashboards and approved data integrations','API access with documented usage limits','Cross-department collaboration and onboarding'],
+        noteTitle:'Important before launch', note:'All prices and paid features on this page are proposals, not active offers. The current public website and its existing features remain available. Payment processing and paid access will be enabled only after secure server-side verification and an authorised adult or institution manages the payment account.',
+        safetyTitle:'Public safety stays free', safety:'Official warning links, essential hazard information and public safety guidance will never be hidden behind a subscription.',
+        statusTitle:'Your current access', status:'Free Public Access · no account required', statusNote:'No subscription is active on this preview, and no payment is being collected.'
+      },
+      ta: {
+        title:'திட்டங்கள் மற்றும் அணுகல்', subtitle:'அத்தியாவசிய வானிலை மற்றும் பாதுகாப்புத் தகவல்கள் அனைவருக்கும் இலவசமாகக் கிடைக்கும். மாணவர்கள் மற்றும் கல்வி நிறுவனங்களுக்கு கூடுதல் ஆய்வு வசதிகள் திட்டமிடப்படுகின்றன.',
+        preview:'முன்னோட்டம் மட்டும்', previewText:'சந்தா வசதிகள் வடிவமைக்கப்பட்டு வருகின்றன. கட்டணம் செலுத்துதல், புதுப்பித்தல் மற்றும் கட்டண அணுகல் இன்னும் செயல்பாட்டில் இல்லை. இந்தப் பக்கத்தில் பணம் செலுத்தவோ கட்டண விவரங்களை உள்ளிடவோ வேண்டாம்.',
+        current:'தற்போது கிடைக்கிறது', freeTitle:'பொது இலவச அணுகல்', freePrice:'₹0 · எப்போதும் இலவசம்', freeDesc:'FORECASTRA பொதுத் தளத்தை உள்நுழைவு அல்லது பதிவு இல்லாமல் பயன்படுத்தலாம்.',
+        freeFeatures:['அடிப்படை வானிலை மற்றும் முன்னறிவிப்பு தகவல்கள்','பொது பேரிடர் கண்காணிப்பு மற்றும் கிடைக்கும் சுற்றுச்சூழல் தரவுகள்','தற்போது வழங்கப்படும் அடிப்படை Research AI மற்றும் Data Laboratory வசதிகள்','அதிகாரப்பூர்வ எச்சரிக்கை இணைப்புகள் மற்றும் அத்தியாவசிய பாதுகாப்புத் தகவல்கள்'],
+        studentTag:'தனிப்பட்ட மாணவர்கள்', studentTitle:'Student Plus', studentPrice:'₹499 / ஆண்டு · முன்மொழிவு', studentDesc:'ஆழமான பள்ளி மற்றும் தனிப்பட்ட ஆய்வுகளுக்கான கூடுதல் வசதிகள்.',
+        studentFeatures:['நியாயமான பயன்பாட்டு வரம்புடன் கூடுதல் Research AI பயன்பாடு','மழை, நில அமைப்பு, மண், வடிகால், ஆறு மற்றும் புயல் தரவுகளை இணைத்து ஆய்வு செய்தல்','சேமிக்கப்பட்ட ஆய்வுத் திட்டங்கள், குறிப்புகள் மற்றும் மீண்டும் பயன்படுத்தக்கூடிய ஆய்வுகள்','இடங்கள் மற்றும் காலப்பகுதிகளை ஒப்பிடுதல்','ஆதார இணைப்புகளுடன் ஆய்வு அறிக்கைகள் மற்றும் ஏற்றுமதி வசதி','அதிகமான தரவுத்தொகுப்பு பதிவேற்றம் மற்றும் பகுப்பாய்வு திறன்'],
+        studentAction:'Student Plus விசாரணை உரையை நகலெடு',
+        collegeTag:'பள்ளிகள் மற்றும் கல்லூரிகள்', collegeTitle:'கல்லூரி / துறைத் திட்டம்', collegePrice:'₹15,000–₹25,000 / ஆண்டு · முன்மொழிவு', collegeDesc:'ஒப்புக்கொள்ளப்பட்ட மாணவர்கள் மற்றும் ஆசிரியர்களுக்கான பகிரப்பட்ட ஆய்வு தளம்.',
+        collegeFeatures:['ஒப்புக்கொள்ளப்பட்ட மாணவர் மற்றும் ஆசிரியர் அணுகல் இடங்கள்','துறை அளவிலான பகிரப்பட்ட ஆய்வு பணியிடங்கள்','திட்டங்கள் மற்றும் சமர்ப்பிக்கப்பட்ட அறிக்கைகளுக்கான ஆசிரியர் பார்வை','பகிரப்பட்ட தரவுத்தொகுப்புகள், அறிக்கைகள் மற்றும் ஆய்வு மாதிரிகள்','நிறுவனத்தால் நிர்வகிக்கப்படும் அணுகல் மற்றும் புதுப்பித்தல்','தொடக்கப் பயிற்சி மற்றும் முன்னுரிமை ஆதரவு'],
+        collegeAction:'கல்லூரி விசாரணை உரையை நகலெடு',
+        campusTag:'பெரிய கல்வி நிறுவனங்கள்', campusTitle:'Campus / Enterprise', campusPrice:'தனிப்பயன் முன்மொழிவு', campusDesc:'பல துறைகள் அல்லது பல்கலைக்கழக ஆய்வுக் குழுக்களுக்காக.',
+        campusFeatures:['துறைக்கேற்ற ஆய்வு சூழல்கள்','தனிப்பயன் டாஷ்போர்டுகள் மற்றும் அனுமதிக்கப்பட்ட தரவு இணைப்புகள்','வரையறுக்கப்பட்ட பயன்பாட்டு அளவுகளுடன் API அணுகல்','துறைகளுக்கு இடையிலான ஒத்துழைப்பு மற்றும் தொடக்கப் பயிற்சி'],
+        noteTitle:'தொடங்குவதற்கு முன் முக்கிய குறிப்பு', note:'இந்தப் பக்கத்தில் உள்ள விலைகளும் கட்டண வசதிகளும் முன்மொழிவுகள் மட்டுமே; தற்போது விற்பனைக்கு இல்லை. தற்போதைய பொது இணையதளமும் அதன் வசதிகளும் தொடர்ந்து இலவசமாகக் கிடைக்கும். பாதுகாப்பான சர்வர் சரிபார்ப்பு அமைக்கப்பட்டு, அங்கீகரிக்கப்பட்ட பெரியவர் அல்லது கல்வி நிறுவனம் கட்டணக் கணக்கை நிர்வகித்த பிறகே கட்டண வசதிகள் செயல்படுத்தப்படும்.',
+        safetyTitle:'பொது பாதுகாப்புத் தகவல்கள் எப்போதும் இலவசம்', safety:'அதிகாரப்பூர்வ எச்சரிக்கை இணைப்புகள், அத்தியாவசிய பேரிடர் தகவல்கள் மற்றும் பாதுகாப்பு வழிகாட்டுதல்கள் சந்தா கட்டணத்திற்குள் மறைக்கப்படமாட்டாது.',
+        statusTitle:'உங்கள் தற்போதைய அணுகல்', status:'பொது இலவச அணுகல் · கணக்கு தேவையில்லை', statusNote:'இந்த முன்னோட்டத்தில் எந்தச் சந்தாவும் செயல்பாட்டில் இல்லை; கட்டணம் வசூலிக்கப்படவில்லை.'
+      },
+      hi: {
+        title:'योजनाएँ और पहुँच', subtitle:'ज़रूरी सार्वजनिक मौसम और सुरक्षा जानकारी सभी के लिए खुली रहेगी। विद्यार्थियों और संस्थानों के लिए उन्नत शोध सुविधाएँ प्रस्तावित हैं।',
+        preview:'केवल पूर्वावलोकन', previewText:'सदस्यता योजनाएँ अभी तैयार की जा रही हैं। भुगतान, नवीनीकरण और सशुल्क पहुँच अभी सक्रिय नहीं हैं। इस पृष्ठ पर पैसे न भेजें और भुगतान विवरण दर्ज न करें।',
+        current:'अभी उपलब्ध', freeTitle:'निःशुल्क सार्वजनिक पहुँच', freePrice:'₹0 · हमेशा निःशुल्क', freeDesc:'FORECASTRA का सार्वजनिक कार्यक्षेत्र बिना लॉगिन या साइनअप के खुला रहेगा।',
+        freeFeatures:['मूल मौसम और पूर्वानुमान की जानकारी','सार्वजनिक आपदा डैशबोर्ड और उपलब्ध पर्यावरणीय डेटासेट','वर्तमान में उपलब्ध मूल Research AI और Data Laboratory सुविधाएँ','आधिकारिक चेतावनी लिंक और आवश्यक सुरक्षा जानकारी'],
+        studentTag:'व्यक्तिगत विद्यार्थी', studentTitle:'Student Plus', studentPrice:'₹499 / वर्ष · प्रस्तावित', studentDesc:'स्कूल और स्वतंत्र शोध के लिए प्रस्तावित अतिरिक्त सुविधाएँ।',
+        studentFeatures:['उचित उपयोग सीमा के साथ अधिक Research AI उपयोग','वर्षा, भूभाग, मिट्टी, जलनिकासी, नदी और चक्रवात संदर्भ का संयुक्त विश्लेषण','सहेजे गए शोध प्रोजेक्ट, नोट्स और दोबारा उपयोग योग्य जाँच','स्थान और समय-अवधि की उन्नत तुलना','स्रोत लिंक सहित शोध रिपोर्ट और निर्यात विकल्प','अधिक डेटासेट अपलोड और विश्लेषण क्षमता'],
+        studentAction:'Student Plus पूछताछ संदेश कॉपी करें',
+        collegeTag:'स्कूल और कॉलेज', collegeTitle:'कॉलेज / विभाग', collegePrice:'₹15,000–₹25,000 / वर्ष · प्रस्तावित', collegeDesc:'तय संख्या में विद्यार्थियों और शिक्षकों के लिए साझा शोध कार्यक्षेत्र।',
+        collegeFeatures:['तय विद्यार्थी और शिक्षक सीटें','विभाग के साझा शोध कार्यक्षेत्र','प्रोजेक्ट और जमा रिपोर्ट का शिक्षक अवलोकन','साझा डेटासेट, रिपोर्ट और शोध टेम्पलेट','संस्थान द्वारा प्रबंधित पहुँच और नवीनीकरण','प्रारंभिक प्रशिक्षण और प्राथमिकता सहायता'],
+        collegeAction:'कॉलेज पूछताछ संदेश कॉपी करें',
+        campusTag:'बड़े संस्थान', campusTitle:'Campus / Enterprise', campusPrice:'कस्टम प्रस्ताव', campusDesc:'विश्वविद्यालयों और कई विभागों वाले शोध समूहों के लिए।',
+        campusFeatures:['विभाग-विशिष्ट शोध वातावरण','कस्टम डैशबोर्ड और स्वीकृत डेटा एकीकरण','निर्धारित उपयोग सीमा के साथ API पहुँच','विभागों के बीच सहयोग और प्रशिक्षण'],
+        noteTitle:'शुरू करने से पहले महत्वपूर्ण जानकारी', note:'इस पृष्ठ पर दी गई कीमतें और सशुल्क सुविधाएँ केवल प्रस्ताव हैं, सक्रिय ऑफर नहीं। मौजूदा सार्वजनिक वेबसाइट और उसकी सुविधाएँ उपलब्ध रहेंगी। सुरक्षित सर्वर-साइड सत्यापन और किसी अधिकृत वयस्क या संस्थान द्वारा भुगतान खाते का प्रबंधन होने के बाद ही भुगतान और सशुल्क पहुँच सक्रिय की जाएगी।',
+        safetyTitle:'सार्वजनिक सुरक्षा हमेशा निःशुल्क', safety:'आधिकारिक चेतावनी लिंक, ज़रूरी आपदा जानकारी और सुरक्षा मार्गदर्शन को कभी सदस्यता के पीछे नहीं रखा जाएगा।',
+        statusTitle:'आपकी वर्तमान पहुँच', status:'निःशुल्क सार्वजनिक पहुँच · खाते की आवश्यकता नहीं', statusNote:'इस पूर्वावलोकन में कोई सदस्यता सक्रिय नहीं है और कोई भुगतान एकत्र नहीं किया जा रहा है।'
+      }
+    };
+    const t=translations[state.settings.language]||translations.en;
+    const list=items=>items.map(item=>'<li>'+item+'</li>').join('');
+    return pageHeading(t.title,t.subtitle)+
+      '<section class="plans-page">'+
+        '<div class="plans-preview-banner"><span class="plans-preview-chip">'+t.preview+'</span><p>'+t.previewText+'</p></div>'+
+        '<div class="plans-current-card"><div><span class="plans-eyebrow">'+t.current+'</span><h2>'+t.freeTitle+'</h2><p>'+t.freeDesc+'</p><ul>'+list(t.freeFeatures)+'</ul></div><div class="plans-current-price">'+t.freePrice+'</div></div>'+
+        '<div class="plans-tier-grid">'+
+          '<article class="plans-tier-card plans-student-card"><div class="plans-eyebrow">'+t.studentTag+'</div><h2>'+t.studentTitle+'</h2><div class="plans-price">'+t.studentPrice+'</div><p>'+t.studentDesc+'</p><ul>'+list(t.studentFeatures)+'</ul><button class="primary-btn" type="button" data-plan-copy="student">'+t.studentAction+'</button></article>'+
+          '<article class="plans-tier-card plans-college-card"><div class="plans-eyebrow">'+t.collegeTag+'</div><h2>'+t.collegeTitle+'</h2><div class="plans-price">'+t.collegePrice+'</div><p>'+t.collegeDesc+'</p><ul>'+list(t.collegeFeatures)+'</ul><button class="secondary-btn" type="button" data-plan-copy="college">'+t.collegeAction+'</button></article>'+
+          '<article class="plans-tier-card plans-campus-card"><div class="plans-eyebrow">'+t.campusTag+'</div><h2>'+t.campusTitle+'</h2><div class="plans-price">'+t.campusPrice+'</div><p>'+t.campusDesc+'</p><ul>'+list(t.campusFeatures)+'</ul><span class="plans-coming-soon">'+t.preview+'</span></article>'+
+        '</div>'+
+        '<div class="plans-info-grid"><section class="content-card"><h3>'+t.statusTitle+'</h3><strong>'+t.status+'</strong><p>'+t.statusNote+'</p></section><section class="content-card"><h3>'+t.safetyTitle+'</h3><p>'+t.safety+'</p></section></div>'+
+        '<section class="content-card plans-launch-note"><h3>'+t.noteTitle+'</h3><p>'+t.note+'</p></section>'+
+      '</section>';
+  }
+  async function copyPlanRequest(kind) {
+    const language=state.settings.language||'en';
+    const messages={
+      en:{student:'Hello, I would like to know when FORECASTRA Student Plus will be available. Please share the final features, confirmed price and the safe process for a parent or guardian to review it. This is an enquiry only; no payment has been made.',college:'Hello, our school/college is interested in a FORECASTRA institutional research plan. Please share the confirmed features, seat limits, final pricing, data terms and the process for an authorised institution representative to review it. This is an enquiry only; no payment has been made.'},
+      ta:{student:'வணக்கம், FORECASTRA Student Plus எப்போது கிடைக்கும் என்பதை அறிய விரும்புகிறேன். இறுதி வசதிகள், உறுதிசெய்யப்பட்ட விலை மற்றும் பெற்றோர் அல்லது பாதுகாவலர் பரிசீலிக்க வேண்டிய பாதுகாப்பான நடைமுறையைப் பகிரவும். இது ஒரு விசாரணை மட்டுமே; எந்தக் கட்டணமும் செலுத்தப்படவில்லை.',college:'வணக்கம், எங்கள் பள்ளி/கல்லூரி FORECASTRA நிறுவன ஆய்வுத் திட்டத்தில் ஆர்வமாக உள்ளது. உறுதிசெய்யப்பட்ட வசதிகள், பயனர் எண்ணிக்கை, இறுதி விலை, தரவு விதிமுறைகள் மற்றும் அங்கீகரிக்கப்பட்ட நிறுவனப் பிரதிநிதி பரிசீலிக்க வேண்டிய நடைமுறையைப் பகிரவும். இது ஒரு விசாரணை மட்டுமே; எந்தக் கட்டணமும் செலுத்தப்படவில்லை.'},
+      hi:{student:'नमस्ते, मैं जानना चाहता/चाहती हूँ कि FORECASTRA Student Plus कब उपलब्ध होगा। कृपया अंतिम सुविधाएँ, पुष्टि की गई कीमत और अभिभावक द्वारा समीक्षा की सुरक्षित प्रक्रिया साझा करें। यह केवल पूछताछ है; कोई भुगतान नहीं किया गया है।',college:'नमस्ते, हमारा स्कूल/कॉलेज FORECASTRA संस्थागत शोध योजना में रुचि रखता है। कृपया पुष्टि की गई सुविधाएँ, सीट सीमा, अंतिम कीमत, डेटा शर्तें और अधिकृत संस्थान प्रतिनिधि के लिए समीक्षा प्रक्रिया साझा करें। यह केवल पूछताछ है; कोई भुगतान नहीं किया गया है।'}
+    };
+    const message=(messages[language]||messages.en)[kind==='college'?'college':'student'];
+    try {
+      if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(message);statusToast(language==='ta'?'விசாரணை உரை நகலெடுக்கப்பட்டது.':language==='hi'?'पूछताछ संदेश कॉपी हो गया।':'Enquiry message copied.');return;}
+      const helper=document.createElement('textarea');helper.value=message;helper.setAttribute('readonly','');helper.style.position='fixed';helper.style.opacity='0';document.body.appendChild(helper);helper.select();
+      const copied=document.execCommand('copy');helper.remove();
+      if(copied){statusToast(language==='ta'?'விசாரணை உரை நகலெடுக்கப்பட்டது.':language==='hi'?'पूछताछ संदेश कॉपी हो गया।':'Enquiry message copied.');}
+      else window.prompt('Copy this enquiry message:',message);
+    } catch(error) {
+      window.prompt('Copy this enquiry message:',message);
+    }
+  }
+
   function officialWarningStatusNotice() {
     const meta=state.indiaWarningMeta||{},tamil=state.tamilWarningMeta||{};
     const checked=meta.checkedAt?new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(meta.checkedAt)):'Not checked in this session';
@@ -6011,6 +6100,7 @@ ${weatherInsightsMarkup('overview')}
       'Research AI': chatMarkup,
       'Data Laboratory': dataLabPage,
       'Reports': reportsPage,
+      'Plans & Access': plansPage,
       'Notification': notificationsPage,
       'API Management': apiManagementPage,
       'Settings': settingsPage
@@ -6702,6 +6792,7 @@ ${weatherInsightsMarkup('overview')}
       $('importSoilGridsSamples')?.addEventListener('click',importSoilGridsSamples);
       loadDatasetRegistry();
     }
+    document.querySelectorAll('[data-plan-copy]').forEach(button=>button.addEventListener('click',()=>copyPlanRequest(button.dataset.planCopy)));
     $('exportJson')?.addEventListener('click',exportJSONReport);
     $('exportCsv')?.addEventListener('click',exportForecastCSV);
     $('printReport')?.addEventListener('click',()=>window.print());
@@ -6792,7 +6883,7 @@ ${weatherInsightsMarkup('overview')}
     document.querySelector('[data-start-talk]')?.addEventListener('click',toggleTalkMode);
   }
   function navigate(page) {
-    if (!['Overview','Waterlogging & Stagnant Water','Traffic Impact','Global Intelligence','Event Intelligence','Weather Radar','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','River Intelligence','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports','3D Earth','Weather','Rainfall','Flood Intelligence','Cyclone Tracking','Ocean & Tsunami','Thermal Satellite','Climate Analytics','Disaster Monitoring','Historical Explorer','Research AI','Data Laboratory','Reports','Notification','API Management','Settings'].includes(page)) return;
+    if (!['Overview','Waterlogging & Stagnant Water','Traffic Impact','Global Intelligence','Event Intelligence','Weather Radar','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','River Intelligence','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports','3D Earth','Weather','Rainfall','Flood Intelligence','Cyclone Tracking','Ocean & Tsunami','Thermal Satellite','Climate Analytics','Disaster Monitoring','Historical Explorer','Research AI','Data Laboratory','Reports','Plans & Access','Notification','API Management','Settings'].includes(page)) return;
     state.page=page; renderPage();
     $('sidebar').classList.remove('open'); $('mobileScrim').classList.remove('show');
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
