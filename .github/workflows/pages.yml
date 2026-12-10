@@ -38,11 +38,20 @@ jobs:
           grep -q "async function importCollegeWorkspaceBackup" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "data-college-report" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "id=\"chooseCollegeBackup\"" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function refreshWorkspacePreviewEntitlement" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "has_forecastra_owner_preview" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "auth.signInWithOAuth" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "if(!state.ownerPreviewAccess)return workspaceAccessGatePage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "ownerPreviewStatusPanel()" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          ! grep -qi "muhamadroshan07@gmail.com" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261210160328_forecastra_workspace_owner_preview_allowlist.sql
+          grep -qi "enable row level security" FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261210160328_forecastra_workspace_owner_preview_allowlist.sql
+          grep -qi "security invoker" FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261210160328_forecastra_workspace_owner_preview_allowlist.sql
           grep -q "forecastraStudentResearchProjectsV1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "forecastraCollegeWorkspaceV1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "data-page=\"Research Projects\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "data-page=\"College Workspace\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q "20261210-daily-fair-use-v2" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261210-owner-preview-gate-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "topicModisVegetationQaChart" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Kelvin values converted" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function renderChartExplanation" FORECASTRA_GitHub_Pages_Ready/docs/app.js
