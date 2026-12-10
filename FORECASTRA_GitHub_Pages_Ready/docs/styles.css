@@ -1811,3 +1811,14 @@ body.simple-navigation .advanced-nav-group{display:none}
 .owner-preview-session-bar>div>span:last-child{color:var(--muted);font-size:10px;overflow-wrap:anywhere}
 .owner-preview-error{color:#e99b9b!important}
 @media(max-width:680px){.owner-preview-status-card{display:block}.owner-preview-status-actions{justify-content:flex-start;margin-top:12px}.owner-preview-gate{padding:19px 14px}.owner-preview-session-bar{align-items:flex-start}.owner-preview-session-bar>div{gap:7px}.owner-preview-session-bar .secondary-btn{flex:0 0 auto}}
+
+/* Student Plan advanced research tool launcher */
+.student-plan-tools-wrap{margin:0 0 14px}
+.student-plan-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.student-tool-card{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px;border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:14px}
+.student-tool-card h3{margin:0;color:var(--text);font-size:13px;letter-spacing:.1px}
+.student-tool-card p{flex:1;margin:0 0 5px;color:var(--muted);font-size:11px;line-height:1.6}
+.student-tool-card .eyebrow{font-size:9px}
+.student-tool-card .secondary-btn{width:100%;margin-top:5px;text-align:center}
+@media(max-width:1000px){.student-plan-tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.student-plan-tools{grid-template-columns:1fr}}
