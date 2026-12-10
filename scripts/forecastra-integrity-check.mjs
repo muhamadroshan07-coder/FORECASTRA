@@ -11,6 +11,7 @@ const ai = read('supabase/functions/forecastra-ai/index.ts');
 const weatherSources = read('supabase/functions/forecastra-weather-sources/index.ts');
 const visualCrossing = read('supabase/functions/forecastra-visual-crossing/index.ts');
 const readiness = read('DATA_SOURCE_READINESS.md');
+const ownerPreviewMigration = read('supabase/migrations/20261210160328_forecastra_workspace_owner_preview_allowlist.sql');
 
 assert.match(html, /id="simpleNavigationToggle"/, 'navigation must expose a simple/advanced mode toggle');
 assert.equal((html.match(/advanced-nav-group/g) || []).length, 4, 'four specialist navigation groups should be collapsible');
@@ -28,7 +29,7 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261210-subscription-workspaces-v1/, 'dashboard assets must use the current plans-preview cache key');
+assert.match(html, /20261210-owner-preview-gate-v1/, 'dashboard assets must use the current plans-preview cache key');
 assert.match(app, /function plansPage\(\)/, 'subscription plans page must exist');
 assert.match(app, /'Plans & Access': plansPage/, 'subscription plans page must be registered for routing');
 assert.match(app, /₹499 \/ year · proposed/, 'student pricing must remain explicitly provisional');
@@ -49,6 +50,18 @@ assert.match(html, /data-page="Research Projects"/, 'student research workspace 
 assert.match(html, /data-page="College Workspace"/, 'college workspace must be reachable');
 assert.match(app, /saved only in this browser on this device/, 'student workspace must disclose local-only storage');
 assert.match(app, /not yet a live multi-user portal or shared cloud workspace/, 'college prototype must disclose that it is not cloud collaboration');
+assert.match(app, /function refreshWorkspacePreviewEntitlement\(\)/, 'workspace access must be checked with Supabase before rendering');
+assert.match(app, /state\.supabase\.rpc\('has_forecastra_owner_preview'\)/, 'workspace access must use the server-side preview allowlist check');
+assert.match(app, /auth\.signInWithOAuth/, 'owner preview must support Google sign-in');
+assert.match(app, /provider:'google'/, 'owner preview sign-in must use Google');
+assert.match(app, /if\(!state\.ownerPreviewAccess\)return workspaceAccessGatePage\('student'\)/, 'student workspace must be gated without owner preview entitlement');
+assert.match(app, /if\(!state\.ownerPreviewAccess\)return workspaceAccessGatePage\('college'\)/, 'college workspace must be gated without owner preview entitlement');
+assert.match(app, /ownerPreviewStatusPanel\(\)/, 'Plans page must show current owner-preview status');
+assert.doesNotMatch(app, /muhamadroshan07@gmail\.com/i, 'the approved email must not be hard-coded into the public app bundle');
+assert.match(ownerPreviewMigration, /alter table app_private\.forecastra_workspace_preview_allowlist enable row level security/i, 'owner allowlist must have row-level security');
+assert.match(ownerPreviewMigration, /security invoker/i, 'owner entitlement function must run with caller permissions');
+assert.match(ownerPreviewMigration, /grant execute on function public\.has_forecastra_owner_preview\(\) to authenticated/i, 'only authenticated users may call the entitlement RPC');
+assert.doesNotMatch(ownerPreviewMigration, /muhamadroshan07@gmail\.com/i, 'the owner email must not be committed in the public migration');
 
 const multihazard = read('supabase/functions/forecastra-multihazard/index.ts');
 const warnings = read('supabase/functions/forecastra-india-warnings/index.ts');
