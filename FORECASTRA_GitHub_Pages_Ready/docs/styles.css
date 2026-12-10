@@ -1780,3 +1780,11 @@ body.simple-navigation .advanced-nav-group{display:none}
 @media(max-width:1040px){.workspace-metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace-inline-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.workspace-layout{grid-template-columns:1fr}.workspace-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-inline-form{grid-template-columns:1fr}.college-review-controls{grid-template-columns:1fr}}
 @media(max-width:520px){.workspace-project-top{display:block}.workspace-status{display:inline-flex;margin-top:7px}.workspace-project-actions>*{flex:1 1 auto}.workspace-compare-choice{flex-basis:100%}.workspace-two-fields{grid-template-columns:1fr}.workspace-metric{padding:10px}.workspace-metric strong{font-size:18px}}
+
+
+/* Compact daily fair-use status for Research AI. */
+.ai-usage-strip{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 18px;padding:9px 24px;background:var(--panel2);border-bottom:1px solid var(--line);color:var(--muted);font-size:10px;line-height:1.35}
+.ai-usage-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ai-usage-item strong{color:var(--text);font-size:10px;font-weight:650}
+.ai-usage-reset{color:var(--muted2);font-size:9px;white-space:nowrap}
+@media(max-width:760px){.ai-usage-strip{justify-content:flex-start;padding:8px 13px;gap:6px 12px;font-size:9px}.ai-usage-item,.ai-usage-item strong{font-size:9px}.ai-usage-reset{width:100%;font-size:8px}}
