@@ -14,7 +14,7 @@
     notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
-    listening: false, talkMode: false, aiBusy: false,
+    listening: false, talkMode: false, aiBusy: false, dailyUsage: null,
     supabase: null, authSession: null, authSubscription: null, appStarted: false, globalFeedsLoading: false, globalFeedsFetchedAt: null, airQuality: null, airQualityFetchedAt: null, airQualityError: null, airQualityLocationKey: null, airQualityLoading: false, supabaseConversationId: null, researchOwnerToken: null, researchHistoryLoading: false, scienceReadiness: null, scienceReadinessLoading: false, scienceReadinessError: null, alertMetrics: { available:false, complete:false, red:0, orange:0, total:0, pastRain:null, nextRain:null, maxWind:null, antecedent72Rain:null, forecast24MaxRain:null, peakForecastHourly:null, soilMoistureTop:null, soilMoistureSub:null, floodScreeningScore:null, floodScreeningClass:'UNAVAILABLE', rainfall24Score:null, hourlyBurstScore:null },
     settings: { units: 'metric', voice: true, autoSpeak: true, speechVoice: 'auto-female-en-IN', forecastDays: 7, language: 'en' }
   };
@@ -466,6 +466,7 @@
     window.speechSynthesis?.cancel();
     applyInterfaceLanguage();
     renderPage();
+    updateAIUsagePanel();
     statusToast('Language updated.');
   }
 
@@ -505,23 +506,75 @@
     const node = document.createElement('div'); node.className = 'toast' + (error ? ' error' : ''); node.textContent = translateValue(message);
     $('toastRegion').append(node); setTimeout(() => node.remove(), 4200);
   };
+  function dailyLimitMessage(reason) {
+    const lang=currentLanguage();
+    if(reason==='advanced_graphs'){
+      if(lang==='ta')return 'இன்றைய 3 மேம்பட்ட வரைபடங்களையும் பயன்படுத்திவிட்டீர்கள். எளிய வரைபடங்கள் தொடர்ந்து இலவசம். நாளை நள்ளிரவு 12 மணிக்கு மீண்டும் கிடைக்கும்.';
+      if(lang==='hi')return 'आज के 3 उन्नत ग्राफ़ इस्तेमाल हो चुके हैं। सरल चार्ट मुफ़्त रहेंगे। सीमा रात 12 बजे IST पर रीसेट होगी।';
+      return "You've used today's 3 advanced graphs. Simple charts are still free. Your limit resets at 12:00 AM IST.";
+    }
+    if(lang==='ta')return 'இன்றைய 10 Research AI கேள்விகளையும் பயன்படுத்திவிட்டீர்கள். நாளை நள்ளிரவு 12 மணிக்கு மீண்டும் பயன்படுத்தலாம்.';
+    if(lang==='hi')return 'आज के 10 Research AI प्रश्न इस्तेमाल हो चुके हैं। आप रात 12 बजे IST के बाद फिर से उपयोग कर सकते हैं।';
+    return "You've used today's 10 Research AI questions. Your limit resets at 12:00 AM IST.";
+  }
+  function updateAIUsagePanel() {
+    if(!$('aiUsagePanel'))return;
+    const lang=currentLanguage(),usage=state.dailyUsage;
+    if(!usage){
+      $('aiUsageAiLabel').textContent=lang==='ta'?'ஆராய்ச்சி AI':'Research AI';
+      $('aiUsageAiRemaining').textContent=lang==='ta'?'நிலை தெரியவில்லை':lang==='hi'?'स्थिति उपलब्ध नहीं':'Status unavailable';
+      $('aiUsageGraphLabel').textContent=lang==='ta'?'மேம்பட்ட வரைபடங்கள்':lang==='hi'?'उन्नत ग्राफ़':'Advanced graphs';
+      $('aiUsageGraphRemaining').textContent='—';
+      $('aiUsageSimpleLabel').textContent=lang==='ta'?'எளிய வரைபடங்கள்':lang==='hi'?'सरल चार्ट':'Simple charts';
+      $('aiUsageSimpleValue').textContent=lang==='ta'?'வரம்பில்லை':lang==='hi'?'असीमित':'Unlimited';
+      $('aiUsageReset').textContent=lang==='ta'?'நள்ளிரவு IST-இல் மீட்டமைக்கப்படும்':lang==='hi'?'आधी रात IST पर रीसेट':'Resets daily at midnight IST';
+      return;
+    }
+    const ai=usage.research_ai||{},graphs=usage.advanced_graphs||{};
+    $('aiUsageAiLabel').textContent=lang==='ta'?'ஆராய்ச்சி AI':'Research AI';
+    $('aiUsageAiRemaining').textContent=lang==='ta'?('AI கேள்விகள்: '+ai.remaining+'/'+ai.limit+' மீதம்'):lang==='hi'?('AI प्रश्न: '+ai.remaining+'/'+ai.limit+' शेष'):('AI questions: '+ai.remaining+'/'+ai.limit+' left');
+    $('aiUsageGraphLabel').textContent=lang==='ta'?'மேம்பட்ட வரைபடங்கள்':lang==='hi'?'उन्नत ग्राफ़':'Advanced graphs';
+    $('aiUsageGraphRemaining').textContent=lang==='ta'?('மேம்பட்ட வரைபடங்கள்: '+graphs.remaining+'/'+graphs.limit+' மீதம்'):lang==='hi'?('उन्नत ग्राफ़: '+graphs.remaining+'/'+graphs.limit+' शेष'):('Advanced graphs: '+graphs.remaining+'/'+graphs.limit+' left');
+    $('aiUsageSimpleLabel').textContent=lang==='ta'?'எளிய வரைபடங்கள்':lang==='hi'?'सरल चार्ट':'Simple charts';
+    $('aiUsageSimpleValue').textContent=lang==='ta'?'வரம்பில்லை':lang==='hi'?'असीमित':'Unlimited';
+    const reset=usage.resets_at?new Date(usage.resets_at):null;
+    const resetTime=reset&&!Number.isNaN(reset.getTime())?new Intl.DateTimeFormat(languageLocale(),{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).format(reset):'12:00 AM';
+    $('aiUsageReset').textContent=lang==='ta'?resetTime+' IST-இல் மீட்டமைக்கப்படும்':lang==='hi'?resetTime+' IST पर रीसेट होगा':'Resets at '+resetTime+' IST';
+  }
+  async function refreshDailyUsage() {
+    try {
+      await getJSON('/api/ai-usage',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    } catch(error) {
+      console.warn('Daily usage status unavailable:',error?.message||error);
+      state.dailyUsage=null;
+      updateAIUsagePanel();
+    }
+  }
   async function getJSON(url, options = {}) {
-    if (url === '/api/ai') {
+    if (url === '/api/ai' || url === '/api/ai-usage') {
       if (!state.supabase) throw new Error('Supabase is not configured. Check docs/config.js.');
       const body = options.body ? JSON.parse(options.body) : {};
-      body.language = currentLanguage();
+      if(url === '/api/ai-usage') body.action='usage';
+      else body.language = currentLanguage();
       const { data, error } = await state.supabase.functions.invoke('forecastra-ai', { body });
       if (error) {
-        // Supabase wraps non-2xx Edge Function responses; surface the useful JSON error.
-        let detail = '';
+        let payload=null;
         try {
           const response = error.context;
-          if (response && typeof response.clone === 'function') {
-            const payload = await response.clone().json();
-            detail = payload?.error || payload?.message || '';
-          }
-        } catch (_) { /* Keep the SDK message if no JSON body is available. */ }
-        throw new Error(detail || error.message || 'Supabase AI function request failed.');
+          if (response && typeof response.clone === 'function') payload = await response.clone().json();
+        } catch (_) {}
+        if(payload?.usage){state.dailyUsage=payload.usage;updateAIUsagePanel();}
+        if(payload?.code==='DAILY_LIMIT_REACHED'){
+          const limitError=new Error(dailyLimitMessage(payload.reason));
+          limitError.code=payload.code;
+          limitError.reason=payload.reason;
+          throw limitError;
+        }
+        throw new Error(payload?.error || error.message || 'FORECASTRA AI request failed.');
+      }
+      if (data?.usage) {
+        state.dailyUsage=data.usage;
+        updateAIUsagePanel();
       }
       if (data?.error) throw new Error(data.error);
       return data;
@@ -3541,6 +3594,12 @@ ${weatherInsightsMarkup('overview')}
     return `${pageHeading('Research AI','Ask questions, explore environmental data and request graphs directly in the conversation')}
     <div class="chat-layout chat-layout-full"><section class="chat-shell chat-shell-full">
       <div class="chat-head chat-head-prominent"><img class="research-brand-icon" src="./icon.png" alt="FORECASTRA logo"><div class="chat-head-copy"><strong>FORECASTRA Research AI</strong><div>Your environmental research assistant · clear explanations backed by real data</div></div><button type="button" class="research-history-toggle" id="researchHistoryToggle" aria-expanded="false" aria-controls="researchHistoryPanel"><span aria-hidden="true">◷</span> History <span class="research-history-count" id="researchHistoryCount">0</span></button><span class="status-pill off" id="aiConnectionStatus">CHECKING…</span></div>
+      <div class="ai-usage-strip" id="aiUsagePanel" aria-live="polite">
+        <div class="ai-usage-item"><span id="aiUsageAiLabel">Research AI</span><strong id="aiUsageAiRemaining">Loading…</strong></div>
+        <div class="ai-usage-item"><span id="aiUsageGraphLabel">Advanced graphs</span><strong id="aiUsageGraphRemaining">Loading…</strong></div>
+        <div class="ai-usage-item"><span id="aiUsageSimpleLabel">Simple charts</span><strong id="aiUsageSimpleValue">Unlimited</strong></div>
+        <div class="ai-usage-reset" id="aiUsageReset">Resets daily at midnight IST</div>
+      </div>
       <aside class="research-history-panel" id="researchHistoryPanel" hidden aria-hidden="true"><div class="research-history-panel-head"><div><strong>Research history</strong><p>Your earlier questions and answers are kept here.</p></div><button type="button" class="research-history-close" id="closeResearchHistory" aria-label="Close history">×</button></div><div class="research-history-items" id="researchHistoryItems"></div></aside>
       <div class="chat-stream" id="chatStream"><div class="chat-welcome"><img class="research-welcome-icon" src="./icon.png" alt="FORECASTRA"><h2>What would you like to investigate?</h2><p>Ask me anything about weather, climate, rainfall, floods or environmental datasets. I’ll explain it clearly and use the available evidence.</p><div class="suggestions"><button class="suggestion" data-prompt="Explain the current weather at my selected location in simple words.">Explain current weather</button><button class="suggestion" data-prompt="Show me a graph of the next three days of weather at my selected location.">Show a weather graph</button><button class="suggestion" data-prompt="Compare rainfall forecasts with nearby river observations and historical flood evidence for my selected location. Explain the limits of the comparison.">Compare flood evidence</button><button class="suggestion" data-prompt="Explain the rainfall signals relevant to flood screening at this location.">Explain flood indicators</button><button class="suggestion" data-prompt="Analyse the dataset I uploaded and explain its main trends and limitations.">Analyse uploaded data</button></div></div></div>
       <form class="chat-compose chat-compose-full" id="chatForm"><div class="composer-box"><textarea id="chatInput" rows="1" placeholder="Ask FORECASTRA anything…" aria-label="Message FORECASTRA"></textarea><div class="composer-tools"><div class="composer-left"><button type="button" class="tool-btn" id="micButton" title="Dictate your message">🎙 Microphone</button><button type="button" class="tool-btn" id="talkButton" title="Start voice conversation">◉ Talk mode</button><span class="tool-status" id="voiceStatus">Enter to send · Shift + Enter for a new line</span></div><button class="send-btn" id="chatSend" type="submit" aria-label="Send message">↑</button></div></div><div class="composer-disclaimer">AI analysis can be incomplete · Not an official emergency warning</div></form>
@@ -6370,6 +6429,10 @@ ${weatherInsightsMarkup('overview')}
       'Settings': settingsPage
     };
     view.innerHTML = (templates[state.page] || globalIntelligencePage)();
+    if(state.page==='Research AI') {
+      updateAIUsagePanel();
+      refreshDailyUsage();
+    }
     if(state.page==='Data Laboratory'&&state.dataset)renderDatasetOutput();
     if(state.page==='Ocean & Tsunami'){
       loadPsmSlChennai();
@@ -8364,7 +8427,7 @@ ${weatherReportHtml(d)}
       const context=await aiContext(question);
       const graphSpec=wantsGraph?buildRequestedResearchGraph(question):null;
       setThinkingStage('Sending your question to the configured AI service…',2);
-      const data=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:aiQuestion,context,history:state.chat.slice(-9,-1).map(item=>({role:item.role,content:item.content.slice(0,2500)})),language:currentLanguage()})});
+      const data=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:aiQuestion,context,history:state.chat.slice(-9,-1).map(item=>({role:item.role,content:item.content.slice(0,2500)})),language:currentLanguage(),requestType:graphSpec?'advanced_graph':'research_ai'})});
       pending.classList.remove('thinking-bubble');
       state.activeAIProvider=data.provider||'groq';
       state.config.groqConfigured=state.activeAIProvider==='groq';
@@ -8389,7 +8452,7 @@ ${weatherReportHtml(d)}
       state.activeAIProvider='none';
       state.config.groqConfigured=false;
       const connectionStatus=$('aiConnectionStatus');if(connectionStatus){connectionStatus.textContent='AI PROVIDERS UNAVAILABLE';connectionStatus.classList.add('off');connectionStatus.classList.remove('warn');}
-      pending.textContent=`I could not complete that request: ${error.message}`;state.chat.push({role:'assistant',content:pending.textContent});localStorage.setItem('forecastraResearchChat',JSON.stringify(state.chat.slice(-60)));statusToast(error.message,true);
+      pending.textContent=error.code==='DAILY_LIMIT_REACHED'?error.message:`I could not complete that request: ${error.message}`;state.chat.push({role:'assistant',content:pending.textContent});localStorage.setItem('forecastraResearchChat',JSON.stringify(state.chat.slice(-60)));statusToast(error.message,true);
     }
     finally{state.aiBusy=false;if($('chatSend'))$('chatSend').disabled=false;if(state.talkMode&&!window.speechSynthesis?.speaking)startListening(true);}
   }
