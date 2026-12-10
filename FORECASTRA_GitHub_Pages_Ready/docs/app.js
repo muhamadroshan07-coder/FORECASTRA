@@ -6115,7 +6115,7 @@ ${weatherInsightsMarkup('overview')}
       'index':'குறியீடு','score':'மதிப்பெண்','class':'வகுப்பு','category':'வகை','quality':'தரம்','missing':'விடுபட்ட','valid':'செல்லுபடியான',
       'range':'வரம்பு','unit':'அலகு','series':'தரவுத் தொடர்','points':'தரவு புள்ளிகள்','count':'எண்ணிக்கை','correlation':'தொடர்பு',
       'anomaly':'விலகல்','global':'உலகளாவிய','trend':'போக்கு','raw':'மூல','uploaded':'பதிவேற்றிய','grouped':'தொகுக்கப்பட்ட',
-      'temperature_2m':'2 மீட்டர் உயர காற்று வெப்பநிலை','precipitation_sum':'மொத்த மழைப்பொழிவு',
+      'temperature 2m':'2 மீட்டர் உயர காற்று வெப்பநிலை','temperature 2m max':'அதிகபட்ச காற்று வெப்பநிலை','temperature 2m min':'குறைந்தபட்ச காற்று வெப்பநிலை','wind speed 10m':'10 மீட்டர் உயர காற்றின் வேகம்','relative humidity 2m':'2 மீட்டர் உயர சார்பு ஈரப்பதம்','precipitation sum':'மொத்த மழைப்பொழிவு','precipitation probability max':'அதிகபட்ச மழைப்பொழிவு நிகழ்தகவு','water level m':'நீர்மட்டம் (மீட்டர்)','temperature_2m':'2 மீட்டர் உயர காற்று வெப்பநிலை','precipitation_sum':'மொத்த மழைப்பொழிவு',
       'precipitation_probability_max':'அதிகபட்ச மழைப்பொழிவு நிகழ்தகவு','relative_humidity_2m':'2 மீட்டர் உயர சார்பு ஈரப்பதம்',
       'wind_speed_10m':'10 மீட்டர் உயர காற்றின் வேகம்','soil_temperature':'மண் வெப்பநிலை','soil_moisture':'மண் ஈரப்பதம்',
       'water_level_m':'நீர்மட்டம் (மீட்டர்)','temperature_2m_max':'அதிகபட்ச காற்று வெப்பநிலை','temperature_2m_min':'குறைந்தபட்ச காற்று வெப்பநிலை'
@@ -6136,7 +6136,7 @@ ${weatherInsightsMarkup('overview')}
       'index':'सूचकांक','score':'अंक','class':'वर्ग','category':'श्रेणी','quality':'गुणवत्ता','missing':'अनुपलब्ध','valid':'मान्य',
       'range':'सीमा','unit':'इकाई','series':'डेटा श्रृंखला','points':'डेटा बिंदु','count':'संख्या','correlation':'सहसंबंध',
       'anomaly':'विसंगति','global':'वैश्विक','trend':'रुझान','raw':'मूल','uploaded':'अपलोड किया गया','grouped':'समूहित',
-      'temperature_2m':'2 मीटर ऊँचाई पर हवा का तापमान','precipitation_sum':'कुल वर्षा',
+      'temperature 2m':'2 मीटर ऊँचाई पर हवा का तापमान','temperature 2m max':'अधिकतम वायु तापमान','temperature 2m min':'न्यूनतम वायु तापमान','wind speed 10m':'10 मीटर ऊँचाई पर हवा की गति','relative humidity 2m':'2 मीटर ऊँचाई पर सापेक्ष आर्द्रता','precipitation sum':'कुल वर्षा','precipitation probability max':'अधिकतम वर्षा संभावना','water level m':'जल स्तर (मीटर)','temperature_2m':'2 मीटर ऊँचाई पर हवा का तापमान','precipitation_sum':'कुल वर्षा',
       'precipitation_probability_max':'अधिकतम वर्षा संभावना','relative_humidity_2m':'2 मीटर ऊँचाई पर सापेक्ष आर्द्रता',
       'wind_speed_10m':'10 मीटर ऊँचाई पर हवा की गति','soil_temperature':'मिट्टी का तापमान','soil_moisture':'मिट्टी की नमी',
       'water_level_m':'जल स्तर (मीटर)','temperature_2m_max':'अधिकतम वायु तापमान','temperature_2m_min':'न्यूनतम वायु तापमान'
