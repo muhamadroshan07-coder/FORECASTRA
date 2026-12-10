@@ -1732,3 +1732,51 @@ body.simple-navigation .advanced-nav-group{display:none}
 .plans-launch-note{border-color:rgba(236,174,87,.25)}
 @media(max-width:1040px){.plans-tier-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.plans-campus-card{grid-column:1/-1}}
 @media(max-width:660px){.plans-tier-grid,.plans-info-grid{grid-template-columns:1fr}.plans-campus-card{grid-column:auto}.plans-current-card{display:block}.plans-current-price{display:inline-flex;margin-top:10px}.plans-preview-banner{display:block}.plans-preview-chip{margin-bottom:8px}}
+
+
+/* Student Plus and College subscription beta workspaces */
+.workspace-notice{margin:12px 0 15px;padding:13px 15px;border:1px solid rgba(65,188,224,.32);border-radius:12px;background:rgba(37,133,164,.075)}
+.workspace-notice strong{display:block;color:var(--cyan,#43c6e4);font-size:10px;letter-spacing:1px}
+.workspace-notice p{margin:6px 0 0;color:var(--muted);font-size:11px;line-height:1.65}
+.workspace-layout{display:grid;grid-template-columns:minmax(280px,.82fr) minmax(0,1.18fr);gap:14px;align-items:start;margin:14px 0}
+.workspace-layout>.content-card{min-width:0}
+.workspace-form-card h2,.content-card h2{font-size:17px}
+.workspace-form{display:flex;flex-direction:column;gap:11px;margin-top:13px}
+.workspace-form label,.workspace-inline-form label,.college-review-controls label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:11px;font-weight:650}
+.workspace-form input,.workspace-form select,.workspace-form textarea,.workspace-inline-form input,.college-review-controls select,.college-review-controls textarea{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font:inherit;font-size:12px}
+.workspace-form textarea,.college-review-controls textarea{resize:vertical;line-height:1.5}
+.workspace-form input:focus,.workspace-form select:focus,.workspace-form textarea:focus,.workspace-inline-form input:focus,.college-review-controls select:focus,.college-review-controls textarea:focus{outline:2px solid var(--cyan);outline-offset:1px}
+.workspace-evidence-preview{display:flex;flex-direction:column;gap:6px;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:10px;color:var(--muted)}
+.workspace-evidence-preview strong{color:var(--text);font-size:11px}
+.workspace-toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.workspace-toolbar .secondary-btn,.workspace-toolbar .primary-btn,.workspace-project-actions button{font-size:10px;padding:8px 10px}
+.workspace-project-list{display:grid;gap:10px;margin-top:12px}
+.workspace-project-card{min-width:0;padding:13px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
+.workspace-project-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.workspace-project-top h3{margin:5px 0 0;color:var(--text);font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.workspace-eyebrow{color:var(--cyan,#43c6e4);font-size:8px;font-weight:800;letter-spacing:1px}
+.workspace-status{flex:0 0 auto;padding:4px 7px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:9px;white-space:nowrap}
+.workspace-project-question{margin:10px 0;color:var(--muted);font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.workspace-project-meta{display:flex;gap:7px 12px;flex-wrap:wrap;margin:9px 0;color:var(--muted);font-size:9px;line-height:1.45}
+.workspace-project-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:11px;padding-top:10px;border-top:1px solid var(--line)}
+.workspace-compare-choice{display:inline-flex;align-items:center;gap:5px;margin-right:auto;color:var(--muted);font-size:10px}
+.workspace-compare-choice input{accent-color:var(--cyan)}
+.workspace-empty{padding:20px 14px;border:1px dashed var(--line);border-radius:10px;text-align:center;color:var(--muted)}
+.workspace-empty strong{display:block;color:var(--text);font-size:12px}
+.workspace-empty p{margin:6px 0 0;font-size:11px;line-height:1.55}
+.workspace-compare-output{margin-top:12px;overflow:auto}
+.workspace-compare-output .content-card{min-width:0}
+.workspace-metric-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:12px 0}
+.workspace-metric{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);min-width:0}
+.workspace-metric span{display:block;color:var(--muted);font-size:8px;line-height:1.4;letter-spacing:.7px}
+.workspace-metric strong{display:block;margin-top:6px;color:var(--text);font-size:20px}
+.workspace-inline-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:9px;align-items:end;margin-top:12px}
+.workspace-two-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.college-review-controls{display:grid;grid-template-columns:minmax(125px,.5fr) minmax(0,1.5fr);gap:9px;margin-top:12px}
+.plans-card-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto}
+.plans-card-actions button{white-space:normal}
+.plans-tier-card .plans-card-actions .secondary-btn{margin-top:0}
+.danger-btn{border-color:rgba(230,112,112,.25)!important;color:#ef9999!important}
+@media(max-width:1040px){.workspace-metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.workspace-inline-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.workspace-layout{grid-template-columns:1fr}.workspace-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-inline-form{grid-template-columns:1fr}.college-review-controls{grid-template-columns:1fr}}
+@media(max-width:520px){.workspace-project-top{display:block}.workspace-status{display:inline-flex;margin-top:7px}.workspace-project-actions>*{flex:1 1 auto}.workspace-compare-choice{flex-basis:100%}.workspace-two-fields{grid-template-columns:1fr}.workspace-metric{padding:10px}.workspace-metric strong{font-size:18px}}
