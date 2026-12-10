@@ -3883,7 +3883,7 @@ ${weatherInsightsMarkup('overview')}
   function printableResearchProject(project) {
     const evidence=project.evidence||{},location=evidence.location||{},weather=evidence.weather||{},dataset=evidence.uploadedDataset||{};
     const row=(label,value)=>'<tr><th>'+escapeHTML(label)+'</th><td>'+escapeHTML(value??'Not captured')+'</td></tr>';
-    const html='<!doctype html><html lang="en"><meta charset="utf-8"><title>'+escapeHTML(project.title||'FORECASTRA research report')+'</title><style>body{font:15px/1.6 Arial,sans-serif;max-width:900px;margin:40px auto;padding:0 22px;color:#172536}h1,h2{color:#0d536a}table{border-collapse:collapse;width:100%;margin:15px 0}th,td{padding:9px;border:1px solid #d5e0e8;text-align:left;vertical-align:top}th{width:28%;background:#eff5f8}.note{white-space:pre-wrap}footer{margin-top:35px;border-top:1px solid #ccd7df;padding-top:12px;color:#526678;font-size:12px}@media print{body{margin:0;max-width:none}}</style><h1>'+escapeHTML(project.title||'Untitled project')+'</h1><p><strong>FORECASTRA · Research Report</strong><br>Generated '+escapeHTML(new Date().toLocaleString())+'</p><h2>Research question</h2><p>'+escapeHTML(project.question||'Not provided')+'</p><h2>Research notes and findings</h2><div class="note">'+escapeHTML(project.notes||project.studentNotes||'No notes recorded.')+'</div><h2>Captured context</h2><table>'+
+    const html='<!doctype html><html lang="en"><meta charset="utf-8"><title>'+escapeHTML(project.title||'FORECASTRA research report')+'</title><style>body{font:15px/1.6 Arial,sans-serif;max-width:900px;margin:40px auto;padding:0 22px;color:#172536}h1,h2{color:#0d536a}table{border-collapse:collapse;width:100%;margin:15px 0}th,td{padding:9px;border:1px solid #d5e0e8;text-align:left;vertical-align:top}th{width:28%;background:#eff5f8}.note{white-space:pre-wrap}footer{margin-top:35px;border-top:1px solid #ccd7df;padding-top:12px;color:#526678;font-size:12px}@media print{body{margin:0;max-width:none}}</style><h1>'+escapeHTML(project.title||'Untitled project')+'</h1><p><strong>FORECASTRA · Research Report</strong><br>Generated '+escapeHTML(new Date().toLocaleString())+'</p><h2>Research question</h2><p>'+escapeHTML(project.question||'Not provided')+'</p><h2>Research notes and findings</h2><div class="note">'+escapeHTML(project.notes||project.studentNotes||project.reviewNote||'No notes recorded.')+'</div><h2>Captured context</h2><table>'+
       row('Research topic',project.topic)+row('Selected location',location.name)+row('Capture time',researchProjectDate(evidence.capturedAt))+row('Forecast source',weather.source)+row('Forecast valid time',weather.validAt)+row('Temperature',Number.isFinite(weather.temperatureC)?weather.temperatureC+' °C':null)+row('Humidity',Number.isFinite(weather.humidityPercent)?weather.humidityPercent+' %':null)+row('Precipitation',Number.isFinite(weather.precipitationMm)?weather.precipitationMm+' mm':null)+row('Wind speed',Number.isFinite(weather.windSpeedKmh)?weather.windSpeedKmh+' km/h':null)+row('Uploaded dataset',dataset.name)+row('Dataset size',dataset.rows!==undefined?dataset.rows+' rows · '+dataset.columns+' columns':null)+'</table><h2>Limitations</h2><p>'+escapeHTML(evidence.evidenceNote||'Only evidence available at the time of capture is included. Missing values are not zero. Check original data sources before drawing conclusions.')+'</p><footer>FORECASTRA is an environmental research workspace, not an official emergency authority. Forecast-grid outputs are not station observations. Research conclusions require source checking and independent validation.<br>Made by Quantum Minds.</footer></html>';
     createDownload('forecastra-research-report.html',html,'text/html');statusToast('Printable report exported. Open the HTML file and use Print → Save as PDF.');
   }
@@ -3936,7 +3936,7 @@ ${weatherInsightsMarkup('overview')}
     return '<article class="workspace-project-card college-project-card"><div class="workspace-project-top"><div><span class="workspace-eyebrow">'+(submission?'STUDENT SUBMISSION':'DEPARTMENT PROJECT')+'</span><h3>'+escapeHTML(project.title||'Untitled project')+'</h3></div><span class="workspace-status">'+escapeHTML(status)+'</span></div>'+
       '<p class="workspace-project-question">'+escapeHTML(project.question||'No research question recorded.')+'</p><div class="workspace-project-meta"><span>TEAM · '+escapeHTML(project.team||'Not assigned')+'</span><span>TOPIC · '+escapeHTML(project.topic||'General')+'</span><span>RECEIVED · '+escapeHTML(researchProjectDate(project.receivedAt||project.createdAt))+'</span><span>DUE · '+escapeHTML(project.dueDate||'Not set')+'</span></div>'+
       '<div class="college-review-controls"><label>Status<select data-college-status="'+escapeHTML(project.id)+'">'+options+'</select></label><label>Teacher review note<textarea data-college-note="'+escapeHTML(project.id)+'" rows="2" maxlength="1200" placeholder="Record feedback or next steps">'+escapeHTML(project.reviewNote||'')+'</textarea></label></div>'+
-      '<div class="workspace-project-actions"><button class="secondary-btn" type="button" data-college-save-note="'+escapeHTML(project.id)+'">Save review</button><button class="secondary-btn" type="button" data-college-export-project="'+escapeHTML(project.id)+'">Export project</button><button class="secondary-btn danger-btn" type="button" data-college-delete="'+escapeHTML(project.id)+'">Remove</button></div></article>';
+      '<div class="workspace-project-actions"><button class="secondary-btn" type="button" data-college-save-note="'+escapeHTML(project.id)+'">Save review</button><button class="secondary-btn" type="button" data-college-export-project="'+escapeHTML(project.id)+'">Export project</button><button class="secondary-btn" type="button" data-college-report="'+escapeHTML(project.id)+'">Report</button><button class="secondary-btn danger-btn" type="button" data-college-delete="'+escapeHTML(project.id)+'">Remove</button></div></article>';
   }
   function collegeWorkspacePage() {
     const workspace=getCollegeWorkspace(),projects=workspace.projects,submitted=projects.filter(item=>item.source==='student submission').length;
@@ -3990,6 +3990,28 @@ ${weatherInsightsMarkup('overview')}
     workspace.projects=workspace.projects.slice(0,150);if(added&&!saveCollegeWorkspace(workspace))return;renderCollegeProjectList();
     statusToast(added?'Imported '+added+' student project(s).'+(errors.length?' Some files were skipped.':''):errors.join(' · ')||'No valid student projects were found.',!added);
   }
+
+  async function importCollegeWorkspaceBackup(file) {
+    if(!file)return;if(file.size>4000000){statusToast('Workspace backup is too large (4 MB maximum).',true);return;}
+    try{
+      const parsed=JSON.parse(await file.text());
+      if(parsed.type!=='forecastra-college-workspace'||!parsed.workspace||!Array.isArray(parsed.workspace.projects))throw new Error('This is not a FORECASTRA College Workspace backup.');
+      if(!window.confirm('Restore this backup and replace the current College Workspace stored in this browser?'))return;
+      const incoming=parsed.workspace,projects=incoming.projects.filter(item=>item&&typeof item==='object'&&String(item.title||'').trim()).slice(0,150).map(item=>({
+        id:workspaceId(),title:String(item.title).slice(0,120),topic:String(item.topic||'Other').slice(0,80),question:String(item.question||'').slice(0,700),
+        team:String(item.team||'').slice(0,80),dueDate:/^\d{4}-\d{2}-\d{2}$/.test(String(item.dueDate||''))?String(item.dueDate):'',
+        reviewStatus:COLLEGE_REVIEW_STATES.includes(item.reviewStatus)?item.reviewStatus:'Planning',reviewNote:String(item.reviewNote||'').slice(0,1200),
+        source:item.source==='student submission'?'student submission':'department project',
+        createdAt:String(item.createdAt||new Date().toISOString()),receivedAt:String(item.receivedAt||new Date().toISOString()),
+        updatedAt:String(item.updatedAt||new Date().toISOString()),studentNotes:String(item.studentNotes||'').slice(0,6000),
+        evidence:item.evidence&&typeof item.evidence==='object'?item.evidence:null
+      }));
+      const workspace={institution:String(incoming.institution||'').slice(0,140),department:String(incoming.department||'').slice(0,120),term:String(incoming.term||'').slice(0,80),projects};
+      if(saveCollegeWorkspace(workspace)){renderPage();statusToast('College workspace backup restored.');}
+    }catch(error){statusToast(error?.message||'Could not restore this workspace backup.',true);}
+    finally{const input=$('collegeBackupImport');if(input)input.value='';}
+  }
+
   function exportCollegeDepartmentWorkspace() {
     const workspace=getCollegeWorkspace();createDownload('forecastra-college-workspace-backup.json',JSON.stringify({app:'FORECASTRA · Quantum Minds',type:'forecastra-college-workspace',schemaVersion:1,exportedAt:new Date().toISOString(),workspace},null,2),'application/json');
   }
@@ -3997,6 +4019,7 @@ ${weatherInsightsMarkup('overview')}
     $('collegeProfileForm')?.addEventListener('submit',saveCollegeDepartmentProfile);$('collegeProjectForm')?.addEventListener('submit',addCollegeDepartmentProject);
     $('applyCollegeTemplate')?.addEventListener('click',applyCollegeResearchTemplate);$('chooseCollegeImports')?.addEventListener('click',()=>$('collegeImportFiles')?.click());
     $('collegeImportFiles')?.addEventListener('change',event=>importCollegeStudentProjects(event.target.files));$('exportCollegeWorkspace')?.addEventListener('click',exportCollegeDepartmentWorkspace);
+    $('chooseCollegeBackup')?.addEventListener('click',()=>$('collegeBackupImport')?.click());$('collegeBackupImport')?.addEventListener('change',event=>importCollegeWorkspaceBackup(event.target.files?.[0]));
     document.querySelectorAll('[data-college-status]').forEach(select=>select.addEventListener('change',()=>{
       const workspace=getCollegeWorkspace(),project=workspace.projects.find(item=>item.id===select.dataset.collegeStatus);if(!project)return;
       project.reviewStatus=COLLEGE_REVIEW_STATES.includes(select.value)?select.value:'Planning';project.updatedAt=new Date().toISOString();
@@ -4007,6 +4030,7 @@ ${weatherInsightsMarkup('overview')}
       project.reviewNote=($('collegeProjectList')?.querySelector('[data-college-note="'+project.id+'"]')?.value||'').trim().slice(0,1200);project.updatedAt=new Date().toISOString();
       if(saveCollegeWorkspace(workspace)){renderCollegeProjectList();statusToast('Review note saved.');}
     }));
+    document.querySelectorAll('[data-college-report]').forEach(button=>button.addEventListener('click',()=>{const project=getCollegeWorkspace().projects.find(item=>item.id===button.dataset.collegeReport);if(project)printableResearchProject(project);}));
     document.querySelectorAll('[data-college-export-project]').forEach(button=>button.addEventListener('click',()=>{
       const project=getCollegeWorkspace().projects.find(item=>item.id===button.dataset.collegeExportProject);
       if(project)exportResearchProject({id:project.id,title:project.title,topic:project.topic,question:project.question,notes:project.studentNotes||project.reviewNote||'',createdAt:project.createdAt,updatedAt:project.updatedAt,evidence:project.evidence||{}});
