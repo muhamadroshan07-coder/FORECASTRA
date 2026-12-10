@@ -6098,16 +6098,173 @@ ${weatherInsightsMarkup('overview')}
     container.append(wrapper);
   }
 
+  const GRAPH_TERMS = {
+    ta: {
+      'line chart':'கோட்டு விளக்கப்படம்','bar chart':'பட்டை விளக்கப்படம்','graph explanation':'விளக்கப்பட விளக்கம்',
+      'precipitation probability':'மழைப்பொழிவு நிகழ்தகவு','relative humidity':'சார்பு ஈரப்பதம்','wind speed':'காற்றின் வேகம்',
+      'water level':'நீர்மட்டம்','sea surface':'கடல் மேற்பரப்பு','land surface':'நில மேற்பரப்பு','temperature anomaly':'வெப்பநிலை விலகல்',
+      'maximum temperature':'அதிகபட்ச வெப்பநிலை','minimum temperature':'குறைந்தபட்ச வெப்பநிலை','daily precipitation':'தினசரி மழைப்பொழிவு',
+      'hourly precipitation':'மணிநேர மழைப்பொழிவு','daily rainfall':'தினசரி மழைப்பொழிவு','cloud cover':'மேக மூட்டம்',
+      'forecast':'முன்னறிவிப்பு','historical':'வரலாற்று','hourly':'மணிநேர','daily':'தினசரி','weekly':'வாராந்திர','monthly':'மாதாந்திர',
+      'yearly':'ஆண்டு','annual':'ஆண்டு','rainfall':'மழைப்பொழிவு','precipitation':'மழைப்பொழிவு','rain':'மழை','probability':'நிகழ்தகவு',
+      'temperature':'வெப்பநிலை','temp':'வெப்பநிலை','maximum':'அதிகபட்ச','minimum':'குறைந்தபட்ச','max':'அதிகபட்ச','min':'குறைந்தபட்ச',
+      'average':'சராசரி','mean':'சராசரி','median':'நடுப்பெறுமானம்','wind':'காற்று','humidity':'ஈரப்பதம்','cloud':'மேகம்',
+      'pressure':'அழுத்தம்','surface':'மேற்பரப்பு','land':'நில','river':'நதி','observed':'பதிவுசெய்யப்பட்ட','observation':'கண்காணிப்பு',
+      'observations':'கண்காணிப்புகள்','records':'பதிவுகள்','record':'பதிவு','values':'மதிப்புகள்','value':'மதிப்பு','data':'தரவு',
+      'source':'மூலம்','dataset':'தரவுத்தொகுப்பு','date':'தேதி','time':'நேரம்','month':'மாதம்','year':'ஆண்டு','day':'நாள்','hour':'மணி',
+      'index':'குறியீடு','score':'மதிப்பெண்','class':'வகுப்பு','category':'வகை','quality':'தரம்','missing':'விடுபட்ட','valid':'செல்லுபடியான',
+      'range':'வரம்பு','unit':'அலகு','series':'தரவுத் தொடர்','points':'தரவு புள்ளிகள்','count':'எண்ணிக்கை','correlation':'தொடர்பு',
+      'anomaly':'விலகல்','global':'உலகளாவிய','trend':'போக்கு','raw':'மூல','uploaded':'பதிவேற்றிய','grouped':'தொகுக்கப்பட்ட',
+      'temperature_2m':'2 மீட்டர் உயர காற்று வெப்பநிலை','precipitation_sum':'மொத்த மழைப்பொழிவு',
+      'precipitation_probability_max':'அதிகபட்ச மழைப்பொழிவு நிகழ்தகவு','relative_humidity_2m':'2 மீட்டர் உயர சார்பு ஈரப்பதம்',
+      'wind_speed_10m':'10 மீட்டர் உயர காற்றின் வேகம்','soil_temperature':'மண் வெப்பநிலை','soil_moisture':'மண் ஈரப்பதம்',
+      'water_level_m':'நீர்மட்டம் (மீட்டர்)','temperature_2m_max':'அதிகபட்ச காற்று வெப்பநிலை','temperature_2m_min':'குறைந்தபட்ச காற்று வெப்பநிலை'
+    },
+    hi: {
+      'line chart':'रेखा आलेख','bar chart':'स्तंभ आलेख','graph explanation':'ग्राफ की व्याख्या',
+      'precipitation probability':'वर्षा की संभावना','relative humidity':'सापेक्ष आर्द्रता','wind speed':'हवा की गति',
+      'water level':'जल स्तर','sea surface':'समुद्र की सतह','land surface':'भूमि की सतह','temperature anomaly':'तापमान विसंगति',
+      'maximum temperature':'अधिकतम तापमान','minimum temperature':'न्यूनतम तापमान','daily precipitation':'दैनिक वर्षा',
+      'hourly precipitation':'प्रति घंटे वर्षा','daily rainfall':'दैनिक वर्षा','cloud cover':'बादलों का आवरण',
+      'forecast':'पूर्वानुमान','historical':'ऐतिहासिक','hourly':'प्रति घंटे','daily':'दैनिक','weekly':'साप्ताहिक','monthly':'मासिक',
+      'yearly':'वार्षिक','annual':'वार्षिक','rainfall':'वर्षा','precipitation':'वर्षा','rain':'बारिश','probability':'संभावना',
+      'temperature':'तापमान','temp':'तापमान','maximum':'अधिकतम','minimum':'न्यूनतम','max':'अधिकतम','min':'न्यूनतम',
+      'average':'औसत','mean':'औसत','median':'माध्यिका','wind':'हवा','humidity':'आर्द्रता','cloud':'बादल',
+      'pressure':'दबाव','surface':'सतह','land':'भूमि','river':'नदी','observed':'दर्ज किया गया','observation':'अवलोकन',
+      'observations':'अवलोकन','records':'रिकॉर्ड','record':'रिकॉर्ड','values':'मान','value':'मान','data':'डेटा',
+      'source':'स्रोत','dataset':'डेटासेट','date':'तारीख','time':'समय','month':'महीना','year':'वर्ष','day':'दिन','hour':'घंटा',
+      'index':'सूचकांक','score':'अंक','class':'वर्ग','category':'श्रेणी','quality':'गुणवत्ता','missing':'अनुपलब्ध','valid':'मान्य',
+      'range':'सीमा','unit':'इकाई','series':'डेटा श्रृंखला','points':'डेटा बिंदु','count':'संख्या','correlation':'सहसंबंध',
+      'anomaly':'विसंगति','global':'वैश्विक','trend':'रुझान','raw':'मूल','uploaded':'अपलोड किया गया','grouped':'समूहित',
+      'temperature_2m':'2 मीटर ऊँचाई पर हवा का तापमान','precipitation_sum':'कुल वर्षा',
+      'precipitation_probability_max':'अधिकतम वर्षा संभावना','relative_humidity_2m':'2 मीटर ऊँचाई पर सापेक्ष आर्द्रता',
+      'wind_speed_10m':'10 मीटर ऊँचाई पर हवा की गति','soil_temperature':'मिट्टी का तापमान','soil_moisture':'मिट्टी की नमी',
+      'water_level_m':'जल स्तर (मीटर)','temperature_2m_max':'अधिकतम वायु तापमान','temperature_2m_min':'न्यूनतम वायु तापमान'
+    }
+  };
+  function graphText(value) {
+    let source=String(value??'').replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[_]+/g,' ').replace(/\s+/g,' ').trim();
+    if(!source)return '';
+    let output=translateValue(source);
+    const terms=GRAPH_TERMS[currentLanguage()];
+    if(terms){
+      for(const [word,translated] of Object.entries(terms).sort((a,b)=>b[0].length-a[0].length)){
+        const pattern=new RegExp('(^|[^A-Za-z0-9])'+escapeRegExp(word)+'(?=$|[^A-Za-z0-9])','gi');
+        output=output.replace(pattern,(_match,prefix)=>prefix+translated);
+      }
+    }
+    return output;
+  }
+  function graphCategory(value) {
+    const raw=String(value??'');
+    const month=/^(\d{4})-(\d{2})$/.exec(raw);
+    const date=/^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+    if(month){
+      const d=new Date(Date.UTC(Number(month[1]),Number(month[2])-1,1));
+      return new Intl.DateTimeFormat(languageLocale(),{month:'short',year:'numeric',timeZone:'UTC'}).format(d);
+    }
+    if(date){
+      const d=new Date(Date.UTC(Number(date[1]),Number(date[2])-1,Number(date[3])));
+      return new Intl.DateTimeFormat(languageLocale(),{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(d);
+    }
+    return graphText(raw);
+  }
+  function graphNumber(value) {
+    return new Intl.NumberFormat(languageLocale(),{maximumFractionDigits:2}).format(Number(value));
+  }
+  function graphTitleFor(canvas,id) {
+    const box=canvas?.parentElement;
+    for(let sibling=box?.previousElementSibling;sibling;sibling=sibling.previousElementSibling){
+      const heading=sibling.matches?.('h2,h3,h4')?sibling:sibling.querySelector?.('h2,h3,h4');
+      if(heading?.textContent?.trim())return graphText(heading.textContent.trim());
+    }
+    const card=canvas?.closest('.context-card,.overview-data-card,.data-card,.chart-card,.report-card,.panel');
+    const heading=card?.querySelector('h2,h3,h4');
+    return graphText(heading?.textContent?.trim()||String(id||'').replace(/Chart$/,'').replace(/([a-z0-9])([A-Z])/g,'$1 $2'));
+  }
+  function buildChartExplanation(type,labels,datasets,title) {
+    const language=currentLanguage();
+    const kind=type==='bar'?(language==='ta'?'பட்டை விளக்கப்படம்':language==='hi'?'स्तंभ आलेख':'bar chart')
+      :type==='line'?(language==='ta'?'கோட்டு விளக்கப்படம்':language==='hi'?'रेखा आलेख':'line chart')
+      :(language==='ta'?'விளக்கப்படம்':language==='hi'?'चार्ट':'chart');
+    const series=(Array.isArray(datasets)?datasets:[]).map(dataset=>{
+      const points=(dataset.data||[]).map((raw,index)=>({value:raw===null||raw===undefined||raw===''?null:Number(raw),index,label:labels[index]??''})).filter(point=>Number.isFinite(point.value));
+      if(!points.length)return null;
+      const min=points.reduce((a,b)=>b.value<a.value?b:a,points[0]);
+      const max=points.reduce((a,b)=>b.value>a.value?b:a,points[0]);
+      const first=points[0],last=points[points.length-1];
+      const name=graphText(dataset.label|| (language==='ta'?'மதிப்பு':language==='hi'?'मान':'Value'));
+      const movement=last.value>first.value?'up':last.value<first.value?'down':'same';
+      if(language==='ta'){
+        let line=name+': '+points.length+' செல்லுபடியான மதிப்புகள். குறைந்தபட்சம் '+graphNumber(min.value)+(min.label?' ('+min.label+')':'')+'; அதிகபட்சம் '+graphNumber(max.value)+(max.label?' ('+max.label+')':'')+'.';
+        if(points.length>1)line+=' தொடக்க மதிப்பு '+graphNumber(first.value)+'; இறுதி மதிப்பு '+graphNumber(last.value)+'. தொடக்கம்–முடிவு ஒப்பீட்டில் '+(movement==='up'?'உயர்ந்துள்ளது':movement==='down'?'குறைந்துள்ளது':'மாறாமல் உள்ளது')+'.';
+        return line;
+      }
+      if(language==='hi'){
+        let line=name+': '+points.length+' मान्य मान उपलब्ध हैं। न्यूनतम मान '+graphNumber(min.value)+(min.label?' ('+min.label+')':'')+' और अधिकतम मान '+graphNumber(max.value)+(max.label?' ('+max.label+')':'')+' है।';
+        if(points.length>1)line+=' शुरुआती मान '+graphNumber(first.value)+' और अंतिम मान '+graphNumber(last.value)+' है। शुरुआत और अंत की तुलना में यह '+(movement==='up'?'बढ़ा है':movement==='down'?'घटा है':'लगभग समान है')+'।';
+        return line;
+      }
+      let line=name+': '+points.length+' valid values. The minimum is '+graphNumber(min.value)+(min.label?' at '+min.label:'')+'; the maximum is '+graphNumber(max.value)+(max.label?' at '+max.label:'')+'.';
+      if(points.length>1)line+=' The first value is '+graphNumber(first.value)+' and the last is '+graphNumber(last.value)+'; the start-to-end comparison '+(movement==='up'?'increased':movement==='down'?'decreased':'remained unchanged')+'.';
+      return line;
+    }).filter(Boolean);
+    const totalPoints=labels.length;
+    const missing=(datasets||[]).reduce((sum,dataset)=>sum+(dataset.data||[]).filter(value=>value===null||value===undefined||value==='').length,0);
+    let intro;
+    if(language==='ta'){
+      intro='இது '+kind+(title?' — '+title:'')+'. இதில் '+totalPoints+' கிடைமட்ட அச்சுப் பிரிவுகளும் '+datasets.length+' தரவுத் தொடர்களும் உள்ளன. கிடைக்கும் மதிப்புகள் மற்றும் அவற்றின் வரம்பை கீழே விளக்குகிறோம்.';
+      if(type==='line')intro+=' கோட்டின் ஒவ்வொரு புள்ளியும் அந்த நேரம் அல்லது பிரிவுக்கான மதிப்பைக் காட்டுகிறது; கோடு புள்ளிகளுக்கிடையிலான மாற்றத்தைப் பார்க்க உதவுகிறது.';
+      else if(type==='bar')intro+=' ஒவ்வொரு பட்டையின் உயரமும் அந்த நாள், நேரம் அல்லது பிரிவுக்கான மதிப்பைக் காட்டுகிறது.';
+    }else if(language==='hi'){
+      intro='यह '+kind+(title?' — '+title:'')+' है। इसमें '+totalPoints+' क्षैतिज-अक्ष श्रेणियाँ और '+datasets.length+' डेटा श्रृंखलाएँ हैं। नीचे उपलब्ध मानों और उनकी सीमा का अर्थ बताया गया है।';
+      if(type==='line')intro+=' रेखा का प्रत्येक बिंदु उस समय या श्रेणी का मान दिखाता है; रेखा बिंदुओं के बीच बदलाव समझने में मदद करती है।';
+      else if(type==='bar')intro+=' हर स्तंभ की ऊँचाई उस दिन, समय या श्रेणी का मान दिखाती है।';
+    }else{
+      intro='This '+kind+(title?' — '+title:'')+' contains '+totalPoints+' horizontal-axis categories and '+datasets.length+' data series. The notes below explain the available values and their range.';
+      if(type==='line')intro+=' Each point represents the value at a time or category; the line helps you see how values change between points.';
+      else if(type==='bar')intro+=' Each bar height represents the value for that day, time or category.';
+    }
+    const missingText=missing
+      ?language==='ta'?missing+' மதிப்புகள் விடுபட்டுள்ளன; அவை பூஜ்யமாகக் கணக்கிடப்படவில்லை.'
+        :language==='hi'?missing+' मान अनुपलब्ध हैं; उन्हें शून्य नहीं माना गया है।'
+        :missing+' values are missing; they have not been treated as zero.'
+      :'';
+    const emptyText=language==='ta'?'இந்த விளக்கப்படத்தில் விளக்குவதற்கான செல்லுபடியான எண் மதிப்புகள் இல்லை.':language==='hi'?'इस चार्ट में समझाने के लिए कोई मान्य संख्यात्मक मान उपलब्ध नहीं है।':'No valid numeric values are available to interpret in this chart.';
+    return {intro,series:series.length?series:[emptyText],missing:missingText};
+  }
+  function renderChartExplanation(canvas,id,type,labels,datasets) {
+    if(!canvas?.parentElement)return;
+    const box=canvas.parentElement;
+    box.parentElement?.querySelectorAll?.('.chart-explanation-panel').forEach(node=>{if(node.dataset.chartId===String(id))node.remove();});
+    const title=graphTitleFor(canvas,id);
+    const explanation=buildChartExplanation(type,labels,datasets,title);
+    const panel=document.createElement('section');
+    panel.className='chart-explanation-panel';
+    panel.dataset.chartId=String(id);
+    panel.setAttribute('aria-live','polite');
+    const heading=document.createElement('strong');
+    heading.textContent=graphText('Graph explanation');
+    const intro=document.createElement('p');
+    intro.textContent=explanation.intro;
+    panel.append(heading,intro);
+    explanation.series.forEach(line=>{const p=document.createElement('p');p.textContent=line;panel.append(p);});
+    if(explanation.missing){const note=document.createElement('p');note.className='chart-explanation-note';note.textContent=explanation.missing;panel.append(note);}
+    box.insertAdjacentElement('afterend',panel);
+    canvas.setAttribute('aria-label',explanation.intro);
+  }
   function localizedChartOptions(options = {}) {
-    const localized={...options};
+    const localized={...options,locale:languageLocale()};
     if(options.scales){
       localized.scales=Object.fromEntries(Object.entries(options.scales).map(([axis,config])=>{
         if(!config||typeof config!=='object')return [axis,config];
         const title=config.title;
         const localizedTitle=title&&typeof title==='object'
-          ? {...title,text:Array.isArray(title.text)?title.text.map(translateValue):translateValue(title.text??'')}
+          ? {...title,text:Array.isArray(title.text)?title.text.map(graphText):graphText(title.text??'')}
           : title;
-        return [axis,{...config,title:localizedTitle}];
+        const ticks={...(config.ticks||{})};
+        if(!ticks.callback&&axis!=='x')ticks.callback=value=>graphNumber(value);
+        return [axis,{...config,title:localizedTitle,ticks}];
       }));
     }
     return localized;
@@ -6116,12 +6273,12 @@ ${weatherInsightsMarkup('overview')}
   function chart(id, type, labels, datasets, options = {}) {
     const canvas=$(id);
     if(!canvas)return null;
-    const safeLabels=Array.isArray(labels)?labels.map(value=>translateValue(String(value??''))):[];
+    const safeLabels=Array.isArray(labels)?labels.map(graphCategory):[];
     const safeDatasets=(Array.isArray(datasets)?datasets:[]).map(dataset=>{
       const values=Array.isArray(dataset.data)?dataset.data:[];
       return {
         ...dataset,
-        label:dataset.label?translateValue(String(dataset.label)):'',
+        label:dataset.label?graphText(String(dataset.label)):'',
         data:safeLabels.map((_,index)=>{
           const value=values[index];
           if(value===null||value===undefined||value==='')return null;
@@ -6134,6 +6291,7 @@ ${weatherInsightsMarkup('overview')}
     const localizedOptions=localizedChartOptions(options);
     if(!window.Chart){
       renderChartSvgFallback(canvas,type,safeLabels,safeDatasets);
+      renderChartExplanation(canvas,id,type,safeLabels,safeDatasets);
       return null;
     }
     if (state.charts[id]) {
@@ -6155,6 +6313,7 @@ ${weatherInsightsMarkup('overview')}
         empty.textContent = translateValue('No valid source values are available for this chart. Missing data is not zero.');
         container.append(empty);
       }
+      renderChartExplanation(canvas,id,type,safeLabels,safeDatasets);
       return null;
     }
     canvas.hidden = false;
@@ -6200,7 +6359,16 @@ ${weatherInsightsMarkup('overview')}
       ...basePlugins,
       ...suppliedPlugins,
       legend:{...basePlugins.legend,...(suppliedPlugins.legend || {}),labels:{...basePlugins.legend.labels,...(suppliedPlugins.legend?.labels || {})}},
-      tooltip:{...basePlugins.tooltip,...(suppliedPlugins.tooltip || {})}
+      tooltip:{...basePlugins.tooltip,...(suppliedPlugins.tooltip || {}),callbacks:{...(suppliedPlugins.tooltip?.callbacks||{}),label:context=>{
+        const custom=suppliedPlugins.tooltip?.callbacks?.label;
+        if(typeof custom==='function'){
+          const result=custom(context);
+          return Array.isArray(result)?result.map(graphText):graphText(result);
+        }
+        const raw=context.parsed?.y??context.parsed??context.raw;
+        const value=Number(raw);
+        return graphText(context.dataset?.label||'Value')+': '+(Number.isFinite(value)?graphNumber(value):String(raw??''));
+      }}}
     };
     const config = {
       ...localizedOptions,
@@ -6220,10 +6388,12 @@ ${weatherInsightsMarkup('overview')}
         data:{labels:safeLabels,datasets:safeDatasets},
         options:config
       });
+      renderChartExplanation(canvas,id,type,safeLabels,safeDatasets);
       return state.charts[id];
     }catch(error){
       console.warn('Chart.js render failed for '+id+'; using the source-value SVG fallback.',error);
       renderChartSvgFallback(canvas,type,safeLabels,safeDatasets);
+      renderChartExplanation(canvas,id,type,safeLabels,safeDatasets);
       return null;
     }
   }
@@ -6820,7 +6990,7 @@ ${weatherInsightsMarkup('overview')}
     const profiles=Object.entries(d.columnProfiles||{}).slice(0,40).map(([field,value])=>({field,type:value.type,present:value.present,missing:value.missing,unique:value.unique,completeness:value.completeness}));
     const sample=d.rows.slice(0,3).map(row=>Object.fromEntries(d.columns.slice(0,8).map(column=>[column,String(row[column]??'').slice(0,120)])));
     const request=customQuestion.trim() || (mode==='brief'?'Give me a short, beginner-friendly explanation of this dataset and its most important findings.':mode==='deep'?'Give me a deeper, step-by-step explanation of this dataset, its statistics, possible meaning, data quality and limitations.':'Explain this dataset in simple language. Tell me what it contains, what the main numbers mean, what can and cannot be concluded, and what I should investigate next.');
-    return ['You are FORECASTRA Research AI, explaining an uploaded dataset accurately to a learner.','Answer using only supplied dataset facts and clearly labelled general statistical knowledge.','Never guess the meaning or expansion of an acronym or field name. If its definition or unit is absent, say it is unknown and explain what metadata is needed.','Do not treat an index or score as flood probability, flood depth, severity, or a forecast unless the dataset documentation explicitly defines it that way.','Do not infer causation, geography, dates, independent events, official status, or model performance from row counts or summary statistics alone.','Explain mean, minimum, maximum, standard deviation, missing values and outlier flags in plain language. Distinguish computed facts from possible interpretations.','Descriptive statistics alone do not produce Model A/B scores; verified labels and a fair held-out test are required.','Use headings and concise bullet points. End with the most useful next checks.','USER REQUEST: '+request,'DATASET FACTS (computed in the browser): '+JSON.stringify({fileName:d.name,rowCount:d.rows.length,columnCount:d.columns.length,numericFields:d.numeric,duplicateRows:d.duplicateRows,columnProfiles:profiles,numericSummary:stats,sampleRows:sample})].join('\n\n');
+    return ['You are FORECASTRA Research AI, explaining an uploaded dataset accurately to a learner.','The selected response language is '+languageName(currentLanguage())+'. Write every heading, sentence, field explanation, graph interpretation and recommendation only in this language. Preserve only proper names, standard scientific abbreviations, exact source identifiers, units and numeric values where translation would reduce accuracy; explain their meaning in the selected language. Never leave explanatory prose in English when Tamil or Hindi is selected.','Answer using only supplied dataset facts and clearly labelled general statistical knowledge.','Never guess the meaning or expansion of an acronym or field name. If its definition or unit is absent, say it is unknown and explain what metadata is needed.','Do not treat an index or score as flood probability, flood depth, severity, or a forecast unless the dataset documentation explicitly defines it that way.','Do not infer causation, geography, dates, independent events, official status, or model performance from row counts or summary statistics alone.','Explain mean, minimum, maximum, standard deviation, missing values and outlier flags in plain language. Distinguish computed facts from possible interpretations.','Descriptive statistics alone do not produce Model A/B scores; verified labels and a fair held-out test are required.','Use headings and concise bullet points. End with the most useful next checks.','USER REQUEST: '+request,'DATASET FACTS (computed in the browser): '+JSON.stringify({fileName:d.name,rowCount:d.rows.length,columnCount:d.columns.length,numericFields:d.numeric,duplicateRows:d.duplicateRows,columnProfiles:profiles,numericSummary:stats,sampleRows:sample})].join('\n\n');
   }
   async function askDatasetAI(mode='beginner') {
     const output=$('datasetAIResult');if(!state.dataset||!output)return;
@@ -6832,7 +7002,7 @@ ${weatherInsightsMarkup('overview')}
       let context='';
       try{const compact=await aiContext();context=typeof compact==='string'?compact.slice(0,1800):JSON.stringify(compact).slice(0,1800);}catch(_contextError){context='FORECASTRA Data Laboratory dataset explanation; use only the compact dataset facts in the question.';}
       const datasetQuestion=buildDatasetAIQuestion(mode,question).slice(0,10000);
-      const requestBody={question:datasetQuestion,context,history:[]};
+      const requestBody={question:datasetQuestion,context,history:[],language:currentLanguage()};
       const requestBytes=new TextEncoder().encode(JSON.stringify(requestBody)).length;
       if(requestBytes>14000)throw new Error('The compact dataset explanation is still too large ('+requestBytes+' bytes). Try a shorter custom question or a dataset with fewer columns.');
       const data=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(requestBody)});
@@ -7836,7 +8006,7 @@ ${weatherReportHtml(d)}
       const context=await aiContext(question);
       const graphSpec=wantsGraph?buildRequestedResearchGraph(question):null;
       setThinkingStage('Sending your question to the configured AI service…',2);
-      const data=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:aiQuestion,context,history:state.chat.slice(-9,-1).map(item=>({role:item.role,content:item.content.slice(0,2500)}))})});
+      const data=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:aiQuestion,context,history:state.chat.slice(-9,-1).map(item=>({role:item.role,content:item.content.slice(0,2500)})),language:currentLanguage()})});
       pending.classList.remove('thinking-bubble');
       state.activeAIProvider=data.provider||'groq';
       state.config.groqConfigured=state.activeAIProvider==='groq';
