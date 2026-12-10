@@ -28,12 +28,24 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261210-plans-preview-v1/, 'dashboard assets must use the current plans-preview cache key');
+assert.match(html, /20261210-subscription-workspaces-v1/, 'dashboard assets must use the current plans-preview cache key');
 assert.match(app, /function plansPage\(\)/, 'subscription plans page must exist');
 assert.match(app, /'Plans & Access': plansPage/, 'subscription plans page must be registered for routing');
 assert.match(app, /₹499 \/ year · proposed/, 'student pricing must remain explicitly provisional');
 assert.match(app, /₹15,000–₹25,000 \/ year · proposed/, 'institution pricing must remain explicitly provisional');
 assert.match(css, /\.plans-tier-grid/, 'subscription plans must have responsive card styling');
+assert.match(app, /function researchProjectsPage\(\)/, 'Student Plus workspace must be implemented');
+assert.match(app, /function saveStudentResearchProject\(event\)/, 'student research projects must be saveable');
+assert.match(app, /function compareStudentResearchProjects\(\)/, 'student workspace must compare saved evidence snapshots');
+assert.match(app, /function printableResearchProject\(project\)/, 'student workspace must create printable research reports');
+assert.match(app, /async function importStudentResearchBackup\(file\)/, 'student workspace must import project backups');
+assert.match(app, /function collegeWorkspacePage\(\)/, 'College workspace must be implemented');
+assert.match(app, /async function importCollegeStudentProjects\(files\)/, 'College workspace must import student project exports');
+assert.match(app, /function bindCollegeWorkspaceEvents\(\)/, 'College workspace actions must be wired');
+assert.match(html, /data-page="Research Projects"/, 'student research workspace must be reachable');
+assert.match(html, /data-page="College Workspace"/, 'college workspace must be reachable');
+assert.match(app, /stored only in this browser on this device/, 'student workspace must disclose local-only storage');
+assert.match(app, /not yet a live multi-user portal or shared cloud workspace/, 'college prototype must disclose that it is not cloud collaboration');
 
 const multihazard = read('supabase/functions/forecastra-multihazard/index.ts');
 const warnings = read('supabase/functions/forecastra-india-warnings/index.ts');
