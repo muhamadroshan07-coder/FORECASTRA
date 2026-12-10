@@ -24,6 +24,7 @@ jobs:
       - name: Validate frontend JavaScript and required assets
         run: |
           node --check FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          node scripts/forecastra-integrity-check.mjs
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
@@ -52,7 +53,7 @@ jobs:
           grep -q "forecastraCollegeWorkspaceV1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "data-page=\"Research Projects\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "data-page=\"College Workspace\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q "20261210-owner-preview-gate-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261210-student-plan-tools-v2" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "topicModisVegetationQaChart" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Kelvin values converted" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function renderChartExplanation" FORECASTRA_GitHub_Pages_Ready/docs/app.js
