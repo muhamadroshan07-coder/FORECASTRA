@@ -1,44 +1,60 @@
-# FORECASTRA — Quantum Minds
+# FORECASTRA — Environmental Intelligence
 
-Environmental intelligence dashboard built by Quantum Minds.
+**An educational environmental-intelligence platform built by Quantum Minds.**
 
-## Hosting and architecture
+FORECASTRA brings weather, rainfall, climate context, geospatial views and hazard-research tools into one interactive dashboard. It is designed to help students and curious users explore environmental information, understand relationships between datasets, and ask better research questions.
 
-- **GitHub Pages** publishes the static website from the `FORECASTRA_GitHub_Pages_Ready/docs/` directory.
-- **Supabase** provides authentication and the server-side Edge Function used by Research AI.
-- **Groq** powers Research AI. Its API key must be stored only as a Supabase Edge Function secret named `GROQ_API_KEY`.
-- **Open-Meteo** provides browser-accessible forecast, geocoding, elevation and historical archive data.
+## Explore FORECASTRA
 
-Cloudflare is not used by this deployment. GitHub Pages remains the frontend host; Supabase Edge Functions handle private AI requests.
+- **Live demonstration:** https://muhamadroshan07-coder.github.io/FORECASTRA/
+- **Source code:** https://github.com/muhamadroshan07-coder/FORECASTRA
 
-## Supabase setup
+## What you can explore
 
-The deployed site reads its browser-safe Supabase project URL and publishable key from:
+- **Weather and rainfall:** Explore forecast conditions and rainfall information.
+- **Interactive Earth:** View environmental information through map-based and 3D geographic experiences.
+- **Hazard research:** Explore flood-related context, cyclone tracking, ocean information and disaster-monitoring views.
+- **Climate analytics:** Examine environmental patterns and historical context.
+- **Research AI:** Ask questions about weather, climate and natural hazards.
+- **Data Laboratory:** Explore data and research-oriented tools in one workspace.
 
-`FORECASTRA_GitHub_Pages_Ready/docs/config.js`
+The dashboard includes areas such as Overview, Global Intelligence, 3D Earth, Forecast, Rainfall, Flood Intelligence, Ocean & Tsunami, Thermal Satellite, Cyclone Tracking, Climate Analytics, Historical Explorer, Research AI and Data Laboratory. The availability and completeness of individual data layers can vary.
 
-The Research AI function is named `forecastra-ai` and is deployed to the connected Supabase project. Research AI is publicly accessible without account sign-in. The Edge Function keeps the Groq key server-side and applies request limits.
+## Why we built it
 
-In the Supabase Dashboard, open **Edge Functions → Secrets** and add:
+Environmental information is often spread across different websites and datasets. FORECASTRA is a student-built effort to bring useful environmental context together and make it easier to explore how weather, rainfall, geography and hazards may be related.
 
-- Name: `GROQ_API_KEY`
-- Value: your newly generated Groq API key
+The project was developed by **Team Quantum Minds** for learning, research exploration and innovation.
 
-Never commit Groq keys, Supabase secret keys, service-role keys, passwords, or `.env` files to GitHub. If a key has been pasted into a chat or public source, revoke it and generate a replacement before using it.
+## Technology
 
-## GitHub Pages deployment
+- **Frontend and hosting:** HTML, CSS, JavaScript and GitHub Pages.
+- **Backend services:** Supabase Edge Functions.
+- **Research AI:** Groq, called through a server-side function.
+- **Weather and environmental data:** Open-Meteo forecast, geocoding, elevation and historical archive services.
+- **Visualisation:** Interactive charts, maps and 3D Earth components.
 
-The static dashboard is published from the `docs/` directory using the repository's GitHub Pages workflow.
+Cloudflare is not part of the current GitHub Pages + Supabase deployment.
 
-After the workflow succeeds, the site is available at:
+## Scientific scope and responsible use
 
-https://muhamadroshan07-coder.github.io/FORECASTRA/
+FORECASTRA is an evolving educational and research prototype. A screening indicator or visualisation should not be interpreted as a scientifically validated flood probability, street-level inundation forecast or official disaster warning unless its page explicitly documents validation evidence.
 
-## Current limitations
+Do not use FORECASTRA as an emergency-response authority. For real-world safety decisions, check the latest alerts and instructions from the relevant official agencies, including IMD, NDMA and local authorities.
 
-- GitHub Pages serves static assets; it does not run private backend code.
-- Research AI is served by the Supabase Edge Function, not by GitHub Pages.
-- Optional secondary weather-provider proxies and Visual Crossing history are not connected in the GitHub + Supabase deployment.
-- Supabase Row Level Security policies must be configured correctly for any exposed user-data tables.
+Data coverage, update frequency and provider availability can vary by location and module. Always check the source labels and timestamps shown in the dashboard.
 
-Never place private provider credentials in `docs/config.js` or any browser JavaScript file.
+## Hosting and backend notes
+
+- GitHub Pages publishes the static website from `FORECASTRA_GitHub_Pages_Ready/docs/`.
+- The Research AI function is named `forecastra-ai` and is deployed to the connected Supabase project.
+- The browser uses the Supabase project URL and publishable key from `FORECASTRA_GitHub_Pages_Ready/docs/config.js`.
+- The Groq API key must remain server-side as a Supabase Edge Function secret named `GROQ_API_KEY`.
+
+Never commit Groq keys, Supabase secret keys, service-role keys, passwords or `.env` files to GitHub. Never put private provider credentials in `docs/config.js` or browser JavaScript. If a key is exposed, revoke it and generate a replacement.
+
+## Feedback and contributions
+
+Questions, constructive feedback and suggestions are welcome through the repository's GitHub Issues.
+
+**Made by Quantum Minds.**
