@@ -14,7 +14,7 @@ const readiness = read('DATA_SOURCE_READINESS.md');
 const ownerPreviewMigration = read('supabase/migrations/20261210160328_forecastra_workspace_owner_preview_allowlist.sql');
 
 assert.match(html, /id="simpleNavigationToggle"/, 'navigation must expose a simple/advanced mode toggle');
-assert.equal((html.match(/advanced-nav-group/g) || []).length, 4, 'four specialist navigation groups should be collapsible');
+assert.equal((html.match(/advanced-nav-group/g) || []).length, 3, 'three remaining specialist navigation groups should be collapsible');
 assert.match(app, /overview-research-ai-card/, 'overview must surface Research AI');
 assert.match(app, /collectInterconnectedResearchEvidence/, 'Research AI must collect relevant module evidence');
 assert.match(app, /interconnectedModuleEvidence/, 'Research AI context must include cross-module evidence');
@@ -29,7 +29,7 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261210-owner-preview-gate-v1/, 'dashboard assets must use the current plans-preview cache key');
+assert.match(html, /20261210-student-plan-tools-v2/, 'dashboard assets must use the Student Plan tools cache key');
 assert.match(app, /function plansPage\(\)/, 'subscription plans page must exist');
 assert.match(app, /'Plans & Access': plansPage/, 'subscription plans page must be registered for routing');
 assert.match(app, /₹499 \/ year · proposed/, 'student pricing must remain explicitly provisional');
@@ -48,6 +48,26 @@ assert.match(app, /id="chooseCollegeBackup"/, 'College workspace must expose a r
 assert.match(app, /function bindCollegeWorkspaceEvents\(\)/, 'College workspace actions must be wired');
 assert.match(html, /data-page="Research Projects"/, 'student research workspace must be reachable');
 assert.match(html, /data-page="College Workspace"/, 'college workspace must be reachable');
+assert.doesNotMatch(html, /data-page="Multi-Hazard Interaction"/, 'multi-hazard analysis must leave the main navigation');
+assert.doesNotMatch(html, /data-page="Forecast Validation Centre"/, 'forecast validation must leave the main navigation');
+assert.doesNotMatch(html, /data-page="Infrastructure Intelligence"/, 'infrastructure must leave the main navigation');
+assert.doesNotMatch(html, /data-page="Environmental Digital Twin"/, 'digital twin must leave the main navigation');
+assert.doesNotMatch(html, /data-page="What-If Scenario Lab"/, 'what-if scenarios must leave the main navigation');
+assert.doesNotMatch(html, /data-page="Interactive Timeline"/, 'interactive timeline must leave the main navigation');
+assert.doesNotMatch(html, /data-page="Scientific Reports"/, 'scientific reports must leave the main navigation');
+assert.doesNotMatch(html, /SPATIAL RESEARCH/, 'the empty spatial navigation group must be removed');
+assert.match(css, /\.student-plan-tools/, 'Student Plan feature cards must have responsive styling');
+assert.match(app, /function studentPlanToolsMarkup\(\)/, 'Student Plan must render the advanced tool launcher');
+assert.match(app, /STUDENT_PLAN_FEATURE_PAGES/, 'advanced tool routes must be tracked as Student Plan features');
+assert.match(app, /if\(!state\.ownerPreviewAccess&&STUDENT_PLAN_FEATURE_PAGES\.has\(state\.page\)\)state\.page='Research Projects'/, 'advanced tool routes must fail closed without Student Plan access');
+const studentToolsStart = app.indexOf('function studentPlanToolsMarkup()');
+const studentToolsEnd = app.indexOf('function researchProjectsPage()', studentToolsStart);
+const studentTools = app.slice(studentToolsStart, studentToolsEnd);
+assert.equal((studentTools.match(/\{title:/g) || []).length, 7, 'Student Plan must expose all seven moved tools');
+for (const title of ['Multi-Hazard Analysis','Forecast Validation','Infrastructure','Digital Twin','What-If Scenarios','Interactive Timeline','Scientific Reports']) {
+  assert.ok(studentTools.includes("title:'" + title + "'"), 'Student Plan launcher is missing ' + title);
+}
+
 assert.match(app, /saved only in this browser on this device/, 'student workspace must disclose local-only storage');
 assert.match(app, /not yet a live multi-user portal or shared cloud workspace/, 'college prototype must disclose that it is not cloud collaboration');
 assert.match(app, /function refreshWorkspacePreviewEntitlement\(\)/, 'workspace access must be checked with Supabase before rendering');
