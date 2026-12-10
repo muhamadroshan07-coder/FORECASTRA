@@ -3803,12 +3803,13 @@ ${weatherInsightsMarkup('overview')}
     const value=workspaceRead(STUDENT_PROJECTS_STORAGE_KEY,[]);
     return Array.isArray(value)?value.filter(item=>item&&typeof item==='object'&&typeof item.id==='string'):[];
   }
+  function workspaceNullableNumber(value) { if(value===null||value===undefined||value==='')return null;const number=Number(value);return Number.isFinite(number)?number:null; }
   function researchEvidenceSnapshot() {
     const current=state.weather?.current||{},daily=state.weather?.daily||{},dataset=state.dataset||null;
     return {
       capturedAt:new Date().toISOString(),activePage:state.page,
-      location:{name:String(state.location?.name||'Not selected'),latitude:Number.isFinite(Number(state.location?.lat))?Number(state.location.lat):null,longitude:Number.isFinite(Number(state.location?.lon))?Number(state.location.lon):null},
-      weather:state.weather?{source:'Open-Meteo forecast API',retrievedAt:state.weatherFetchedAt||null,validAt:current.time||null,timezone:state.weather.timezone||null,temperatureC:Number.isFinite(Number(current.temperature_2m))?Number(current.temperature_2m):null,humidityPercent:Number.isFinite(Number(current.relative_humidity_2m))?Number(current.relative_humidity_2m):null,precipitationMm:Number.isFinite(Number(current.precipitation))?Number(current.precipitation):null,windSpeedKmh:Number.isFinite(Number(current.wind_speed_10m))?Number(current.wind_speed_10m):null,nextForecastDay:daily.time?.[0]||null,nextForecastRainMm:Number.isFinite(Number(daily.precipitation_sum?.[0]))?Number(daily.precipitation_sum[0]):null}:null,
+      location:{name:String(state.location?.name||'Not selected'),latitude:workspaceNullableNumber(state.location?.lat),longitude:workspaceNullableNumber(state.location?.lon)},
+      weather:state.weather?{source:'Open-Meteo forecast API',retrievedAt:state.weatherFetchedAt||null,validAt:current.time||null,timezone:state.weather.timezone||null,temperatureC:workspaceNullableNumber(current.temperature_2m),humidityPercent:workspaceNullableNumber(current.relative_humidity_2m),precipitationMm:workspaceNullableNumber(current.precipitation),windSpeedKmh:workspaceNullableNumber(current.wind_speed_10m),nextForecastDay:daily.time?.[0]||null,nextForecastRainMm:workspaceNullableNumber(daily.precipitation_sum?.[0])}:null,
       uploadedDataset:dataset?{name:String(dataset.name||'Uploaded dataset'),rows:Array.isArray(dataset.rows)?dataset.rows.length:null,columns:Array.isArray(dataset.columns)?dataset.columns.length:null,numericFields:(dataset.numeric||[]).slice(0,30)}:null,
       evidenceNote:'This snapshot records only data available in the browser at capture time. Missing values remain unknown; forecast-grid values are not station observations.'
     };
