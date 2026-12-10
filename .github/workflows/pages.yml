@@ -31,7 +31,15 @@ jobs:
           grep -q "'Plans & Access': plansPage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'data-page="Plans &amp; Access"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "plans-tier-grid" FORECASTRA_GitHub_Pages_Ready/docs/styles.css
-          grep -q "20261210-plans-preview-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "function researchProjectsPage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function collegeWorkspacePage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function compareStudentResearchProjects" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "async function importCollegeStudentProjects" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "forecastraStudentResearchProjectsV1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "forecastraCollegeWorkspaceV1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "data-page=\"Research Projects\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "data-page=\"College Workspace\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261210-subscription-workspaces-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "topicModisVegetationQaChart" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Kelvin values converted" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function renderChartExplanation" FORECASTRA_GitHub_Pages_Ready/docs/app.js
