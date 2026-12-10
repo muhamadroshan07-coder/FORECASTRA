@@ -47,6 +47,7 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261210160328_forecastra_workspace_owner_preview_allowlist.sql
           grep -qi "enable row level security" FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261210160328_forecastra_workspace_owner_preview_allowlist.sql
           grep -qi "security invoker" FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261210160328_forecastra_workspace_owner_preview_allowlist.sql
+          grep -qi "revoke all on table app_private.forecastra_workspace_preview_allowlist from public, anon, authenticated" FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261210160328_forecastra_workspace_owner_preview_allowlist.sql
           grep -q "forecastraStudentResearchProjectsV1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "forecastraCollegeWorkspaceV1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "data-page=\"Research Projects\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
