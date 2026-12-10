@@ -27,7 +27,11 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
-          grep -q "20261210-graph-language-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "function plansPage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "'Plans & Access': plansPage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'data-page="Plans &amp; Access"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "plans-tier-grid" FORECASTRA_GitHub_Pages_Ready/docs/styles.css
+          grep -q "20261210-plans-preview-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "topicModisVegetationQaChart" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Kelvin values converted" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function renderChartExplanation" FORECASTRA_GitHub_Pages_Ready/docs/app.js
