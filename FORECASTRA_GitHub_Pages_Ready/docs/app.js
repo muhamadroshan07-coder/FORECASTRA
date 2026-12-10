@@ -1623,7 +1623,7 @@ function renderNoaaRawReportCharts(station) {
   }
   function pageQualityNoticeMarkup() {
     const page=state.page;
-    if(!['Flood Intelligence','Ocean & Tsunami','Thermal Satellite','Cyclone Tracking','Disaster Monitoring','Climate Analytics','Historical Explorer','Research AI','Data Laboratory','Notification','Reports','Forecast Validation Centre','Weather Radar','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','River Intelligence','Multi-Hazard Interaction','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports'].includes(page))return '';
+    if(!['Flood Intelligence','Ocean & Tsunami','Thermal Satellite','Cyclone Tracking','Disaster Monitoring','Climate Analytics','Historical Explorer','Research AI','Research Projects','College Workspace','Data Laboratory','Notification','Reports','Forecast Validation Centre','Weather Radar','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','River Intelligence','Multi-Hazard Interaction','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports'].includes(page))return '';
     const currentKey=state.location?`${state.location.lat.toFixed(4)},${state.location.lon.toFixed(4)}`:'';
     const weatherMatches=!!state.weather&&!!state.weatherLocationKey&&state.weatherLocationKey===currentKey;
     const timeLabel=value=>{
@@ -3780,6 +3780,243 @@ ${weatherInsightsMarkup('overview')}
   function reportsPage() {
     return `${pageHeading('Reports','Generate a shareable snapshot from the currently loaded environmental context')}
       <div class="two-col"><div class="content-card"><h3>REPORT CONTENT</h3><p>Current selected location, available weather observations and forecast values, screening indicators, data-source status and optional uploaded-dataset summary.</p><div class="report-actions" style="margin-top:16px"><button class="primary-btn" id="exportJson">Export JSON report</button><button class="secondary-btn" id="exportCsv">Export forecast CSV</button><button class="secondary-btn" id="printReport">Print / Save as PDF</button></div></div><div class="content-card"><h3>REPORT LIMITATIONS</h3><p>Hazard indicators are not official alerts or validated probabilities. Forecast-grid values are not station observations. AI summaries may contain errors and should be checked against source data.</p></div></div>`;
+  }
+
+
+  const STUDENT_PROJECTS_STORAGE_KEY='forecastraStudentResearchProjectsV1';
+  const COLLEGE_WORKSPACE_STORAGE_KEY='forecastraCollegeWorkspaceV1';
+  const COLLEGE_REVIEW_STATES=['Planning','Submitted','Reviewing','Approved','Revision requested','Completed'];
+  function workspaceRead(key,fallback) {
+    try { const raw=localStorage.getItem(key);if(!raw)return fallback;return JSON.parse(raw)??fallback; }
+    catch(error){console.warn('Workspace data could not be read:',error?.message||error);return fallback;}
+  }
+  function workspaceWrite(key,value) {
+    try { const serialized=JSON.stringify(value);if(serialized.length>1800000)throw new Error('Workspace is too large for browser storage. Export a backup and remove older projects.');localStorage.setItem(key,serialized);return true; }
+    catch(error){statusToast(error?.message||'Could not save this workspace in browser storage.',true);return false;}
+  }
+  function workspaceId() {
+    if(window.crypto?.randomUUID)return window.crypto.randomUUID().replace(/-/g,'');
+    const bytes=new Uint8Array(16);if(window.crypto?.getRandomValues)window.crypto.getRandomValues(bytes);else for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);
+    return Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');
+  }
+  function getStudentResearchProjects() {
+    const value=workspaceRead(STUDENT_PROJECTS_STORAGE_KEY,[]);
+    return Array.isArray(value)?value.filter(item=>item&&typeof item==='object'&&typeof item.id==='string'):[];
+  }
+  function researchEvidenceSnapshot() {
+    const current=state.weather?.current||{},daily=state.weather?.daily||{},dataset=state.dataset||null;
+    return {
+      capturedAt:new Date().toISOString(),activePage:state.page,
+      location:{name:String(state.location?.name||'Not selected'),latitude:Number.isFinite(Number(state.location?.lat))?Number(state.location.lat):null,longitude:Number.isFinite(Number(state.location?.lon))?Number(state.location.lon):null},
+      weather:state.weather?{source:'Open-Meteo forecast API',retrievedAt:state.weatherFetchedAt||null,validAt:current.time||null,timezone:state.weather.timezone||null,temperatureC:Number.isFinite(Number(current.temperature_2m))?Number(current.temperature_2m):null,humidityPercent:Number.isFinite(Number(current.relative_humidity_2m))?Number(current.relative_humidity_2m):null,precipitationMm:Number.isFinite(Number(current.precipitation))?Number(current.precipitation):null,windSpeedKmh:Number.isFinite(Number(current.wind_speed_10m))?Number(current.wind_speed_10m):null,nextForecastDay:daily.time?.[0]||null,nextForecastRainMm:Number.isFinite(Number(daily.precipitation_sum?.[0]))?Number(daily.precipitation_sum[0]):null}:null,
+      uploadedDataset:dataset?{name:String(dataset.name||'Uploaded dataset'),rows:Array.isArray(dataset.rows)?dataset.rows.length:null,columns:Array.isArray(dataset.columns)?dataset.columns.length:null,numericFields:(dataset.numeric||[]).slice(0,30)}:null,
+      evidenceNote:'This snapshot records only data available in the browser at capture time. Missing values remain unknown; forecast-grid values are not station observations.'
+    };
+  }
+  function researchProjectDate(value) {
+    const date=new Date(value||'');return Number.isFinite(date.getTime())?new Intl.DateTimeFormat(languageLocale(),{dateStyle:'medium',timeStyle:'short'}).format(date):'Date not recorded';
+  }
+  function researchProjectCard(project) {
+    const evidence=project.evidence||{},weather=evidence.weather||null,location=evidence.location||{};
+    const temp=Number.isFinite(Number(weather?.temperatureC))?Number(weather.temperatureC).toFixed(1)+'°C':'Not captured';
+    const rain=Number.isFinite(Number(weather?.nextForecastRainMm))?Number(weather.nextForecastRainMm).toFixed(1)+' mm':'Not captured';
+    return '<article class="workspace-project-card"><div class="workspace-project-top"><div><span class="workspace-eyebrow">'+escapeHTML(project.topic||'Environmental research')+'</span><h3>'+escapeHTML(project.title||'Untitled project')+'</h3></div><span class="workspace-status">'+escapeHTML(project.status||'Draft')+'</span></div>'+
+      '<p class="workspace-project-question">'+escapeHTML(project.question||'No research question added yet.')+'</p>'+
+      '<div class="workspace-project-meta"><span>LOCATION · '+escapeHTML(location.name||'Not captured')+'</span><span>UPDATED · '+escapeHTML(researchProjectDate(project.updatedAt||project.createdAt))+'</span><span>TEMP · '+temp+'</span><span>FORECAST RAIN · '+rain+'</span></div>'+
+      '<div class="workspace-project-actions"><label class="workspace-compare-choice"><input type="checkbox" data-student-compare="'+escapeHTML(project.id)+'"> Compare</label><button class="secondary-btn" type="button" data-student-edit="'+escapeHTML(project.id)+'">Edit</button><button class="secondary-btn" type="button" data-student-export="'+escapeHTML(project.id)+'">Export JSON</button><button class="secondary-btn" type="button" data-student-report="'+escapeHTML(project.id)+'">Report</button><button class="secondary-btn danger-btn" type="button" data-student-delete="'+escapeHTML(project.id)+'">Delete</button></div></article>';
+  }
+  function renderStudentResearchProjectList() {
+    const output=$('studentProjectsList');if(!output)return;
+    const projects=getStudentResearchProjects().sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+    if($('studentProjectsCount'))$('studentProjectsCount').textContent=String(projects.length)+' saved';
+    output.innerHTML=projects.length?projects.map(researchProjectCard).join(''):'<div class="workspace-empty"><strong>No saved research projects yet</strong><p>Create a project above. Capture the selected location, available weather context and uploaded dataset summary.</p></div>';
+  }
+  function researchProjectsPage() {
+    const projects=getStudentResearchProjects(),editing=!!state.editingStudentResearchProject;
+    return pageHeading('Student Research Workspace','Build investigations, save evidence snapshots and create source-aware reports','<button class="secondary-btn" type="button" data-go="Plans & Access">Plans & Access</button>')+
+      '<div class="workspace-notice"><strong>STUDENT PLUS · BETA WORKSPACE</strong><p>These project tools are available to test without payment. Projects are saved only in this browser on this device. Export JSON to back up or transfer a project. Do not store private personal information.</p></div>'+
+      '<div class="workspace-layout"><section class="content-card workspace-form-card"><div class="eyebrow">RESEARCH BUILDER</div><h2 id="studentProjectFormTitle">Create a research project</h2><p class="muted">Record the question, topic and findings. Attach the data context currently loaded in FORECASTRA.</p>'+
+      '<form id="studentProjectForm" class="workspace-form"><label>Project title<input id="studentProjectTitle" maxlength="120" required placeholder="e.g. Rainfall and urban waterlogging study"></label>'+
+      '<label>Research topic<select id="studentProjectTopic"><option>Weather & Climate</option><option>Rainfall & Floods</option><option>Drainage & Infrastructure</option><option>Cyclones & Coastal Hazards</option><option>Soil & Landslides</option><option>Climate Trends</option><option>Environmental Data Science</option><option>Other</option></select></label>'+
+      '<label>Research question<textarea id="studentProjectQuestion" maxlength="700" rows="3" required placeholder="What relationship or question are you investigating?"></textarea></label>'+
+      '<label>Notes, methods and findings<textarea id="studentProjectNotes" maxlength="6000" rows="5" placeholder="Record your method, observations, limitations and next steps."></textarea></label>'+
+      '<div class="workspace-evidence-preview"><strong>Evidence snapshot to attach</strong><span>Location: '+escapeHTML(state.location?.name||'Not selected')+'</span><span>Weather: '+(state.weather?'Available in this session':'Not loaded in this session')+'</span><span>Uploaded dataset: '+escapeHTML(state.dataset?.name||'None loaded')+'</span></div>'+
+      '<div class="report-actions"><button class="primary-btn" type="submit" id="studentProjectSave">Save project</button><button class="secondary-btn" type="button" id="studentProjectCancel" '+(editing?'':'hidden')+'>Cancel edit</button></div></form></section>'+
+      '<section class="content-card"><div class="section-heading"><div><div class="eyebrow">YOUR RESEARCH LIBRARY</div><h2>Saved projects</h2><p class="muted">Compare snapshots from different project runs and export project files.</p></div><span class="status-pill" id="studentProjectsCount">'+projects.length+' saved</span></div>'+
+      '<div class="workspace-toolbar"><button class="secondary-btn" type="button" id="compareResearchProjects">Compare selected (2)</button><button class="secondary-btn" type="button" id="exportAllStudentProjects">Export all</button><button class="secondary-btn" type="button" id="chooseStudentProjectImport">Import backup</button><input id="studentProjectImport" type="file" accept=".json,application/json" hidden></div>'+
+      '<div id="studentProjectsList" class="workspace-project-list"></div><div id="studentProjectCompareOutput" class="workspace-compare-output" aria-live="polite"></div></section></div>';
+  }
+  function resetStudentResearchForm() {
+    state.editingStudentResearchProject=null;$('studentProjectForm')?.reset();
+    if($('studentProjectFormTitle'))$('studentProjectFormTitle').textContent='Create a research project';
+    if($('studentProjectSave'))$('studentProjectSave').textContent='Save project';
+    if($('studentProjectCancel'))$('studentProjectCancel').hidden=true;
+  }
+  function saveStudentResearchProject(event) {
+    event.preventDefault();
+    const title=$('studentProjectTitle')?.value?.trim()||'',question=$('studentProjectQuestion')?.value?.trim()||'';
+    if(!title||!question){statusToast('Add a project title and research question first.',true);return;}
+    const projects=getStudentResearchProjects(),existing=projects.find(item=>item.id===state.editingStudentResearchProject);
+    const project={id:existing?.id||workspaceId(),title:title.slice(0,120),topic:$('studentProjectTopic')?.value||'Other',question:question.slice(0,700),notes:($('studentProjectNotes')?.value||'').trim().slice(0,6000),status:existing?.status||'Draft',createdAt:existing?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString(),evidence:researchEvidenceSnapshot()};
+    const next=existing?projects.map(item=>item.id===existing.id?project:item):[project,...projects];
+    if(next.length>60){statusToast('This browser supports up to 60 saved projects. Export a backup and remove older projects.',true);return;}
+    if(!workspaceWrite(STUDENT_PROJECTS_STORAGE_KEY,next))return;
+    resetStudentResearchForm();renderStudentResearchProjectList();statusToast(existing?'Research project updated.':'Research project saved on this device.');
+  }
+  function editStudentResearchProject(id) {
+    const project=getStudentResearchProjects().find(item=>item.id===id);if(!project)return;
+    state.editingStudentResearchProject=id;$('studentProjectTitle').value=project.title||'';$('studentProjectTopic').value=project.topic||'Other';
+    $('studentProjectQuestion').value=project.question||'';$('studentProjectNotes').value=project.notes||'';
+    $('studentProjectFormTitle').textContent='Edit research project';$('studentProjectSave').textContent='Save changes';$('studentProjectCancel').hidden=false;
+    $('studentProjectForm')?.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function exportResearchProject(project) {
+    if(!project)return;
+    const pack={app:'FORECASTRA · Quantum Minds',type:'forecastra-research-project',schemaVersion:1,exportedAt:new Date().toISOString(),project};
+    const filename='forecastra-project-'+String(project.title||'research').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)+'.json';
+    createDownload(filename,JSON.stringify(pack,null,2),'application/json');
+  }
+  function exportAllStudentResearchProjects() {
+    const projects=getStudentResearchProjects();if(!projects.length){statusToast('There are no saved projects to export.',true);return;}
+    createDownload('forecastra-student-research-backup.json',JSON.stringify({app:'FORECASTRA · Quantum Minds',type:'forecastra-research-projects',schemaVersion:1,exportedAt:new Date().toISOString(),projects},null,2),'application/json');
+  }
+  function printableResearchProject(project) {
+    const evidence=project.evidence||{},location=evidence.location||{},weather=evidence.weather||{},dataset=evidence.uploadedDataset||{};
+    const row=(label,value)=>'<tr><th>'+escapeHTML(label)+'</th><td>'+escapeHTML(value??'Not captured')+'</td></tr>';
+    const html='<!doctype html><html lang="en"><meta charset="utf-8"><title>'+escapeHTML(project.title||'FORECASTRA research report')+'</title><style>body{font:15px/1.6 Arial,sans-serif;max-width:900px;margin:40px auto;padding:0 22px;color:#172536}h1,h2{color:#0d536a}table{border-collapse:collapse;width:100%;margin:15px 0}th,td{padding:9px;border:1px solid #d5e0e8;text-align:left;vertical-align:top}th{width:28%;background:#eff5f8}.note{white-space:pre-wrap}footer{margin-top:35px;border-top:1px solid #ccd7df;padding-top:12px;color:#526678;font-size:12px}@media print{body{margin:0;max-width:none}}</style><h1>'+escapeHTML(project.title||'Untitled project')+'</h1><p><strong>FORECASTRA · Research Report</strong><br>Generated '+escapeHTML(new Date().toLocaleString())+'</p><h2>Research question</h2><p>'+escapeHTML(project.question||'Not provided')+'</p><h2>Research notes and findings</h2><div class="note">'+escapeHTML(project.notes||project.studentNotes||'No notes recorded.')+'</div><h2>Captured context</h2><table>'+
+      row('Research topic',project.topic)+row('Selected location',location.name)+row('Capture time',researchProjectDate(evidence.capturedAt))+row('Forecast source',weather.source)+row('Forecast valid time',weather.validAt)+row('Temperature',Number.isFinite(Number(weather.temperatureC))?weather.temperatureC+' °C':null)+row('Humidity',Number.isFinite(Number(weather.humidityPercent))?weather.humidityPercent+' %':null)+row('Precipitation',Number.isFinite(Number(weather.precipitationMm))?weather.precipitationMm+' mm':null)+row('Wind speed',Number.isFinite(Number(weather.windSpeedKmh))?weather.windSpeedKmh+' km/h':null)+row('Uploaded dataset',dataset.name)+row('Dataset size',dataset.rows!==undefined?dataset.rows+' rows · '+dataset.columns+' columns':null)+'</table><h2>Limitations</h2><p>'+escapeHTML(evidence.evidenceNote||'Only evidence available at the time of capture is included. Missing values are not zero. Check original data sources before drawing conclusions.')+'</p><footer>FORECASTRA is an environmental research workspace, not an official emergency authority. Forecast-grid outputs are not station observations. Research conclusions require source checking and independent validation.<br>Made by Quantum Minds.</footer></html>';
+    createDownload('forecastra-research-report.html',html,'text/html');statusToast('Printable report exported. Open the HTML file and use Print → Save as PDF.');
+  }
+  async function importStudentResearchBackup(file) {
+    if(!file)return;if(file.size>2000000){statusToast('Import file is too large (2 MB maximum).',true);return;}
+    try {
+      const parsed=JSON.parse(await file.text()),imported=parsed.type==='forecastra-research-project'?[parsed.project]:parsed.type==='forecastra-research-projects'?parsed.projects:[];
+      if(!Array.isArray(imported)||!imported.length)throw new Error('This is not a FORECASTRA research project export.');
+      const cleaned=imported.filter(item=>item&&typeof item==='object'&&String(item.title||'').trim()&&String(item.question||'').trim()).slice(0,60).map(item=>({id:workspaceId(),title:String(item.title).slice(0,120),topic:String(item.topic||'Other').slice(0,80),question:String(item.question).slice(0,700),notes:String(item.notes||'').slice(0,6000),status:'Draft',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),evidence:item.evidence&&typeof item.evidence==='object'?item.evidence:{}}));
+      if(!cleaned.length)throw new Error('No valid research projects were found in the file.');
+      const merged=[...cleaned,...getStudentResearchProjects()].slice(0,60);if(!workspaceWrite(STUDENT_PROJECTS_STORAGE_KEY,merged))return;
+      renderStudentResearchProjectList();statusToast('Imported '+cleaned.length+' project(s) into this browser.');
+    }catch(error){statusToast(error?.message||'Could not import this research file.',true);}
+    finally{const input=$('studentProjectImport');if(input)input.value='';}
+  }
+  function compareStudentResearchProjects() {
+    const selected=Array.from(document.querySelectorAll('[data-student-compare]:checked')).map(input=>input.dataset.studentCompare),output=$('studentProjectCompareOutput');if(!output)return;
+    if(selected.length!==2){output.innerHTML='<div class="info-strip">Select exactly two saved projects to compare their captured evidence.</div>';return;}
+    const projects=getStudentResearchProjects(),pair=selected.map(id=>projects.find(item=>item.id===id)).filter(Boolean);
+    if(pair.length!==2){output.textContent='One selected project is no longer available.';return;}
+    const rows=[],fields=[['Project',p=>p.title],['Location',p=>p.evidence?.location?.name],['Captured',p=>researchProjectDate(p.evidence?.capturedAt)],['Temperature (°C)',p=>p.evidence?.weather?.temperatureC],['Current precipitation (mm)',p=>p.evidence?.weather?.precipitationMm],['Humidity (%)',p=>p.evidence?.weather?.humidityPercent],['Wind speed (km/h)',p=>p.evidence?.weather?.windSpeedKmh],['Next forecast day',p=>p.evidence?.weather?.nextForecastDay],['Next forecast rain (mm)',p=>p.evidence?.weather?.nextForecastRainMm],['Uploaded dataset',p=>p.evidence?.uploadedDataset?.name]];
+    fields.forEach(field=>rows.push('<tr><th>'+escapeHTML(field[0])+'</th>'+pair.map(project=>'<td>'+escapeHTML(field[1](project)??'Not captured')+'</td>').join('')+'</tr>'));
+    output.innerHTML='<section class="content-card"><h3>PROJECT SNAPSHOT COMPARISON</h3><p class="muted">These are descriptive browser snapshots from different times or locations, not a statistical causal analysis.</p><div class="station-table-wrap"><table class="forecast-table"><tbody>'+rows.join('')+'</tbody></table></div></section>';
+  }
+  function bindStudentResearchWorkspaceEvents() {
+    $('studentProjectForm')?.addEventListener('submit',saveStudentResearchProject);$('studentProjectCancel')?.addEventListener('click',resetStudentResearchForm);
+    $('exportAllStudentProjects')?.addEventListener('click',exportAllStudentResearchProjects);$('compareResearchProjects')?.addEventListener('click',compareStudentResearchProjects);
+    $('chooseStudentProjectImport')?.addEventListener('click',()=>$('studentProjectImport')?.click());
+    $('studentProjectImport')?.addEventListener('change',event=>importStudentResearchBackup(event.target.files?.[0]));
+    document.querySelectorAll('[data-student-edit]').forEach(button=>button.addEventListener('click',()=>editStudentResearchProject(button.dataset.studentEdit)));
+    document.querySelectorAll('[data-student-export]').forEach(button=>button.addEventListener('click',()=>exportResearchProject(getStudentResearchProjects().find(item=>item.id===button.dataset.studentExport))));
+    document.querySelectorAll('[data-student-report]').forEach(button=>button.addEventListener('click',()=>printableResearchProject(getStudentResearchProjects().find(item=>item.id===button.dataset.studentReport))));
+    document.querySelectorAll('[data-student-delete]').forEach(button=>button.addEventListener('click',()=>{
+      const id=button.dataset.studentDelete,project=getStudentResearchProjects().find(item=>item.id===id);if(!project||!window.confirm('Delete this saved research project from this browser?'))return;
+      if(workspaceWrite(STUDENT_PROJECTS_STORAGE_KEY,getStudentResearchProjects().filter(item=>item.id!==id))){renderStudentResearchProjectList();statusToast('Research project deleted.');}
+    }));
+    renderStudentResearchProjectList();
+  }
+
+  function getCollegeWorkspace() {
+    const value=workspaceRead(COLLEGE_WORKSPACE_STORAGE_KEY,{});
+    return {institution:String(value.institution||''),department:String(value.department||''),term:String(value.term||''),projects:Array.isArray(value.projects)?value.projects.filter(item=>item&&typeof item==='object'&&typeof item.id==='string'):[]};
+  }
+  function saveCollegeWorkspace(workspace) {
+    return workspaceWrite(COLLEGE_WORKSPACE_STORAGE_KEY,{institution:String(workspace.institution||'').slice(0,140),department:String(workspace.department||'').slice(0,120),term:String(workspace.term||'').slice(0,80),projects:Array.isArray(workspace.projects)?workspace.projects.slice(0,150):[]});
+  }
+  function collegeProjectCard(project) {
+    const status=COLLEGE_REVIEW_STATES.includes(project.reviewStatus)?project.reviewStatus:'Planning',submission=project.source==='student submission';
+    const options=COLLEGE_REVIEW_STATES.map(item=>'<option value="'+escapeHTML(item)+'" '+(item===status?'selected':'')+'>'+escapeHTML(item)+'</option>').join('');
+    return '<article class="workspace-project-card college-project-card"><div class="workspace-project-top"><div><span class="workspace-eyebrow">'+(submission?'STUDENT SUBMISSION':'DEPARTMENT PROJECT')+'</span><h3>'+escapeHTML(project.title||'Untitled project')+'</h3></div><span class="workspace-status">'+escapeHTML(status)+'</span></div>'+
+      '<p class="workspace-project-question">'+escapeHTML(project.question||'No research question recorded.')+'</p><div class="workspace-project-meta"><span>TEAM · '+escapeHTML(project.team||'Not assigned')+'</span><span>TOPIC · '+escapeHTML(project.topic||'General')+'</span><span>RECEIVED · '+escapeHTML(researchProjectDate(project.receivedAt||project.createdAt))+'</span><span>DUE · '+escapeHTML(project.dueDate||'Not set')+'</span></div>'+
+      '<div class="college-review-controls"><label>Status<select data-college-status="'+escapeHTML(project.id)+'">'+options+'</select></label><label>Teacher review note<textarea data-college-note="'+escapeHTML(project.id)+'" rows="2" maxlength="1200" placeholder="Record feedback or next steps">'+escapeHTML(project.reviewNote||'')+'</textarea></label></div>'+
+      '<div class="workspace-project-actions"><button class="secondary-btn" type="button" data-college-save-note="'+escapeHTML(project.id)+'">Save review</button><button class="secondary-btn" type="button" data-college-export-project="'+escapeHTML(project.id)+'">Export project</button><button class="secondary-btn danger-btn" type="button" data-college-delete="'+escapeHTML(project.id)+'">Remove</button></div></article>';
+  }
+  function collegeWorkspacePage() {
+    const workspace=getCollegeWorkspace(),projects=workspace.projects,submitted=projects.filter(item=>item.source==='student submission').length;
+    const active=projects.filter(item=>['Planning','Submitted','Reviewing','Revision requested'].includes(item.reviewStatus)).length,completed=projects.filter(item=>['Approved','Completed'].includes(item.reviewStatus)).length,teams=new Set(projects.map(item=>item.team).filter(Boolean)).size;
+    return pageHeading('College Research Workspace','Organise department projects, import student submissions and review progress','<button class="secondary-btn" type="button" data-go="Plans & Access">Plans & Access</button>')+
+      '<div class="workspace-notice"><strong>COLLEGE PLAN · BETA WORKSPACE</strong><p>This is a working local prototype. Data stays in this browser. Teachers can import student project JSON files and export a department backup for manual transfer. It is not yet a live multi-user portal or shared cloud workspace. Use team labels rather than student personal details.</p></div>'+
+      '<section class="content-card"><div class="eyebrow">INSTITUTION PROFILE</div><h2>Department setup</h2><p class="muted">Set the name displayed on this device workspace reports.</p><form id="collegeProfileForm" class="workspace-inline-form"><label>Institution<input id="collegeInstitution" maxlength="140" value="'+escapeHTML(workspace.institution)+'" placeholder="School or college name"></label><label>Department<input id="collegeDepartment" maxlength="120" value="'+escapeHTML(workspace.department)+'" placeholder="Department / research centre"></label><label>Academic term<input id="collegeTerm" maxlength="80" value="'+escapeHTML(workspace.term)+'" placeholder="e.g. 2026–27"></label><button class="primary-btn" type="submit">Save profile</button></form></section>'+
+      '<div class="workspace-metric-grid"><div class="workspace-metric"><span>PROJECTS</span><strong>'+projects.length+'</strong></div><div class="workspace-metric"><span>STUDENT SUBMISSIONS</span><strong>'+submitted+'</strong></div><div class="workspace-metric"><span>ACTIVE / IN REVIEW</span><strong>'+active+'</strong></div><div class="workspace-metric"><span>APPROVED / COMPLETED</span><strong>'+completed+'</strong></div><div class="workspace-metric"><span>TEAMS</span><strong>'+teams+'</strong></div></div>'+
+      '<div class="workspace-layout"><section class="content-card"><div class="eyebrow">DEPARTMENT PROJECT PLANNER</div><h2>Create a project</h2><form id="collegeProjectForm" class="workspace-form"><label>Project title<input id="collegeProjectTitle" maxlength="120" required placeholder="Department research title"></label><label>Research theme<select id="collegeProjectTopic"><option>Weather & Climate</option><option>Rainfall & Floods</option><option>Drainage & Infrastructure</option><option>Cyclones & Coastal Hazards</option><option>Soil & Landslides</option><option>Climate Trends</option><option>Environmental Data Science</option></select></label><label>Research question<textarea id="collegeProjectQuestion" maxlength="700" rows="3" placeholder="Define the project objective or research question."></textarea></label><div class="workspace-two-fields"><label>Team / group label<input id="collegeProjectTeam" maxlength="80" placeholder="e.g. ENV-01"></label><label>Target date<input id="collegeProjectDue" type="date"></label></div><label>Project template<select id="collegeProjectTemplate"><option value="">Choose a template…</option><option value="rainfall">Rainfall & urban drainage</option><option value="river">River observations & flood evidence</option><option value="cyclone">Cyclone & coastal exposure</option></select></label><div class="report-actions"><button class="secondary-btn" type="button" id="applyCollegeTemplate">Use template</button><button class="primary-btn" type="submit">Add department project</button></div></form></section>'+
+      '<section class="content-card"><div class="eyebrow">STUDENT WORK HANDOFF</div><h2>Import student projects</h2><p class="muted">Students can export a project from the Student Research Workspace. Import those JSON files here to review them on this device.</p><div class="workspace-toolbar"><button class="primary-btn" type="button" id="chooseCollegeImports">Import student JSON</button><input id="collegeImportFiles" type="file" accept=".json,application/json" multiple hidden><button class="secondary-btn" type="button" id="exportCollegeWorkspace">Export department backup</button></div><div class="info-strip">Import checks the FORECASTRA project format. It does not verify student identity, academic authorship or payment status.</div></section></div>'+
+      '<section class="content-card"><div class="section-heading"><div><div class="eyebrow">TEACHER / DEPARTMENT REVIEW</div><h2>Project tracker</h2><p class="muted">Update status, leave feedback and export individual projects.</p></div><span class="status-pill" id="collegeProjectCount">'+projects.length+' projects</span></div><div id="collegeProjectList" class="workspace-project-list"></div></section>';
+  }
+  function renderCollegeProjectList() {
+    const output=$('collegeProjectList');if(!output)return;
+    const projects=getCollegeWorkspace().projects.slice().sort((a,b)=>String(b.receivedAt||b.createdAt||'').localeCompare(String(a.receivedAt||a.createdAt||'')));
+    if($('collegeProjectCount'))$('collegeProjectCount').textContent=projects.length+' projects';
+    output.innerHTML=projects.length?projects.map(collegeProjectCard).join(''):'<div class="workspace-empty"><strong>No department projects yet</strong><p>Create a department project or import student project JSON files to begin the review workflow.</p></div>';
+  }
+  function applyCollegeResearchTemplate() {
+    const templates={
+      rainfall:{title:'Rainfall and urban drainage evidence study',topic:'Rainfall & Floods',question:'How do rainfall observations, drainage context and available flood records vary across the selected study area? Identify missing evidence and avoid treating screening indicators as calibrated flood probabilities.'},
+      river:{title:'River-level observations and flood evidence review',topic:'Rainfall & Floods',question:'What do the available river-level records show over the selected period? Compare timestamps, station coverage, missing observations and official warning context.'},
+      cyclone:{title:'Cyclone track and coastal exposure study',topic:'Cyclones & Coastal Hazards',question:'How do historical cyclone tracks relate to the selected coastal study area? Distinguish observed track records from forecasts and avoid inferring local impact without supporting exposure data.'}
+    };
+    const item=templates[$('collegeProjectTemplate')?.value];if(!item){statusToast('Choose a research template first.',true);return;}
+    $('collegeProjectTitle').value=item.title;$('collegeProjectTopic').value=item.topic;$('collegeProjectQuestion').value=item.question;statusToast('Research template added to the project form.');
+  }
+  function saveCollegeDepartmentProfile(event) {
+    event.preventDefault();const workspace=getCollegeWorkspace();
+    workspace.institution=$('collegeInstitution')?.value?.trim()||'';workspace.department=$('collegeDepartment')?.value?.trim()||'';workspace.term=$('collegeTerm')?.value?.trim()||'';
+    if(saveCollegeWorkspace(workspace))statusToast('Department profile saved on this device.');
+  }
+  function addCollegeDepartmentProject(event) {
+    event.preventDefault();const workspace=getCollegeWorkspace(),title=$('collegeProjectTitle')?.value?.trim()||'';if(!title){statusToast('Enter a project title first.',true);return;}
+    workspace.projects.unshift({id:workspaceId(),title:title.slice(0,120),topic:$('collegeProjectTopic')?.value||'Other',question:($('collegeProjectQuestion')?.value||'').trim().slice(0,700),team:($('collegeProjectTeam')?.value||'').trim().slice(0,80),dueDate:$('collegeProjectDue')?.value||'',reviewStatus:'Planning',reviewNote:'',source:'department project',createdAt:new Date().toISOString(),receivedAt:new Date().toISOString(),evidence:null});
+    workspace.projects=workspace.projects.slice(0,150);if(!saveCollegeWorkspace(workspace))return;
+    $('collegeProjectForm')?.reset();renderCollegeProjectList();statusToast('Department project added.');
+  }
+  async function importCollegeStudentProjects(files) {
+    if(!files?.length)return;const workspace=getCollegeWorkspace();let added=0,errors=[];
+    for(const file of Array.from(files).slice(0,30)) {
+      if(file.size>2000000){errors.push(file.name+': larger than 2 MB');continue;}
+      try {
+        const parsed=JSON.parse(await file.text()),items=parsed.type==='forecastra-research-project'?[parsed.project]:parsed.type==='forecastra-research-projects'?parsed.projects:[];
+        if(!Array.isArray(items)||!items.length)throw new Error('not a FORECASTRA project export');
+        for(const item of items.slice(0,60))if(item&&typeof item==='object'&&String(item.title||'').trim()){
+          workspace.projects.unshift({id:workspaceId(),title:String(item.title).slice(0,120),topic:String(item.topic||'Other').slice(0,80),question:String(item.question||'').slice(0,700),team:'Imported student project',dueDate:'',reviewStatus:'Submitted',reviewNote:'',source:'student submission',createdAt:String(item.createdAt||new Date().toISOString()),receivedAt:new Date().toISOString(),evidence:item.evidence&&typeof item.evidence==='object'?item.evidence:{},studentNotes:String(item.notes||'').slice(0,6000)});added++;
+        }
+      }catch(error){errors.push(file.name+': '+(error?.message||'could not import'));}
+    }
+    workspace.projects=workspace.projects.slice(0,150);if(added&&!saveCollegeWorkspace(workspace))return;renderCollegeProjectList();
+    statusToast(added?'Imported '+added+' student project(s).'+(errors.length?' Some files were skipped.':''):errors.join(' · ')||'No valid student projects were found.',!added);
+  }
+  function exportCollegeDepartmentWorkspace() {
+    const workspace=getCollegeWorkspace();createDownload('forecastra-college-workspace-backup.json',JSON.stringify({app:'FORECASTRA · Quantum Minds',type:'forecastra-college-workspace',schemaVersion:1,exportedAt:new Date().toISOString(),workspace},null,2),'application/json');
+  }
+  function bindCollegeWorkspaceEvents() {
+    $('collegeProfileForm')?.addEventListener('submit',saveCollegeDepartmentProfile);$('collegeProjectForm')?.addEventListener('submit',addCollegeDepartmentProject);
+    $('applyCollegeTemplate')?.addEventListener('click',applyCollegeResearchTemplate);$('chooseCollegeImports')?.addEventListener('click',()=>$('collegeImportFiles')?.click());
+    $('collegeImportFiles')?.addEventListener('change',event=>importCollegeStudentProjects(event.target.files));$('exportCollegeWorkspace')?.addEventListener('click',exportCollegeDepartmentWorkspace);
+    document.querySelectorAll('[data-college-status]').forEach(select=>select.addEventListener('change',()=>{
+      const workspace=getCollegeWorkspace(),project=workspace.projects.find(item=>item.id===select.dataset.collegeStatus);if(!project)return;
+      project.reviewStatus=COLLEGE_REVIEW_STATES.includes(select.value)?select.value:'Planning';project.updatedAt=new Date().toISOString();
+      if(saveCollegeWorkspace(workspace)){renderCollegeProjectList();statusToast('Project status updated.');}
+    }));
+    document.querySelectorAll('[data-college-save-note]').forEach(button=>button.addEventListener('click',()=>{
+      const workspace=getCollegeWorkspace(),project=workspace.projects.find(item=>item.id===button.dataset.collegeSaveNote);if(!project)return;
+      project.reviewNote=($('collegeProjectList')?.querySelector('[data-college-note="'+project.id+'"]')?.value||'').trim().slice(0,1200);project.updatedAt=new Date().toISOString();
+      if(saveCollegeWorkspace(workspace)){renderCollegeProjectList();statusToast('Review note saved.');}
+    }));
+    document.querySelectorAll('[data-college-export-project]').forEach(button=>button.addEventListener('click',()=>{
+      const project=getCollegeWorkspace().projects.find(item=>item.id===button.dataset.collegeExportProject);
+      if(project)exportResearchProject({id:project.id,title:project.title,topic:project.topic,question:project.question,notes:project.studentNotes||project.reviewNote||'',createdAt:project.createdAt,updatedAt:project.updatedAt,evidence:project.evidence||{}});
+    }));
+    document.querySelectorAll('[data-college-delete]').forEach(button=>button.addEventListener('click',()=>{
+      if(!window.confirm('Remove this project from the department workspace on this device?'))return;
+      const workspace=getCollegeWorkspace();workspace.projects=workspace.projects.filter(item=>item.id!==button.dataset.collegeDelete);
+      if(saveCollegeWorkspace(workspace)){renderCollegeProjectList();statusToast('Project removed from this device.');}
+    }));
+    renderCollegeProjectList();
   }
 
   function plansPage() {
@@ -6098,6 +6335,8 @@ ${weatherInsightsMarkup('overview')}
       'Disaster Monitoring': disasterPage,
       'Historical Explorer': historicalPage,
       'Research AI': chatMarkup,
+      'Research Projects': researchProjectsPage,
+      'College Workspace': collegeWorkspacePage,
       'Data Laboratory': dataLabPage,
       'Reports': reportsPage,
       'Plans & Access': plansPage,
@@ -6792,6 +7031,9 @@ ${weatherInsightsMarkup('overview')}
       $('importSoilGridsSamples')?.addEventListener('click',importSoilGridsSamples);
       loadDatasetRegistry();
     }
+    if(state.page==='Research Projects')bindStudentResearchWorkspaceEvents();
+    if(state.page==='College Workspace')bindCollegeWorkspaceEvents();
+    document.querySelectorAll('[data-open-workspace]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.openWorkspace==='college'?'College Workspace':'Research Projects')));
     document.querySelectorAll('[data-plan-copy]').forEach(button=>button.addEventListener('click',()=>copyPlanRequest(button.dataset.planCopy)));
     $('exportJson')?.addEventListener('click',exportJSONReport);
     $('exportCsv')?.addEventListener('click',exportForecastCSV);
