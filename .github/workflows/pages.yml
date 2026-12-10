@@ -27,9 +27,12 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
-          grep -q "20261209-language-complete-v5" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261210-graph-language-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "topicModisVegetationQaChart" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Kelvin values converted" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function renderChartExplanation" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "language:currentLanguage()" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "STRICT LANGUAGE MODE" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/index.ts
           grep -q "MODIS vegetation charts blocked until location provenance is reconciled" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "forecastra-noaa-ghcnh-station" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Your scope is exclusively weather, meteorology" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/index.ts
