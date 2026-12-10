@@ -784,6 +784,14 @@
     }
     state.ownerPreviewAuthLoading=true;state.ownerPreviewAuthError=null;
     try {
+      const {data:sessionData,error:sessionError}=await state.supabase.auth.getSession();
+      if(sessionError)throw sessionError;
+      const session=sessionData?.session||null;
+      state.authSession=session;
+      if(!session?.access_token){
+        state.ownerPreviewAccess=false;state.ownerPreviewAuthEmail=null;state.ownerPreviewAuthStatus='signed_out';
+        return false;
+      }
       const {data:userData,error:userError}=await state.supabase.auth.getUser();
       if(userError)throw userError;
       const user=userData?.user||null;
@@ -8721,7 +8729,7 @@ ${weatherReportHtml(d)}
     await initializeWorkspacePreviewAuth();
     try{
       const returnPage=sessionStorage.getItem('forecastraWorkspaceReturnPage');
-      if(state.ownerPreviewAccess&&['Research Projects','College Workspace'].includes(returnPage))state.page=returnPage;
+      if(['Research Projects','College Workspace'].includes(returnPage))state.page=returnPage;
       sessionStorage.removeItem('forecastraWorkspaceReturnPage');
     }catch{}
     await startWorkspace();
