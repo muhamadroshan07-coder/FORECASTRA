@@ -15,7 +15,7 @@
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false, dailyUsage: null,
-    supabase: null, authSession: null, authSubscription: null, appStarted: false, globalFeedsLoading: false, globalFeedsFetchedAt: null, airQuality: null, airQualityFetchedAt: null, airQualityError: null, airQualityLocationKey: null, airQualityLoading: false, supabaseConversationId: null, researchOwnerToken: null, researchHistoryLoading: false, scienceReadiness: null, scienceReadinessLoading: false, scienceReadinessError: null, alertMetrics: { available:false, complete:false, red:0, orange:0, total:0, pastRain:null, nextRain:null, maxWind:null, antecedent72Rain:null, forecast24MaxRain:null, peakForecastHourly:null, soilMoistureTop:null, soilMoistureSub:null, floodScreeningScore:null, floodScreeningClass:'UNAVAILABLE', rainfall24Score:null, hourlyBurstScore:null },
+    supabase: null, authSession: null, authSubscription: null, ownerPreviewAccess:false, ownerPreviewAuthLoading:true, ownerPreviewAuthEmail:null, ownerPreviewAuthStatus:'checking', ownerPreviewAuthError:null, appStarted: false, globalFeedsLoading: false, globalFeedsFetchedAt: null, airQuality: null, airQualityFetchedAt: null, airQualityError: null, airQualityLocationKey: null, airQualityLoading: false, supabaseConversationId: null, researchOwnerToken: null, researchHistoryLoading: false, scienceReadiness: null, scienceReadinessLoading: false, scienceReadinessError: null, alertMetrics: { available:false, complete:false, red:0, orange:0, total:0, pastRain:null, nextRain:null, maxWind:null, antecedent72Rain:null, forecast24MaxRain:null, peakForecastHourly:null, soilMoistureTop:null, soilMoistureSub:null, floodScreeningScore:null, floodScreeningClass:'UNAVAILABLE', rainfall24Score:null, hourlyBurstScore:null },
     settings: { units: 'metric', voice: true, autoSpeak: true, speechVoice: 'auto-female-en-IN', forecastDays: 7, language: 'en' }
   };
   const I18N = {
@@ -774,6 +774,143 @@
       } catch (error) { console.warn('Supabase client unavailable', error); }
     }
   }
+
+  async function refreshWorkspacePreviewEntitlement() {
+    if(!state.supabase){
+      state.ownerPreviewAccess=false;state.ownerPreviewAuthLoading=false;
+      state.ownerPreviewAuthStatus='unavailable';state.ownerPreviewAuthEmail=null;
+      state.ownerPreviewAuthError='The sign-in service is not configured.';
+      return false;
+    }
+    state.ownerPreviewAuthLoading=true;state.ownerPreviewAuthError=null;
+    try {
+      const {data:userData,error:userError}=await state.supabase.auth.getUser();
+      if(userError)throw userError;
+      const user=userData?.user||null;
+      state.ownerPreviewAuthEmail=user?.email||null;
+      if(!user){
+        state.ownerPreviewAccess=false;state.ownerPreviewAuthStatus='signed_out';
+        return false;
+      }
+      const {data:allowed,error:entitlementError}=await state.supabase.rpc('has_forecastra_owner_preview');
+      if(entitlementError)throw entitlementError;
+      state.ownerPreviewAccess=allowed===true;
+      state.ownerPreviewAuthStatus=state.ownerPreviewAccess?'owner':'paid_required';
+      return state.ownerPreviewAccess;
+    } catch(error) {
+      state.ownerPreviewAccess=false;
+      state.ownerPreviewAuthStatus='error';
+      state.ownerPreviewAuthError=error?.message||'Could not verify preview access.';
+      return false;
+    } finally {
+      state.ownerPreviewAuthLoading=false;
+    }
+  }
+  async function initializeWorkspacePreviewAuth() {
+    if(!state.supabase){
+      state.ownerPreviewAuthLoading=false;
+      state.ownerPreviewAuthStatus='unavailable';
+      state.ownerPreviewAuthError='Supabase is not configured.';
+      return false;
+    }
+    try {
+      const {data,error}=state.supabase.auth.onAuthStateChange((event,session)=>{
+        state.authSession=session||null;
+        state.ownerPreviewAuthEmail=session?.user?.email||null;
+        if(['INITIAL_SESSION','SIGNED_IN','SIGNED_OUT','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){
+          setTimeout(async()=>{
+            await refreshWorkspacePreviewEntitlement();
+            if(state.appStarted&&['Research Projects','College Workspace','Plans & Access'].includes(state.page))renderPage();
+          },0);
+        }
+      });
+      state.authSubscription=data?.subscription||null;
+    } catch(error) {
+      state.ownerPreviewAuthStatus='error';
+      state.ownerPreviewAuthError=error?.message||'Could not initialise Google sign-in.';
+    }
+    return refreshWorkspacePreviewEntitlement();
+  }
+  async function startOwnerPreviewGoogleSignIn() {
+    if(!state.supabase){statusToast('Google sign-in is not configured yet.',true);return;}
+    const returnPage=['Research Projects','College Workspace'].includes(state.page)?state.page:'Research Projects';
+    try {
+      try{sessionStorage.setItem('forecastraWorkspaceReturnPage',returnPage);}catch{}
+      const {error}=await state.supabase.auth.signInWithOAuth({
+        provider:'google',
+        options:{
+          redirectTo:window.location.origin+window.location.pathname,
+          queryParams:{prompt:'select_account'}
+        }
+      });
+      if(error)throw error;
+    } catch(error) {
+      try{sessionStorage.removeItem('forecastraWorkspaceReturnPage');}catch{}
+      statusToast('Google sign-in could not start. Check that Google is enabled in Supabase Auth: '+(error?.message||'Unknown error'),true);
+    }
+  }
+  async function signOutOwnerPreview() {
+    if(!state.supabase){statusToast('The sign-in service is unavailable.',true);return;}
+    try {
+      const {error}=await state.supabase.auth.signOut();
+      if(error)throw error;
+      state.ownerPreviewAccess=false;state.ownerPreviewAuthEmail=null;state.ownerPreviewAuthStatus='signed_out';
+      statusToast('Signed out. The paid-plan preview remains available.');
+      renderPage();
+    } catch(error) {
+      statusToast('Could not sign out: '+(error?.message||'Unknown error'),true);
+    }
+  }
+  function ownerPreviewGoogleSignInButton(label='Continue with Google') {
+    const disabled=!state.supabase||state.ownerPreviewAuthLoading;
+    return '<button class="primary-btn" type="button" id="ownerPreviewGoogleSignIn" '+(disabled?'disabled':'')+'>'+escapeHTML(label)+'</button>';
+  }
+  function ownerPreviewStatusPanel() {
+    let detail='',action='';
+    if(state.ownerPreviewAccess){
+      detail='<strong>Owner preview is active.</strong><p>Both Student Plus and College Workspace are free for this verified Google account.</p>';
+      action='<span class="owner-preview-approved">OWNER PREVIEW ACTIVE</span><button class="secondary-btn" type="button" id="ownerPreviewGoogleSignOut">Sign out</button>';
+    } else if(state.ownerPreviewAuthLoading){
+      detail='<strong>Checking account access…</strong><p>The workspace opens only after Supabase verifies the Google account.</p>';
+      action='<span class="workspace-status">CHECKING</span>';
+    } else if(state.ownerPreviewAuthStatus==='paid_required'){
+      detail='<strong>This Google account is not on the free preview list.</strong><p>Student Plus or College access is reserved for paid subscriptions for other accounts. Checkout is not active in this product preview.</p>';
+      action=ownerPreviewGoogleSignInButton('Choose another Google account')+'<button class="secondary-btn" type="button" id="ownerPreviewGoogleSignOut">Sign out</button>';
+    } else if(state.ownerPreviewAuthStatus==='unavailable'){
+      detail='<strong>Google sign-in setup is still required.</strong><p>Enable the Google provider in Supabase Auth before the owner preview can be used.</p>';
+      action='<span class="workspace-status">SETUP REQUIRED</span>';
+    } else if(state.ownerPreviewAuthStatus==='error'){
+      detail='<strong>Access could not be verified.</strong><p>Reload the page and try again. A verification error never grants free workspace access.</p>';
+      action=ownerPreviewGoogleSignInButton('Retry Google sign-in');
+    } else {
+      detail='<strong>Free access is restricted to the approved owner Google account.</strong><p>Sign in with Google to verify the account. Other accounts need the paid Student Plus or College plan.</p>';
+      action=ownerPreviewGoogleSignInButton();
+    }
+    return '<section class="content-card owner-preview-status-card"><div class="owner-preview-status-copy"><div class="eyebrow">OWNER PREVIEW · ACCOUNT ACCESS</div>'+detail+
+      (state.ownerPreviewAuthEmail?'<p class="owner-preview-account">Signed in as: '+escapeHTML(state.ownerPreviewAuthEmail)+'</p>':'')+
+      (state.ownerPreviewAuthError&&state.ownerPreviewAuthStatus==='error'?'<p class="owner-preview-error">'+escapeHTML(state.ownerPreviewAuthError)+'</p>':'')+
+      '</div><div class="owner-preview-status-actions">'+action+'</div></section>';
+  }
+  function ownerPreviewSessionBar(planLabel) {
+    return '<div class="owner-preview-session-bar"><div><span class="owner-preview-approved">FREE OWNER PREVIEW</span><strong>'+escapeHTML(planLabel)+'</strong><span>'+escapeHTML(state.ownerPreviewAuthEmail||'Verified owner account')+'</span></div><button class="secondary-btn" type="button" id="ownerPreviewGoogleSignOut">Sign out</button></div>';
+  }
+  function workspaceAccessGatePage(planType) {
+    const student=planType==='student',title=student?'Student Plus workspace':'College research workspace';
+    const subtitle=student?'Saved student projects, evidence comparisons and research reports.':'Department projects, student submissions and teacher review.';
+    let status='';
+    if(state.ownerPreviewAuthLoading)status='<div class="info-strip">Checking Google account access…</div>';
+    else if(state.ownerPreviewAuthStatus==='paid_required')status='<div class="info-strip warning-strip"><strong>This account needs a paid plan.</strong><br>The free preview is reserved for one approved Google account. Student Plus and College paid checkout are not active yet.</div>';
+    else if(state.ownerPreviewAuthStatus==='unavailable')status='<div class="info-strip warning-strip"><strong>Google sign-in setup required.</strong><br>The Supabase Google provider and redirect URL must be enabled before the owner account can enter this workspace.</div>';
+    else if(state.ownerPreviewAuthStatus==='error')status='<div class="info-strip warning-strip"><strong>Access verification failed.</strong><br>No workspace access has been granted. '+escapeHTML(state.ownerPreviewAuthError||'Please reload and retry.')+'</div>';
+    else status='<div class="info-strip">Sign in with Google. The server checks the account against the private owner-preview allowlist.</div>';
+    const signInLabel=state.ownerPreviewAuthEmail?'Choose another Google account':'Continue with Google';
+    return pageHeading(title,subtitle)+
+      '<div class="workspace-notice"><strong>PAID FEATURE · OWNER PREVIEW ACCESS</strong><p>Only the approved Google account can use both workspaces for free. Other accounts require a paid subscription. Payment checkout is not active in this preview.</p></div>'+
+      '<section class="owner-preview-gate content-card"><div class="owner-preview-gate-icon">⌑</div><div class="eyebrow">ACCOUNT VERIFICATION REQUIRED</div><h2>Unlock the owner preview</h2><p>FORECASTRA checks the signed-in Google identity with Supabase. Typing an email address is not enough to unlock access.</p>'+status+
+      '<div class="report-actions">'+ownerPreviewGoogleSignInButton(signInLabel)+'<button class="secondary-btn" type="button" data-go="Plans & Access">View plans</button>'+
+      (state.ownerPreviewAuthEmail?'<button class="secondary-btn" type="button" id="ownerPreviewGoogleSignOut">Sign out</button>':'')+'</div></section>';
+  }
+
   async function ensureSupabaseResearchConversation() {
     if (!state.supabase || !state.researchOwnerToken) return null;
     if (state.supabaseConversationId) return {id:state.supabaseConversationId,ownerToken:state.researchOwnerToken};
@@ -3892,8 +4029,10 @@ ${weatherInsightsMarkup('overview')}
     output.innerHTML=projects.length?projects.map(researchProjectCard).join(''):'<div class="workspace-empty"><strong>No saved research projects yet</strong><p>Create a project above. Capture the selected location, available weather context and uploaded dataset summary.</p></div>';
   }
   function researchProjectsPage() {
+    if(!state.ownerPreviewAccess)return workspaceAccessGatePage('student');
     const projects=getStudentResearchProjects(),editing=!!state.editingStudentResearchProject;
     return pageHeading('Student Research Workspace','Build investigations, save evidence snapshots and create source-aware reports','<button class="secondary-btn" type="button" data-go="Plans & Access">Plans & Access</button>')+
+      ownerPreviewSessionBar('Student Plus')+
       '<div class="workspace-notice"><strong>STUDENT PLUS · BETA WORKSPACE</strong><p>These project tools are available to test without payment. Projects are saved only in this browser on this device. Export JSON to back up or transfer a project. Do not store private personal information.</p></div>'+
       '<div class="workspace-layout"><section class="content-card workspace-form-card"><div class="eyebrow">RESEARCH BUILDER</div><h2 id="studentProjectFormTitle">Create a research project</h2><p class="muted">Record the question, topic and findings. Attach the data context currently loaded in FORECASTRA.</p>'+
       '<form id="studentProjectForm" class="workspace-form"><label>Project title<input id="studentProjectTitle" maxlength="120" required placeholder="e.g. Rainfall and urban waterlogging study"></label>'+
@@ -3999,9 +4138,11 @@ ${weatherInsightsMarkup('overview')}
       '<div class="workspace-project-actions"><button class="secondary-btn" type="button" data-college-save-note="'+escapeHTML(project.id)+'">Save review</button><button class="secondary-btn" type="button" data-college-export-project="'+escapeHTML(project.id)+'">Export project</button><button class="secondary-btn" type="button" data-college-report="'+escapeHTML(project.id)+'">Report</button><button class="secondary-btn danger-btn" type="button" data-college-delete="'+escapeHTML(project.id)+'">Remove</button></div></article>';
   }
   function collegeWorkspacePage() {
+    if(!state.ownerPreviewAccess)return workspaceAccessGatePage('college');
     const workspace=getCollegeWorkspace(),projects=workspace.projects,submitted=projects.filter(item=>item.source==='student submission').length;
     const active=projects.filter(item=>['Planning','Submitted','Reviewing','Revision requested'].includes(item.reviewStatus)).length,completed=projects.filter(item=>['Approved','Completed'].includes(item.reviewStatus)).length,teams=new Set(projects.map(item=>item.team).filter(Boolean)).size;
     return pageHeading('College Research Workspace','Organise department projects, import student submissions and review progress','<button class="secondary-btn" type="button" data-go="Plans & Access">Plans & Access</button>')+
+      ownerPreviewSessionBar('College / Department')+
       '<div class="workspace-notice"><strong>COLLEGE PLAN · BETA WORKSPACE</strong><p>This is a working local prototype. Data stays in this browser. Teachers can import student project JSON files and export a department backup for manual transfer. It is not yet a live multi-user portal or shared cloud workspace. Use team labels rather than student personal details.</p></div>'+
       '<section class="content-card"><div class="eyebrow">INSTITUTION PROFILE</div><h2>Department setup</h2><p class="muted">Set the name displayed on this device workspace reports.</p><form id="collegeProfileForm" class="workspace-inline-form"><label>Institution<input id="collegeInstitution" maxlength="140" value="'+escapeHTML(workspace.institution)+'" placeholder="School or college name"></label><label>Department<input id="collegeDepartment" maxlength="120" value="'+escapeHTML(workspace.department)+'" placeholder="Department / research centre"></label><label>Academic term<input id="collegeTerm" maxlength="80" value="'+escapeHTML(workspace.term)+'" placeholder="e.g. 2026–27"></label><button class="primary-btn" type="submit">Save profile</button></form></section>'+
       '<div class="workspace-metric-grid"><div class="workspace-metric"><span>PROJECTS</span><strong>'+projects.length+'</strong></div><div class="workspace-metric"><span>STUDENT SUBMISSIONS</span><strong>'+submitted+'</strong></div><div class="workspace-metric"><span>ACTIVE / IN REVIEW</span><strong>'+active+'</strong></div><div class="workspace-metric"><span>APPROVED / COMPLETED</span><strong>'+completed+'</strong></div><div class="workspace-metric"><span>TEAMS</span><strong>'+teams+'</strong></div></div>'+
@@ -4107,7 +4248,7 @@ ${weatherInsightsMarkup('overview')}
     const translations = {
       en: {
         title:'Plans & Access', subtitle:'Keep essential public weather and safety information open. Add deeper research capability for students and institutions.',
-        preview:'PREVIEW ONLY', previewText:'Student and College workspace tools are now available in a no-payment beta preview. Subscription checkout, renewals and paid access controls are not active. Do not send money or enter payment details on this page.',
+        preview:'PREVIEW ONLY', previewText:'The public FORECASTRA dashboard remains open. Free access to Student Plus and College Workspace is restricted to one approved Google account; all other accounts require a paid plan. Checkout is not active in this product preview.',
         current:'CURRENTLY ACTIVE', freeTitle:'Free Public Access', freePrice:'₹0 · always free', freeDesc:'The public FORECASTRA workspace remains open without login or signup.',
         freeFeatures:['Core weather and forecast information','Public hazard dashboards and available environmental datasets','Basic Research AI and Data Laboratory access as currently provided','Official warning links and essential safety information'],
         studentTag:'INDIVIDUAL STUDENTS', studentTitle:'Student Plus', studentPrice:'₹499 / year · proposed', studentDesc:'A working research workspace for independent study, project evidence and printable reports.',
@@ -4118,13 +4259,13 @@ ${weatherInsightsMarkup('overview')}
         collegeAction:'Copy college enquiry', collegeOpen:'Open College Workspace',
         campusTag:'LARGER INSTITUTIONS', campusTitle:'Campus / Enterprise', campusPrice:'Custom proposal', campusDesc:'For universities and multi-department research groups.',
         campusFeatures:['Department-specific research environments','Custom dashboards and approved data integrations','API access with documented usage limits','Cross-department collaboration and onboarding'],
-        noteTitle:'Important before launch', note:'The Student and College workspaces are beta tools stored only in this browser. JSON export and import provide manual transfer, not live cloud collaboration or verified institution identity. Proposed prices are not active offers. Secure paid entitlements and payment processing are not enabled yet.',
+        noteTitle:'Important before launch', note:'Free workspace access is reserved for the single approved Google account. Other accounts must use a paid plan when checkout launches. The workspaces remain local beta tools on this device; JSON transfer is manual, not live cloud collaboration. Prices are proposals and payment processing is not enabled yet.',
         safetyTitle:'Public safety stays free', safety:'Official warning links, essential hazard information and public safety guidance will never be hidden behind a subscription.',
         statusTitle:'Your current access', status:'Free Public Access · no account required', statusNote:'No subscription is active on this preview, and no payment is being collected.'
       },
       ta: {
         title:'திட்டங்கள் மற்றும் அணுகல்', subtitle:'அத்தியாவசிய வானிலை மற்றும் பாதுகாப்புத் தகவல்கள் அனைவருக்கும் இலவசமாகக் கிடைக்கும். மாணவர்கள் மற்றும் கல்வி நிறுவனங்களுக்கு கூடுதல் ஆய்வு வசதிகள் திட்டமிடப்படுகின்றன.',
-        preview:'முன்னோட்டம் மட்டும்', previewText:'மாணவர் மற்றும் கல்லூரி பணியிட வசதிகள் கட்டணம் இல்லாத பீட்டா முன்னோட்டமாகக் கிடைக்கின்றன. சந்தா கட்டணம், புதுப்பித்தல் மற்றும் கட்டண அணுகல் கட்டுப்பாடுகள் இன்னும் செயல்பாட்டில் இல்லை. இந்தப் பக்கத்தில் பணம் செலுத்த வேண்டாம்.',
+        preview:'முன்னோட்டம் மட்டும்', previewText:'பொது FORECASTRA டாஷ்போர்டு அனைவருக்கும் திறந்திருக்கும். Student Plus மற்றும் College Workspace இலவச அணுகல் அங்கீகரிக்கப்பட்ட ஒரே Google கணக்கிற்கு மட்டுமே. மற்ற கணக்குகளுக்கு கட்டணத் திட்டம் தேவை. கட்டண வசதி இன்னும் செயல்பாட்டில் இல்லை.',
         current:'தற்போது கிடைக்கிறது', freeTitle:'பொது இலவச அணுகல்', freePrice:'₹0 · எப்போதும் இலவசம்', freeDesc:'FORECASTRA பொதுத் தளத்தை உள்நுழைவு அல்லது பதிவு இல்லாமல் பயன்படுத்தலாம்.',
         freeFeatures:['அடிப்படை வானிலை மற்றும் முன்னறிவிப்பு தகவல்கள்','பொது பேரிடர் கண்காணிப்பு மற்றும் கிடைக்கும் சுற்றுச்சூழல் தரவுகள்','தற்போது வழங்கப்படும் அடிப்படை Research AI மற்றும் Data Laboratory வசதிகள்','அதிகாரப்பூர்வ எச்சரிக்கை இணைப்புகள் மற்றும் அத்தியாவசிய பாதுகாப்புத் தகவல்கள்'],
         studentTag:'தனிப்பட்ட மாணவர்கள்', studentTitle:'Student Plus', studentPrice:'₹499 / ஆண்டு · முன்மொழிவு', studentDesc:'தனிப்பட்ட ஆய்வுகள், திட்ட ஆதாரங்கள் மற்றும் அச்சிடக்கூடிய அறிக்கைகளுக்கான ஆய்வுப் பணியிடம்.',
@@ -4135,13 +4276,13 @@ ${weatherInsightsMarkup('overview')}
         collegeAction:'கல்லூரி விசாரணை உரையை நகலெடு', collegeOpen:'கல்லூரி பணியிடத்தைத் திற',
         campusTag:'பெரிய கல்வி நிறுவனங்கள்', campusTitle:'Campus / Enterprise', campusPrice:'தனிப்பயன் முன்மொழிவு', campusDesc:'பல துறைகள் அல்லது பல்கலைக்கழக ஆய்வுக் குழுக்களுக்காக.',
         campusFeatures:['துறைக்கேற்ற ஆய்வு சூழல்கள்','தனிப்பயன் டாஷ்போர்டுகள் மற்றும் அனுமதிக்கப்பட்ட தரவு இணைப்புகள்','வரையறுக்கப்பட்ட பயன்பாட்டு அளவுகளுடன் API அணுகல்','துறைகளுக்கு இடையிலான ஒத்துழைப்பு மற்றும் தொடக்கப் பயிற்சி'],
-        noteTitle:'தொடங்குவதற்கு முன் முக்கிய குறிப்பு', note:'மாணவர் மற்றும் கல்லூரி பணியிடங்கள் இந்த உலாவியில் மட்டும் சேமிக்கப்படும் பீட்டா வசதிகள். JSON ஏற்றுமதி மற்றும் இறக்குமதி கைமுறை கோப்பு பரிமாற்றத்திற்கானது; நேரடி மேக ஒத்திசைவு அல்லது நிறுவன அடையாளச் சரிபார்ப்பு அல்ல. முன்மொழியப்பட்ட விலைகள் செயல்பாட்டில் இல்லை. பாதுகாப்பான கட்டண மற்றும் சந்தா அனுமதி அமைப்புகள் இன்னும் செயல்படுத்தப்படவில்லை.',
+        noteTitle:'தொடங்குவதற்கு முன் முக்கிய குறிப்பு', note:'பணியிடங்களுக்கான இலவச அணுகல் அங்கீகரிக்கப்பட்ட ஒரே Google கணக்கிற்கு மட்டும். பிற கணக்குகள் கட்டணத் திட்டத்தைப் பயன்படுத்த வேண்டும்; கட்டண வசதி தொடங்கிய பிறகே வாங்க முடியும். இந்த பீட்டா கருவிகள் இந்த சாதனத்தில் உள்ளூராகச் சேமிக்கப்படும்; JSON கோப்பு பரிமாற்றம் நேரடி மேக ஒத்திசைவு அல்ல.',
         safetyTitle:'பொது பாதுகாப்புத் தகவல்கள் எப்போதும் இலவசம்', safety:'அதிகாரப்பூர்வ எச்சரிக்கை இணைப்புகள், அத்தியாவசிய பேரிடர் தகவல்கள் மற்றும் பாதுகாப்பு வழிகாட்டுதல்கள் சந்தா கட்டணத்திற்குள் மறைக்கப்படமாட்டாது.',
         statusTitle:'உங்கள் தற்போதைய அணுகல்', status:'பொது இலவச அணுகல் · கணக்கு தேவையில்லை', statusNote:'இந்த முன்னோட்டத்தில் எந்தச் சந்தாவும் செயல்பாட்டில் இல்லை; கட்டணம் வசூலிக்கப்படவில்லை.'
       },
       hi: {
         title:'योजनाएँ और पहुँच', subtitle:'ज़रूरी सार्वजनिक मौसम और सुरक्षा जानकारी सभी के लिए खुली रहेगी। विद्यार्थियों और संस्थानों के लिए उन्नत शोध सुविधाएँ प्रस्तावित हैं।',
-        preview:'केवल पूर्वावलोकन', previewText:'Student और College वर्कस्पेस बिना भुगतान वाले बीटा पूर्वावलोकन में उपलब्ध हैं। सदस्यता भुगतान, नवीनीकरण और सशुल्क पहुँच नियंत्रण अभी सक्रिय नहीं हैं। इस पृष्ठ पर भुगतान न करें।',
+        preview:'केवल पूर्वावलोकन', previewText:'सार्वजनिक FORECASTRA डैशबोर्ड सभी के लिए खुला है। Student Plus और College Workspace का निःशुल्क उपयोग केवल एक स्वीकृत Google खाते के लिए है; अन्य खातों को सशुल्क योजना चाहिए। भुगतान अभी सक्रिय नहीं है।',
         current:'अभी उपलब्ध', freeTitle:'निःशुल्क सार्वजनिक पहुँच', freePrice:'₹0 · हमेशा निःशुल्क', freeDesc:'FORECASTRA का सार्वजनिक कार्यक्षेत्र बिना लॉगिन या साइनअप के खुला रहेगा।',
         freeFeatures:['मूल मौसम और पूर्वानुमान की जानकारी','सार्वजनिक आपदा डैशबोर्ड और उपलब्ध पर्यावरणीय डेटासेट','वर्तमान में उपलब्ध मूल Research AI और Data Laboratory सुविधाएँ','आधिकारिक चेतावनी लिंक और आवश्यक सुरक्षा जानकारी'],
         studentTag:'व्यक्तिगत विद्यार्थी', studentTitle:'Student Plus', studentPrice:'₹499 / वर्ष · प्रस्तावित', studentDesc:'स्वतंत्र शोध, प्रोजेक्ट साक्ष्य और प्रिंट करने योग्य रिपोर्ट के लिए कार्यशील शोध वर्कस्पेस।',
@@ -4152,7 +4293,7 @@ ${weatherInsightsMarkup('overview')}
         collegeAction:'कॉलेज पूछताछ संदेश कॉपी करें', collegeOpen:'College Workspace खोलें',
         campusTag:'बड़े संस्थान', campusTitle:'Campus / Enterprise', campusPrice:'कस्टम प्रस्ताव', campusDesc:'विश्वविद्यालयों और कई विभागों वाले शोध समूहों के लिए।',
         campusFeatures:['विभाग-विशिष्ट शोध वातावरण','कस्टम डैशबोर्ड और स्वीकृत डेटा एकीकरण','निर्धारित उपयोग सीमा के साथ API पहुँच','विभागों के बीच सहयोग और प्रशिक्षण'],
-        noteTitle:'शुरू करने से पहले महत्वपूर्ण जानकारी', note:'Student और College वर्कस्पेस इस ब्राउज़र में ही सहेजे जाने वाले बीटा टूल हैं। JSON आयात और निर्यात मैन्युअल फ़ाइल ट्रांसफर देता है, लाइव क्लाउड सहयोग या संस्थान पहचान सत्यापन नहीं। प्रस्तावित कीमतें सक्रिय नहीं हैं; सुरक्षित भुगतान और सदस्यता पहुँच अभी सक्षम नहीं है।',
+        noteTitle:'शुरू करने से पहले महत्वपूर्ण जानकारी', note:'वर्कस्पेस का निःशुल्क उपयोग केवल स्वीकृत Google खाते के लिए है। अन्य खातों को सशुल्क योजना की आवश्यकता होगी; खरीद भुगतान सुविधा शुरू होने के बाद ही संभव होगी। ये बीटा टूल इस डिवाइस पर स्थानीय रूप से सहेजे जाते हैं; JSON फ़ाइल ट्रांसफर लाइव क्लाउड सहयोग नहीं है।',
         safetyTitle:'सार्वजनिक सुरक्षा हमेशा निःशुल्क', safety:'आधिकारिक चेतावनी लिंक, ज़रूरी आपदा जानकारी और सुरक्षा मार्गदर्शन को कभी सदस्यता के पीछे नहीं रखा जाएगा।',
         statusTitle:'आपकी वर्तमान पहुँच', status:'निःशुल्क सार्वजनिक पहुँच · खाते की आवश्यकता नहीं', statusNote:'इस पूर्वावलोकन में कोई सदस्यता सक्रिय नहीं है और कोई भुगतान एकत्र नहीं किया जा रहा है।'
       }
@@ -4162,6 +4303,7 @@ ${weatherInsightsMarkup('overview')}
     return pageHeading(t.title,t.subtitle)+
       '<section class="plans-page">'+
         '<div class="plans-preview-banner"><span class="plans-preview-chip">'+t.preview+'</span><p>'+t.previewText+'</p></div>'+
+        ownerPreviewStatusPanel()+
         '<div class="plans-current-card"><div><span class="plans-eyebrow">'+t.current+'</span><h2>'+t.freeTitle+'</h2><p>'+t.freeDesc+'</p><ul>'+list(t.freeFeatures)+'</ul></div><div class="plans-current-price">'+t.freePrice+'</div></div>'+
         '<div class="plans-tier-grid">'+
           '<article class="plans-tier-card plans-student-card"><div class="plans-eyebrow">'+t.studentTag+'</div><h2>'+t.studentTitle+'</h2><div class="plans-price">'+t.studentPrice+'</div><p>'+t.studentDesc+'</p><ul>'+list(t.studentFeatures)+'</ul><div class="plans-card-actions"><button class="primary-btn" type="button" data-open-workspace="student">'+t.studentOpen+'</button><button class="secondary-btn" type="button" data-plan-copy="student">'+t.studentAction+'</button></div></article>'+
@@ -7119,9 +7261,11 @@ ${weatherInsightsMarkup('overview')}
       $('importSoilGridsSamples')?.addEventListener('click',importSoilGridsSamples);
       loadDatasetRegistry();
     }
-    if(state.page==='Research Projects')bindStudentResearchWorkspaceEvents();
-    if(state.page==='College Workspace')bindCollegeWorkspaceEvents();
+    if(state.page==='Research Projects'&&state.ownerPreviewAccess)bindStudentResearchWorkspaceEvents();
+    if(state.page==='College Workspace'&&state.ownerPreviewAccess)bindCollegeWorkspaceEvents();
     document.querySelectorAll('[data-open-workspace]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.openWorkspace==='college'?'College Workspace':'Research Projects')));
+    $('ownerPreviewGoogleSignIn')?.addEventListener('click',startOwnerPreviewGoogleSignIn);
+    $('ownerPreviewGoogleSignOut')?.addEventListener('click',signOutOwnerPreview);
     document.querySelectorAll('[data-plan-copy]').forEach(button=>button.addEventListener('click',()=>copyPlanRequest(button.dataset.planCopy)));
     $('exportJson')?.addEventListener('click',exportJSONReport);
     $('exportCsv')?.addEventListener('click',exportForecastCSV);
@@ -8574,6 +8718,12 @@ ${weatherReportHtml(d)}
 
   async function init(){
     await loadConfig();
+    await initializeWorkspacePreviewAuth();
+    try{
+      const returnPage=sessionStorage.getItem('forecastraWorkspaceReturnPage');
+      if(state.ownerPreviewAccess&&['Research Projects','College Workspace'].includes(returnPage))state.page=returnPage;
+      sessionStorage.removeItem('forecastraWorkspaceReturnPage');
+    }catch{}
     await startWorkspace();
   }
   init().catch(error=>{console.error(error);statusToast(`FORECASTRA could not finish loading: ${error.message}`,true);renderPage();});
