@@ -47,7 +47,7 @@ assert.match(app, /id="chooseCollegeBackup"/, 'College workspace must expose a r
 assert.match(app, /function bindCollegeWorkspaceEvents\(\)/, 'College workspace actions must be wired');
 assert.match(html, /data-page="Research Projects"/, 'student research workspace must be reachable');
 assert.match(html, /data-page="College Workspace"/, 'college workspace must be reachable');
-assert.match(app, /stored only in this browser on this device/, 'student workspace must disclose local-only storage');
+assert.match(app, /saved only in this browser on this device/, 'student workspace must disclose local-only storage');
 assert.match(app, /not yet a live multi-user portal or shared cloud workspace/, 'college prototype must disclose that it is not cloud collaboration');
 
 const multihazard = read('supabase/functions/forecastra-multihazard/index.ts');
