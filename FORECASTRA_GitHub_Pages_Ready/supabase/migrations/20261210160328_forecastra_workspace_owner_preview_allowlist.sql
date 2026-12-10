@@ -13,7 +13,7 @@ comment on table app_private.forecastra_workspace_preview_allowlist is
 
 alter table app_private.forecastra_workspace_preview_allowlist enable row level security;
 
-revoke all on table app_private.forecastra_workspace_preview_allowlist from anon, authenticated;
+revoke all on table app_private.forecastra_workspace_preview_allowlist from public, anon, authenticated;
 grant usage on schema app_private to authenticated;
 grant select on table app_private.forecastra_workspace_preview_allowlist to authenticated;
 
