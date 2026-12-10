@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.147/Build/Cesium/Widgets/widgets.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-  <link rel="stylesheet" href="./styles.css?v=20261210-graph-language-v1">
+  <link rel="stylesheet" href="./styles.css?v=20261210-plans-preview-v1">
   <style>
     .weather-insight-panel{margin:14px 0;padding:16px}
     .weather-insight-panel h2{font-size:1.05rem;margin:0 0 8px}
@@ -35,7 +35,7 @@
   <script src="https://cesium.com/downloads/cesiumjs/releases/1.147/Build/Cesium/Cesium.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" defer></script>
   <script src="./config.js?v=20261206-keyless-traffic-v1"></script>
-  <script src="./app.js?v=20261210-graph-language-v1" defer></script>
+  <script src="./app.js?v=20261210-plans-preview-v1" defer></script>
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -96,6 +96,7 @@
         <div class="nav-group"><div class="nav-heading">SYSTEM</div>
           <button class="nav-item" data-page="Notification"><span class="nav-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8.5 9-8.5 9L3.5 12 12 3Z"/><path d="M12 8.5v7M8.5 12h7"/></svg></span><span>Notification</span><span class="nav-count" id="navAlertCount">0</span></button>
           <button class="nav-item" data-page="API Management"><span class="nav-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8V5.5a2.5 2.5 0 1 0-2.5 2.5H8Zm0 0v8m0-8h8m-8 0h8m0 0h2.5A2.5 2.5 0 1 0 16 5.5V8Zm0 0v8m0 0v2.5a2.5 2.5 0 1 0 2.5-2.5H16Zm0 0H8m0 0v2.5A2.5 2.5 0 1 1 5.5 16H8"/></svg></span><span>API Management</span></button>
+          <button class="nav-item" data-page="Plans &amp; Access"><span class="nav-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span>Plans &amp; Access</span></button>
           <button class="nav-item" data-page="Settings"><span class="nav-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2L5.9 12l1.4-2.4L9 10.3a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1-.1 1.9Z"/></svg></span><span>Settings</span></button>
         </div>
       </nav>
