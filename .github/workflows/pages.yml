@@ -35,6 +35,9 @@ jobs:
           grep -q "function collegeWorkspacePage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function compareStudentResearchProjects" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "async function importCollegeStudentProjects" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "async function importCollegeWorkspaceBackup" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "data-college-report" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "id=\"chooseCollegeBackup\"" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "forecastraStudentResearchProjectsV1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "forecastraCollegeWorkspaceV1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "data-page=\"Research Projects\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
