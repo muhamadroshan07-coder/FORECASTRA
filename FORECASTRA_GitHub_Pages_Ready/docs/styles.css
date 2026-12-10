@@ -1788,3 +1788,26 @@ body.simple-navigation .advanced-nav-group{display:none}
 .ai-usage-item strong{color:var(--text);font-size:10px;font-weight:650}
 .ai-usage-reset{color:var(--muted2);font-size:9px;white-space:nowrap}
 @media(max-width:760px){.ai-usage-strip{justify-content:flex-start;padding:8px 13px;gap:6px 12px;font-size:9px}.ai-usage-item,.ai-usage-item strong{font-size:9px}.ai-usage-reset{width:100%;font-size:8px}}
+
+
+/* Single-account owner preview gate for Student Plus and College Workspace */
+.owner-preview-status-card{display:flex;align-items:center;justify-content:space-between;gap:16px;border-color:rgba(62,188,224,.35);background:linear-gradient(115deg,rgba(18,103,132,.11),rgba(34,59,84,.08))}
+.owner-preview-status-copy{min-width:0}
+.owner-preview-status-copy>strong{display:block;margin-top:7px;color:var(--text);font-size:13px}
+.owner-preview-status-copy p{margin:6px 0 0;color:var(--muted);font-size:11px;line-height:1.6}
+.owner-preview-status-copy .owner-preview-account{color:var(--cyan,#43c6e4);overflow-wrap:anywhere}
+.owner-preview-status-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.owner-preview-status-actions button,.owner-preview-status-actions .workspace-status{white-space:nowrap}
+.owner-preview-approved{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid rgba(61,190,149,.32);border-radius:999px;background:rgba(40,146,112,.08);color:#68d8b0;font-size:9px;font-weight:800;letter-spacing:.75px}
+.owner-preview-gate{max-width:760px;margin:18px auto;padding:26px;text-align:center}
+.owner-preview-gate-icon{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 14px;border:1px solid rgba(65,188,224,.35);border-radius:14px;background:rgba(37,133,164,.1);color:var(--cyan,#43c6e4);font-size:25px}
+.owner-preview-gate h2{margin:8px 0;color:var(--text);font-size:21px}
+.owner-preview-gate>p{max-width:560px;margin:8px auto 14px;color:var(--muted);font-size:12px;line-height:1.7}
+.owner-preview-gate .info-strip{max-width:590px;margin:13px auto;text-align:left}
+.owner-preview-gate .report-actions{justify-content:center;margin-top:15px}
+.owner-preview-session-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 14px;padding:11px 14px;border:1px solid rgba(61,190,149,.28);border-radius:11px;background:rgba(40,146,112,.07)}
+.owner-preview-session-bar>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.owner-preview-session-bar strong{color:var(--text);font-size:11px}
+.owner-preview-session-bar>div>span:last-child{color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+.owner-preview-error{color:#e99b9b!important}
+@media(max-width:680px){.owner-preview-status-card{display:block}.owner-preview-status-actions{justify-content:flex-start;margin-top:12px}.owner-preview-gate{padding:19px 14px}.owner-preview-session-bar{align-items:flex-start}.owner-preview-session-bar>div{gap:7px}.owner-preview-session-bar .secondary-btn{flex:0 0 auto}}
