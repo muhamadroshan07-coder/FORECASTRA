@@ -52,31 +52,63 @@ Deno.serve(async (req: Request) => {
   if (!supabaseUrl || !serviceKey) return json({ error: "The secure AI service is missing its database configuration." }, 503);
   // Provider keys are checked independently below. Missing Groq must not block OpenRouter fallback.
 
-  const forwarded = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const client = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  try {
-    const ipHash = await sha256(forwarded);
-    const { data: allowed, error: limitError } = await client.rpc("consume_forecastra_ai_limit", {
-      p_ip_hash: ipHash,
-      p_limit: 12,
-    });
-    if (limitError) return json({ error: "Could not verify AI request limits. Please try again later." }, 503);
-    if (allowed !== true) return json({ error: "FORECASTRA AI usage limit reached for this network. Please try again in an hour." }, 429);
-  } catch {
-    return json({ error: "Could not verify AI request limits. Please try again later." }, 503);
-  }
 
   let body: Record<string, unknown>;
   try {
     const raw = await req.text();
     if (new TextEncoder().encode(raw).length > 48_000) return json({ error: "Request is too large." }, 413);
     body = JSON.parse(raw);
+    if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("Expected a JSON object.");
   } catch {
     return json({ error: "The request body must be valid JSON." }, 400);
   }
 
+  const forwarded = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const browserToken = req.headers.get("x-forecastra-session-token") || "";
+  const safeBrowserToken = /^[a-f0-9]{64}$/i.test(browserToken) ? browserToken.toLowerCase() : "no-browser-token";
+  const usageKeyHash = await sha256(forwarded + "|" + safeBrowserToken);
+
+  if (body.action === "usage") {
+    const { data: usage, error } = await client.rpc("get_forecastra_daily_usage", {
+      p_usage_key_hash: usageKeyHash,
+    });
+    if (error) return json({ error: "Usage status is unavailable right now." }, 503);
+    return json({ usage });
+  }
+
   const question = typeof body.question === "string" ? body.question.trim().slice(0, 12_000) : "";
   if (!question) return json({ error: "Enter a question before sending." }, 400);
+
+  // Retain an hourly network burst safeguard in addition to per-session daily quotas.
+  try {
+    const ipHash = await sha256(forwarded);
+    const { data: allowed, error: limitError } = await client.rpc("consume_forecastra_ai_limit", {
+      p_ip_hash: ipHash,
+      p_limit: 30,
+    });
+    if (limitError) return json({ error: "Could not verify AI request limits. Please try again later." }, 503);
+    if (allowed !== true) return json({ error: "Too many requests from this network. Try again shortly." }, 429);
+  } catch {
+    return json({ error: "Could not verify AI request limits. Please try again later." }, 503);
+  }
+
+  const isAdvancedGraph = body.requestType === "advanced_graph";
+  const { data: dailyUsage, error: dailyLimitError } = await client.rpc("consume_forecastra_daily_usage", {
+    p_usage_key_hash: usageKeyHash,
+    p_is_advanced_graph: isAdvancedGraph,
+  });
+  if (dailyLimitError || !dailyUsage) {
+    return json({ error: "Daily usage could not be checked. Please try again shortly." }, 503);
+  }
+  if (dailyUsage.allowed !== true) {
+    return json({
+      error: "Daily free limit reached.",
+      code: "DAILY_LIMIT_REACHED",
+      reason: dailyUsage.reason,
+      usage: dailyUsage,
+    }, 429);
+  }
   const context = typeof body.context === "string"
     ? body.context.slice(0, 22_000)
     : JSON.stringify(body.context ?? {}).slice(0, 22_000);
@@ -163,6 +195,7 @@ Deno.serve(async (req: Request) => {
           provider: "groq",
           model: groqResult.model,
           fallbackUsed: false,
+          usage: dailyUsage,
         });
       } catch (error) {
         groqFailure = String(error instanceof Error ? error.message : error).slice(0, 650);
@@ -199,23 +232,35 @@ Deno.serve(async (req: Request) => {
         model: openRouterResult.model,
         fallbackUsed: true,
         fallbackReason: groqFailure.slice(0, 220),
+        usage: dailyUsage,
       });
     } catch (error) {
       openRouterFailure = String(error instanceof Error ? error.message : error).slice(0, 650);
     }
   }
 
+  try {
+    const { data: released } = await client.rpc("release_forecastra_daily_usage", {
+      p_usage_key_hash: usageKeyHash,
+      p_is_advanced_graph: isAdvancedGraph,
+    });
+    if (released) Object.assign(dailyUsage, released);
+  } catch (error) {
+    console.error("Could not refund failed AI request quota:", error);
+  }
+
   if (!openRouterApiKey) {
     return json({
-      error: "Groq could not answer this request. OpenRouter fallback is not configured yet. Add OPENROUTER_API_KEY to the Supabase Edge Function secrets, then try again. Groq detail: " + (groqFailure || "not available"),
+      error: "AI is temporarily unavailable. Please try again shortly.",
       provider: "none",
+      usage: dailyUsage,
     }, 503);
   }
 
   return json({
-    error: "Both AI providers failed. Groq: " + (groqFailure || "not available") +
-      " OpenRouter: " + (openRouterFailure || "not available"),
+    error: "AI is temporarily unavailable. Please try again shortly.",
     provider: "none",
+    usage: dailyUsage,
   }, 502);
 
 });
