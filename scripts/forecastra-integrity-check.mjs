@@ -41,6 +41,9 @@ assert.match(app, /function printableResearchProject\(project\)/, 'student works
 assert.match(app, /async function importStudentResearchBackup\(file\)/, 'student workspace must import project backups');
 assert.match(app, /function collegeWorkspacePage\(\)/, 'College workspace must be implemented');
 assert.match(app, /async function importCollegeStudentProjects\(files\)/, 'College workspace must import student project exports');
+assert.match(app, /async function importCollegeWorkspaceBackup\(file\)/, 'College workspace must restore its exported backup');
+assert.match(app, /data-college-report/, 'College workspace must export project reports');
+assert.match(app, /id="chooseCollegeBackup"/, 'College workspace must expose a restore-backup control');
 assert.match(app, /function bindCollegeWorkspaceEvents\(\)/, 'College workspace actions must be wired');
 assert.match(html, /data-page="Research Projects"/, 'student research workspace must be reachable');
 assert.match(html, /data-page="College Workspace"/, 'college workspace must be reachable');
