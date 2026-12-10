@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
+  const STUDENT_PLAN_FEATURE_PAGES = new Set(['Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports']);
   const state = {
     page: 'Overview',
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
@@ -4036,12 +4037,27 @@ ${weatherInsightsMarkup('overview')}
     if($('studentProjectsCount'))$('studentProjectsCount').textContent=String(projects.length)+' saved';
     output.innerHTML=projects.length?projects.map(researchProjectCard).join(''):'<div class="workspace-empty"><strong>No saved research projects yet</strong><p>Create a project above. Capture the selected location, available weather context and uploaded dataset summary.</p></div>';
   }
+  function studentPlanToolsMarkup() {
+    const tools=[
+      {title:'Multi-Hazard Analysis',page:'Multi-Hazard Interaction',summary:'Bring weather, terrain, river and infrastructure evidence together, and review what is available or still missing.'},
+      {title:'Forecast Validation',page:'Forecast Validation Centre',summary:'Review matched forecast-versus-observation metrics. Flood-model scores require independent, location-matched event evidence.'},
+      {title:'Infrastructure',page:'Infrastructure Intelligence',summary:'Explore mapped roads, bridges, waterways and imported drainage context around the selected location.'},
+      {title:'Digital Twin',page:'Environmental Digital Twin',summary:'View nearby roads, bridges, waterways and water bodies in a 2D spatial prototype.'},
+      {title:'What-If Scenarios',page:'What-If Scenario Lab',summary:'Adjust rainfall and catchment assumptions to test an illustrative runoff estimate.'},
+      {title:'Interactive Timeline',page:'Interactive Timeline',summary:'Explore the stored Chennai reference-point daily weather record as monthly time series.'},
+      {title:'Scientific Reports',page:'Scientific Reports',summary:'Create dated evidence reports with source, method, missing-data and validation notes.'}
+    ];
+    return '<section class="content-card student-plan-tools-wrap"><div class="section-heading"><div><div class="eyebrow">STUDENT PLAN INCLUDES</div><h2>Advanced research tools</h2><p class="muted">Open the specialist analysis modules included in Student Plus.</p></div><span class="status-pill">7 tools</span></div><div class="student-plan-tools">'+
+      tools.map((tool,index)=>'<article class="student-tool-card"><div class="eyebrow">TOOL '+String(index+1).padStart(2,'0')+'</div><h3>'+escapeHTML(tool.title)+'</h3><p>'+escapeHTML(tool.summary)+'</p><button class="secondary-btn" type="button" data-go="'+escapeHTML(tool.page)+'">Open tool</button></article>').join('')+
+      '</div></section>';
+  }
   function researchProjectsPage() {
     if(!state.ownerPreviewAccess)return workspaceAccessGatePage('student');
     const projects=getStudentResearchProjects(),editing=!!state.editingStudentResearchProject;
     return pageHeading('Student Research Workspace','Build investigations, save evidence snapshots and create source-aware reports','<button class="secondary-btn" type="button" data-go="Plans & Access">Plans & Access</button>')+
       ownerPreviewSessionBar('Student Plus')+
       '<div class="workspace-notice"><strong>STUDENT PLUS · BETA WORKSPACE</strong><p>This beta is free only for the approved owner Google account. Projects are saved only in this browser on this device. Export JSON to back up or transfer a project. Do not store private personal information.</p></div>'+
+      studentPlanToolsMarkup()+
       '<div class="workspace-layout"><section class="content-card workspace-form-card"><div class="eyebrow">RESEARCH BUILDER</div><h2 id="studentProjectFormTitle">Create a research project</h2><p class="muted">Record the question, topic and findings. Attach the data context currently loaded in FORECASTRA.</p>'+
       '<form id="studentProjectForm" class="workspace-form"><label>Project title<input id="studentProjectTitle" maxlength="120" required placeholder="e.g. Rainfall and urban waterlogging study"></label>'+
       '<label>Research topic<select id="studentProjectTopic"><option>Weather & Climate</option><option>Rainfall & Floods</option><option>Drainage & Infrastructure</option><option>Cyclones & Coastal Hazards</option><option>Soil & Landslides</option><option>Climate Trends</option><option>Environmental Data Science</option><option>Other</option></select></label>'+
@@ -6534,6 +6550,7 @@ ${weatherInsightsMarkup('overview')}
     calculateRainScenario();
   }
   function renderPage() {
+    if(!state.ownerPreviewAccess&&STUDENT_PLAN_FEATURE_PAGES.has(state.page))state.page='Research Projects';
     if (state.thermalMap) { state.thermalMap.remove(); state.thermalMap = null; state.thermalOverlay = null; state.thermalBaseLayer = null; state.thermalStreetLayer = null; state.thermalLocationMarker = null; state.thermalLayerControl = null; state.thermalAuxiliaryLayers = {}; state.vegetationOverlay = null; state.thermalRequestToken = (state.thermalRequestToken || 0) + 1; }
     if(state.trafficIndiaMap){try{state.trafficIndiaMap.remove();}catch(_){}state.trafficIndiaMap=null;state.trafficIndiaLayers=null;}
     (state.intelMaps || []).forEach(map => { try { map.remove(); } catch (_) {} }); state.intelMaps=[]; state.radarOverlay=null;
@@ -7365,7 +7382,7 @@ ${weatherInsightsMarkup('overview')}
     document.querySelector('[data-start-talk]')?.addEventListener('click',toggleTalkMode);
   }
   function navigate(page) {
-    if (!['Overview','Waterlogging & Stagnant Water','Traffic Impact','Global Intelligence','Event Intelligence','Weather Radar','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','River Intelligence','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports','3D Earth','Weather','Rainfall','Flood Intelligence','Cyclone Tracking','Ocean & Tsunami','Thermal Satellite','Climate Analytics','Disaster Monitoring','Historical Explorer','Research AI','Data Laboratory','Reports','Plans & Access','Notification','API Management','Settings'].includes(page)) return;
+    if (!['Overview','Waterlogging & Stagnant Water','Traffic Impact','Global Intelligence','Event Intelligence','Weather Radar','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','River Intelligence','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports','3D Earth','Weather','Rainfall','Flood Intelligence','Cyclone Tracking','Ocean & Tsunami','Thermal Satellite','Climate Analytics','Disaster Monitoring','Historical Explorer','Research AI','Research Projects','College Workspace','Data Laboratory','Reports','Plans & Access','Notification','API Management','Settings'].includes(page)) return;
     state.page=page; renderPage();
     $('sidebar').classList.remove('open'); $('mobileScrim').classList.remove('show');
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
