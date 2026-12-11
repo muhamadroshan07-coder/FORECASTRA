@@ -848,14 +848,21 @@
       const {error}=await state.supabase.auth.signInWithOAuth({
         provider:'google',
         options:{
-          redirectTo:window.location.origin+window.location.pathname,
+          // Normalize GitHub Pages paths (including accidental duplicate slashes)
+          // so the OAuth callback always returns to the canonical app URL.
+          redirectTo:new URL(window.location.pathname.replace(/\\/{2,}/g,'/'),window.location.origin).href,
           queryParams:{prompt:'select_account'}
         }
       });
       if(error)throw error;
     } catch(error) {
       try{sessionStorage.removeItem('forecastraWorkspaceReturnPage');}catch{}
-      statusToast('Google sign-in could not start. Check that Google is enabled in Supabase Auth: '+(error?.message||'Unknown error'),true);
+      const authError=String(error?.message||error||'Unknown error');
+      if(/unsupported provider|provider is not enabled/i.test(authError)){
+        statusToast('Google sign-in is disabled in Supabase. Enable Authentication → Providers → Google and add the Google OAuth Client ID and Client Secret.',true);
+      }else{
+        statusToast('Google sign-in could not start: '+authError,true);
+      }
     }
   }
   async function signOutOwnerPreview() {
