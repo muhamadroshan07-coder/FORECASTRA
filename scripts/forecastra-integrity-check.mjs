@@ -20,6 +20,7 @@ assert.match(app, /overview-forecast-section/, 'Overview must retain the seven-d
 assert.doesNotMatch(app, /overview-evidence-grid/, 'Overview must keep the earlier uncluttered layout');
 assert.match(app, /function weatherInsightsMarkup/, 'Overview, Weather and Rainfall must have a defined forecast-insights renderer');
 assert.match(app, /weather-insights-grid/, 'forecast insights must render a responsive plain-language summary grid');
+assert.match(app, /if\(id==='overviewWindChart'\)\{[\s\S]*?return;[\s\S]*?\}/, 'the compact Overview wind sparkline must not inject a long explanation panel into the weather hero');
 assert.match(app, /collectInterconnectedResearchEvidence/, 'Research AI must collect relevant module evidence');
 assert.match(app, /interconnectedModuleEvidence/, 'Research AI context must include cross-module evidence');
 assert.match(app, /nearbyRiverEvidence/, 'river evidence must be retrievable for relevant questions');
@@ -33,7 +34,7 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261211-weather-insights-v1/, 'dashboard assets must use the Student Plan tools cache key');
+assert.match(html, /20261211-overview-compact-v2/, 'dashboard assets must use the Student Plan tools cache key');
 assert.match(app, /function plansPage\(\)/, 'subscription plans page must exist');
 assert.match(app, /'Plans & Access': plansPage/, 'subscription plans page must be registered for routing');
 assert.match(app, /₹499 \/ year · proposed/, 'student pricing must remain explicitly provisional');
