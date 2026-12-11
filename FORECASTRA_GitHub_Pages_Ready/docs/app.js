@@ -9,7 +9,6 @@
     config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, weatherCacheUsed: false, weatherSources: null, weatherSourcesFetchedAt: null, weatherSourcesError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
     viewer: null, globeHandler: null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
     trafficLastResult: null,
-    overviewEvidenceRequestToken:0,
     trafficContext:null,trafficHistory:null,trafficContextLoading:false,trafficContextLocationKey:null,trafficContextError:null,trafficHistoryError:null,trafficFetchedAt:null,trafficRouteResult:null,
     trafficIndiaMap:null,trafficIndiaLayers:null,trafficIndiaCityData:[],trafficIndiaCityDataFetchedAt:null,trafficLocationDetails:null,
     notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
@@ -1935,155 +1934,6 @@ function renderNoaaRawReportCharts(station) {
     else shape = cloud;
     return `<svg class="weather-symbol" width="${size}" height="${size}" viewBox="0 0 24 24" role="img" aria-label="${escapeHTML(weatherDescription(value))}" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
   }
-  async function loadOverviewEvidence(){
-    const alertsValue=$('overviewAlertsValue'),alertsMeta=$('overviewAlertsMeta'),alertsList=$('overviewAlertsList');
-    const riverValue=$('overviewRiverValue'),riverMeta=$('overviewRiverMeta');
-    if(!alertsValue||!riverValue)return;
-    const requestToken=++state.overviewEvidenceRequestToken;
-    const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
-    const locationName=String(state.location?.name||'Selected location');
-    alertsValue.textContent='Checking official alert records…';
-    riverValue.textContent='Searching nearby river stations…';
-    if(!state.supabase||!Number.isFinite(lat)||!Number.isFinite(lon)){
-      alertsValue.textContent='No data';alertsMeta.textContent='Supabase or selected coordinates are unavailable.';
-      riverValue.textContent='No data';riverMeta.textContent='Supabase or selected coordinates are unavailable.';return;
-    }
-    const rainValue=$('overviewRainValue'),rainMeta=$('overviewRainMeta');
-    const hourly=state.weather?.hourly;
-    const hourlyIndex=currentHourlyIndex(state.weather);
-    const rainSeries=Array.isArray(hourly?.precipitation)?hourly.precipitation:[];
-    const nextHours=rainSeries.slice(hourlyIndex,hourlyIndex+24);
-    const validRain=nextHours.filter(value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value)));
-    if(rainValue){
-      if(nextHours.length===24&&validRain.length===24){
-        const total=validRain.reduce((sum,value)=>sum+Number(value),0);
-        rainValue.textContent=num(total,1)+' mm';
-        rainMeta.textContent='Complete 24-hour hourly forecast window · '+(hourly?.time?.[hourlyIndex]||'start time not supplied').replace('T',' ');
-      }else{
-        rainValue.textContent='No data';
-        rainMeta.textContent=validRain.length+' of 24 hourly precipitation values are available; a complete 24-hour total is not shown.';
-      }
-    }
-    const radius=1.25;
-    const [alertResult,riverResult]=await Promise.all([
-      state.supabase.from('official_alerts').select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,source_url').eq('alert_status','active').order('issued_at',{ascending:false}).limit(150),
-      state.supabase.from('river_water_levels_raw').select('station,agency,district,river,latitude,longitude,observed_at_local,water_level_m,quality_review_flags,repeated_run_records').gte('latitude',lat-radius).lte('latitude',lat+radius).gte('longitude',lon-radius).lte('longitude',lon+radius).not('observed_at_local','is',null).order('observed_at_local',{ascending:false}).limit(1500)
-    ]);
-    if(requestToken!==state.overviewEvidenceRequestToken||state.page!=='Overview')return;
-    const now=Date.now();
-    if(alertResult.error){
-      console.error('Overview official-alert query failed',alertResult.error);
-      alertsValue.textContent='Alert data unavailable';alertsMeta.textContent='The official alert cache could not be read. Try Refresh.';
-      if(alertsList)alertsList.textContent='';
-    }else{
-      const active=(alertResult.data||[]).filter(item=>{
-        if(item.alert_status!=='active')return false;
-        if(!item.expires_at)return true;
-        const expiry=Date.parse(item.expires_at);return !Number.isFinite(expiry)||expiry>now;
-      });
-      const parts=locationName.split(',').map(x=>x.trim()).filter(Boolean);
-      const terms=[parts[0],parts[1]].filter(x=>x&&x.length>2).map(x=>x.toLowerCase());
-      const matches=active.filter(item=>{
-        const source=[item.headline,item.description,item.affected_area,item.hazard_type].filter(Boolean).join(' ').toLowerCase();
-        return terms.some(term=>source.includes(term));
-      });
-      alertsValue.textContent=matches.length?(matches.length+' matching active alert'+(matches.length===1?'':'s')):'No area-matched active alert';
-      alertsMeta.textContent='NDMA SACHET cache · '+active.length+' active national-feed record'+(active.length===1?'':'s')+' · checked '+new Date().toLocaleTimeString(languageLocale(),{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST';
-      if(alertsList)alertsList.innerHTML=matches.slice(0,3).map(item=>{
-        const title=escapeHTML(item.headline||item.hazard_type||'Official alert');
-        const area=escapeHTML(item.affected_area||'Area not specified');
-        const severity=escapeHTML(item.severity||'Severity not specified');
-        return '<div class="overview-evidence-row"><strong>'+title+'</strong><span>'+severity+' · '+area+'</span></div>';
-      }).join('')||'<div class="overview-evidence-row">No matching alert in the current cache. This does not mean local conditions are risk-free.</div>';
-    }
-    if(riverResult.error){
-      console.error('Overview river-station query failed',riverResult.error);
-      riverValue.textContent='River data unavailable';riverMeta.textContent='Stored river observations could not be read. Try Refresh.';return;
-    }
-    const rows=riverResult.data||[],stationMap=new Map();
-    const parseLocalTime=value=>{
-      if(!value)return NaN;const raw=String(value).trim(),iso=raw.includes('T')?raw:raw.replace(' ','T');
-      return Date.parse(/[zZ]|[+-]\d{2}:\d{2}$/.test(iso)?iso:iso+'+05:30');
-    };
-    const distanceKm=(aLat,aLon,bLat,bLon)=>{
-      const rad=value=>value*Math.PI/180,dLat=rad(bLat-aLat),dLon=rad(bLon-aLon);
-      const h=Math.sin(dLat/2)**2+Math.cos(rad(aLat))*Math.cos(rad(bLat))*Math.sin(dLon/2)**2;
-      return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(Math.max(0,1-h)));
-    };
-    rows.forEach(row=>{
-      const rLat=Number(row.latitude),rLon=Number(row.longitude);if(!Number.isFinite(rLat)||!Number.isFinite(rLon))return;
-      const key=[row.station||'',row.agency||'',row.river||'',rLat.toFixed(5),rLon.toFixed(5)].join('|');
-      const existing=stationMap.get(key),stamp=parseLocalTime(row.observed_at_local);
-      if(!existing||stamp>existing._stamp)stationMap.set(key,{...row,_stamp:stamp,_distance:distanceKm(lat,lon,rLat,rLon)});
-    });
-    const nearest=[...stationMap.values()].sort((a,b)=>a._distance-b._distance||b._stamp-a._stamp)[0];
-    if(!nearest){riverValue.textContent='No station records found';riverMeta.textContent='No stored station observation was returned within '+radius.toFixed(2)+'° of '+locationName+'.';return;}
-    const ageHours=Number.isFinite(nearest._stamp)?Math.max(0,(now-nearest._stamp)/3600000):null;
-    const ageLabel=ageHours===null?'observation time unknown':ageHours<1?Math.round(ageHours*60)+' min old':ageHours<48?ageHours.toFixed(1)+' h old':Math.round(ageHours/24)+' days old';
-    const freshness=ageHours===null?'TIME UNKNOWN':ageHours>48?'STALE':'RECENT';
-    const station=escapeHTML(nearest.station||'Unnamed station'),river=escapeHTML(nearest.river||'River not specified'),district=escapeHTML(nearest.district||'District not specified');
-    riverValue.textContent=nearest.water_level_m===null||nearest.water_level_m===undefined?'No level value':num(nearest.water_level_m,2)+' m';
-    riverMeta.innerHTML='<strong>'+station+'</strong> · '+river+' · '+district+'<br>'+nearest._distance.toFixed(1)+' km from selected point · '+escapeHTML(ageLabel)+' · '+freshness+'<br><span>Source: '+escapeHTML(nearest.agency||'Not specified')+' · raw station record; no flood threshold is inferred.</span>';
-  }
-
-  function weatherInsightsMarkup(kind='weather') {
-    const language=currentLanguage(), current=state.weather?.current||{}, daily=state.weather?.daily||{};
-    const indices=dailyForecastIndices(daily,7);
-    const finite=value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value));
-    const temp=finite(current.temperature_2m)?Number(current.temperature_2m):null;
-    const feels=finite(current.apparent_temperature)?Number(current.apparent_temperature):null;
-    const humidity=finite(current.relative_humidity_2m)?Number(current.relative_humidity_2m):null;
-    const wind=finite(current.wind_speed_10m)?Number(current.wind_speed_10m):null;
-    const rainValues=indices.map(i=>daily.precipitation_sum?.[i]).filter(finite).map(Number);
-    const totalRain=indices.length===7&&rainValues.length===7?rainValues.reduce((a,b)=>a+b,0):null;
-    const wettest=indices.map(i=>({date:daily.time?.[i],rain:daily.precipitation_sum?.[i]})).filter(x=>finite(x.rain)).sort((a,b)=>Number(b.rain)-Number(a.rain))[0];
-    const soilTop=finite(state.alertMetrics?.soilMoistureTop)?Number(state.alertMetrics.soilMoistureTop):null;
-    const soilSub=finite(state.alertMetrics?.soilMoistureSub)?Number(state.alertMetrics.soilMoistureSub):null;
-    const river=state.researchNearestStation||null;
-    const riverRow=Array.isArray(state.researchStationRows)?state.researchStationRows.filter(row=>finite(row.water_level_m)&&row.observed_at_local).sort((a,b)=>String(b.observed_at_local).localeCompare(String(a.observed_at_local)))[0]:null;
-    const activeAlerts=(state.officialAlerts||[]).filter(item=>item.status==='active').length;
-    const fmtDate=value=>value?formatDateOnly(value,languageLocale(),{weekday:'short',day:'numeric',month:'short'}):'';
-    let temperatureText='',rainText='',airText='',connectionText='';
-    if(language==='ta'){
-      temperatureText=temp!==null&&feels!==null?'தேர்ந்தெடுத்த இடத்தில் Open-Meteo கணிப்பு வெப்பநிலை '+num(temp,1)+'°C; உணரப்படும் வெப்பநிலை '+num(feels,1)+'°C. இந்த வேறுபாடு ஈரப்பதம் மற்றும் காற்று போன்ற காரணிகளையும் கணக்கில் எடுத்துக் கொள்கிறது.':'தற்போதைய வெப்பநிலை விளக்கத்திற்கு தேவையான மதிப்புகள் இன்னும் கிடைக்கவில்லை.';
-      rainText=totalRain!==null?'அடுத்த ஏழு நாட்களுக்கான கணிக்கப்பட்ட மழை மொத்தம் '+num(totalRain,1)+' மி.மீ. அதிக மழை கணிக்கப்பட்ட நாள் '+fmtDate(wettest?.date)+' ('+num(wettest?.rain,1)+' மி.மீ.). இது மாதிரி கட்டத்தின் முன்னறிவிப்பு; மழைமானி அளவீடு அல்ல.':'முழுமையான ஏழு நாள் மழை மொத்தத்தை கணக்கிட போதுமான தினசரி மதிப்புகள் இல்லை. விடுபட்ட நாட்களை பூஜ்யமாகக் கருதவில்லை.';
-      airText='சார்பு ஈரப்பதம் '+(humidity===null?'கிடைக்கவில்லை':num(humidity,0)+'%')+'; காற்றின் வேகம் '+(wind===null?'கிடைக்கவில்லை':num(wind,1)+' கி.மீ./மணி')+'. இவை காற்றின் ஈரத்தன்மை மற்றும் அருகிலுள்ள காற்றின் இயக்கத்தை விவரிக்கின்றன; ஈரப்பதம் மட்டும் மழையை நிரூபிக்காது.';
-      connectionText='விளக்கப்படங்களை ஒன்றாகப் பாருங்கள்: வெப்பநிலை மற்றும் காற்று வளிமண்டல நிலையைச் சொல்கின்றன; மழை பட்டைகள் எந்த நாட்களில் மழை அதிகமாக இருக்கலாம் என்பதைக் காட்டுகின்றன. மண் ஈரப்பதம் அல்லது நதி அளவீடுகள் கிடைத்தால் அவை கூடுதல் நீரியல் சூழலை வழங்கும். இவை சரிபார்க்கப்பட்ட வெள்ள நிகழ்தகவு கணக்காக இணைக்கப்படவில்லை.';
-    }else if(language==='hi'){
-      temperatureText=temp!==null&&feels!==null?'चुने गए स्थान पर Open-Meteo का तापमान अनुमान '+num(temp,1)+'°C है और महसूस होने वाला तापमान '+num(feels,1)+'°C है। यह अंतर आर्द्रता और हवा जैसे कारकों को भी ध्यान में रखता है।':'वर्तमान तापमान की व्याख्या के लिए आवश्यक मान अभी उपलब्ध नहीं हैं।';
-      rainText=totalRain!==null?'अगले सात दिनों की अनुमानित कुल वर्षा '+num(totalRain,1)+' मिमी है। सबसे अधिक वर्षा का अनुमान '+fmtDate(wettest?.date)+' को '+num(wettest?.rain,1)+' मिमी है। यह मॉडल ग्रिड का पूर्वानुमान है, वर्षामापी का माप नहीं।':'सात दिनों की पूरी वर्षा राशि निकालने के लिए पर्याप्त दैनिक मान उपलब्ध नहीं हैं। अनुपलब्ध दिनों को शून्य नहीं माना गया है।';
-      airText='सापेक्ष आर्द्रता '+(humidity===null?'उपलब्ध नहीं':num(humidity,0)+'%')+' है और हवा की गति '+(wind===null?'उपलब्ध नहीं':num(wind,1)+' किमी/घंटा')+' है। ये हवा में नमी और सतह के पास हवा की गति बताते हैं; केवल आर्द्रता से बारिश की पुष्टि नहीं होती।';
-      connectionText='चार्ट को साथ देखकर समझें: तापमान और हवा वायुमंडलीय स्थिति बताते हैं; वर्षा के बार बताते हैं कि किन दिनों में अधिक बारिश हो सकती है। उपलब्ध होने पर मिट्टी की नमी या नदी के माप अतिरिक्त जलवैज्ञानिक संदर्भ देते हैं। इनसे प्रमाणित बाढ़ संभावना नहीं निकाली जाती।';
-    }else{
-      temperatureText=temp!==null&&feels!==null?'At the selected location, Open-Meteo estimates an air temperature of '+num(temp,1)+'°C and a feels-like temperature of '+num(feels,1)+'°C. The feels-like value also reflects factors such as humidity and wind.':'The values needed to explain the current temperature are not available yet.';
-      rainText=totalRain!==null?'The forecast total for the next seven days is '+num(totalRain,1)+' mm. The wettest forecast day is '+fmtDate(wettest?.date)+' at '+num(wettest?.rain,1)+' mm. These are model-grid estimates, not rain-gauge measurements.':'There are not enough daily values for a complete seven-day rainfall total. Missing days have not been treated as zero.';
-      airText='Relative humidity is '+(humidity===null?'not available':num(humidity,0)+'%')+' and wind speed is '+(wind===null?'not available':num(wind,1)+' km/h')+'. Together they describe moisture in the air and near-surface air movement; humidity alone does not prove that rain will fall.';
-      connectionText='Read the charts together: temperature and wind describe near-term atmospheric conditions, while the rainfall bars show which forecast days may be wetter. Soil-moisture or river records, when available, add hydrological context. These sources are not combined into a validated flood probability.';
-    }
-    let extra='';
-    if(soilTop!==null||soilSub!==null){
-      if(language==='ta')extra=' மண் ஈரப்பத மாதிரி மதிப்புகள்: மேல் 0–7 செ.மீ. '+(soilTop===null?'கிடைக்கவில்லை':num(soilTop,3))+'; 7–28 செ.மீ. '+(soilSub===null?'கிடைக்கவில்லை':num(soilSub,3))+'. இவை ERA5-Land பகுதி அளவிலான மதிப்பீடுகள்; நேரடி மண் சென்சார் அளவீடுகள் அல்ல.';
-      else if(language==='hi')extra=' मिट्टी की नमी के मॉडल मान: ऊपरी 0–7 सेमी '+(soilTop===null?'उपलब्ध नहीं':num(soilTop,3))+'; 7–28 सेमी '+(soilSub===null?'उपलब्ध नहीं':num(soilSub,3))+'. ये ERA5-Land के क्षेत्रीय अनुमान हैं, सीधे मिट्टी सेंसर के माप नहीं।';
-      else extra=' Modelled soil moisture is '+(soilTop===null?'not available':num(soilTop,3)+' m³/m³ in the upper 0–7 cm')+' and '+(soilSub===null?'not available':num(soilSub,3)+' m³/m³ at 7–28 cm')+'. These are regional ERA5-Land estimates, not readings from a local soil probe.';
-    }
-    if(riverRow&&river){
-      if(language==='ta')extra+=' அருகிலுள்ள சேமிக்கப்பட்ட நதி பதிவு '+(river.name||river.station||'நிலையம்')+'-இல் '+num(riverRow.water_level_m,2)+' மீட்டர்; பதிவு நேரம் '+String(riverRow.observed_at_local)+'. இது சேமிக்கப்பட்ட பதிவு; நேரடி அளவீடு என்று கருத வேண்டாம்.';
-      else if(language==='hi')extra+=' निकटतम संग्रहीत नदी रिकॉर्ड '+(river.name||river.station||'केंद्र')+' पर '+num(riverRow.water_level_m,2)+' मीटर है; रिकॉर्ड समय '+String(riverRow.observed_at_local)+' है। यह संग्रहीत रिकॉर्ड है, इसे लाइव माप न मानें।';
-      else extra+=' The nearest stored river record is '+num(riverRow.water_level_m,2)+' m at '+(river.name||river.station||'the selected station')+', recorded '+String(riverRow.observed_at_local)+'. This is a stored observation, not necessarily live.';
-    }
-    if(activeAlerts&&language==='ta')extra+=' தற்போது பதிவுகளில் '+activeAlerts+' செயலில் உள்ள அதிகாரப்பூர்வ எச்சரிக்கை(கள்) உள்ளன; வெளியிட்ட நிறுவனத்தின் அசல் அறிவுறுத்தலைச் சரிபார்க்கவும்.';
-    else if(activeAlerts&&language==='hi')extra+=' उपलब्ध रिकॉर्ड में '+activeAlerts+' सक्रिय आधिकारिक चेतावनी(याँ) हैं; जारी करने वाली एजेंसी का मूल निर्देश देखें।';
-    else if(activeAlerts)extra+=' The currently loaded records include '+activeAlerts+' active official alert(s); check the issuing agency’s original instructions.';
-    const title=language==='ta'?'வானிலை விளக்கமும் தரவு தொடர்புகளும்':language==='hi'?'मौसम की व्याख्या और डेटा के संबंध':'Weather explained: what the charts tell you';
-    const intro=language==='ta'?'மூல எண்களை மட்டும் காட்டாமல், தேர்ந்தெடுத்த இடத்திற்கான தரவு எதைச் சொல்கிறது என்பதை இந்த விளக்கம் கூறுகிறது.':language==='hi'?'यह सारांश केवल कच्चे अंक दिखाने के बजाय चुने गए स्थान के डेटा का अर्थ समझाता है।':'This plain-language summary explains what the selected-location data means, rather than leaving people to interpret raw numbers.';
-    const labels=language==='ta'?['வெப்பநிலை','ஏழு நாள் மழை முன்னறிவிப்பு','ஈரப்பதம் மற்றும் காற்று','தரவு ஒன்றுடன் ஒன்று எப்படி தொடர்புபடுகிறது']:language==='hi'?['तापमान','सात-दिन वर्षा पूर्वानुमान','आर्द्रता और हवा','डेटा आपस में कैसे जुड़ता है']:['Temperature','Seven-day rainfall outlook','Humidity and wind','How the evidence connects'];
-    return '<section class="content-card weather-insight-panel"><h2>'+title+'</h2><p class="insight-intro">'+intro+'</p><div class="weather-insight-grid">'+
-      '<article class="weather-insight-item"><strong>'+labels[0]+'</strong><p>'+temperatureText+'</p></article>'+
-      '<article class="weather-insight-item"><strong>'+labels[1]+'</strong><p>'+rainText+'</p></article>'+
-      '<article class="weather-insight-item"><strong>'+labels[2]+'</strong><p>'+airText+'</p></article>'+
-      '<article class="weather-insight-item"><strong>'+labels[3]+'</strong><p>'+connectionText+extra+'</p></article>'+
-      '</div></section>';
-  }
   function overviewPage() {
     const current = currentData(), daily = state.weather?.daily, weather = state.weather;
     const code = current?.weather_code;
@@ -2164,38 +2014,6 @@ function renderNoaaRawReportCharts(station) {
           </div>
         </section>
         
-       <section class="overview-evidence-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:14px 0">
-          <article class="overview-data-card overview-research-ai-card">
-            <div class="overview-data-heading"><div><span class="overview-eyebrow">CROSS-MODULE RESEARCH</span><h2>Ask Research AI</h2></div><span class="overview-unit">EVIDENCE-AWARE</span></div>
-            <p>Ask in everyday English. Research AI can bring together relevant weather, flood, river, infrastructure, cyclone, air-quality and historical evidence when those sources are available, and explain what is missing.</p>
-            <div class="overview-research-ai-actions"><button class="primary-btn" type="button" data-go="Research AI">Start a research conversation</button><button class="secondary-btn" type="button" data-go="Data Laboratory">Analyse uploaded data</button></div>
-          </article>
-          <article class="overview-data-card">
-            <div class="overview-data-heading"><div><span class="overview-eyebrow">OFFICIAL WARNING FEED</span><h2>Area-matched alerts</h2></div><span class="overview-unit">NDMA SACHET</span></div>
-            <div id="overviewAlertsValue" class="overview-evidence-value">Checking official alert records…</div>
-            <div id="overviewAlertsMeta" class="overview-data-caption">Reading the cached official feed.</div>
-            <div id="overviewAlertsList"></div>
-          </article>
-          <article class="overview-data-card">
-            <div class="overview-data-heading"><div><span class="overview-eyebrow">HYDROLOGICAL CONTEXT</span><h2>Nearest river station</h2></div><span class="overview-unit">STORED OBSERVATION</span></div>
-            <div id="overviewRiverValue" class="overview-evidence-value">Searching nearby river stations…</div>
-            <div id="overviewRiverMeta" class="overview-data-caption">Selecting the nearest station and showing its observation age.</div>
-          </article>
-          <article class="overview-data-card">
-            <div class="overview-data-heading"><div><span class="overview-eyebrow">SHORT-RANGE PRECIPITATION</span><h2>Rain next 24 hours</h2></div><span class="overview-unit">OPEN-METEO</span></div>
-            <div id="overviewRainValue" class="overview-evidence-value">Checking hourly forecast…</div>
-            <div id="overviewRainMeta" class="overview-data-caption">A total is shown only when all 24 hourly values are present.</div>
-          </article>
-          <article class="overview-data-card">
-            <div class="overview-data-heading"><div><span class="overview-eyebrow">WORKSPACE NAVIGATION</span><h2>Explore detail pages</h2></div><span class="overview-unit">QUICK LINKS</span></div>
-            <div class="overview-quick-links">
-              <button class="secondary-btn" type="button" data-go="Rainfall">Rainfall</button>
-              <button class="secondary-btn" type="button" data-go="Flood Intelligence">Flood &amp; River</button>
-              <button class="secondary-btn" type="button" data-go="Cyclone Tracking">Cyclone</button>
-              <button class="secondary-btn" type="button" data-go="Traffic Impact">Traffic Impact</button>
-            </div>
-          </article>
-        </section>
        <section class="overview-forecast-section">
           <div class="overview-section-heading"><div><span class="overview-eyebrow">FORECAST OUTLOOK</span><h2>Next seven days</h2></div><button class="text-link-btn" data-go="Weather">Full forecast ↗</button></div>
           <div class="overview-forecast-grid">${forecast}</div>
@@ -6535,10 +6353,6 @@ ${weatherInsightsMarkup('overview')}
     $('runRainScenario')?.addEventListener('click',calculateRainScenario);
     ['scenarioRainBase','scenarioRainChange','scenarioDurationHours','scenarioAreaHa','scenarioRunoffC'].forEach(id=>$(id)?.addEventListener('input',calculateRainScenario));
     document.querySelectorAll('[data-open-intel]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.openIntel)));
-    if(state.page==='Overview'){
-      loadOverviewEvidence();
-      $('refreshOverview')?.addEventListener('click',loadOverviewEvidence);
-    }
     if(state.page==='Event Intelligence')loadEventIntelligence();
     if(state.page==='Weather Radar')loadWeatherRadar();
     if(state.page==='Ensemble Forecasting')loadEnsembleModels();
