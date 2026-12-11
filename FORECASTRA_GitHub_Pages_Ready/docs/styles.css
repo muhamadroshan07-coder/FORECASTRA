@@ -1853,3 +1853,422 @@ body.simple-navigation .advanced-nav-group{display:none}
     max-height: none;
   }
 }
+
+
+/* ------------------------------------------------------------------
+   FORECASTRA usability refresh · compact, consistent, responsive UI
+   Keeps existing page components and interactions intact.
+------------------------------------------------------------------- */
+:root {
+  --shadow: 0 6px 18px rgba(0,0,0,.14);
+  --radius: 10px;
+}
+
+.main-content {
+  padding: 18px clamp(14px, 1.7vw, 24px) 22px;
+}
+
+#pageView {
+  width: 100%;
+  max-width: 1500px;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.page-heading {
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.page-heading h1 {
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.page-heading p {
+  max-width: 760px;
+  line-height: 1.55;
+}
+
+.location-line {
+  margin-bottom: 12px;
+}
+
+.primary-grid,
+.two-col,
+.three-col {
+  gap: 12px;
+}
+
+.kpis {
+  margin-bottom: 12px;
+}
+
+.kpi {
+  min-height: 82px;
+  padding: 12px 14px;
+}
+
+.kpi-value {
+  margin: 7px 0 3px;
+  font-size: 21px;
+}
+
+.metric-grid {
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.metric-card {
+  min-height: 88px;
+  padding: 13px;
+}
+
+.metric-value {
+  margin-top: 7px;
+  font-size: 22px;
+}
+
+.panel,
+.content-card,
+.metric-card,
+.context-card,
+.overview-day,
+.overview-data-card {
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.10);
+}
+
+.panel-head {
+  padding: 11px 14px;
+}
+
+.hazard-row {
+  padding: 9px 14px;
+}
+
+.coverage {
+  padding: 12px 14px;
+  line-height: 1.65;
+}
+
+.content-card {
+  padding: 14px;
+}
+
+.content-card h3,
+.section-title {
+  margin-bottom: 9px;
+}
+
+.content-card p {
+  line-height: 1.65;
+}
+
+.chart-box {
+  height: 250px;
+  padding: 13px;
+}
+
+.chart-box.small {
+  height: 200px;
+}
+
+.map-card:not(.map-large) {
+  height: 410px;
+  min-height: 320px;
+}
+
+.station-panel {
+  margin-top: 12px;
+}
+
+.small-btn,
+.secondary-btn,
+.primary-btn {
+  min-height: 34px;
+  border-radius: 7px;
+  padding: 8px 11px;
+  line-height: 1.25;
+}
+
+.field input,
+.field select,
+.field textarea,
+.filter-input {
+  min-height: 38px;
+  border-radius: 7px;
+}
+
+.nav-scroll {
+  padding: 12px 10px 14px;
+}
+
+.nav-group {
+  margin-bottom: 8px;
+}
+
+.nav-heading {
+  padding: 7px 10px;
+  font-size: 8px;
+}
+
+.nav-item {
+  height: 36px;
+  min-height: 36px;
+  margin: 1px 0;
+  gap: 10px;
+  padding-inline: 10px;
+  font-size: 11px;
+  border-radius: 8px;
+}
+
+.sidebar-footer {
+  padding: 9px 13px 12px;
+}
+
+.topbar {
+  gap: 11px;
+}
+
+.top-ai-cta {
+  white-space: nowrap;
+}
+
+.top-title {
+  font-size: 14px;
+}
+
+.main-footer {
+  margin-top: 16px;
+  padding-top: 12px;
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+/* Compact weather summary: information remains visible without a tall empty canvas. */
+@media (min-width: 761px) {
+  .weather-hero {
+    min-height: 0 !important;
+    max-height: 430px;
+    border-radius: 14px;
+  }
+
+  .weather-hero-grid {
+    min-height: 250px !important;
+    padding: 15px 0 12px;
+    gap: 18px;
+  }
+
+  .weather-title-row {
+    gap: 12px;
+    margin-top: 11px;
+  }
+
+  .weather-title-row .weather-symbol {
+    width: 44px;
+    height: 44px;
+  }
+
+  .weather-title-row h2 {
+    font-size: clamp(25px, 2.5vw, 34px);
+  }
+
+  .weather-temp-line {
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .weather-temp-line > strong {
+    font-size: clamp(70px, 7vw, 88px) !important;
+    letter-spacing: -5px;
+  }
+
+  .weather-place-note {
+    margin-top: 12px;
+  }
+
+  .weather-side-panels {
+    grid-template-rows: repeat(2, minmax(105px, 1fr));
+    gap: 8px;
+  }
+
+  .weather-glass-panel {
+    min-height: 0 !important;
+    padding: 10px 12px 8px;
+    border-radius: 11px;
+  }
+
+  .wind-readout strong {
+    font-size: 24px;
+  }
+
+  .overview-wind-chart {
+    height: 38px;
+  }
+
+  .sun-times {
+    margin-top: 8px;
+  }
+
+  .sun-times strong {
+    font-size: 16px;
+  }
+
+  .sun-arc {
+    height: 34px;
+  }
+
+  .weather-hero-bottom {
+    padding: 10px 22px 12px;
+  }
+
+  .weather-hero-bottom strong {
+    font-size: 16px;
+  }
+
+  .sky-time-orb {
+    width: 126px !important;
+    height: 126px !important;
+  }
+
+  .sky-time-orb strong {
+    font-size: 24px !important;
+  }
+}
+
+.overview-forecast-section {
+  margin-top: 17px;
+}
+
+.overview-day {
+  padding: 10px 6px 9px;
+}
+
+.overview-lower-grid {
+  gap: 11px;
+  margin-top: 12px;
+}
+
+.overview-data-card {
+  padding: 13px;
+}
+
+.overview-temp-chart {
+  height: 155px;
+}
+
+@media (min-width: 901px) {
+  .app-shell {
+    grid-template-columns: 238px minmax(0, 1fr);
+    grid-template-rows: 64px minmax(0, 1fr);
+  }
+
+  .brand-row,
+  .topbar {
+    height: 64px;
+  }
+
+  .brand-row {
+    padding-inline: 16px;
+  }
+
+  .collapsed .app-shell {
+    grid-template-columns: 70px minmax(0, 1fr);
+  }
+
+  .collapsed .brand-row {
+    padding-inline: 0;
+  }
+}
+
+@media (max-width: 1180px) {
+  .topbar {
+    gap: 8px;
+  }
+
+  .top-ai-cta {
+    padding-inline: 9px;
+  }
+
+  .main-content {
+    padding: 16px 16px 20px;
+  }
+}
+
+@media (max-width: 780px) {
+  .main-content {
+    padding: 14px 12px 18px;
+  }
+
+  .top-ai-cta {
+    display: none;
+  }
+
+  .content-card {
+    padding: 13px;
+  }
+
+  .chart-box {
+    height: 225px;
+  }
+
+  .map-card:not(.map-large) {
+    height: 370px;
+    min-height: 300px;
+  }
+
+  .nav-item {
+    height: 39px;
+    min-height: 39px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 560px) {
+  #pageView {
+    max-width: 100%;
+  }
+
+  .main-content {
+    padding: 12px 10px 16px;
+  }
+
+  .page-heading h1 {
+    font-size: 18px;
+  }
+
+  .kpi {
+    min-height: 78px;
+    padding: 10px 9px;
+  }
+
+  .metric-card {
+    min-height: 82px;
+    padding: 11px;
+  }
+
+  .metric-value {
+    font-size: 20px;
+  }
+
+  .content-card,
+  .panel,
+  .metric-card {
+    border-radius: 9px;
+  }
+
+  .main-footer {
+    font-size: 7px;
+    letter-spacing: .7px;
+  }
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
