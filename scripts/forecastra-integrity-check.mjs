@@ -61,7 +61,11 @@ assert.doesNotMatch(html, /SPATIAL RESEARCH/, 'the empty spatial navigation grou
 assert.match(css, /\.student-plan-tools/, 'Student Plan feature cards must have responsive styling');
 assert.match(app, /function studentPlanToolsMarkup\(\)/, 'Student Plan must render the advanced tool launcher');
 assert.match(app, /STUDENT_PLAN_FEATURE_PAGES/, 'advanced tool routes must be tracked as Student Plan features');
-assert.match(app, /if\(!state\.ownerPreviewAccess&&STUDENT_PLAN_FEATURE_PAGES\.has\(state\.page\)\)state\.page='Research Projects'/, 'advanced tool routes must fail closed without Student Plan access');
+assert.match(app, /const restrictedStudentFeature=!state\.ownerPreviewAccess&&STUDENT_PLAN_FEATURE_PAGES\.has\(state\.page\)/, 'Student Plus routes must render a locked access screen for free users');
+assert.match(app, /function studentPlanFeatureGatePage\(page\)/, 'locked Student Plus routes must explain the plan and access state');
+assert.match(app, /Official warning links, notifications and essential safety information/, 'essential public safety information must stay in the Free tier');
+assert.match(app, /Basic Data Laboratory access: local dataset uploads and simple charts/, 'basic data exploration must remain in the Free tier');
+assert.match(app, /Weather Radar/, 'Student Plus must include specialist monitoring modules');
 const studentToolsStart = app.indexOf('function studentPlanToolsMarkup()');
 const studentToolsEnd = app.indexOf('function researchProjectsPage()', studentToolsStart);
 const studentTools = app.slice(studentToolsStart, studentToolsEnd);
