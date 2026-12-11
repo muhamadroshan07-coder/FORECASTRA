@@ -6747,6 +6747,12 @@ ${weatherInsightsMarkup('overview')}
     if(!canvas?.parentElement)return;
     const box=canvas.parentElement;
     box.parentElement?.querySelectorAll?.('.chart-explanation-panel').forEach(node=>{if(node.dataset.chartId===String(id))node.remove();});
+    // The Overview wind sparkline is a compact decorative trend inside the hero.
+    // Its long-form explanation belongs on full chart panels, never inside this small card.
+    if(id==='overviewWindChart'){
+      canvas.setAttribute('aria-label',graphText('Hourly wind speed trend'));
+      return;
+    }
     const title=graphTitleFor(canvas,id);
     const explanation=buildChartExplanation(type,labels,datasets,title);
     const panel=document.createElement('section');
