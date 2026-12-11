@@ -2314,3 +2314,16 @@ textarea:focus-visible {
 .field label {
   font-size: 9px;
 }
+
+/* Plain-language summaries derived from the selected location's forecast arrays. */
+.weather-insights-panel{margin:14px 0;overflow:hidden}
+.weather-insights-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.weather-insights-heading h3{margin:5px 0 0;color:var(--text);font-size:12px;letter-spacing:1px}
+.weather-insights-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.weather-insight-card{min-width:0;padding:12px 13px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
+.weather-insight-card>span{display:block;margin-bottom:8px;color:var(--muted);font:700 9px "IBM Plex Mono",monospace;letter-spacing:.7px}
+.weather-insight-card strong{display:block;color:var(--text);font-size:16px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.weather-insight-card small{display:block;margin-top:7px;color:var(--muted);font-size:10px;line-height:1.6}
+.weather-insights-note{margin-top:11px!important;color:var(--muted2)!important;font-size:10px!important;line-height:1.65!important}
+@media(max-width:760px){.weather-insights-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.weather-insights-heading{align-items:flex-start}}
+@media(max-width:420px){.weather-insight-card{padding:10px}.weather-insight-card strong{font-size:14px}.weather-insight-card>span{font-size:8px}}
