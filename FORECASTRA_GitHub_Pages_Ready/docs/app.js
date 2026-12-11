@@ -1945,6 +1945,90 @@ function renderNoaaRawReportCharts(station) {
     else shape = cloud;
     return `<svg class="weather-symbol" width="${size}" height="${size}" viewBox="0 0 24 24" role="img" aria-label="${escapeHTML(weatherDescription(value))}" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
   }
+
+  function weatherInsightsMarkup(scope = 'weather') {
+    const daily = state.weather?.daily || {};
+    const horizon = scope === 'weather' && Number(state.settings?.forecastDays) === 14 ? 14 : 7;
+    const indices = dailyForecastIndices(daily, horizon);
+    const firstThree = indices.slice(0, 3);
+    const readNumber = (series, index) => {
+      const value = series?.[index];
+      if (value === null || value === undefined || value === '') return null;
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : null;
+    };
+    const dayLabel = index => {
+      const value = daily.time?.[index];
+      return value ? formatDateOnly(value, languageLocale(), { weekday: 'short', day: 'numeric', month: 'short' }) : 'Date not supplied';
+    };
+
+    const firstThreeRain = firstThree.map(index => readNumber(daily.precipitation_sum, index));
+    const rainTotal = firstThree.length === 3 && firstThreeRain.every(value => value !== null)
+      ? firstThreeRain.reduce((sum, value) => sum + value, 0)
+      : null;
+    const rainDays = indices
+      .map(index => ({ index, value: readNumber(daily.precipitation_sum, index) }))
+      .filter(item => item.value !== null);
+    const wettest = rainDays.length
+      ? rainDays.reduce((best, item) => item.value > best.value ? item : best)
+      : null;
+
+    const rainChances = firstThree
+      .map(index => readNumber(daily.precipitation_probability_max, index))
+      .filter(value => value !== null);
+    const peakChance = rainChances.length ? Math.max(...rainChances) : null;
+
+    const minimums = indices.map(index => readNumber(daily.temperature_2m_min, index)).filter(value => value !== null);
+    const maximums = indices.map(index => readNumber(daily.temperature_2m_max, index)).filter(value => value !== null);
+    const temperatureSpan = minimums.length && maximums.length
+      ? `${num(Math.min(...minimums), 1)}° / ${num(Math.max(...maximums), 1)}°C`
+      : 'Not available';
+
+    const cards = [
+      {
+        label: 'RAINFALL · NEXT 3 DAYS',
+        value: rainTotal === null ? 'Not available' : `${num(rainTotal, 1)} mm`,
+        detail: rainTotal === null
+          ? 'A complete three-day forecast was not returned.'
+          : 'Sum of the next three daily precipitation forecasts.'
+      },
+      {
+        label: 'WETTEST FORECAST DAY',
+        value: wettest ? `${num(wettest.value, 1)} mm` : 'Not available',
+        detail: wettest
+          ? `${dayLabel(wettest.index)} · highest daily forecast total in the selected outlook.`
+          : 'Daily precipitation totals are not available.'
+      },
+      {
+        label: 'PEAK RAIN PROBABILITY',
+        value: peakChance === null ? 'Not available' : `${num(peakChance, 0)}%`,
+        detail: 'Highest daily precipitation probability across the next three forecast days.'
+      },
+      {
+        label: `${horizon}-DAY TEMPERATURE SPAN`,
+        value: temperatureSpan,
+        detail: 'Lowest forecast minimum and highest forecast maximum in the selected outlook.'
+      }
+    ];
+
+    const cardsMarkup = cards.map(card => `
+      <article class="weather-insight-card">
+        <span>${escapeHTML(card.label)}</span>
+        <strong>${escapeHTML(card.value)}</strong>
+        <small>${escapeHTML(card.detail)}</small>
+      </article>`).join('');
+    const heading = scope === 'overview' ? 'LOCAL FORECAST INSIGHTS' : scope === 'rainfall' ? 'RAINFALL INSIGHTS' : 'WEATHER FORECAST INSIGHTS';
+    return `
+      <section class="content-card weather-insights-panel" aria-label="Weather forecast insights">
+        <div class="weather-insights-heading">
+          <div><span class="overview-eyebrow">FORECAST INTERPRETATION</span><h3>${heading}</h3></div>
+          <span class="overview-unit">MODEL-GRID SUMMARY</span>
+        </div>
+        <div class="weather-insights-grid">${cardsMarkup}</div>
+        <p class="weather-insights-note">These summaries are calculated from the selected location's daily forecast grid. They are model estimates, not rain-gauge readings, official warnings or guaranteed outcomes.</p>
+      </section>`;
+  }
+
   function overviewPage() {
     const current = currentData(), daily = state.weather?.daily, weather = state.weather;
     const code = current?.weather_code;
@@ -2033,7 +2117,7 @@ ${weatherInsightsMarkup('overview')}
         <section class="overview-lower-grid">
           <div class="overview-data-card"><div class="overview-data-heading"><div><span class="overview-eyebrow">INTRADAY TREND</span><h2>Temperature movement</h2></div><span class="overview-unit">°C · HOURLY</span></div><div class="overview-temp-chart"><canvas id="overviewChart"></canvas></div></div>
           <div class="overview-data-card"><div class="overview-data-heading"><div><span class="overview-eyebrow">SEVEN-DAY RAINFALL</span><h2>Rainfall by forecast day</h2></div><span class="overview-unit">MM / DAY</span></div><div class="chart-box"><canvas id="overviewRain7Chart" aria-label="Seven day daily rainfall totals"></canvas></div><p class="metric-foot">A bar chart makes it easier to compare which forecast days may receive more rain.</p></div>
-          <div class="overview-data-card overview-location-card><span class="overview-eyebrow">SELECTED LOCATION</span><h2>${location}</h2><div class="overview-coordinate-row"><span>LATITUDE</span><strong>${state.location.lat.toFixed(4)}°</strong></div><div class="overview-coordinate-row"><span>LONGITUDE</span><strong>${state.location.lon.toFixed(4)}°</strong></div><div class="overview-coordinate-row"><span>ELEVATION</span><strong id="overviewElevationValue">${state.elevation == null ? 'Not available' : num(state.elevation,0)+' m'}</strong></div><div class="overview-location-actions"><button class="secondary-btn" data-go="3D Earth">Open 3D Earth</button><button class="secondary-btn" data-go="Research AI">Research AI</button></div></div>
+          <div class="overview-data-card overview-location-card"><span class="overview-eyebrow">SELECTED LOCATION</span><h2>${location}</h2><div class="overview-coordinate-row"><span>LATITUDE</span><strong>${state.location.lat.toFixed(4)}°</strong></div><div class="overview-coordinate-row"><span>LONGITUDE</span><strong>${state.location.lon.toFixed(4)}°</strong></div><div class="overview-coordinate-row"><span>ELEVATION</span><strong id="overviewElevationValue">${state.elevation == null ? 'Not available' : num(state.elevation,0)+' m'}</strong></div><div class="overview-location-actions"><button class="secondary-btn" data-go="3D Earth">Open 3D Earth</button><button class="secondary-btn" data-go="Research AI">Research AI</button></div></div>
         </section>
         <div class="overview-data-caption">Data source: Open-Meteo forecast grid · Times shown in the selected location's local time where supplied by the provider. Forecast-grid values are not official station observations.</div>
       </section>`;
