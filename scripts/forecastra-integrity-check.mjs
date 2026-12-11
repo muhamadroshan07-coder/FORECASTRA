@@ -15,6 +15,16 @@ const ownerPreviewMigration = read('supabase/migrations/20261210160328_forecastr
 
 assert.match(html, /id="simpleNavigationToggle"/, 'navigation must expose a simple/advanced mode toggle');
 assert.equal((html.match(/advanced-nav-group/g) || []).length, 3, 'three remaining specialist navigation groups should be collapsible');
+assert.match(html, /data-page="Overview"/, 'the everyday navigation must include Overview');
+for (const page of ['Weather','Rainfall','Flood Intelligence','Waterlogging &amp; Stagnant Water','Cyclone Tracking','Ocean &amp; Tsunami','Disaster Monitoring','Notification','Research AI','Plans &amp; Access','Settings']) {
+  assert.ok(html.includes('data-page="' + page + '"'), 'everyday navigation is missing ' + page);
+}
+for (const page of ['Climate Analytics','Historical Explorer','Thermal Satellite','Event Intelligence','Weather Radar','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','River Intelligence','Traffic Impact','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports','Research Projects']) {
+  assert.ok(html.includes('data-page="' + page + '"'), 'Student Plus navigation is missing ' + page);
+}
+assert.doesNotMatch(html, /data-page="Global Intelligence"|data-page="3D Earth"|data-page="API Management"|data-page="College Workspace"/, 'technical and specialist-only tabs must not clutter the everyday navigation');
+assert.match(html, /data-page="Research Projects" data-plan-tier="student-plus"/, 'Student Research Workspace must be identified as Student Plus');
+assert.match(app, /forecastraSimpleNavigationV2/, 'new users must start with the compact everyday navigation by default');
 assert.match(app, /class="weather-hero"/, 'Overview must retain its weather-first hero');
 assert.match(app, /overview-forecast-section/, 'Overview must retain the seven-day forecast strip');
 assert.doesNotMatch(app, /overview-evidence-grid/, 'Overview must keep the earlier uncluttered layout');
