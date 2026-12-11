@@ -2272,3 +2272,45 @@ textarea:focus-visible {
   outline: 2px solid var(--cyan);
   outline-offset: 2px;
 }
+
+
+/* Improve small-copy readability while preserving the compact layout. */
+.kpi-label,
+.metric-label {
+  font-size: 9px;
+}
+
+.kpi-foot,
+.metric-foot,
+.data-note,
+.overview-data-caption {
+  font-size: 9px;
+}
+
+.panel-title,
+.content-card h3,
+.section-title {
+  font-size: 10px;
+}
+
+.panel-sub,
+.hazard-row,
+.coverage,
+.content-card p {
+  font-size: 11px;
+}
+
+.station-table th,
+.forecast-table th {
+  font-size: 9px;
+}
+
+.station-table td,
+.forecast-table td {
+  font-size: 11px;
+}
+
+.status-pill,
+.field label {
+  font-size: 9px;
+}
