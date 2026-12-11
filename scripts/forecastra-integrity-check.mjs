@@ -64,13 +64,13 @@ assert.match(app, /id="chooseCollegeBackup"/, 'College workspace must expose a r
 assert.match(app, /function bindCollegeWorkspaceEvents\(\)/, 'College workspace actions must be wired');
 assert.match(html, /data-page="Research Projects"/, 'student research workspace must be reachable');
 assert.match(html, /data-page="College Workspace"/, 'college workspace must be reachable');
-assert.doesNotMatch(html, /data-page="Multi-Hazard Interaction"/, 'multi-hazard analysis must leave the main navigation');
-assert.doesNotMatch(html, /data-page="Forecast Validation Centre"/, 'forecast validation must leave the main navigation');
-assert.doesNotMatch(html, /data-page="Infrastructure Intelligence"/, 'infrastructure must leave the main navigation');
-assert.doesNotMatch(html, /data-page="Environmental Digital Twin"/, 'digital twin must leave the main navigation');
-assert.doesNotMatch(html, /data-page="What-If Scenario Lab"/, 'what-if scenarios must leave the main navigation');
-assert.doesNotMatch(html, /data-page="Interactive Timeline"/, 'interactive timeline must leave the main navigation');
-assert.doesNotMatch(html, /data-page="Scientific Reports"/, 'scientific reports must leave the main navigation');
+const specialistNav = html.slice(html.indexOf('<nav class="nav-scroll"'), html.indexOf('</nav>') + 6);
+for (const page of ['Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports']) {
+  const pageIndex = specialistNav.indexOf('data-page="' + page + '"');
+  const plusGroupIndex = specialistNav.lastIndexOf('class="nav-group advanced-nav-group"', pageIndex);
+  const publicGroupIndex = specialistNav.lastIndexOf('class="nav-group"', pageIndex);
+  assert.ok(pageIndex >= 0 && plusGroupIndex > publicGroupIndex, page + ' must remain inside the collapsed Student Plus navigation');
+}
 assert.doesNotMatch(html, /SPATIAL RESEARCH/, 'the empty spatial navigation group must be removed');
 assert.match(css, /\.student-plan-tools/, 'Student Plan feature cards must have responsive styling');
 assert.match(app, /function studentPlanToolsMarkup\(\)/, 'Student Plan must render the advanced tool launcher');
