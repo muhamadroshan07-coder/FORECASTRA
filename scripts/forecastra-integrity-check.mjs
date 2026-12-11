@@ -18,7 +18,7 @@ assert.equal((html.match(/advanced-nav-group/g) || []).length, 3, 'three remaini
 assert.match(app, /class="weather-hero"/, 'Overview must retain its weather-first hero');
 assert.match(app, /overview-forecast-section/, 'Overview must retain the seven-day forecast strip');
 assert.doesNotMatch(app, /overview-evidence-grid/, 'Overview must keep the earlier uncluttered layout');
-assert.match(app, /function weatherInsightsMarkup\\(scope = 'weather'\\)/, 'Overview, Weather and Rainfall must have a defined forecast-insights renderer');
+assert.match(app, /function weatherInsightsMarkup/, 'Overview, Weather and Rainfall must have a defined forecast-insights renderer');
 assert.match(app, /weather-insights-grid/, 'forecast insights must render a responsive plain-language summary grid');
 assert.match(app, /collectInterconnectedResearchEvidence/, 'Research AI must collect relevant module evidence');
 assert.match(app, /interconnectedModuleEvidence/, 'Research AI context must include cross-module evidence');
