@@ -850,7 +850,9 @@
         options:{
           // Normalize GitHub Pages paths (including accidental duplicate slashes)
           // so the OAuth callback always returns to the canonical app URL.
-          redirectTo:new URL(window.location.pathname.replace(/\\/{2,}/g,'/'),window.location.origin).href,
+          const pathParts=window.location.pathname.split('/').filter(Boolean);
+          const normalizedPath='/'+pathParts.join('/')+(window.location.pathname.endsWith('/')&&pathParts.length?'/':'');
+          redirectTo:new URL(normalizedPath,window.location.origin).href,
           queryParams:{prompt:'select_account'}
         }
       });
