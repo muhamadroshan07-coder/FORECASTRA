@@ -1822,3 +1822,34 @@ body.simple-navigation .advanced-nav-group{display:none}
 .student-tool-card .secondary-btn{width:100%;margin-top:5px;text-align:center}
 @media(max-width:1000px){.student-plan-tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.student-plan-tools{grid-template-columns:1fr}}
+
+
+/* Weather overview sizing fix: keep the hero card compact on desktop. */
+@media (min-width: 761px) {
+  .weather-hero {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 500px;
+    align-self: start !important;
+  }
+
+  .weather-hero-grid {
+    min-height: 306px !important;
+  }
+
+  .weather-side-panels {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    min-height: 0;
+  }
+
+  .weather-glass-panel {
+    min-height: 0 !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .weather-hero {
+    height: auto !important;
+    max-height: none;
+  }
+}
