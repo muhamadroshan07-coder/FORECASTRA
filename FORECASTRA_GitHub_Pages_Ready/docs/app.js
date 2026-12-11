@@ -843,6 +843,8 @@
   async function startOwnerPreviewGoogleSignIn() {
     if(!state.supabase){statusToast('Google sign-in is not configured yet.',true);return;}
     const returnPage=['Research Projects','College Workspace'].includes(state.page)?state.page:'Research Projects';
+    const pathParts=window.location.pathname.split('/').filter(Boolean);
+    const normalizedPath='/'+pathParts.join('/')+(window.location.pathname.endsWith('/')&&pathParts.length?'/':'');
     try {
       try{sessionStorage.setItem('forecastraWorkspaceReturnPage',returnPage);}catch{}
       const {error}=await state.supabase.auth.signInWithOAuth({
@@ -850,8 +852,6 @@
         options:{
           // Normalize GitHub Pages paths (including accidental duplicate slashes)
           // so the OAuth callback always returns to the canonical app URL.
-          const pathParts=window.location.pathname.split('/').filter(Boolean);
-          const normalizedPath='/'+pathParts.join('/')+(window.location.pathname.endsWith('/')&&pathParts.length?'/':'');
           redirectTo:new URL(normalizedPath,window.location.origin).href,
           queryParams:{prompt:'select_account'}
         }
