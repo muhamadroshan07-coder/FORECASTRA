@@ -45,7 +45,16 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261214-concise-ui-v1/, 'dashboard assets must use the latest street-level waterlogging tools cache key');
+assert.match(html, /20261214-area-explorer-disaster-map-v1/, 'dashboard must use current area-explorer and Disaster Monitoring assets');
+assert.match(html, /20261214-maps-embed-street-view-v1/, 'dashboard must use the current Google Maps Embed configuration version');
+assert.match(app, /function updateWaterloggingStreetView\(\)/, 'area explorer must support Google Street View links and embedded panoramas');
+assert.match(app, /googleMapsEmbedApiKey/, 'optional Maps Embed API key must be wired to the area explorer');
+assert.match(app, /function renderDisasterEvents\(\)/, 'Disaster Monitoring must render source-located event pins and cards');
+assert.match(app, /function renderDisasterOfficialAlerts\(\)/, 'Disaster Monitoring must render official bulletins separately');
+assert.match(app, /state.pushServerSubscribed=true/, 'phone notification registration must sync server status to browser UI');
+assert.match(app, /heatwave/, 'push subscriptions must include the expanded hazard categories');
+assert.match(css, /\.waterlogging-panorama-panel/, 'area explorer must style the Street View panorama');
+assert.match(css, /\.disaster-event-card/, 'Disaster Monitoring must style readable event cards');
 assert.match(app, /function plansPage\(\)/, 'subscription plans page must exist');
 assert.match(app, /'Plans & Access': plansPage/, 'subscription plans page must be registered for routing');
 assert.match(app, /₹499 \/ year · proposed/, 'student pricing must remain explicitly provisional');
