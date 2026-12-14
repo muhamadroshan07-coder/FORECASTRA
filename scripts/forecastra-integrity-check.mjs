@@ -50,7 +50,7 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261214-historical-flood-reconstruction-v1/, 'dashboard must load the latest India/Tamil Nadu KartaView coverage assets');
+assert.match(html, /20261214-account-ai-depth-v1/, 'dashboard must load the latest India/Tamil Nadu KartaView coverage assets');
 assert.match(html, /20261214-globe-free-tools-inapp-streetview-v2/, 'dashboard must load the current Google Maps Embed configuration version');
 assert.match(app, /function updateWaterloggingStreetView\(\)/, 'area explorer must update the keyless KartaView street imagery viewer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'area explorer must load public KartaView street imagery without an embedded Google API key');
@@ -59,6 +59,15 @@ assert.match(app, /dateFrom/, 'historical KartaView searches must request the se
 assert.match(app, /function updateWaterloggingFloodSimulation\(\)/, '360-degree viewer must provide the adjustable reconstructed flood-water layer');
 assert.match(app, /SIMULATED FLOOD SCENE/, 'the reconstructed water layer must be labelled as simulated');
 assert.match(css, /\.waterlogging-flood-refraction/, 'the 360-degree flood-water overlay must be styled');
+assert.match(html, /accountAccessButton/, 'the top bar must expose Google sign in and sign out');
+assert.match(html, /Student Plus · Limited Preview/, 'the top banner must identify Plus as a limited preview');
+assert.match(app, /responseDepth/, 'Research AI must expose selectable response depth');
+assert.match(app, /waterloggingAIDepthAssessment/, 'the flood viewer must provide an AI evidence-first depth assessment action');
+assert.match(ai, /userClient\.auth\.getUser\(bearerToken\)/, 'the AI service must verify optional signed-in account identities');
+assert.match(ai, /has_forecastra_owner_preview/, 'the AI service must verify owner access through the private Google allowlist');
+assert.match(ai, /forecastra-account:/, 'signed-in users must receive account-based daily quota buckets');
+assert.match(ai, /unlimitedOwnerUsage/, 'the allowlisted owner account must bypass daily AI and graph limits');
+assert.match(ai, /RESPONSE DETAIL SETTING/, 'the AI service must receive and enforce a response detail setting');
 assert.match(app, /function renderDisasterEvents\(\)/, 'Disaster Monitoring must render source-located event pins and cards');
 assert.match(app, /function renderDisasterOfficialAlerts\(\)/, 'Disaster Monitoring must render official bulletins separately');
 assert.match(app, /state.pushServerSubscribed=true/, 'phone notification registration must sync server status to browser UI');
