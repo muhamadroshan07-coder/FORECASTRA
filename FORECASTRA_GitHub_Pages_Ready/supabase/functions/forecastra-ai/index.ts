@@ -114,6 +114,7 @@ Deno.serve(async (req: Request) => {
     : JSON.stringify(body.context ?? {}).slice(0, 22_000);
   const requestedLanguage = String(body.language || "en").toLowerCase();
   const responseLanguage = requestedLanguage === "ta" ? "Tamil" : requestedLanguage === "hi" ? "Hindi" : "English";
+  const asksForDepth = /\b(detailed|in-depth|step-by-step|deep dive|comprehensive|full analysis|explain why|why does|how does)\b/i.test(question);
 
   const history = Array.isArray(body.history)
     ? body.history.slice(-4).filter((m) => m && ["user", "assistant"].includes(m.role))
@@ -187,7 +188,7 @@ Deno.serve(async (req: Request) => {
           {
             model,
             messages,
-            max_completion_tokens: 1100,
+            max_completion_tokens: asksForDepth ? 1100 : 650,
             temperature: 0.4,
           },
         );
@@ -222,7 +223,7 @@ Deno.serve(async (req: Request) => {
         {
           model,
           messages,
-          max_tokens: 1100,
+          max_tokens: asksForDepth ? 1100 : 650,
           temperature: 0.4,
           provider: { allow_fallbacks: true },
         },
