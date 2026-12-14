@@ -2525,3 +2525,16 @@ textarea:focus-visible {
   .waterlogging-kartaview-controls>span{order:-1;flex-basis:100%;min-width:0}
   .waterlogging-kartaview-controls .small-btn{flex:1}
 }
+
+/* India / Tamil Nadu street-imagery coverage controls */
+.waterlogging-map-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.waterlogging-map-toolbar .waterlogging-toolbar-label{margin-right:2px}
+.waterlogging-map-toolbar [data-waterlogging-region],
+.waterlogging-map-toolbar #toggleKartaViewCoverage{white-space:nowrap}
+.waterlogging-map-toolbar #toggleKartaViewCoverage.active{border-color:var(--cyan);color:var(--cyan);background:rgba(40,198,230,.1)}
+@media(max-width:760px){
+  .waterlogging-map-toolbar{align-items:stretch}
+  .waterlogging-map-toolbar .waterlogging-toolbar-label{align-self:center}
+  .waterlogging-map-toolbar [data-waterlogging-region],
+  .waterlogging-map-toolbar #toggleKartaViewCoverage{flex:1 1 auto}
+}

@@ -2126,17 +2126,17 @@ ${weatherInsightsMarkup('overview')}
   function waterloggingPage() {
     const lat=Number(state.location.lat),lon=Number(state.location.lon);
     const coords=lat.toFixed(5)+','+lon.toFixed(5);
-    return pageHeading('Explore Your Area','Browse the selected neighbourhood, switch to satellite imagery, or open a 360° street panorama','<button class="small-btn" id="useWaterloggingMyLocation">◎ &nbsp;Use my location</button><button class="small-btn" id="refreshWaterloggingStreetMap">↻ &nbsp;Refresh area</button>')+
+    return pageHeading('Explore Your Area','Explore available street-level imagery across Tamil Nadu and India. Coverage lines mark roads with community photos.','<button class="small-btn" id="useWaterloggingMyLocation">◎ &nbsp;Use my location</button><button class="small-btn" id="refreshWaterloggingStreetMap">↻ &nbsp;Refresh area</button>')+
       '<section class="content-card waterlogging-lens-card" style="margin-top:12px">'+
       '<div class="waterlogging-lens-heading"><div><span class="api-overline">CURRENT AREA</span><h2 id="waterloggingSelectedArea">'+escapeHTML(state.location.name)+'</h2><p>Pan and zoom the map, then click a street to explore that location.</p></div><span class="status-pill">'+escapeHTML(coords)+'</span></div>'+
-      '<div class="intel-toolbar waterlogging-map-toolbar"><span class="waterlogging-toolbar-label">MAP STYLE</span><button type="button" class="waterlogging-map-view-btn active" data-waterlogging-view="street">Map</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="satellite">Satellite</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="streetview">Street View</button><span class="waterlogging-google-label">360° PANORAMA · IN FORECASTRA</span></div>'+
+      '<div class="intel-toolbar waterlogging-map-toolbar"><span class="waterlogging-toolbar-label">MAP</span><button type="button" class="waterlogging-map-view-btn active" data-waterlogging-view="street">Map</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="satellite">Satellite</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="streetview">Street View</button><span class="waterlogging-toolbar-label">REGION</span><button type="button" class="small-btn" data-waterlogging-region="tn">Tamil Nadu</button><button type="button" class="small-btn" data-waterlogging-region="india">India</button><button type="button" class="small-btn active" id="toggleKartaViewCoverage" aria-pressed="true">Imagery coverage: ON</button></div>'+
       '<div id="waterloggingStreetMap" class="intel-map intel-map-tall waterlogging-street-map"></div>'+
       '<div id="waterloggingStreetViewPanel" class="waterlogging-panorama-panel" hidden>'+
       '<div class="waterlogging-kartaview-toolbar"><div><strong>OPEN STREET-LEVEL IMAGERY</strong><span id="waterloggingKartaViewMeta">Search for community-captured road photos near the selected point.</span></div><button class="small-btn" type="button" id="refreshKartaViewPhotos">↻ Find nearby</button></div>'+
       '<div class="karta-view-stage"><div id="waterloggingKartaViewPano" class="karta-view-pano" hidden></div><img id="waterloggingKartaViewPhoto" class="karta-view-photo" alt="KartaView street-level photograph" hidden><div id="waterloggingKartaViewEmpty" class="karta-view-empty">Select Street View to search for available road imagery.</div></div>'+
       '<div class="waterlogging-kartaview-controls"><button type="button" class="small-btn" id="waterloggingKartaPrev" disabled>← Previous</button><span id="waterloggingKartaViewPosition">No photo selected</span><button type="button" class="small-btn" id="waterloggingKartaNext" disabled>Next →</button></div>'+
       '<div id="waterloggingKartaViewList" class="karta-view-photo-list" aria-label="Available street-level photos"></div>'+
-      '<p class="waterlogging-streetview-setup-note">Imagery source: KartaView community contributions. Coverage and capture dates vary by road. Only images marked as spherical / 360° are opened in the interactive panorama viewer; ordinary photographs remain regular photos.</p></div>'+
+      '<p class="waterlogging-streetview-setup-note">Source: © KartaView contributors · CC BY-SA 4.0. Purple coverage lines show where KartaView has mapped imagery. Click a covered road to search within 500 m. Coverage and capture dates vary; an uncovered road does not have a guaranteed street view.</p></div>'+
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Loading the selected area…</div>'+
       '<p class="waterlogging-depth-note">This page is for exploring the area. Street-level water depth is shown only when reliable local measurements are available.</p></section>';
   }
@@ -2170,6 +2170,33 @@ ${weatherInsightsMarkup('overview')}
     const dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
     const q=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
     return 6371*2*Math.atan2(Math.sqrt(q),Math.sqrt(Math.max(0,1-q)));
+  }
+  function setWaterloggingMapRegion(region){
+    const map=state.waterloggingStreetMap;if(!map)return;
+    const regions={
+      tn:{name:'Tamil Nadu',center:[11.1271,78.6569],zoom:7},
+      india:{name:'India',center:[22.9734,78.6569],zoom:5}
+    };
+    const preset=regions[region];if(!preset)return;
+    map.flyTo(preset.center,preset.zoom,{duration:0.8});
+    waterloggingMapStatus('Browsing '+preset.name+'. Purple lines mark available KartaView coverage. Zoom in and click a road to open nearby photos.');
+  }
+  function setWaterloggingCoverageEnabled(enabled){
+    state.waterloggingCoverageEnabled=Boolean(enabled);
+    const map=state.waterloggingStreetMap,layer=state.waterloggingKartaViewCoverageLayer;
+    if(map&&layer){
+      if(state.waterloggingCoverageEnabled&&!map.hasLayer(layer))layer.addTo(map);
+      if(!state.waterloggingCoverageEnabled&&map.hasLayer(layer))map.removeLayer(layer);
+    }
+    const button=$('toggleKartaViewCoverage');
+    if(button){
+      button.textContent='Imagery coverage: '+(state.waterloggingCoverageEnabled?'ON':'OFF');
+      button.setAttribute('aria-pressed',String(state.waterloggingCoverageEnabled));
+      button.classList.toggle('active',state.waterloggingCoverageEnabled);
+    }
+    waterloggingMapStatus(state.waterloggingCoverageEnabled
+      ?'KartaView street-imagery coverage is visible. Purple lines identify contributed roads.'
+      :'KartaView coverage overlay is hidden. Turn it on to find roads with contributed imagery.');
   }
   function updateWaterloggingStreetView(){
     const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
@@ -2249,7 +2276,8 @@ ${weatherInsightsMarkup('overview')}
     if(!force&&state.waterloggingKartaViewRequestKey===requestKey&&Array.isArray(state.waterloggingKartaViewPhotos)&&state.waterloggingKartaViewPhotos.length){
       renderWaterloggingKartaViewPhotoList();selectWaterloggingKartaViewPhoto(state.waterloggingKartaViewIndex||0);return;
     }
-    if(state.waterloggingKartaViewLoading)return;
+    const requestToken=(state.waterloggingKartaViewRequestToken||0)+1;
+    state.waterloggingKartaViewRequestToken=requestToken;
     state.waterloggingKartaViewLoading=true;
     state.waterloggingKartaViewRequestKey=requestKey;
     const meta=$('waterloggingKartaViewMeta');
@@ -2264,6 +2292,7 @@ ${weatherInsightsMarkup('overview')}
       const response=await fetch('https://api.kartaview.org/2.0/photo/?'+query.toString(),{signal:AbortSignal.timeout(18000)});
       if(!response.ok)throw new Error('KartaView returned HTTP '+response.status+'.');
       const payload=await response.json();
+      if(state.waterloggingKartaViewRequestToken!==requestToken)return;
       const rows=normalizeKartaViewPhotos(payload);
       const unique=new Map();
       rows.forEach(photo=>{
@@ -2295,12 +2324,13 @@ ${weatherInsightsMarkup('overview')}
       }
       renderWaterloggingKartaViewPhotoList();selectWaterloggingKartaViewPhoto(0);
     }catch(error){
+      if(state.waterloggingKartaViewRequestToken!==requestToken)return;
       state.waterloggingKartaViewRequestKey='';
       const message=error?.message||'KartaView imagery is temporarily unavailable.';
       if(meta)meta.textContent='Street-level imagery could not be loaded.';
       showWaterloggingKartaViewEmpty('Could not load public street imagery: '+message+' The map and satellite layer remain available.',true);
       waterloggingMapStatus('KartaView imagery unavailable: '+message,true);
-    }finally{state.waterloggingKartaViewLoading=false;}
+    }finally{if(state.waterloggingKartaViewRequestToken===requestToken)state.waterloggingKartaViewLoading=false;}
   }
   function waterloggingMapStatus(message,isError=false){
     const node=$('waterloggingMapStatus');
@@ -2514,8 +2544,19 @@ ${weatherInsightsMarkup('overview')}
       state.waterloggingStreetMap=map;state.intelMaps=state.intelMaps||[];state.intelMaps.push(map);
       state.waterloggingStreetLayer=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
       state.waterloggingSatelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery &copy; Esri and its data partners'});
+      state.waterloggingKartaViewCoverageLayer=L.tileLayer('https://api.kartaview.org/2.0/sequence/tiles/{x}/{y}/{z}.png',{
+        minZoom:13,maxZoom:19,maxNativeZoom:14,opacity:.82,zIndex:650,
+        attribution:'Street-imagery coverage &copy; <a href="https://kartaview.org" target="_blank" rel="noopener">KartaView</a> contributors'
+      });
+      state.waterloggingCoverageEnabled=true;
+      state.waterloggingKartaViewCoverageLayer.addTo(map);
       L.control.scale({imperial:false,metric:true,position:'bottomleft'}).addTo(map);
-      map.on('click',event=>selectGlobeLocation(Number(event.latlng.lat.toFixed(5)),Number(event.latlng.lng.toFixed(5))));
+      map.on('click',event=>{
+        const selectedLat=Number(event.latlng.lat.toFixed(5)),selectedLon=Number(event.latlng.lng.toFixed(5));
+        selectGlobeLocation(selectedLat,selectedLon).then(()=>{
+          if(state.page==='Waterlogging & Stagnant Water')setWaterloggingMapView('streetview');
+        });
+      });
     }else{state.waterloggingStreetMap.setView([lat,lon],Math.max(15,state.waterloggingStreetMap.getZoom()));}
     if(state.waterloggingStreetMarker)state.waterloggingStreetMap.removeLayer(state.waterloggingStreetMarker);
     state.waterloggingStreetMarker=L.circleMarker([lat,lon],{radius:7,color:'#ffffff',weight:2,fillColor:'#22d3ee',fillOpacity:1}).addTo(state.waterloggingStreetMap).bindPopup('Selected area · choose Street View to look around');
@@ -2524,6 +2565,8 @@ ${weatherInsightsMarkup('overview')}
   }
   function bindWaterloggingStreetLensEvents(){
     document.querySelectorAll('[data-waterlogging-view]').forEach(button=>button.addEventListener('click',()=>setWaterloggingMapView(button.dataset.waterloggingView)));
+    document.querySelectorAll('[data-waterlogging-region]').forEach(button=>button.addEventListener('click',()=>setWaterloggingMapRegion(button.dataset.waterloggingRegion)));
+    $('toggleKartaViewCoverage')?.addEventListener('click',()=>setWaterloggingCoverageEnabled(state.waterloggingCoverageEnabled===false));
     $('refreshWaterloggingStreetMap')?.addEventListener('click',()=>loadWaterloggingStreetLens(true));
     $('refreshWaterloggingObservations')?.addEventListener('click',()=>loadWaterloggingStreetLens(true));
     $('useWaterloggingMyLocation')?.addEventListener('click',()=>{
