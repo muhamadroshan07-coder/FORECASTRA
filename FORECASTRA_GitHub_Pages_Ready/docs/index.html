@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.147/Build/Cesium/Widgets/widgets.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-  <link rel="stylesheet" href="./styles.css?v=20261214-historical-flood-reconstruction-v1">
+  <link rel="stylesheet" href="./styles.css?v=20261214-account-ai-depth-v1">
   <style>
     .weather-insight-panel{margin:14px 0;padding:16px}
     .weather-insight-panel h2{font-size:1.05rem;margin:0 0 8px}
@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css">
   <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js" defer></script>
   <script src="./config.js?v=20261214-globe-free-tools-inapp-streetview-v2"></script>
-  <script src="./app.js?v=20261214-historical-flood-reconstruction-v1" defer></script>
+  <script src="./app.js?v=20261214-account-ai-depth-v1" defer></script>
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -122,7 +122,7 @@
       <button class="icon-btn menu-open" id="openSidebar" aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div class="top-title-wrap"><div class="top-title" id="topTitle">Overview</div><div class="top-kicker" id="topKicker">ENVIRONMENTAL INTELLIGENCE WORKSPACE</div></div>
       <div class="top-spacer"></div>
-      <button class="primary-btn top-ai-cta" data-go="Research AI" title="Open the connected Research AI assistant">Ask Research AI</button>
+      <button class="primary-btn top-ai-cta" data-go="Research AI" title="Open the connected Research AI assistant">Ask Research AI</button><button class="access-account-btn" id="accountAccessButton" type="button">Sign in with Google</button>
       <button class="coordinate-pill" id="coordinatePill" title="Current selected coordinates"><span class="cyan ui-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></span><span id="topCoordinates">13.08°, 80.27°</span></button>
       <form class="location-search" id="locationSearch"><span class="search-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></span><input id="locationQuery" type="search" placeholder="Search location…" autocomplete="off" aria-label="Search location"><button type="submit" aria-label="Search location">↵</button></form>
       <div class="utc-block"><div class="utc-clock" id="utcClock">--:--:--</div><div class="utc-date" id="utcDate">-- UTC</div></div>
@@ -137,6 +137,7 @@
     </header>
 
     <main class="main-content" id="mainContent">
+      <div class="access-banner" id="accessBanner" role="status"><span class="access-banner-badge" id="accessBannerBadge">FREE ACCESS</span><span class="access-banner-message" id="accessBannerMessage">Free access · 10 Research AI questions/day · 3 advanced graphs/day · resets at midnight IST.</span><span class="access-banner-plus">Student Plus · Limited Preview</span><button type="button" class="access-banner-plans" data-go="Plans &amp; Access">Plans</button></div>
       <div id="pageView" aria-live="polite"></div>
       <footer class="main-footer"><span>FORECASTRA · ENVIRONMENTAL INTELLIGENCE</span></footer>
     </main>
