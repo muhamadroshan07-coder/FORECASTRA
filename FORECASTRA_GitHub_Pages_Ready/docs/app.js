@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const STUDENT_PLAN_FEATURE_PAGES = new Set(['Climate Analytics','Historical Explorer','Thermal Satellite','Event Intelligence','Weather Radar','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','River Intelligence','Traffic Impact','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports']);
+  const STUDENT_PLAN_FEATURE_PAGES = new Set(['Thermal Satellite','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports']);
   const state = {
     page: 'Overview',
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
@@ -2058,7 +2058,7 @@ function renderNoaaRawReportCharts(station) {
       <section class="weather-overview">
         <header class="overview-heading">
           <div><div class="overview-eyebrow">FORECASTRA / WEATHER INTELLIGENCE</div><h1>Weather overview</h1><p>Atmospheric conditions and the seven-day outlook for your selected location.</p></div>
-          <div class="overview-heading-actions">${overviewFreshness}<button class="secondary-btn" id="refreshOverview">↻ &nbsp;Refresh</button></div>
+          <div class="overview-heading-actions"><button class="secondary-btn" type="button" data-go="Global Intelligence">🌐 &nbsp;Global view</button><button class="secondary-btn" type="button" data-go="3D Earth">◎ &nbsp;3D Earth</button>${overviewFreshness}<button class="secondary-btn" id="refreshOverview">↻ &nbsp;Refresh</button></div>
         </header>
         <section class="weather-hero">
           <div class="sky-effects" aria-hidden="true"><span class="sky-rain"></span><span class="sky-fog"></span><span class="sky-stars"></span><span class="sky-clouds"></span><span class="sky-sunlight"></span></div>
@@ -2127,31 +2127,45 @@ ${weatherInsightsMarkup('overview')}
   function waterloggingPage() {
     const lat=Number(state.location.lat),lon=Number(state.location.lon);
     const coords=lat.toFixed(5)+','+lon.toFixed(5);
-    const panoUrl='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+encodeURIComponent(coords);
     return pageHeading('Explore Your Area','Browse the selected neighbourhood, switch to satellite imagery, or open a 360° street panorama','<button class="small-btn" id="useWaterloggingMyLocation">◎ &nbsp;Use my location</button><button class="small-btn" id="refreshWaterloggingStreetMap">↻ &nbsp;Refresh area</button>')+
       '<section class="content-card waterlogging-lens-card" style="margin-top:12px">'+
       '<div class="waterlogging-lens-heading"><div><span class="api-overline">CURRENT AREA</span><h2 id="waterloggingSelectedArea">'+escapeHTML(state.location.name)+'</h2><p>Pan and zoom the map, then click a street to explore that location.</p></div><span class="status-pill">'+escapeHTML(coords)+'</span></div>'+
-      '<div class="intel-toolbar waterlogging-map-toolbar"><span class="waterlogging-toolbar-label">MAP STYLE</span><button type="button" class="waterlogging-map-view-btn active" data-waterlogging-view="street">Map</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="satellite">Satellite</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="streetview">Street View</button><a class="waterlogging-map-view-btn waterlogging-google-link" id="waterloggingGoogleStreetViewLink" href="'+escapeHTML(panoUrl)+'" target="_blank" rel="noopener noreferrer">Open in Google Maps ↗</a></div>'+
+      '<div class="intel-toolbar waterlogging-map-toolbar"><span class="waterlogging-toolbar-label">MAP STYLE</span><button type="button" class="waterlogging-map-view-btn active" data-waterlogging-view="street">Map</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="satellite">Satellite</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="streetview">Street View</button><span class="waterlogging-google-label">360° PANORAMA · IN FORECASTRA</span></div>'+
       '<div id="waterloggingStreetMap" class="intel-map intel-map-tall waterlogging-street-map"></div>'+
-      '<div id="waterloggingGoogleStreetViewPanel" class="waterlogging-panorama-panel" hidden><iframe id="waterloggingStreetViewFrame" title="Google Street View panorama" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" hidden></iframe><div id="waterloggingStreetViewFallback" class="waterlogging-streetview-fallback"><strong>Explore this road in Google Street View</strong><p>Street View coverage depends on the selected road. Open the panorama at this location in Google Maps.</p><a id="waterloggingGoogleStreetViewFallbackLink" class="primary-btn" href="'+escapeHTML(panoUrl)+'" target="_blank" rel="noopener noreferrer">Open 360° Street View ↗</a></div></div>'+
+      '<div id="waterloggingGoogleStreetViewPanel" class="waterlogging-panorama-panel" hidden><iframe id="waterloggingStreetViewFrame" title="Google Street View 360 degree panorama" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" hidden></iframe><div id="waterloggingStreetViewFallback" class="waterlogging-streetview-fallback"><strong>Show 360° Street View inside FORECASTRA</strong><p>Google requires a Maps Embed API key for an in-page panorama. The Embed API has no per-load charge, but Google requires a billing-enabled Cloud project.</p><div class="waterlogging-key-row"><input id="waterloggingMapsEmbedKey" type="password" maxlength="256" autocomplete="off" placeholder="Paste your restricted Maps Embed API key" aria-label="Google Maps Embed API key"><button class="primary-btn" type="button" id="saveWaterloggingMapsEmbedKey">Enable in-app 360°</button></div><p class="waterlogging-streetview-setup-note">Enable <strong>Maps Embed API</strong>, restrict this key to <code>muhamadroshan07-coder.github.io/*</code> and the Maps Embed API only, then paste it above. <a href="https://console.cloud.google.com/google/maps-apis/credentials" target="_blank" rel="noopener noreferrer">Open Google Cloud API credentials</a>. The key is stored only in this browser.</p></div></div>'+
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Loading the selected area…</div>'+
       '<p class="waterlogging-depth-note">This page is for exploring the area. Street-level water depth is shown only when reliable local measurements are available.</p></section>';
+  }
+  function getGoogleMapsEmbedKey(){
+    let localKey='';
+    try{localKey=localStorage.getItem('forecastraGoogleMapsEmbedApiKey')||'';}catch{}
+    return String(localKey||state.config?.googleMapsEmbedApiKey||'').trim();
+  }
+  function saveWaterloggingMapsEmbedKey(){
+    const input=$('waterloggingMapsEmbedKey'),key=String(input?.value||'').trim();
+    if(!key){statusToast('Paste your Maps Embed API key first.',true);input?.focus();return;}
+    try{localStorage.setItem('forecastraGoogleMapsEmbedApiKey',key);}
+    catch(error){statusToast('This browser could not save the key. Check its site-storage settings.',true);return;}
+    state.config=state.config||{};
+    state.config.googleMapsEmbedApiKey=key;
+    updateWaterloggingStreetView();
+    statusToast('Maps Embed key saved in this browser. The 360° panorama is now embedded in FORECASTRA wherever Street View coverage exists.');
   }
   function updateWaterloggingStreetView(){
     const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
     if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
     const coords=lat.toFixed(5)+','+lon.toFixed(5);
-    const panoUrl='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+encodeURIComponent(coords);
-    const link=$('waterloggingGoogleStreetViewLink'),fallbackLink=$('waterloggingGoogleStreetViewFallbackLink');
-    if(link)link.href=panoUrl;if(fallbackLink)fallbackLink.href=panoUrl;
     const area=$('waterloggingSelectedArea');if(area)area.textContent=state.location.name;
-    const key=String(state.config?.googleMapsEmbedApiKey||'').trim();
+    const key=getGoogleMapsEmbedKey();
     const frame=$('waterloggingStreetViewFrame'),fallback=$('waterloggingStreetViewFallback');
     if(frame&&key){
       const src='https://www.google.com/maps/embed/v1/streetview?key='+encodeURIComponent(key)+'&location='+encodeURIComponent(coords)+'&heading=0&pitch=0&fov=85';
-      if(frame.src!==src)frame.src=src;frame.hidden=false;if(fallback)fallback.hidden=true;
+      if(frame.src!==src)frame.src=src;
+      frame.hidden=false;
+      if(fallback)fallback.hidden=true;
     }else{
-      if(frame){frame.removeAttribute('src');frame.hidden=true;}if(fallback)fallback.hidden=false;
+      if(frame){frame.removeAttribute('src');frame.hidden=true;}
+      if(fallback)fallback.hidden=false;
     }
   }
   function waterloggingMapStatus(message,isError=false){
@@ -2344,7 +2358,7 @@ ${weatherInsightsMarkup('overview')}
     document.querySelectorAll('[data-waterlogging-view]').forEach(button=>button.classList.toggle('active',button.dataset.waterloggingView===viewName));
     if(viewName==='streetview'){
       if(street)street.hidden=true;if(panorama)panorama.hidden=false;updateWaterloggingStreetView();
-      waterloggingMapStatus(state.config?.googleMapsEmbedApiKey?'Street View is centred on the selected point. Drag the panorama to look around.':'Open the selected point in Google Maps to explore its 360° Street View panorama.');return;
+      waterloggingMapStatus(getGoogleMapsEmbedKey()?'Google Street View is embedded in FORECASTRA. Drag the panorama to look around; coverage varies by road.':'Add your restricted Maps Embed API key below to load the 360° panorama inside FORECASTRA. No Street View redirect is used.');return;
     }
     if(panorama)panorama.hidden=true;if(street)street.hidden=false;
     if(state.waterloggingStreetMap){
@@ -2381,6 +2395,8 @@ ${weatherInsightsMarkup('overview')}
       if(button){button.disabled=true;button.textContent='◎ Finding location…';}
       navigator.geolocation.getCurrentPosition(position=>{if(button){button.disabled=false;button.textContent='◎ Use my location';}selectGlobeLocation(position.coords.latitude,position.coords.longitude,position.coords.accuracy);},error=>{if(button){button.disabled=false;button.textContent='◎ Use my location';}statusToast(error.code===1?'Location permission was not granted. Select a point on the map instead.':'Current location is unavailable. Select a point on the map instead.',true);},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
     });
+    $('saveWaterloggingMapsEmbedKey')?.addEventListener('click',saveWaterloggingMapsEmbedKey);
+    $('waterloggingMapsEmbedKey')?.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();saveWaterloggingMapsEmbedKey();}});
     updateWaterloggingStreetView();
   }
   function getManualTrafficObservations() {
@@ -4520,9 +4536,9 @@ ${weatherInsightsMarkup('overview')}
         title:'Plans & Access', subtitle:'Keep essential public weather and safety information open. Add deeper research capability for students and institutions.',
         preview:'PREVIEW ONLY', previewText:'Core public monitoring remains free. Specialist Student Plus modules and research workspaces are plan-gated in this preview. Complimentary owner-preview access is limited to one approved Google account. Paid checkout is not enabled, so no payment can be made here.',
         current:'CURRENTLY ACTIVE', freeTitle:'Free Public Access', freePrice:'₹0 · always free', freeDesc:'The public FORECASTRA workspace remains open without login or signup.',
-        freeFeatures:['Weather overview, forecasts and rainfall monitoring','Core flood, cyclone, ocean and disaster information, plus waterlogging guidance','Official warning links, notifications and essential safety information','Basic Research AI within current daily fair-use limits (10 questions and 3 advanced graphs per day)','Basic Data Laboratory access: local dataset uploads and simple charts','Standard reports and exports'],
+        freeFeatures:['Weather forecasts, rainfall and location-based weather insights','Global Intelligence and the interactive 3D Earth globe','Climate Analytics and Historical Explorer','Event Intelligence, Weather Radar, River Intelligence and Traffic Impact','Core flood, cyclone, ocean and disaster information, plus waterlogging guidance','Official warning links, phone notifications and essential safety information','Basic Research AI within current daily fair-use limits (10 questions and 3 advanced graphs per day)','Basic Data Laboratory access: local dataset uploads and simple charts','Standard reports and exports'],
         studentTag:'INDIVIDUAL STUDENTS', studentTitle:'Student Plus', studentPrice:'₹499 / year · proposed', studentDesc:'A working research workspace for independent study, project evidence and printable reports.',
-        studentFeatures:['Advanced monitoring: Event Intelligence, Weather Radar, Ensemble Forecasting and Weather Station Network','Research analytics: Historical Explorer, Climate Analytics and Thermal Satellite','Advanced hazard and spatial tools: Flood Inundation Mapping, Landslide Screening, River Intelligence and Traffic Impact','Specialist research: Multi-Hazard Interaction, Forecast Validation Centre, Infrastructure Intelligence and Environmental Digital Twin','Scenario and publication tools: What-If Scenario Lab, Interactive Timeline and Scientific Reports','Student Research Workspace: create projects, record methods and findings, and compare saved evidence','Export research projects, evidence snapshots and backups for reports and manual transfer'],
+        studentFeatures:['Specialist monitoring: Ensemble Forecasting, Weather Station Network and Thermal Satellite','Advanced hazard mapping: Flood Inundation Mapping and Landslide Screening','Research and spatial tools: Multi-Hazard Interaction, Forecast Validation, Infrastructure Intelligence and Environmental Digital Twin','Scenario and publication tools: What-If Scenario Lab, Interactive Timeline and Scientific Reports','Student Research Workspace: create projects, record methods and findings, and compare saved evidence','Export research projects, evidence snapshots and backups for reports and manual transfer'],
         studentAction:'Copy Student Plus enquiry', studentOpen:'Open Student Research Workspace',
         collegeTag:'SCHOOLS & COLLEGES', collegeTitle:'College / Department', collegePrice:'₹15,000–₹25,000 / year · proposed', collegeDesc:'A working department prototype to organise projects and review imported student submissions.',
         collegeFeatures:['Includes all Student Plus specialist monitoring and research modules','Set an institution, department and academic term profile on this device','Create department research projects with teams, target dates and research questions','Import student project JSON exports as submissions for teacher review','Track project status from Submitted and Reviewing to Approved or Revision requested','Record teacher feedback and export individual project files','Export a department workspace backup for manual transfer between devices'],
@@ -4537,9 +4553,9 @@ ${weatherInsightsMarkup('overview')}
         title:'திட்டங்கள் மற்றும் அணுகல்', subtitle:'அத்தியாவசிய வானிலை மற்றும் பாதுகாப்புத் தகவல்கள் அனைவருக்கும் இலவசமாகக் கிடைக்கும். மாணவர்கள் மற்றும் கல்வி நிறுவனங்களுக்கு கூடுதல் ஆய்வு வசதிகள் திட்டமிடப்படுகின்றன.',
         preview:'முன்னோட்டம் மட்டும்', previewText:'அத்தியாவசிய பொது கண்காணிப்பு அனைவருக்கும் இலவசம். Student Plus மேம்பட்ட கருவிகள் இந்த முன்னோட்டத்தில் கட்டணத் திட்ட அம்சங்களாகக் குறிக்கப்பட்டுள்ளன. இலவச உரிமையாளர் முன்னோட்டம் அங்கீகரிக்கப்பட்ட ஒரே Google கணக்கிற்கு மட்டுமே. கட்டண வசதி இன்னும் தொடங்கப்படவில்லை.',
         current:'தற்போது கிடைக்கிறது', freeTitle:'பொது இலவச அணுகல்', freePrice:'₹0 · எப்போதும் இலவசம்', freeDesc:'FORECASTRA பொதுத் தளத்தை உள்நுழைவு அல்லது பதிவு இல்லாமல் பயன்படுத்தலாம்.',
-        freeFeatures:['வானிலை மேலோட்டம், முன்னறிவிப்பு மற்றும் மழைப்பொழிவு கண்காணிப்பு','வெள்ளம், புயல், கடல் மற்றும் பேரிடர் பற்றிய அடிப்படை தகவல்கள்; நீர்த்தேக்க வழிகாட்டுதல்','அதிகாரப்பூர்வ எச்சரிக்கை இணைப்புகள், அறிவிப்புகள் மற்றும் அத்தியாவசிய பாதுகாப்புத் தகவல்கள்','தற்போதைய தினசரி வரம்புகளுடன் அடிப்படை Research AI (10 கேள்விகள், 3 மேம்பட்ட வரைபடங்கள்)','Data Laboratory-யில் உள்ளூர் தரவுக் கோப்பு பதிவேற்றம் மற்றும் எளிய வரைபடங்கள்','அடிப்படை அறிக்கைகள் மற்றும் ஏற்றுமதி வசதிகள்'],
+        freeFeatures:['வானிலை முன்னறிவிப்பு, மழைப்பொழிவு மற்றும் இட அடிப்படையிலான வானிலை நுண்ணறிவு','உலகளாவிய நுண்ணறிவு மற்றும் ஊடாடும் 3D பூமி உருண்டை','காலநிலை பகுப்பாய்வு மற்றும் வரலாற்று ஆய்வு','நிகழ்வு நுண்ணறிவு, வானிலை ரேடார், நதி நுண்ணறிவு மற்றும் போக்குவரத்து தாக்கம்','வெள்ளம், புயல், கடல் மற்றும் பேரிடர் தகவல்கள்; நீர்த்தேக்க வழிகாட்டுதல்','அதிகாரப்பூர்வ எச்சரிக்கைகள், தொலைபேசி அறிவிப்புகள் மற்றும் அத்தியாவசிய பாதுகாப்புத் தகவல்கள்','தினசரி வரம்புகளுடன் அடிப்படை Research AI (10 கேள்விகள், 3 மேம்பட்ட வரைபடங்கள்)','Data Laboratory-யில் உள்ளூர் தரவு பதிவேற்றம் மற்றும் எளிய வரைபடங்கள்','அடிப்படை அறிக்கைகள் மற்றும் ஏற்றுமதி வசதிகள்'],
         studentTag:'தனிப்பட்ட மாணவர்கள்', studentTitle:'Student Plus', studentPrice:'₹499 / ஆண்டு · முன்மொழிவு', studentDesc:'தனிப்பட்ட ஆய்வுகள், திட்ட ஆதாரங்கள் மற்றும் அச்சிடக்கூடிய அறிக்கைகளுக்கான ஆய்வுப் பணியிடம்.',
-        studentFeatures:['மேம்பட்ட கண்காணிப்பு: Event Intelligence, Weather Radar, Ensemble Forecasting மற்றும் Weather Station Network','ஆய்வு பகுப்பாய்வு: Historical Explorer, Climate Analytics மற்றும் Thermal Satellite','மேம்பட்ட பேரிடர் மற்றும் இடவியல் கருவிகள்: Flood Inundation Mapping, Landslide Screening, River Intelligence மற்றும் Traffic Impact','சிறப்பு ஆய்வுக் கருவிகள்: Multi-Hazard Interaction, Forecast Validation Centre, Infrastructure Intelligence மற்றும் Environmental Digital Twin','சூழ்நிலை மற்றும் வெளியீட்டுக் கருவிகள்: What-If Scenario Lab, Interactive Timeline மற்றும் Scientific Reports','Student Research Workspace: திட்டங்களை உருவாக்குதல், ஆய்வு முறைகள் மற்றும் முடிவுகளைப் பதிவு செய்தல், ஆதாரங்களை ஒப்பிடுதல்','ஆய்வுத் திட்டங்கள், ஆதாரச் சுருக்கங்கள் மற்றும் காப்புப்பிரதிகளை ஏற்றுமதி செய்தல்'],
+        studentFeatures:['சிறப்பு கண்காணிப்பு: பல மாதிரி முன்னறிவிப்பு, வானிலை நிலைய வலைப்பின்னல் மற்றும் வெப்ப செயற்கைக்கோள்','மேம்பட்ட பேரிடர் வரைபடங்கள்: வெள்ளப் பரவல் வரைபடம் மற்றும் நிலச்சரிவு ஆய்வு','ஆராய்ச்சி மற்றும் இடவியல் கருவிகள்: பல பேரிடர் தொடர்புகள், முன்னறிவிப்பு சரிபார்ப்பு, உள்கட்டமைப்பு நுண்ணறிவு மற்றும் டிஜிட்டல் இரட்டை','சூழ்நிலை மற்றும் வெளியீட்டுக் கருவிகள்: What-If ஆய்வகம், ஊடாடும் காலவரிசை மற்றும் அறிவியல் அறிக்கைகள்','Student Research Workspace: திட்டங்கள், ஆய்வு முறைகள், முடிவுகள் மற்றும் ஆதார ஒப்பீடுகள்','ஆய்வுத் திட்டங்கள், ஆதாரச் சுருக்கங்கள் மற்றும் காப்புப்பிரதிகளை ஏற்றுமதி செய்தல்'],
         studentAction:'Student Plus விசாரணை உரையை நகலெடு', studentOpen:'மாணவர் ஆய்வுப் பணியிடத்தைத் திற',
         collegeTag:'பள்ளிகள் மற்றும் கல்லூரிகள்', collegeTitle:'கல்லூரி / துறைத் திட்டம்', collegePrice:'₹15,000–₹25,000 / ஆண்டு · முன்மொழிவு', collegeDesc:'திட்டங்களை ஒழுங்குபடுத்தவும் மாணவர் சமர்ப்பிப்புகளை மதிப்பாய்வு செய்யவும் உதவும் துறைப் பணியிட முன்னோட்டம்.',
         collegeFeatures:['Student Plus-இன் அனைத்து சிறப்பு கண்காணிப்பு மற்றும் ஆய்வுக் கருவிகளும் அடங்கும்','இந்த சாதனத்தில் நிறுவனம், துறை மற்றும் கல்வியாண்டு விவரங்களை அமைத்தல்','குழு, இலக்கு தேதி மற்றும் ஆய்வுக் கேள்வியுடன் துறைத் திட்டங்களை உருவாக்குதல்','மாணவர் JSON திட்டங்களை சமர்ப்பிப்புகளாக இறக்குமதி செய்தல்','சமர்ப்பிக்கப்பட்டது, மதிப்பாய்வு மற்றும் ஒப்புதல் போன்ற நிலைகளை கண்காணித்தல்','ஆசிரியர் கருத்துகளைச் சேர்த்து தனிப்பட்ட திட்டக் கோப்புகளை ஏற்றுமதி செய்தல்','சாதனங்களுக்கு இடையில் கைமுறையாக மாற்ற துறை காப்புப்பிரதியை ஏற்றுமதி செய்தல்'],
@@ -4554,9 +4570,9 @@ ${weatherInsightsMarkup('overview')}
         title:'योजनाएँ और पहुँच', subtitle:'ज़रूरी सार्वजनिक मौसम और सुरक्षा जानकारी सभी के लिए खुली रहेगी। विद्यार्थियों और संस्थानों के लिए उन्नत शोध सुविधाएँ प्रस्तावित हैं।',
         preview:'केवल पूर्वावलोकन', previewText:'ज़रूरी सार्वजनिक निगरानी सभी के लिए मुफ़्त रहेगी। Student Plus के विशेषज्ञ मॉड्यूल इस पूर्वावलोकन में सशुल्क योजना के अंतर्गत दिखाए गए हैं। निःशुल्क मालिक-पूर्वावलोकन केवल एक स्वीकृत Google खाते के लिए है। भुगतान सुविधा अभी शुरू नहीं हुई है।',
         current:'अभी उपलब्ध', freeTitle:'निःशुल्क सार्वजनिक पहुँच', freePrice:'₹0 · हमेशा निःशुल्क', freeDesc:'FORECASTRA का सार्वजनिक कार्यक्षेत्र बिना लॉगिन या साइनअप के खुला रहेगा।',
-        freeFeatures:['मौसम का अवलोकन, पूर्वानुमान और वर्षा निगरानी','बाढ़, चक्रवात, समुद्र और आपदा की मूल जानकारी; जलभराव मार्गदर्शन','आधिकारिक चेतावनी लिंक, सूचनाएँ और आवश्यक सुरक्षा जानकारी','दैनिक उचित उपयोग सीमा के साथ मूल Research AI (10 प्रश्न और 3 उन्नत ग्राफ़)','Data Laboratory में स्थानीय डेटा अपलोड और सरल चार्ट','सामान्य रिपोर्ट और निर्यात'],
+        freeFeatures:['मौसम पूर्वानुमान, वर्षा और स्थान-आधारित मौसम जानकारी','Global Intelligence और इंटरैक्टिव 3D Earth ग्लोब','Climate Analytics और Historical Explorer','Event Intelligence, Weather Radar, River Intelligence और Traffic Impact','बाढ़, चक्रवात, समुद्र और आपदा की मूल जानकारी; जलभराव मार्गदर्शन','आधिकारिक चेतावनी लिंक, फोन सूचनाएँ और आवश्यक सुरक्षा जानकारी','दैनिक सीमा के साथ मूल Research AI (10 प्रश्न और 3 उन्नत चार्ट)','Data Laboratory में स्थानीय डेटा अपलोड और सरल चार्ट','सामान्य रिपोर्ट और निर्यात'],
         studentTag:'व्यक्तिगत विद्यार्थी', studentTitle:'Student Plus', studentPrice:'₹499 / वर्ष · प्रस्तावित', studentDesc:'स्वतंत्र शोध, प्रोजेक्ट साक्ष्य और प्रिंट करने योग्य रिपोर्ट के लिए कार्यशील शोध वर्कस्पेस।',
-        studentFeatures:['उन्नत निगरानी: Event Intelligence, Weather Radar, Ensemble Forecasting और Weather Station Network','शोध विश्लेषण: Historical Explorer, Climate Analytics और Thermal Satellite','उन्नत आपदा और स्थानिक उपकरण: Flood Inundation Mapping, Landslide Screening, River Intelligence और Traffic Impact','विशेष शोध उपकरण: Multi-Hazard Interaction, Forecast Validation Centre, Infrastructure Intelligence और Environmental Digital Twin','परिदृश्य और प्रकाशन उपकरण: What-If Scenario Lab, Interactive Timeline और Scientific Reports','Student Research Workspace: प्रोजेक्ट बनाएँ, शोध विधि और निष्कर्ष दर्ज करें तथा साक्ष्यों की तुलना करें','शोध प्रोजेक्ट, साक्ष्य सारांश और बैकअप निर्यात करें'],
+        studentFeatures:['विशेष निगरानी: Ensemble Forecasting, Weather Station Network और Thermal Satellite','उन्नत आपदा मानचित्रण: Flood Inundation Mapping और Landslide Screening','शोध और स्थानिक उपकरण: Multi-Hazard Interaction, Forecast Validation, Infrastructure Intelligence और Environmental Digital Twin','परिदृश्य और प्रकाशन उपकरण: What-If Scenario Lab, Interactive Timeline और Scientific Reports','Student Research Workspace: प्रोजेक्ट, शोध विधियाँ, निष्कर्ष और साक्ष्य तुलना','शोध प्रोजेक्ट, साक्ष्य सारांश और बैकअप निर्यात'],
         studentAction:'Student Plus पूछताछ संदेश कॉपी करें', studentOpen:'Student Research Workspace खोलें',
         collegeTag:'स्कूल और कॉलेज', collegeTitle:'कॉलेज / विभाग', collegePrice:'₹15,000–₹25,000 / वर्ष · प्रस्तावित', collegeDesc:'विभागीय प्रोजेक्ट व्यवस्थित करने और आयातित विद्यार्थी प्रोजेक्ट की समीक्षा करने का कार्यशील प्रोटोटाइप।',
         collegeFeatures:['Student Plus के सभी विशेषज्ञ निगरानी और शोध मॉड्यूल शामिल हैं','इस डिवाइस पर संस्थान, विभाग और शैक्षणिक अवधि की जानकारी सेट करें','टीम, लक्ष्य तिथि और शोध प्रश्न के साथ विभागीय प्रोजेक्ट बनाएँ','विद्यार्थियों के JSON प्रोजेक्ट आयात करके समीक्षा करें','जमा, समीक्षा, स्वीकृत और संशोधन आवश्यक जैसी स्थिति ट्रैक करें','शिक्षक प्रतिक्रिया जोड़ें और प्रोजेक्ट निर्यात करें','डिवाइसों के बीच मैन्युअल ट्रांसफर के लिए विभागीय बैकअप निर्यात करें'],
