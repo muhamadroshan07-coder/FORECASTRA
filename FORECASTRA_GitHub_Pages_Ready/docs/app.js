@@ -3112,22 +3112,113 @@ ${weatherInsightsMarkup('overview')}
       <div class="info-strip climate-study-note"><strong>SCIENTIFIC LIMITATION — NO UNSUPPORTED CLIMATE CLAIMS</strong><p><strong>Weather is not climate.</strong> A short forecast cannot establish a climate trend. A single location's short record cannot establish global warming. Event attribution requires dedicated scientific methods and evidence.</p><p><strong>FORECASTRA's role:</strong> organise environmental evidence, explain indicators, expose data gaps and support research—not replace official climate assessments or emergency warnings.</p></div></div>`;
   }
   function disasterPage() {
-    const a=state.alertMetrics,records=state.hazardRecords||[];
-    const counts={};records.forEach(r=>counts[r.hazard]=(counts[r.hazard]||0)+1);
-    const rows=records.map(r=>`<tr><td><strong>${escapeHTML(r.title)}</strong><div class="cyclone-row-sub">${escapeHTML(r.source)} · ${escapeHTML(r.hazard)}</div></td><td>${escapeHTML(r.severity||'Not specified')}</td><td>${escapeHTML(r.area||'Not specified')}</td><td>${r.issuedAt?escapeHTML(new Date(r.issuedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})):'Not supplied'}</td><td><a class="text-link" href="${escapeHTML(r.url)}" target="_blank" rel="noopener noreferrer">Source ↗</a></td></tr>`).join('');
-    const links=[['NDMA SACHET · National multi-hazard alerts','https://sachet.ndma.gov.in/'],['IMD · Weather, cyclone, heat and cold warnings','https://mausam.imd.gov.in/'],['CWC · River and flood forecasts','https://cwc.gov.in/'],['INCOIS · Tsunami and ocean alerts','https://incois.gov.in/'],['GSI · Landslide information','https://www.gsi.gov.in/'],['Forest Survey of India · Fire alerts','https://fsi.nic.in/'],['National Centre for Seismology · Earthquakes','https://seismo.gov.in/']];
-    return `${pageHeading('Disaster Monitoring','Multi-hazard alerts · earthquakes · floods · fires · ocean hazards · droughts',`<button class="primary-btn" id="refreshHazards">↻ Refresh all hazards</button>`)}
-      ${officialWarningStatusNotice()}<section class="content-card" style="margin-top:14px"><h2>INDIA OFFICIAL WARNING NETWORK · SOURCE COVERAGE</h2><p>FORECASTRA relays official bulletins; it is not the issuing authority. The national SACHET CAP system is designed to disseminate multi-hazard alerts from participating government agencies.</p><div class="list-row"><span>NDMA SACHET · ALL-INDIA CAP</span><strong>${state.indiaWarningMeta?.ok?'FEED CHECK SUCCEEDED':state.indiaWarningMeta?.error?'FEED CHECK FAILED':'NOT YET VERIFIED'}</strong></div><div class="list-row"><span>IMD · CYCLONE, SEVERE WEATHER, HEAT / COLD</span><strong>VIA SACHET CAP · DIRECT FEED NOT SEPARATELY VERIFIED</strong></div><div class="list-row"><span>CWC · RIVER FLOOD FORECASTS</span><strong>VIA SACHET CAP · DIRECT FEED NOT SEPARATELY VERIFIED</strong></div><div class="list-row"><span>INCOIS · TSUNAMI / OCEAN WARNINGS</span><strong>VIA SACHET CAP · DIRECT FEED NOT SEPARATELY VERIFIED</strong></div><div class="list-row"><span>DGRE · AVALANCHE / SNOW HAZARDS</span><strong>VIA SACHET CAP · DIRECT FEED NOT SEPARATELY VERIFIED</strong></div><div class="list-row"><span>FSI · FOREST FIRE</span><strong>VIA SACHET CAP · DIRECT FEED NOT SEPARATELY VERIFIED</strong></div><div class="list-row"><span>GSI / NCS · LANDSLIDE / EARTHQUAKE</span><strong>OFFICIAL PORTALS LINKED · LIVE FEEDS NOT CONNECTED</strong></div><p class="metric-foot">An agency listed in SACHET's national system is not proof that its feed is currently returning alerts to FORECASTRA. Each source must pass an independent retrieval and freshness check before being marked connected.</p></section><section class="content-card" style="margin-top:14px"><div class="api-diagnostics-head"><div><h2>OFFICIAL WARNING MESSAGES · ORIGINAL TEXT</h2><p>Original CAP messages, source sender, affected area, issue time and validity where supplied.</p></div><button class="secondary-btn" id="refreshOfficialHazards">↻ Refresh official messages</button></div><div id="officialHazardMessages">${officialHazardMessagesMarkup()}</div></section><div class="info-strip warning-strip">Global event records, satellite detections and model forecasts are not official local warning notifications or evacuation instructions. Missing data does not mean there is no danger. Follow the issuing authority.</div>
-      <div class="cyclone-hero"><div><div class="eyebrow">FORECASTRA · MULTI-HAZARD INTELLIGENCE</div><h2>ALL-HAZARD SITUATIONAL AWARENESS</h2><p>Current event records, source status and last-known offline cache.</p></div><div class="cyclone-updated"><span class="status-pill ${state.hazardOffline?'off':'warn'}" id="hazardStatus">${state.hazardOffline?'OFFLINE CACHE':state.hazardFetchedAt?'DATA CACHED':'AWAITING REFRESH'}</span><small>Last successful refresh</small><strong>${state.hazardFetchedAt?escapeHTML(new Date(state.hazardFetchedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})):'Not available'}</strong></div></div>
-      <div class="metric-grid cyclone-metrics">${metric('ALL EVENTS',records.length,'','Selected date range')}${metric('EARTHQUAKES',counts.Earthquake||0,'','USGS observed events')}${metric('FLOOD EVENTS',counts.Flood||0,'','GDACS records')}${metric('WILDFIRES',counts.Wildfire||0,'','GDACS records')}</div>
-      <div class="content-card cyclone-toolbar"><div class="cyclone-dates"><label>From <input type="date" id="hazardFrom" value="${state.hazardFrom||dateAgo(30)}"></label><label>To <input type="date" id="hazardTo" value="${state.hazardTo||isoDate(new Date())}"></label><button class="secondary-btn" id="loadHazardHistory">Load date range</button></div><span class="text-muted">Up to 10 years per query</span></div>
-      <div class="two-col cyclone-grid"><div class="content-card"><div class="cyclone-section-head"><h3>GLOBAL MULTI-HAZARD EVENT REGISTER</h3><span id="hazardRecordCount">${records.length} records</span></div><div class="station-table-wrap"><table class="forecast-table"><thead><tr><th>EVENT / SOURCE</th><th>LEVEL / MAGNITUDE</th><th>AREA</th><th>EVENT TIME (IST)</th><th>DETAILS</th></tr></thead><tbody id="hazardRows">${rows||'<tr><td colspan="5" class="empty-cell">Select Refresh all hazards to retrieve records.</td></tr>'}</tbody></table></div></div>
-      <div class="side-stack"><div class="content-card"><h3>OFFICIAL INDIA WARNING PORTALS</h3>${links.map(x=>`<div class="list-row"><span>${escapeHTML(x[0])}</span><a class="text-link" href="${x[1]}" target="_blank" rel="noopener noreferrer">Open ↗</a></div>`).join('')}</div><div class="content-card"><h3>FEED CONNECTIVITY</h3><div id="hazardSources">${(state.hazardSources||[]).map(s=>`<div class="list-row"><span>${escapeHTML(s.name)}</span><strong>${cycloneSourceStatusLabel(s)}</strong></div>`).join('')||'Refresh to test each source.'}</div></div></div></div>
-      <div class="info-strip">Connected event feeds currently include GDACS categories and USGS earthquakes. Direct official India CAP alerts and long-term historical archives still require additional source-specific integration.</div>`;
+    const from=state.hazardFrom||dateAgo(7),to=state.hazardTo||isoDate(new Date());
+    return pageHeading('Disaster Monitoring','See where events are reported, what happened and which source reported them','<button class="primary-btn" id="refreshHazards">↻ Refresh events</button>')+
+      '<section class="content-card disaster-toolbar"><div class="cyclone-dates"><label>From <input type="date" id="hazardFrom" value="'+escapeHTML(from)+'"></label><label>To <input type="date" id="hazardTo" value="'+escapeHTML(to)+'"></label><button class="secondary-btn" id="loadHazardHistory">Apply dates</button></div><span class="text-muted" id="hazardStatus">'+(state.hazardOffline?'Showing saved event records':state.hazardFetchedAt?'Last checked '+escapeHTML(new Date(state.hazardFetchedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})):'Loading recent events…')+'</span></section>'+
+      '<div id="disasterMetrics" class="disaster-metric-row"></div>'+
+      '<section class="content-card disaster-map-card"><div class="api-diagnostics-head"><div><h2>EVENT LOCATIONS</h2><p>Only source records with coordinates appear as map pins.</p></div><div class="disaster-map-legend"><span><i class="disaster-dot disaster-dot-red"></i> High</span><span><i class="disaster-dot disaster-dot-orange"></i> Medium</span><span><i class="disaster-dot disaster-dot-green"></i> Low</span></div></div><div id="disasterEventMap" class="intel-map intel-map-tall"></div><div id="disasterMapStatus" class="info-strip">Loading geocoded events…</div></section>'+
+      '<section class="content-card disaster-events-panel"><div class="api-diagnostics-head"><div><h2>EVENT DETAILS</h2><p>Short explanations, area, source and report time.</p></div><span class="status-pill" id="disasterEventCount">0 events</span></div>'+
+      '<div class="disaster-filter-row"><label for="disasterHazardFilter">Hazard</label><select id="disasterHazardFilter" class="intel-select"><option value="all">All types</option><option value="earthquake">Earthquake</option><option value="flood">Flood</option><option value="cyclone">Cyclone</option><option value="wildfire">Wildfire</option><option value="drought">Drought</option><option value="volcano">Volcano</option><option value="other">Other</option></select><label for="disasterSeverityFilter">Level</label><select id="disasterSeverityFilter" class="intel-select"><option value="all">All levels</option><option value="red">High</option><option value="orange">Medium</option><option value="green">Low</option><option value="unknown">Not supplied</option></select></div>'+
+      '<div id="disasterEventCards" class="disaster-event-grid"><div class="info-strip">Loading event details…</div></div></section>'+
+      '<section class="content-card disaster-official-panel"><div class="api-diagnostics-head"><div><h2>OFFICIAL INDIA ALERTS</h2><p>Government-issued bulletins are separate from global event detections.</p></div><button class="secondary-btn" id="refreshOfficialHazards">↻ Refresh official alerts</button></div><div id="officialHazardMessages">'+(typeof officialHazardMessagesMarkup==='function'?officialHazardMessagesMarkup():'')+'</div></section>'+
+      '<section class="content-card disaster-source-panel"><h2>FEED STATUS</h2><div id="hazardSources">'+((state.hazardSources||[]).map(source=>'<div class="list-row"><span>'+escapeHTML(source.name)+'</span><strong>'+escapeHTML(cycloneSourceStatusLabel(source))+'</strong></div>').join('')||'<p class="metric-foot">Refresh events to check source availability.</p>')+'</div></section>';
+  }
+  function disasterEventTone(record){
+    const level=String(record?.severity||'').toLowerCase();
+    if(/\bred\b|extreme|very high|severe|major/.test(level))return 'red';
+    if(/\borange\b|moderate|medium|high/.test(level))return 'orange';
+    if(/\bgreen\b|minor|low/.test(level))return 'green';
+    const magnitude=level.match(/magnitude\s*([0-9]+(?:\.[0-9]+)?)/i);
+    if(magnitude){const value=Number(magnitude[1]);return value>=6?'red':value>=5?'orange':'green';}
+    return 'unknown';
+  }
+  function disasterEventPoint(record){
+    const geometry=record?.geometry||{};
+    const lat=Number(geometry.lat??record.latitude),lon=Number(geometry.lon??record.longitude);
+    return Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180?{lat,lon}:null;
+  }
+  function disasterEventExplanation(record){
+    const hazard=String(record?.hazard||'Hazard event').toLowerCase();
+    const area=String(record?.area||'the source did not specify an area');
+    const severity=String(record?.severity||'level not supplied');
+    if(hazard.includes('earthquake'))return 'An earthquake was recorded near '+area+'. The source reports '+severity+'. This is an observed event record, not a prediction.';
+    if(hazard.includes('flood'))return 'A flood event was reported for '+area+'. The source level is '+severity+'. Check the linked source for the latest affected-area details.';
+    if(hazard.includes('cyclone')||hazard.includes('tropical'))return 'A tropical-cyclone event or track was reported near '+area+'. Source level: '+severity+'. Check the original update for its latest position and forecast.';
+    if(hazard.includes('wildfire')||hazard.includes('fire'))return 'A wildfire event was detected or reported near '+area+'. Source level: '+severity+'. The pin shows the source location, not the full fire boundary.';
+    if(hazard.includes('volcano'))return 'Volcanic activity was reported for '+area+'. Source level: '+severity+'. Read the source update for the monitoring status and affected area.';
+    if(hazard.includes('drought'))return 'A drought-related event was recorded for '+area+'. Source level: '+severity+'. The record is regional context, not a street-level impact estimate.';
+    return 'A '+String(record?.hazard||'hazard')+' event was reported for '+area+'. Source level: '+severity+'. Open the original record for its full details.';
+  }
+  function renderDisasterEvents(){
+    const mapNode=$('disasterEventMap'),cards=$('disasterEventCards');if(!mapNode||!cards)return;
+    const all=Array.isArray(state.hazardRecords)?state.hazardRecords:[];
+    const type=String($('disasterHazardFilter')?.value||'all').toLowerCase();
+    const level=String($('disasterSeverityFilter')?.value||'all').toLowerCase();
+    const matches=all.filter(record=>{
+      const hazard=String(record.hazard||'').toLowerCase();
+      const hazardOk=type==='all'||hazard.includes(type)||(type==='cyclone'&&hazard.includes('tropical'))||(type==='wildfire'&&hazard.includes('fire'));
+      const tone=disasterEventTone(record);return hazardOk&&(level==='all'||tone===level);
+    }).sort((a,b)=>(Date.parse(b.issuedAt||'')||0)-(Date.parse(a.issuedAt||'')||0));
+    const mapped=matches.filter(record=>disasterEventPoint(record));
+    const metrics=$('disasterMetrics');
+    if(metrics){
+      const high=matches.filter(r=>disasterEventTone(r)==='red').length,medium=matches.filter(r=>disasterEventTone(r)==='orange').length;
+      metrics.innerHTML='<div class="disaster-metric-card"><span>EVENT RECORDS</span><strong>'+matches.length+'</strong><small>In selected dates and filters</small></div>'+
+        '<div class="disaster-metric-card"><span>LOCATED ON MAP</span><strong>'+mapped.length+'</strong><small>Source supplied coordinates</small></div>'+
+        '<div class="disaster-metric-card"><span>HIGH SOURCE LEVEL</span><strong>'+high+'</strong><small>Red / severe / high</small></div>'+
+        '<div class="disaster-metric-card"><span>MEDIUM SOURCE LEVEL</span><strong>'+medium+'</strong><small>Orange / moderate</small></div>';
+    }
+    const count=$('disasterEventCount');if(count)count.textContent=matches.length+' events · '+mapped.length+' mapped';
+    const status=$('disasterMapStatus');
+    if(!window.L){if(status)status.textContent='The map library is unavailable. Event cards are still shown below.';}
+    else{
+      if(!state.disasterMap)state.disasterMap=intelMapCreate('disasterEventMap',[20.5937,78.9629],3);
+      if(state.disasterMap){
+        if(state.disasterMarkerLayer)state.disasterMap.removeLayer(state.disasterMarkerLayer);
+        const layer=L.layerGroup();
+        mapped.slice(0,500).forEach(record=>{
+          const point=disasterEventPoint(record),tone=disasterEventTone(record);
+          const color=tone==='red'?'#ef5864':tone==='orange'?'#f0a342':tone==='green'?'#38bd91':'#7895b2';
+          L.circleMarker([point.lat,point.lon],{radius:7,color:'#f5fbff',weight:1.5,fillColor:color,fillOpacity:.92}).addTo(layer).bindPopup('<strong>'+escapeHTML(record.title||record.hazard||'Hazard event')+'</strong><br>'+escapeHTML(record.area||'Area not supplied')+'<br>'+escapeHTML(record.hazard||'Event')+' · '+escapeHTML(record.severity||'Level not supplied')+'<br>'+escapeHTML(record.source||'Source not supplied'));
+        });
+        layer.addTo(state.disasterMap);state.disasterMarkerLayer=layer;
+        const points=mapped.map(record=>{const point=disasterEventPoint(record);return [point.lat,point.lon];});
+        if(points.length)state.disasterMap.fitBounds(L.latLngBounds(points),{padding:[20,20],maxZoom:5});else state.disasterMap.setView([20.5937,78.9629],3);
+        state.disasterMap.invalidateSize();
+        if(status)status.textContent=mapped.length+' events have source coordinates and are pinned. '+(matches.length-mapped.length)+' records have no exact coordinates and are not pinned.';
+      }
+    }
+    const visible=matches.slice(0,60);state.disasterVisibleRecords=visible;
+    cards.innerHTML=visible.length?visible.map((record,index)=>{
+      const point=disasterEventPoint(record),tone=disasterEventTone(record);
+      const time=record.issuedAt?new Date(record.issuedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'}):'Time not supplied';
+      const url=/^https:\/\//i.test(String(record.url||''))?record.url:'https://www.gdacs.org/';
+      return '<article class="disaster-event-card"><div class="disaster-card-top"><span class="disaster-type-label">'+escapeHTML(record.hazard||'Event')+'</span><span class="disaster-severity-badge tone-'+tone+'">'+escapeHTML(record.severity||'Level not supplied')+'</span></div>'+
+        '<h3>'+escapeHTML(record.title||'Hazard event')+'</h3><p>'+escapeHTML(disasterEventExplanation(record))+'</p>'+
+        '<div class="disaster-card-meta"><span>'+escapeHTML(record.area||'Area not supplied')+'</span><span>'+escapeHTML(time)+' IST</span><span>'+escapeHTML(record.source||'Source not supplied')+'</span></div>'+
+        '<div class="disaster-card-actions">'+(point?'<button type="button" class="secondary-btn" data-disaster-locate="'+index+'">Locate on map</button>':'<span class="metric-foot">No source coordinates</span>')+'<a class="text-link" href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">Original source ↗</a></div></article>';
+    }).join(''):'<div class="info-strip">No events matched these filters and dates. This is not proof that the area is hazard-free.</div>';
+    cards.querySelectorAll('[data-disaster-locate]').forEach(button=>button.addEventListener('click',()=>{
+      const record=state.disasterVisibleRecords?.[Number(button.dataset.disasterLocate)],point=disasterEventPoint(record);
+      if(point&&state.disasterMap)state.disasterMap.setView([point.lat,point.lon],9);
+    }));
+  }
+  function renderDisasterOfficialAlerts(){
+    const node=$('officialHazardMessages');if(!node)return;
+    const items=(state.officialAlerts||[]).filter(item=>item.status==='active').sort((a,b)=>(Date.parse(b.issued_at||'')||0)-(Date.parse(a.issued_at||'')||0));
+    if(!items.length){node.innerHTML='<div class="info-strip">No active official bulletin is currently stored. Check the issuing authority for the latest update.</div>';return;}
+    node.innerHTML=items.slice(0,24).map(item=>{
+      const tone=disasterEventTone({severity:item.severity}),time=item.source_sent_at||item.issued_at;
+      const message=item.original_message||item.headline||item.description||'The issuer did not provide a message.';
+      const url=item.source_url&&/^https:\/\/sachet\.ndma\.gov\.in\//.test(item.source_url)?item.source_url:'https://sachet.ndma.gov.in/';
+      return '<article class="disaster-official-card"><div class="disaster-card-top"><strong>'+escapeHTML(item.event_name||item.hazard_type||'Official bulletin')+'</strong><span class="disaster-severity-badge tone-'+tone+'">'+escapeHTML(item.severity||'Level not supplied')+'</span></div>'+
+        '<p>'+escapeHTML(message)+'</p><div class="disaster-card-meta"><span>'+escapeHTML(item.affected_area||'Area not supplied')+'</span><span>'+(time?escapeHTML(new Date(time).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'}))+' IST':'Time not supplied')+'</span><span>'+escapeHTML(item.source_sender||item.source_agency||'Issuing authority')+'</span></div>'+
+        '<a class="text-link" href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">Original official bulletin ↗</a></article>';
+    }).join('');
   }
   async function loadMultiHazards(){
     const status=$('hazardStatus'),rows=$('hazardRows'),sources=$('hazardSources');
-    const from=$('hazardFrom')?.value||dateAgo(30),to=$('hazardTo')?.value||isoDate(new Date());
+    const from=$('hazardFrom')?.value||state.hazardFrom||dateAgo(7),to=$('hazardTo')?.value||state.hazardTo||isoDate(new Date());
     if(from>to){statusToast('Start date must be before end date.',true);return;}
     if(!state.supabase){if(status){status.textContent='SUPABASE NOT CONNECTED';status.className='status-pill off';}return;}
     if(status){status.textContent='CHECKING SOURCES…';status.className='status-pill warn';}
@@ -3138,14 +3229,14 @@ ${weatherInsightsMarkup('overview')}
       if(data?.error)throw new Error(data.error);
       state.hazardRecords=Array.isArray(data.records)?data.records:[];
       state.hazardSources=Array.isArray(data.sources)?data.sources:[];
-      state.hazardFetchedAt=data.fetchedAt||new Date().toISOString();state.hazardOffline=false;
+      state.hazardFetchedAt=data.fetchedAt||new Date().toISOString();state.hazardOffline=false;state.hazardFrom=from;state.hazardTo=to;
       try{localStorage.setItem('forecastraHazardCache',JSON.stringify({records:state.hazardRecords,sources:state.hazardSources,fetchedAt:state.hazardFetchedAt}));}catch(e){console.warn('Hazard cache write failed',e);}
-      renderHazardRows();
+      renderHazardRows();renderDisasterEvents();
       if(status){const ok=state.hazardSources.filter(s=>s.ok).length;status.textContent=ok+'/'+state.hazardSources.length+' SOURCES ONLINE';status.className='status-pill '+(ok?'':'off');}
       if(sources)sources.innerHTML=state.hazardSources.map(s=>'<div class="list-row"><span>'+escapeHTML(s.name)+'</span><strong class="'+(s.ok?'':'cyclone-source-error')+'">'+(cycloneSourceStatusLabel(s))+(s.error?' · '+escapeHTML(s.error):'')+'</strong></div>').join('');
     }catch(error){
       console.error('Multi-hazard refresh failed',error);
-      try{const cache=JSON.parse(localStorage.getItem('forecastraHazardCache')||'null');if(cache?.records){state.hazardRecords=cache.records;state.hazardSources=cache.sources||[];state.hazardFetchedAt=cache.fetchedAt;state.hazardOffline=true;renderHazardRows();if(status){status.textContent='OFFLINE · CACHED DATA';status.className='status-pill off';}if(sources)sources.innerHTML='<div class="info-strip warning-strip">Showing previously cached records; live refresh failed.</div>';return;}}catch{}
+      try{const cache=JSON.parse(localStorage.getItem('forecastraHazardCache')||'null');if(cache?.records){state.hazardRecords=cache.records;state.hazardSources=cache.sources||[];state.hazardFetchedAt=cache.fetchedAt;state.hazardOffline=true;renderHazardRows();renderDisasterEvents();if(status){status.textContent='OFFLINE · CACHED DATA';status.className='status-pill off';}if(sources)sources.innerHTML='<div class="info-strip warning-strip">Showing previously cached records; live refresh failed.</div>';return;}}catch{}
       if(status){status.textContent='FEED ERROR';status.className='status-pill off';}
       if(rows)rows.innerHTML='<tr><td colspan="5" class="empty-cell">'+escapeHTML(error.message)+'</td></tr>';
     }
@@ -6725,7 +6816,7 @@ ${weatherInsightsMarkup('overview')}
     const restrictedStudentFeature=!state.ownerPreviewAccess&&STUDENT_PLAN_FEATURE_PAGES.has(state.page);
     if (state.thermalMap) { state.thermalMap.remove(); state.thermalMap = null; state.thermalOverlay = null; state.thermalBaseLayer = null; state.thermalStreetLayer = null; state.thermalLocationMarker = null; state.thermalLayerControl = null; state.thermalAuxiliaryLayers = {}; state.vegetationOverlay = null; state.thermalRequestToken = (state.thermalRequestToken || 0) + 1; }
     if(state.trafficIndiaMap){try{state.trafficIndiaMap.remove();}catch(_){}state.trafficIndiaMap=null;state.trafficIndiaLayers=null;}
-    (state.intelMaps || []).forEach(map => { try { map.remove(); } catch (_) {} }); state.intelMaps=[]; state.waterloggingStreetMap=null;state.waterloggingStreetLayer=null;state.waterloggingSatelliteLayer=null;state.waterloggingRoadLayer=null;state.waterloggingBuildingLayer=null;state.waterloggingStreetMarker=null;state.waterloggingStreetData=null;state.waterloggingGoogleTileset=null;state.waterlogging3DEntities=[];state.radarOverlay=null;
+    (state.intelMaps || []).forEach(map => { try { map.remove(); } catch (_) {} }); state.intelMaps=[]; state.waterloggingStreetMap=null;state.waterloggingStreetLayer=null;state.waterloggingSatelliteLayer=null;state.waterloggingRoadLayer=null;state.waterloggingBuildingLayer=null;state.waterloggingStreetMarker=null;state.waterloggingStreetData=null;state.waterloggingGoogleTileset=null;state.waterlogging3DEntities=[];state.disasterMap=null;state.disasterMarkerLayer=null;state.disasterVisibleRecords=[];state.radarOverlay=null;
     destroyCharts(); destroyGlobe();
     const view = $('pageView');
     const templates = {
@@ -7502,9 +7593,13 @@ ${weatherInsightsMarkup('overview')}
         const button=$('refreshOfficialHazards');if(button){button.disabled=true;button.textContent='Checking official source…';}
         await refreshIndiaOfficialWarnings(true);
         await loadOfficialWarningsForNotifications();
-        if(button){button.disabled=false;button.textContent='↻ Refresh official messages';}
+        renderDisasterOfficialAlerts();
+        if(button){button.disabled=false;button.textContent='↻ Refresh official alerts';}
       });
       $('refreshHazards')?.addEventListener('click',loadMultiHazards);
+      $('disasterHazardFilter')?.addEventListener('change',renderDisasterEvents);
+      $('disasterSeverityFilter')?.addEventListener('change',renderDisasterEvents);
+      if(state.hazardFetchedAt)renderDisasterEvents();
       if(!state.officialWarningsLoading){
         state.officialWarningsLoading=true;
         loadOfficialWarningsForNotifications().finally(()=>{state.officialWarningsLoading=false;});
