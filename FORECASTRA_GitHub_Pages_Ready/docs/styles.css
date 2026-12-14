@@ -2327,3 +2327,40 @@ textarea:focus-visible {
 .weather-insights-note{margin-top:11px!important;color:var(--muted2)!important;font-size:10px!important;line-height:1.65!important}
 @media(max-width:760px){.weather-insights-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.weather-insights-heading{align-items:flex-start}}
 @media(max-width:420px){.weather-insight-card{padding:10px}.weather-insight-card strong{font-size:14px}.weather-insight-card>span{font-size:8px}}
+
+
+/* Street-level waterlogging lens */
+.waterlogging-lens-card{overflow:hidden}
+.waterlogging-lens-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:14px}
+.waterlogging-lens-heading h2{margin:6px 0 4px;color:var(--text);font-size:19px;letter-spacing:.2px}
+.waterlogging-lens-heading p{margin:0;color:var(--muted);font-size:11px;line-height:1.6}
+.waterlogging-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.waterlogging-metric{min-width:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
+.waterlogging-metric span{display:block;color:var(--muted);font:700 9px "IBM Plex Mono",monospace;letter-spacing:.55px;line-height:1.5}
+.waterlogging-metric strong{display:block;margin-top:8px;color:var(--text);font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.waterlogging-metric small{display:block;margin-top:7px;color:var(--muted);font-size:10px;line-height:1.55}
+.waterlogging-map-toolbar{align-items:center}
+.waterlogging-toolbar-label{color:var(--muted);font:700 9px "IBM Plex Mono",monospace;letter-spacing:.8px}
+.waterlogging-map-view-btn{min-height:34px;padding:7px 12px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--muted);font:600 11px "DM Sans",sans-serif;cursor:pointer}
+.waterlogging-map-view-btn:hover,.waterlogging-map-view-btn.active{border-color:var(--cyan);background:rgba(39,196,223,.11);color:var(--text)}
+.waterlogging-3d-map{position:relative;width:100%;height:520px;min-height:380px;margin:13px 0;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#07131e}
+.waterlogging-3d-map[hidden],.waterlogging-street-map[hidden]{display:none!important}
+.waterlogging-map-legend{display:flex;gap:10px 18px;flex-wrap:wrap;padding:7px 2px 10px;color:var(--muted);font-size:10px}
+.waterlogging-map-legend span{display:inline-flex;align-items:center;gap:6px}
+.waterlogging-map-legend i{width:18px;height:4px;display:inline-block;border-radius:10px}
+.terrain-legend-low{background:#35d3e6}
+.terrain-legend-mid{background:#e3b35d}
+.terrain-legend-high{background:#89a1b9}
+.terrain-legend-building{height:10px!important;background:#59758e;border:1px solid #9ebbd1}
+.waterlogging-street-details{margin-top:10px;padding:13px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
+.waterlogging-street-details>strong{display:block;color:var(--text);font-size:11px}
+.waterlogging-street-details p{margin:8px 0 0;color:var(--muted);font-size:10px;line-height:1.65}
+.waterlogging-low-road-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 14px;margin-top:10px}
+.waterlogging-low-road-list>div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.waterlogging-low-road-list strong{color:var(--text);font-size:10px;overflow:hidden;text-overflow:ellipsis}
+.waterlogging-low-road-list span{color:var(--muted);font-size:9px;text-align:right;white-space:nowrap}
+#waterloggingMapStatus.is-error{border-color:rgba(226,120,105,.45);color:#e6a39b}
+.waterlogging-lens-card .leaflet-popup-content{font:12px "DM Sans",sans-serif;line-height:1.6}
+.waterlogging-lens-card .leaflet-popup-content small{color:#607487}
+@media(max-width:850px){.waterlogging-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.waterlogging-lens-heading{flex-direction:column}.waterlogging-3d-map{height:450px}}
+@media(max-width:560px){.waterlogging-map-toolbar{gap:7px}.waterlogging-toolbar-label{width:100%}.waterlogging-map-view-btn{flex:1;padding:7px 8px}.waterlogging-3d-map{height:390px;min-height:330px}.waterlogging-low-road-list{grid-template-columns:1fr}.waterlogging-low-road-list>div{align-items:flex-start}}
