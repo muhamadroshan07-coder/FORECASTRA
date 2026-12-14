@@ -2297,7 +2297,7 @@ ${weatherInsightsMarkup('overview')}
       (summary?'<div class="waterlogging-low-road-list">'+summary+'</div>':'<p>No road segments could be assigned a relative terrain band from the returned samples.</p>')+
       '<p>These are not confirmed waterlogging locations. The elevation grid is about 90 m, so it cannot resolve a road camber, kerb, drain inlet or underpass.</p>';
   }
-  function renderWaterlogging3DFeatures(){
+  function renderWaterlogging3DFeatures(forceFallback=false){
     const viewer=state.viewer,data=state.waterloggingStreetData,C=window.Cesium;
     if(!viewer||!data||!C)return;
     (state.waterlogging3DEntities||[]).forEach(entity=>{try{viewer.entities.remove(entity);}catch(_){}});
@@ -2314,7 +2314,7 @@ ${weatherInsightsMarkup('overview')}
       }});
       state.waterlogging3DEntities.push(entity);
     });
-    if(!state.config.googlePhotorealistic3DTilesKey){
+    if(forceFallback||!state.config.googlePhotorealistic3DTilesKey){
       (data.buildings||[]).slice(0,220).forEach(building=>{
         const geometry=building.geometry||[];
         if(geometry.length<4)return;
@@ -2362,6 +2362,7 @@ ${weatherInsightsMarkup('overview')}
         renderWaterlogging3DFeatures();
         waterloggingMapStatus('Google Photorealistic 3D Tiles requested. Coverage depends on the selected city; Google attribution is displayed in the scene.');
       }catch(error){
+        renderWaterlogging3DFeatures(true);
         waterloggingMapStatus('Google 3D imagery could not load for this location/key. The scene is using satellite imagery and schematic OpenStreetMap building extrusions instead. '+(error?.message||''),true);
       }
     }else if(key){
@@ -2383,7 +2384,7 @@ ${weatherInsightsMarkup('overview')}
     }
     if(threeD)threeD.hidden=true;
     if(street)street.hidden=false;
-    if(state.viewer)destroyGlobe();
+    if(state.viewer){destroyGlobe();state.waterloggingGoogleTileset=null;state.waterlogging3DEntities=[];}
     if(state.waterloggingStreetMap){
       const layer=viewName==='satellite'?state.waterloggingSatelliteLayer:state.waterloggingStreetLayer;
       if(layer&& !state.waterloggingStreetMap.hasLayer(layer)){
@@ -2444,7 +2445,8 @@ ${weatherInsightsMarkup('overview')}
       try{elevations=await fetchWaterloggingElevations(samples.map(item=>item.point));}
       catch(error){console.warn('Waterlogging terrain sample unavailable:',error);}
       samples.forEach((item,index)=>{
-        const value=Number(elevations[index]);
+        const raw=elevations[index];
+        const value=raw===null||raw===undefined||raw===''?NaN:Number(raw);
         item.road.terrainElevation=Number.isFinite(value)?value:null;
       });
       const sampled=waterloggingRoadRank(roads);
