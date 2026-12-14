@@ -2221,13 +2221,21 @@ ${weatherInsightsMarkup('overview')}
     const is360=Boolean(item&&(item.projection==='SPHERE'||item.fieldOfView>=350));
     const enabled=state.waterloggingFloodSimulationEnabled!==false&&is360&&pano&&!pano.hidden;
     if(!water){stopWaterloggingFloodAnimation();return;}
-    if(!enabled){water.hidden=true;if(badge)badge.hidden=true;stopWaterloggingFloodAnimation();return;}
+    const toggle=$('toggleWaterloggingFloodSimulation');
+    if(!is360||!pano||pano.hidden){
+      water.hidden=true;if(badge)badge.hidden=true;stopWaterloggingFloodAnimation();
+      if(toggle){toggle.textContent='Flood recreation: select a 360° photo';toggle.disabled=true;toggle.setAttribute('aria-pressed','false');toggle.classList.remove('active');}
+      return;
+    }
+    if(!enabled){water.hidden=true;if(badge)badge.hidden=true;stopWaterloggingFloodAnimation();
+      if(toggle){toggle.textContent='Flood recreation: OFF';toggle.disabled=false;toggle.setAttribute('aria-pressed','false');toggle.classList.remove('active');}
+      return;
+    }
     const depth=Math.max(.1,Math.min(2.5,Number(state.waterloggingFloodDepth)||1.5));
     water.style.height=(10+(depth/2.5)*55).toFixed(1)+'%';
     water.hidden=false;if(badge)badge.hidden=false;
     updateWaterloggingFloodDepthControl();
-    const toggle=$('toggleWaterloggingFloodSimulation');
-    if(toggle){toggle.textContent='Flood recreation: ON';toggle.setAttribute('aria-pressed','true');toggle.classList.add('active');}
+    if(toggle){toggle.textContent='Flood recreation: ON';toggle.disabled=false;toggle.setAttribute('aria-pressed','true');toggle.classList.add('active');}
     if(!state.waterloggingFloodAnimationFrame)state.waterloggingFloodAnimationFrame=window.requestAnimationFrame(drawWaterloggingFloodFrame);
   }
   function waterloggingPage(){
@@ -2248,7 +2256,7 @@ ${weatherInsightsMarkup('overview')}
       '<div class="karta-view-stage"><div id="waterloggingKartaViewPano" class="karta-view-pano" hidden></div><img id="waterloggingKartaViewPhoto" class="karta-view-photo" alt="KartaView street-level photograph" hidden><div id="waterloggingKartaViewEmpty" class="karta-view-empty">Select 360° Street View to load public street panoramas.</div><div id="waterloggingFloodRefraction" class="waterlogging-flood-refraction" hidden><canvas id="waterloggingFloodCanvas" aria-hidden="true"></canvas></div><div id="waterloggingFloodBadge" class="waterlogging-flood-badge" hidden><strong>SIMULATED FLOOD SCENE</strong><span id="waterloggingFloodBadgeDepth">Illustrative water level · 1.5 m</span></div></div>'+
       '<div class="waterlogging-kartaview-controls"><button type="button" class="small-btn" id="waterloggingKartaPrev" disabled>← Previous</button><span id="waterloggingKartaViewPosition">No photo selected</span><button type="button" class="small-btn" id="waterloggingKartaNext" disabled>Next →</button></div>'+
       '<div id="waterloggingKartaViewList" class="karta-view-photo-list" aria-label="Available street-level photos"></div>'+
-      '<p class="waterlogging-streetview-setup-note">Base imagery: © KartaView contributors. Only spherical / 360° captures can be used for this reconstruction. The animated water is a visual effect over the selected panorama; it is not a recovered historical photograph, a measured water surface, or a street-level flood-depth observation.</p></div>'+
+      '<p class="waterlogging-streetview-setup-note">Base imagery: © KartaView contributors · CC BY-SA 4.0. Only spherical / 360° captures can be used for this reconstruction. The animated water is a visual effect over the selected panorama; it is not a recovered historical photograph, a measured water surface, or a street-level flood-depth observation.</p></div>'+
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Loading the selected area…</div>'+
       '<p class="waterlogging-depth-note">A source-map locality match shows that an area was marked as affected. It does not establish the depth at this exact street or property.</p></section>';
   }
@@ -2333,11 +2341,12 @@ ${weatherInsightsMarkup('overview')}
     }).join('');
   }
   function showWaterloggingKartaViewEmpty(message,isError=false){
-    const empty=$('waterloggingKartaViewEmpty'),pano=$('waterloggingKartaViewPano'),photo=$('waterloggingKartaViewPhoto');
+    const empty=$('waterloggingKartaViewEmpty'),pano=$('waterloggingKartaViewPano'),photo=$('waterloggingKartaViewPhoto'),water=$('waterloggingFloodRefraction'),badge=$('waterloggingFloodBadge');
     stopWaterloggingFloodAnimation();
     if(state.waterloggingKartaViewViewer){try{state.waterloggingKartaViewViewer.destroy();}catch{}state.waterloggingKartaViewViewer=null;}
     if(pano){pano.hidden=true;pano.innerHTML='';}
     if(photo){photo.hidden=true;photo.removeAttribute('src');}
+    if(water)water.hidden=true;if(badge)badge.hidden=true;stopWaterloggingFloodAnimation();
     if(empty){empty.hidden=false;empty.textContent=message;empty.classList.toggle('is-error',Boolean(isError));}
     const meta=$('waterloggingKartaViewPosition');if(meta)meta.textContent='No photo selected';
     const prev=$('waterloggingKartaPrev'),next=$('waterloggingKartaNext');
@@ -2715,8 +2724,7 @@ ${weatherInsightsMarkup('overview')}
     $('waterloggingFloodDepth')?.addEventListener('input',event=>{state.waterloggingFloodDepth=Number(event.target.value);updateWaterloggingFloodDepthControl();updateWaterloggingFloodSimulation();});
     $('toggleWaterloggingFloodSimulation')?.addEventListener('click',()=>{
       state.waterloggingFloodSimulationEnabled=state.waterloggingFloodSimulationEnabled===false;
-      updateWaterloggingFloodSimulation();const toggle=$('toggleWaterloggingFloodSimulation');
-      if(toggle){const enabled=state.waterloggingFloodSimulationEnabled!==false;toggle.textContent='Flood recreation: '+(enabled?'ON':'OFF');toggle.setAttribute('aria-pressed',String(enabled));toggle.classList.toggle('active',enabled);}
+      updateWaterloggingFloodSimulation();
     });
     $('refreshKartaViewPhotos')?.addEventListener('click',()=>loadKartaViewPhotos(true));
     $('waterloggingKartaPrev')?.addEventListener('click',()=>selectWaterloggingKartaViewPhoto((state.waterloggingKartaViewIndex||0)-1));
