@@ -14,7 +14,7 @@
     notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingCycloneEvent:'michaung', waterloggingFloodDepth:1.5, waterloggingFloodSimulationEnabled:true, waterloggingFloodAnimationFrame:null, waterloggingKartaViewUsingFallback:false, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
-    listening: false, talkMode: false, aiBusy: false, dailyUsage: null, responseDepth: 'standard',
+    listening: false, talkMode: false, aiBusy: false, dailyUsage: null, responseDepth: 'standard', responseDepth: 'standard',
     supabase: null, authSession: null, authSubscription: null, ownerPreviewAccess:false, ownerPreviewAuthLoading:true, ownerPreviewAuthEmail:null, ownerPreviewAuthStatus:'checking', ownerPreviewAuthError:null, appStarted: false, globalFeedsLoading: false, globalFeedsFetchedAt: null, airQuality: null, airQualityFetchedAt: null, airQualityError: null, airQualityLocationKey: null, airQualityLoading: false, supabaseConversationId: null, researchOwnerToken: null, researchHistoryLoading: false, scienceReadiness: null, scienceReadinessLoading: false, scienceReadinessError: null, alertMetrics: { available:false, complete:false, red:0, orange:0, total:0, pastRain:null, nextRain:null, maxWind:null, antecedent72Rain:null, forecast24MaxRain:null, peakForecastHourly:null, soilMoistureTop:null, soilMoistureSub:null, floodScreeningScore:null, floodScreeningClass:'UNAVAILABLE', rainfall24Score:null, hourlyBurstScore:null },
     settings: { units: 'metric', voice: true, autoSpeak: true, speechVoice: 'auto-female-en-IN', forecastDays: 7, language: 'en' }
   };
@@ -552,6 +552,16 @@
       $('aiUsageReset').textContent=lang==='ta'?'நள்ளிரவு IST-இல் மீட்டமைக்கப்படும்':lang==='hi'?'आधी रात IST पर रीसेट':'Resets daily at midnight IST';
       return;
     }
+    if(usage.owner_access===true){
+      $('aiUsageAiLabel').textContent=lang==='ta'?'ஆராய்ச்சி AI · உரிமையாளர்':'Research AI · Owner';
+      $('aiUsageAiRemaining').textContent=lang==='ta'?'வரம்பில்லை':lang==='hi'?'असीमित':'Unlimited';
+      $('aiUsageGraphLabel').textContent=lang==='ta'?'மேம்பட்ட வரைபடங்கள்':'Advanced graphs';
+      $('aiUsageGraphRemaining').textContent=lang==='ta'?'வரம்பில்லை':lang==='hi'?'असीमित':'Unlimited';
+      $('aiUsageSimpleLabel').textContent=lang==='ta'?'எளிய வரைபடங்கள்':'Simple charts';
+      $('aiUsageSimpleValue').textContent=lang==='ta'?'வரம்பில்லை':lang==='hi'?'असीमित':'Unlimited';
+      $('aiUsageReset').textContent=lang==='ta'?'உரிமையாளர் அணுகல் · தினசரி வரம்பில்லை':'Owner access · no daily quota';
+      return;
+    }
     const ai=usage.research_ai||{},graphs=usage.advanced_graphs||{};
     $('aiUsageAiLabel').textContent=lang==='ta'?'ஆராய்ச்சி AI':'Research AI';
     $('aiUsageAiRemaining').textContent=lang==='ta'?('AI கேள்விகள்: '+ai.remaining+'/'+ai.limit+' மீதம்'):lang==='hi'?('AI प्रश्न: '+ai.remaining+'/'+ai.limit+' शेष'):('AI questions: '+ai.remaining+'/'+ai.limit+' left');
@@ -561,7 +571,9 @@
     $('aiUsageSimpleValue').textContent=lang==='ta'?'வரம்பில்லை':lang==='hi'?'असीमित':'Unlimited';
     const reset=usage.resets_at?new Date(usage.resets_at):null;
     const resetTime=reset&&!Number.isNaN(reset.getTime())?new Intl.DateTimeFormat(languageLocale(),{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).format(reset):'12:00 AM';
-    $('aiUsageReset').textContent=lang==='ta'?resetTime+' IST-இல் மீட்டமைக்கப்படும்':lang==='hi'?resetTime+' IST पर रीसेट होगा':'Resets at '+resetTime+' IST';
+    const remainingMs=reset&&!Number.isNaN(reset.getTime())?Math.max(0,reset.getTime()-Date.now()):0;
+    const hours=Math.floor(remainingMs/3600000),minutes=Math.floor((remainingMs%3600000)/60000);
+    $('aiUsageReset').textContent=lang==='ta'?'இன்னும் '+hours+' மணி '+minutes+' நிமிடங்களில் · '+resetTime+' IST':lang==='hi'?'रीसेट में '+hours+' घंटे '+minutes+' मिनट · '+resetTime+' IST':'Resets in '+hours+'h '+minutes+'m · '+resetTime+' IST';
   }
   async function refreshDailyUsage() {
     try {
@@ -798,6 +810,19 @@
     }
   }
 
+  function updateAccountAccessButton() {
+    const button=$('accountAccessButton');if(!button)return;
+    const sessionUser=state.authSession?.user||null;
+    const signedIn=Boolean(sessionUser?.id||state.ownerPreviewAuthEmail);
+    button.textContent=signedIn?'Sign out':'Sign in with Google';
+    button.title=signedIn?'Signed in as '+(state.ownerPreviewAuthEmail||sessionUser?.email||'Google account')+' · click to sign out':'Sign in with Google to link daily Research AI usage to your account';
+    button.classList.toggle('is-signed-in',signedIn);
+  }
+  function updateAccessBanner() {
+    const message=$('accessBannerMessage'),badge=$('accessBannerBadge');if(!message)return;
+    if(state.ownerPreviewAccess){message.textContent='Owner access active · Research AI and advanced graphs are unlimited.';if(badge)badge.textContent='OWNER ACCESS';}
+    else{message.textContent='Free access · 10 Research AI questions/day · 3 advanced graphs/day · resets at midnight IST.';if(badge)badge.textContent='FREE ACCESS';}
+  }
   async function refreshWorkspacePreviewEntitlement() {
     if(!state.supabase){
       state.ownerPreviewAccess=false;state.ownerPreviewAuthLoading=false;
@@ -835,6 +860,7 @@
       return false;
     } finally {
       state.ownerPreviewAuthLoading=false;
+      updateAccountAccessButton();updateAccessBanner();
     }
   }
   async function initializeWorkspacePreviewAuth() {
@@ -851,6 +877,8 @@
         if(['INITIAL_SESSION','SIGNED_IN','SIGNED_OUT','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){
           setTimeout(async()=>{
             await refreshWorkspacePreviewEntitlement();
+            await refreshDailyUsage();
+            updateAccountAccessButton();updateAccessBanner();
             if(state.appStarted&&(['Research Projects','College Workspace','Plans & Access'].includes(state.page)||STUDENT_PLAN_FEATURE_PAGES.has(state.page)))renderPage();
           },0);
         }
@@ -864,7 +892,7 @@
   }
   async function startOwnerPreviewGoogleSignIn() {
     if(!state.supabase){statusToast('Google sign-in is not configured yet.',true);return;}
-    const returnPage=['Research Projects','College Workspace'].includes(state.page)?state.page:'Research Projects';
+    const returnPage=String(state.page||'Overview');
     const pathParts=window.location.pathname.split('/').filter(Boolean);
     const normalizedPath='/'+pathParts.join('/')+(window.location.pathname.endsWith('/')&&pathParts.length?'/':'');
     try {
@@ -895,7 +923,8 @@
       const {error}=await state.supabase.auth.signOut();
       if(error)throw error;
       state.ownerPreviewAccess=false;state.ownerPreviewAuthEmail=null;state.ownerPreviewAuthStatus='signed_out';
-      statusToast('Signed out. The paid-plan preview remains available.');
+      await refreshDailyUsage();updateAccountAccessButton();updateAccessBanner();
+      statusToast('Signed out. Daily free limits now apply to this browser session.');
       renderPage();
     } catch(error) {
       statusToast('Could not sign out: '+(error?.message||'Unknown error'),true);
@@ -9363,6 +9392,7 @@ ${weatherReportHtml(d)}
     $('collapseNav').addEventListener('click',()=>{const collapsed=!document.body.classList.contains('collapsed');document.body.classList.toggle('collapsed',collapsed);localStorage.setItem('forecastraNavCollapsed',String(collapsed));});
     $('simpleNavigationToggle')?.addEventListener('click',()=>applySimpleNavigation(!document.body.classList.contains('simple-navigation')));
     $('themeToggle').addEventListener('click',()=>{document.body.classList.toggle('light');localStorage.setItem('forecastraTheme',document.body.classList.contains('light')?'light':'dark');});
+    $('accountAccessButton')?.addEventListener('click',()=>{if(state.authSession?.user?.id||state.ownerPreviewAuthEmail)signOutOwnerPreview();else startOwnerPreviewGoogleSignIn();});
     $('openSidebar').addEventListener('click',()=>{$('sidebar').classList.add('open');$('mobileScrim').classList.add('show');});
     $('closeSidebar').addEventListener('click',()=>{$('sidebar').classList.remove('open');$('mobileScrim').classList.remove('show');});
     $('mobileScrim').addEventListener('click',()=>{$('sidebar').classList.remove('open');$('mobileScrim').classList.remove('show');});
@@ -9376,7 +9406,7 @@ ${weatherReportHtml(d)}
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
     const simpleNavigationSetting=localStorage.getItem('forecastraSimpleNavigationV2');
     applySimpleNavigation(simpleNavigationSetting===null || simpleNavigationSetting!=='false');
-    bindNavigationAndHeader();applyInterfaceLanguage();clockTick();setInterval(clockTick,1000);updateTopLocation();
+    bindNavigationAndHeader();applyInterfaceLanguage();clockTick();setInterval(clockTick,1000);setInterval(updateAIUsagePanel,60*1000);updateAccountAccessButton();updateAccessBanner();updateTopLocation();
     if($('topTitle'))$('topTitle').textContent=state.page;
     if($('pageView')&&!$('pageView').children.length)$('pageView').innerHTML='<div class="content-card" style="margin:24px 0;text-align:center;padding:48px 20px"><div class="metric-foot" style="letter-spacing:.14em">LOADING</div><h2 style="margin:10px 0 6px">Fetching live weather for '+escapeHTML(state.location?.name||'your location')+'…</h2><p class="metric-foot">This usually takes a few seconds.</p></div>';
     restoreCycloneCache();restoreHazardCache();
@@ -9386,6 +9416,7 @@ ${weatherReportHtml(d)}
     }
     loadOfficialWarningsForNotifications().catch(error=>console.warn('Initial official-warning check failed:',error));
     setInterval(()=>{loadOfficialWarningsForNotifications().catch(error=>console.warn('Scheduled official-warning check failed:',error));},5*60*1000);
+    await refreshDailyUsage();updateAccountAccessButton();updateAccessBanner();
     await refreshLocationData(false);
   }
 
@@ -9394,7 +9425,7 @@ ${weatherReportHtml(d)}
     await initializeWorkspacePreviewAuth();
     try{
       const returnPage=sessionStorage.getItem('forecastraWorkspaceReturnPage');
-      if(['Research Projects','College Workspace'].includes(returnPage))state.page=returnPage;
+      if(typeof returnPage==='string'&&returnPage)state.page=returnPage;
       sessionStorage.removeItem('forecastraWorkspaceReturnPage');
     }catch{}
     await startWorkspace();
