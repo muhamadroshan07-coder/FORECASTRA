@@ -91,7 +91,7 @@ assert.match(app, /function studentPlanToolsMarkup\(\)/, 'Student Plan must rend
 assert.match(app, /STUDENT_PLAN_FEATURE_PAGES/, 'advanced tool routes must be tracked as Student Plan features');
 assert.match(app, /const restrictedStudentFeature=!state\.ownerPreviewAccess&&STUDENT_PLAN_FEATURE_PAGES\.has\(state\.page\)/, 'Student Plus routes must render a locked access screen for free users');
 assert.match(app, /function studentPlanFeatureGatePage\(page\)/, 'locked Student Plus routes must explain the plan and access state');
-assert.match(app, /Official warning links, notifications and essential safety information/, 'essential public safety information must stay in the Free tier');
+assert.match(app, /Official warning links, phone notifications and essential safety information/, 'essential public safety information must stay in the Free tier');
 assert.match(app, /Basic Data Laboratory access: local dataset uploads and simple charts/, 'basic data exploration must remain in the Free tier');
 assert.match(app, /Ensemble Forecasting/, 'Student Plus must retain specialist multi-model forecasting');
 assert.match(app, /Global Intelligence and the interactive 3D Earth globe/, 'Free tier must advertise the new global explorer');
