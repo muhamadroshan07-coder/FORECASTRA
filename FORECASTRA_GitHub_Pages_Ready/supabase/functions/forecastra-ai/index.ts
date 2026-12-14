@@ -67,14 +67,58 @@ Deno.serve(async (req: Request) => {
   const forwarded = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const browserToken = req.headers.get("x-forecastra-session-token") || "";
   const safeBrowserToken = /^[a-f0-9]{64}$/i.test(browserToken) ? browserToken.toLowerCase() : "no-browser-token";
-  const usageKeyHash = await sha256(forwarded + "|" + safeBrowserToken);
+  const anonymousUsageKeyHash = await sha256(forwarded + "|" + safeBrowserToken);
+
+  // Verify the optional signed-in user's bearer token with Supabase Auth.
+  // Owner access is read from the private Google allowlist through a
+  // user-scoped client. Never trust an email or owner flag from request JSON.
+  const authorization = req.headers.get("Authorization") || "";
+  const bearerMatch = authorization.match(/^Bearer\\s+(.+)$/i);
+  const bearerToken = bearerMatch?.[1] || "";
+  const publishableKey = getPublishableKeys()[0] || "";
+  let verifiedUser: any = null;
+  let ownerAccess = false;
+  if (bearerToken && publishableKey) {
+    try {
+      const userClient = createClient(supabaseUrl, publishableKey, {
+        global: { headers: { Authorization: authorization } },
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: userData, error: userError } = await userClient.auth.getUser(bearerToken);
+      if (!userError && userData?.user?.id) {
+        verifiedUser = userData.user;
+        if (verifiedUser.app_metadata?.provider === "google" && verifiedUser.email && verifiedUser.email_confirmed_at) {
+          const { data: allowlisted, error: allowlistError } = await userClient.rpc("has_forecastra_owner_preview");
+          ownerAccess = !allowlistError && allowlisted === true;
+        }
+      }
+    } catch (authError) {
+      console.warn("Optional account identity could not be verified; applying anonymous daily limits.", authError);
+    }
+  }
+
+  // Signed-in users share their quota across devices. Anonymous visitors keep
+  // the existing privacy-preserving hashed IP + browser-token bucket.
+  const usageKeyHash = verifiedUser?.id
+    ? await sha256("forecastra-account:" + verifiedUser.id)
+    : anonymousUsageKeyHash;
+
+  const unlimitedOwnerUsage = {
+    allowed: true,
+    owner_access: true,
+    research_ai: { used: 0, limit: null, remaining: null, unlimited: true },
+    advanced_graphs: { used: 0, limit: null, remaining: null, unlimited: true },
+    simple_charts: { unlimited: true },
+    timezone: "Asia/Kolkata",
+  };
 
   if (body.action === "usage") {
+    if (ownerAccess) return json({ usage: unlimitedOwnerUsage });
     const { data: usage, error } = await client.rpc("get_forecastra_daily_usage", {
       p_usage_key_hash: usageKeyHash,
     });
     if (error) return json({ error: "Usage status is unavailable right now." }, 503);
-    return json({ usage });
+    return json({ usage: { ...usage, owner_access: false } });
   }
 
   const question = typeof body.question === "string" ? body.question.trim().slice(0, 12_000) : "";
@@ -94,27 +138,42 @@ Deno.serve(async (req: Request) => {
   }
 
   const isAdvancedGraph = body.requestType === "advanced_graph";
-  const { data: dailyUsage, error: dailyLimitError } = await client.rpc("consume_forecastra_daily_usage", {
-    p_usage_key_hash: usageKeyHash,
-    p_is_advanced_graph: isAdvancedGraph,
-  });
-  if (dailyLimitError || !dailyUsage) {
-    return json({ error: "Daily usage could not be checked. Please try again shortly." }, 503);
-  }
-  if (dailyUsage.allowed !== true) {
-    return json({
-      error: "Daily free limit reached.",
-      code: "DAILY_LIMIT_REACHED",
-      reason: dailyUsage.reason,
-      usage: dailyUsage,
-    }, 429);
+  let dailyUsage: Record<string, unknown>;
+  if (ownerAccess) {
+    dailyUsage = unlimitedOwnerUsage;
+  } else {
+    const { data, error: dailyLimitError } = await client.rpc("consume_forecastra_daily_usage", {
+      p_usage_key_hash: usageKeyHash,
+      p_is_advanced_graph: isAdvancedGraph,
+    });
+    if (dailyLimitError || !data) {
+      return json({ error: "Daily usage could not be checked. Please try again shortly." }, 503);
+    }
+    dailyUsage = data as Record<string, unknown>;
+    if (dailyUsage.allowed !== true) {
+      return json({
+        error: "Daily free limit reached.",
+        code: "DAILY_LIMIT_REACHED",
+        reason: dailyUsage.reason,
+        usage: dailyUsage,
+      }, 429);
+    }
   }
   const context = typeof body.context === "string"
     ? body.context.slice(0, 22_000)
     : JSON.stringify(body.context ?? {}).slice(0, 22_000);
   const requestedLanguage = String(body.language || "en").toLowerCase();
   const responseLanguage = requestedLanguage === "ta" ? "Tamil" : requestedLanguage === "hi" ? "Hindi" : "English";
-  const asksForDepth = /\b(detailed|in-depth|step-by-step|deep dive|comprehensive|full analysis|explain why|why does|how does)\b/i.test(question);
+  const responseDepth = ["concise", "standard", "deep"].includes(String(body.responseDepth || ""))
+    ? String(body.responseDepth)
+    : "standard";
+  const responseDepthGuidance = responseDepth === "concise"
+    ? "QUICK ANSWER: Use about 2–4 short sentences. Give the direct answer and only the essential evidence or caveat."
+    : responseDepth === "deep"
+      ? "DEEP ANALYSIS: Give a substantially fuller explanation with scientific reasoning, relevant comparisons, assumptions, source dates and important limitations. Use short sections only when useful. Do not invent missing evidence or numerical values."
+      : "STANDARD ANSWER: Give a clear explanation in about 3–6 sentences, with the main evidence and any important limitation.";
+  const asksForDepth = responseDepth === "deep" || /\b(detailed|in-depth|step-by-step|deep dive|comprehensive|full analysis|explain why|why does|how does)\b/i.test(question);
+  const responseTokenBudget = responseDepth === "concise" ? 450 : responseDepth === "deep" ? 1800 : (asksForDepth ? 1100 : 850);
 
   const history = Array.isArray(body.history)
     ? body.history.slice(-4).filter((m) => m && ["user", "assistant"].includes(m.role))
@@ -136,6 +195,7 @@ Deno.serve(async (req: Request) => {
     }
   ];
 
+  (messages[0] as { role: string; content: string }).content += "\n\nRESPONSE DETAIL SETTING: " + responseDepthGuidance;
   const model = "openai/gpt-oss-120b";
   const groqApiKey = Deno.env.get("GROQ_API_KEY");
   const openRouterApiKey = Deno.env.get("OPENROUTER_API_KEY");
@@ -188,7 +248,7 @@ Deno.serve(async (req: Request) => {
           {
             model,
             messages,
-            max_completion_tokens: asksForDepth ? 1100 : 650,
+            max_completion_tokens: responseTokenBudget,
             temperature: 0.4,
           },
         );
@@ -223,7 +283,7 @@ Deno.serve(async (req: Request) => {
         {
           model,
           messages,
-          max_tokens: asksForDepth ? 1100 : 650,
+          max_tokens: responseTokenBudget,
           temperature: 0.4,
           provider: { allow_fallbacks: true },
         },
@@ -241,14 +301,16 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  try {
-    const { data: released } = await client.rpc("release_forecastra_daily_usage", {
-      p_usage_key_hash: usageKeyHash,
-      p_is_advanced_graph: isAdvancedGraph,
-    });
-    if (released) Object.assign(dailyUsage, released);
-  } catch (error) {
-    console.error("Could not refund failed AI request quota:", error);
+  if (!ownerAccess) {
+    try {
+      const { data: released } = await client.rpc("release_forecastra_daily_usage", {
+        p_usage_key_hash: usageKeyHash,
+        p_is_advanced_graph: isAdvancedGraph,
+      });
+      if (released) Object.assign(dailyUsage, released);
+    } catch (error) {
+      console.error("Could not refund failed AI request quota:", error);
+    }
   }
 
   if (!openRouterApiKey) {
