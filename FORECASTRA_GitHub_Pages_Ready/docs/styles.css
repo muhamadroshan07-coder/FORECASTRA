@@ -2538,3 +2538,36 @@ textarea:focus-visible {
   .waterlogging-map-toolbar [data-waterlogging-region],
   .waterlogging-map-toolbar #toggleKartaViewCoverage{flex:1 1 auto}
 }
+
+
+/* Historical cyclone waterlogging reconstruction inside the spherical street viewer. */
+.waterlogging-flood-controls{display:grid;grid-template-columns:minmax(190px,1fr) minmax(250px,1.5fr) auto;align-items:end;gap:12px;padding:13px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#0d2032,#0b1a2a)}
+.flood-event-select-label,.flood-depth-control{display:flex;flex-direction:column;gap:7px;color:var(--muted);font:700 9px "IBM Plex Mono",monospace;letter-spacing:.7px}
+.flood-event-select-label select{width:100%;min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#0a1928;color:var(--text);font:600 12px "DM Sans",sans-serif}
+.flood-depth-control>span{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.flood-depth-control output{color:#9debf4;font:700 12px "DM Sans",sans-serif;letter-spacing:0}
+.flood-depth-control input{width:100%;accent-color:#24c6de;cursor:pointer}
+.flood-depth-control small{font:400 10px "DM Sans",sans-serif;letter-spacing:0;color:var(--muted2)}
+#toggleWaterloggingFloodSimulation{white-space:nowrap;min-height:38px}
+.waterlogging-cyclone-evidence{padding:13px 14px;border-bottom:1px solid var(--line);background:#0a1928;color:var(--muted);font-size:11px;line-height:1.65}
+.waterlogging-cyclone-evidence p{margin:6px 0}
+.flood-evidence-title{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.flood-evidence-title strong{color:var(--text);font-size:12px}
+.flood-evidence-title span{font-size:10px;color:#9de8f5}
+.flood-evidence-match strong{color:#64d6b2}
+.flood-evidence-no-match strong{color:#e7bd70}
+.flood-evidence-disclaimer{color:#d1b988}
+.flood-evidence-places{display:flex;flex-direction:column;gap:3px;margin-top:7px;padding:8px 9px;border:1px solid var(--line);border-radius:7px;background:#0c2031}
+.flood-evidence-places strong{color:var(--text);font-size:10px}
+.flood-evidence-places span{color:var(--muted);font-size:10px}
+.flood-evidence-sources{margin-top:7px;font-size:10px}
+.flood-evidence-sources a{color:#8bdce9;text-decoration:underline;text-underline-offset:2px}
+.karta-view-stage{isolation:isolate}
+.waterlogging-flood-refraction{position:absolute;left:0;right:0;bottom:0;z-index:8;overflow:hidden;pointer-events:none;backdrop-filter:blur(1.1px) saturate(155%);-webkit-backdrop-filter:blur(1.1px) saturate(155%);background:linear-gradient(180deg,rgba(17,159,190,.10),rgba(3,42,70,.23))}
+.waterlogging-flood-refraction[hidden],.waterlogging-flood-badge[hidden]{display:none!important}
+.waterlogging-flood-refraction canvas{display:block;width:100%;height:100%}
+.waterlogging-flood-badge{position:absolute;top:12px;right:12px;z-index:12;display:flex;flex-direction:column;gap:3px;max-width:240px;padding:8px 10px;border:1px solid rgba(145,235,246,.5);border-radius:7px;background:rgba(3,20,34,.82);box-shadow:0 6px 24px rgba(0,0,0,.3);pointer-events:none}
+.waterlogging-flood-badge strong{color:#bcf5fb;font:700 9px "IBM Plex Mono",monospace;letter-spacing:.8px}
+.waterlogging-flood-badge span{color:#d5f0f2;font:500 10px "DM Sans",sans-serif}
+.waterlogging-flood-controls .small-btn.active{border-color:var(--cyan);color:var(--text);background:rgba(39,196,223,.12)}
+@media(max-width:760px){.waterlogging-flood-controls{grid-template-columns:1fr;align-items:stretch}#toggleWaterloggingFloodSimulation{width:100%}.waterlogging-flood-badge{top:8px;right:8px}}
