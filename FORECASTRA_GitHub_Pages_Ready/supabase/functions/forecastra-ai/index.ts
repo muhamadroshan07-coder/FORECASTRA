@@ -87,7 +87,7 @@ Deno.serve(async (req: Request) => {
       const { data: userData, error: userError } = await userClient.auth.getUser(bearerToken);
       if (!userError && userData?.user?.id) {
         verifiedUser = userData.user;
-        if (verifiedUser.app_metadata?.provider === "google" && verifiedUser.email && verifiedUser.email_confirmed_at) {
+        if (verifiedUser.app_metadata?.provider === "google" && verifiedUser.email) {
           const { data: allowlisted, error: allowlistError } = await userClient.rpc("has_forecastra_owner_preview");
           ownerAccess = !allowlistError && allowlisted === true;
         }
