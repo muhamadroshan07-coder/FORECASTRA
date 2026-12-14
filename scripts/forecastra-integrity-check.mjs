@@ -45,7 +45,7 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261214-waterlogging-street-lens-v3/, 'dashboard assets must use the latest street-level waterlogging tools cache key');
+assert.match(html, /20261214-concise-ui-v1/, 'dashboard assets must use the latest street-level waterlogging tools cache key');
 assert.match(app, /function plansPage\(\)/, 'subscription plans page must exist');
 assert.match(app, /'Plans & Access': plansPage/, 'subscription plans page must be registered for routing');
 assert.match(app, /₹499 \/ year · proposed/, 'student pricing must remain explicitly provisional');
