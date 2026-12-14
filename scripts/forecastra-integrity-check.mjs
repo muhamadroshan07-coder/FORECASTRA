@@ -95,10 +95,10 @@ assert.match(app, /Official warning links, phone notifications and essential saf
 assert.match(app, /Basic Data Laboratory access: local dataset uploads and simple charts/, 'basic data exploration must remain in the Free tier');
 assert.match(app, /Ensemble Forecasting/, 'Student Plus must retain specialist multi-model forecasting');
 assert.match(app, /Global Intelligence and the interactive 3D Earth globe/, 'Free tier must advertise the new global explorer');
-assert.match(app, /function saveWaterloggingMapsEmbedKey\(\)/, 'Street View key setup must be available inside the area explorer');
+assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'keyless KartaView photo search must be available inside the area explorer');
 assert.match(app, /api\.kartaview\.org\/2\.0\/photo\//, 'area explorer must use the public KartaView photo catalogue');
 assert.doesNotMatch(app, /waterloggingGoogleStreetViewFallbackLink|waterloggingGoogleStreetViewLink/, 'Street View must not redirect out of FORECASTRA');
-assert.match(css, /\.waterlogging-key-row/, 'in-app Street View setup must be styled');
+assert.match(css, /\.karta-view-stage/, 'the KartaView panorama and photo stage must be styled');
 const studentToolsStart = app.indexOf('function studentPlanToolsMarkup()');
 const studentToolsEnd = app.indexOf('function researchProjectsPage()', studentToolsStart);
 const studentTools = app.slice(studentToolsStart, studentToolsEnd);
