@@ -2406,3 +2406,76 @@ textarea:focus-visible {
   .chat-message.assistant .chat-bubble{font-size:13px;line-height:1.55}
   .page-heading p,.overview-heading p,.api-page-heading p{font-size:11px}
 }
+
+
+/* Area explorer: keep the map large and Street View simple. */
+.waterlogging-lens-card{overflow:hidden}
+.waterlogging-lens-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:12px}
+.waterlogging-lens-heading h2{margin:6px 0 4px;color:var(--text);font-size:18px}
+.waterlogging-lens-heading p{margin:0;color:var(--muted);font-size:11px;line-height:1.5}
+.waterlogging-map-toolbar{align-items:center;gap:8px}
+.waterlogging-map-view-btn{display:inline-flex;align-items:center;justify-content:center;min-height:35px;padding:7px 12px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--muted);font:600 11px "DM Sans",sans-serif;text-decoration:none;cursor:pointer}
+.waterlogging-map-view-btn:hover,.waterlogging-map-view-btn.active{border-color:var(--cyan);background:rgba(39,196,223,.10);color:var(--text)}
+.waterlogging-google-link{white-space:nowrap}
+.waterlogging-street-map{height:540px;min-height:360px;border-radius:10px;overflow:hidden}
+.waterlogging-panorama-panel{width:100%;height:540px;min-height:360px;margin:12px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#081725}
+.waterlogging-panorama-panel[hidden]{display:none!important}
+.waterlogging-panorama-panel iframe{display:block;width:100%;height:100%;min-height:360px;border:0}
+.waterlogging-panorama-panel iframe[hidden]{display:none!important}
+.waterlogging-streetview-fallback{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;min-height:360px;height:100%;padding:26px;background:linear-gradient(135deg,#0b2030,#101a2b)}
+.waterlogging-streetview-fallback[hidden]{display:none!important}
+.waterlogging-streetview-fallback strong{color:var(--text);font-size:18px}
+.waterlogging-streetview-fallback p{max-width:58ch;color:var(--muted);font-size:12px;line-height:1.65}
+.waterlogging-depth-note{margin-top:10px!important;color:var(--muted2)!important;font-size:10px!important;line-height:1.5!important}
+.waterlogging-lens-card .leaflet-container{width:100%;height:100%;background:#101a27}
+@media(max-width:760px){
+  .waterlogging-lens-heading{flex-direction:column}
+  .waterlogging-map-toolbar .waterlogging-toolbar-label{width:100%}
+  .waterlogging-map-view-btn{flex:1;padding:7px 8px}
+  .waterlogging-street-map{height:460px;min-height:330px}
+  .waterlogging-panorama-panel{height:460px;min-height:330px}
+  .waterlogging-panorama-panel iframe{min-height:330px}
+}
+
+/* Disaster Monitoring: event map, compact severity cards and simple filters. */
+.disaster-map-card,.disaster-events-panel,.disaster-official-panel,.disaster-source-panel{margin-top:13px}
+.disaster-map-legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:10px}
+.disaster-map-legend span{display:inline-flex;align-items:center;gap:5px}
+.disaster-dot{display:inline-block;width:8px;height:8px;border-radius:50%}
+.disaster-dot-red{background:#ef5864}.disaster-dot-orange{background:#f0a342}.disaster-dot-green{background:#38bd91}
+.disaster-metric-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
+.disaster-metric-card{min-width:0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.disaster-metric-card span{display:block;color:var(--muted);font:700 9px "IBM Plex Mono",monospace;letter-spacing:.6px}
+.disaster-metric-card strong{display:block;margin-top:7px;color:var(--text);font-size:19px;line-height:1.2;overflow-wrap:anywhere}
+.disaster-metric-card small{display:block;margin-top:5px;color:var(--muted);font-size:10px;line-height:1.45}
+.disaster-filter-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+.disaster-filter-row label{color:var(--muted);font:700 9px "IBM Plex Mono",monospace;letter-spacing:.55px}
+.disaster-filter-row .intel-select{min-width:130px}
+.disaster-event-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.disaster-event-card,.disaster-official-card{min-width:0;padding:14px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+.disaster-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.disaster-type-label{color:var(--muted);font:700 9px "IBM Plex Mono",monospace;letter-spacing:.7px;text-transform:uppercase}
+.disaster-severity-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid var(--line);border-radius:20px;font-size:9px;font-weight:700}
+.disaster-severity-badge::before{content:"";width:6px;height:6px;display:inline-block;border-radius:50%;background:#8da0b4}
+.disaster-severity-badge.tone-red{border-color:rgba(239,88,100,.45);background:rgba(239,88,100,.12);color:#ff9ca3}
+.disaster-severity-badge.tone-red::before{background:#ef5864}
+.disaster-severity-badge.tone-orange{border-color:rgba(240,163,66,.45);background:rgba(240,163,66,.11);color:#f2c27e}
+.disaster-severity-badge.tone-orange::before{background:#f0a342}
+.disaster-severity-badge.tone-green{border-color:rgba(56,189,145,.42);background:rgba(56,189,145,.10);color:#8fe0bf}
+.disaster-severity-badge.tone-green::before{background:#38bd91}
+.disaster-severity-badge.tone-unknown{color:var(--muted)}
+.disaster-event-card h3{margin:9px 0 7px;color:var(--text);font-size:13px;line-height:1.45}
+.disaster-event-card p,.disaster-official-card p{margin:0;color:var(--muted);font-size:11px;line-height:1.6}
+.disaster-card-meta{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;color:var(--muted2);font-size:9px;line-height:1.5}
+.disaster-card-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.disaster-official-card{margin:9px 0}
+.disaster-official-card .text-link{display:inline-block;margin-top:10px}
+.disaster-official-panel .api-diagnostics-head p{max-width:60ch}
+@media(max-width:900px){.disaster-event-grid{grid-template-columns:1fr}}
+@media(max-width:640px){
+  .disaster-metric-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .disaster-map-card .api-diagnostics-head{align-items:flex-start;flex-direction:column}
+  .disaster-filter-row label{width:auto}
+  .disaster-filter-row .intel-select{flex:1;min-width:115px}
+  .disaster-event-card,.disaster-official-card{padding:11px}
+}
