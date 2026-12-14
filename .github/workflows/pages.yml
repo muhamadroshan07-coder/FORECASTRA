@@ -53,7 +53,7 @@ jobs:
           grep -q "forecastraCollegeWorkspaceV1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "data-page=\"Research Projects\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "data-page=\"College Workspace\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q "20261214-india-street-coverage-v5" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261214-historical-flood-reconstruction-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "api.kartaview.org/2.0/sequence/tiles/{x}/{y}/{z}.png" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function setWaterloggingMapRegion" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'data-waterlogging-region="tn"' FORECASTRA_GitHub_Pages_Ready/docs/app.js
@@ -65,6 +65,11 @@ jobs:
           ! grep -q "googleMapsEmbedApiKey" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function selectWaterloggingKartaViewPhoto" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "api.kartaview.org/2.0/photo/" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "WATERLOGGING_CYCLONE_EVENTS" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "dateFrom" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function updateWaterloggingFloodSimulation" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "SIMULATED FLOOD SCENE" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "waterlogging-flood-refraction" FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           grep -q 'data-page="3D Earth"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'data-page="Global Intelligence"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "function renderDisasterEvents" FORECASTRA_GitHub_Pages_Ready/docs/app.js
