@@ -73,9 +73,9 @@ Deno.serve(async (req: Request) => {
   // Owner access is read from the private Google allowlist through a
   // user-scoped client. Never trust an email or owner flag from request JSON.
   const authorization = req.headers.get("Authorization") || "";
-  const bearerMatch = authorization.match(/^Bearer\\s+(.+)$/i);
+  const bearerMatch = authorization.match(/^Bearer\s+(.+)$/i);
   const bearerToken = bearerMatch?.[1] || "";
-  const publishableKey = getPublishableKeys()[0] || "";
+  const publishableKey = req.headers.get("apikey") || getPublishableKeys()[0] || "";
   let verifiedUser: any = null;
   let ownerAccess = false;
   if (bearerToken && publishableKey) {
