@@ -2364,3 +2364,15 @@ textarea:focus-visible {
 .waterlogging-lens-card .leaflet-popup-content small{color:#607487}
 @media(max-width:850px){.waterlogging-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.waterlogging-lens-heading{flex-direction:column}.waterlogging-3d-map{height:450px}}
 @media(max-width:560px){.waterlogging-map-toolbar{gap:7px}.waterlogging-toolbar-label{width:100%}.waterlogging-map-view-btn{flex:1;padding:7px 8px}.waterlogging-3d-map{height:390px;min-height:330px}.waterlogging-low-road-list{grid-template-columns:1fr}.waterlogging-low-road-list>div{align-items:flex-start}}
+
+.waterlogging-drainage-context{margin-top:13px;padding-top:12px;border-top:1px solid var(--line)}
+.waterlogging-drainage-context>strong{display:block;color:var(--text);font-size:11px}
+.waterlogging-drainage-context>p{margin-top:7px!important;font-size:10px!important}
+.waterlogging-drain-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.waterlogging-drain-row{display:flex;justify-content:space-between;gap:12px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.waterlogging-drain-row>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.waterlogging-drain-row>div:last-child{text-align:right;align-items:flex-end}
+.waterlogging-drain-row strong{color:var(--text);font-size:10px;line-height:1.45}
+.waterlogging-drain-row span{color:var(--text);font-size:10px}
+.waterlogging-drain-row small{color:var(--muted);font-size:9px;line-height:1.5}
+@media(max-width:760px){.waterlogging-drain-list{grid-template-columns:1fr}}
