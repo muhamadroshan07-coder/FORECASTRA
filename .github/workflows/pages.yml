@@ -53,8 +53,8 @@ jobs:
           grep -q "forecastraCollegeWorkspaceV1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "data-page=\"Research Projects\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "data-page=\"College Workspace\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q "20261214-area-explorer-disaster-map-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q "20261214-maps-embed-street-view-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261214-globe-free-tools-inapp-streetview-v2" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261214-globe-free-tools-inapp-streetview-v2" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "function updateWaterloggingStreetView" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "googleMapsEmbedApiKey" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function saveWaterloggingMapsEmbedKey" FORECASTRA_GitHub_Pages_Ready/docs/app.js
