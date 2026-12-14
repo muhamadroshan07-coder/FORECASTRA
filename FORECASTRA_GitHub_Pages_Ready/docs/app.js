@@ -755,6 +755,7 @@
       supabaseUrl: runtimeConfig.supabaseUrl || '',
       supabaseAnonKey: runtimeConfig.supabaseAnonKey || '',
       cesiumToken: runtimeConfig.cesiumToken || '',
+      googlePhotorealistic3DTilesKey: runtimeConfig.googlePhotorealistic3DTilesKey || '',
       groqConfigured: false,
       groqModel: runtimeConfig.groqModel || 'openai/gpt-oss-120b',
       visualCrossingConfigured: false,
@@ -1615,6 +1616,7 @@ function renderNoaaRawReportCharts(station) {
     try{await loadWeather();}catch(error){console.warn('Selected-point weather refresh failed',error);}
     updateTopLocation();
     await loadSelectedLocationImpact();
+    if(state.page==='Waterlogging & Stagnant Water')await loadWaterloggingStreetLens(true);
   }
   async function loadSelectedLocationImpact(){
     const output=$('locationImpactContent');
@@ -2133,21 +2135,374 @@ ${weatherInsightsMarkup('overview')}
       <div class="info-strip" style="margin-top:12px">The globe prefers Esri World Imagery satellite basemap tiles and retains OpenStreetMap as a fallback. Click a point to zoom to neighbourhood scale. Coordinate display precision is not the same as survey accuracy; imagery resolution limits point accuracy. Evidence distances, data dates and limitations are shown separately.</div>`;
   }
   function waterloggingPage() {
+    const h=state.weather?.hourly||{};
+    const now=Date.now();
+    const first=h.time?.findIndex(value=>new Date(value).getTime()>=now-60*60*1000)??-1;
+    const rainValues=first>=0&&Array.isArray(h.precipitation)?h.precipitation.slice(first,first+24):[];
+    const rain24=rainValues.some(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value)))
+      ?rainValues.reduce((sum,value)=>sum+(Number.isFinite(Number(value))?Number(value):0),0):null;
+    const rainLabel=rain24===null?'Not available':num(rain24,1)+' mm';
     return pageHeading(
-      'Waterlogging & Stagnant-Water Assessment',
-      'Selected-point observations assembled for local drainage and surface-water screening',
-      '<button class="small-btn" data-go="3D Earth">⌖ &nbsp;Select another point</button><button class="small-btn" id="refreshWaterloggingObservations">↻ &nbsp;Refresh observations</button>'
+      'Street-Level Waterlogging Lens',
+      'Explore mapped streets, nearby drainage evidence and relative low-ground sections around the selected location',
+      '<button class="small-btn" id="useWaterloggingMyLocation">◎ &nbsp;Use my location</button><button class="small-btn" id="refreshWaterloggingObservations">↻ &nbsp;Refresh observations</button>'
     ) +
-    '<div class="info-strip">This module reuses the selected-location evidence from 3D Earth. It combines the local rainfall forecast, terrain context, nearby river observations, cyclone-track proximity, district flood aggregates and mapped drainage inventory. The combined evidence is not yet a validated waterlogging prediction.</div>' +
+    '<div class="info-strip">This view combines OpenStreetMap road geometry, a coarse Copernicus elevation screen, the selected-point rainfall forecast and FORECASTRA’s mapped storm-water drainage inventory. It helps identify places worth checking; it does not yet calculate street water depth.</div>' +
+    '<section class="content-card waterlogging-lens-card" style="margin-top:12px">' +
+      '<div class="waterlogging-lens-heading"><div><span class="api-overline">LOCAL STREET SCENE · SELECTED LOCATION</span><h2>'+escapeHTML(state.location.name)+'</h2><p>Move the map, select a road, or choose a different location to refresh the local view.</p></div><span class="status-pill warn">DEPTH MODEL NOT CALIBRATED</span></div>' +
+      '<div class="waterlogging-metric-grid">' +
+        '<div class="waterlogging-metric"><span>FORECAST RAIN · NEXT 24 H</span><strong>'+rainLabel+'</strong><small>Open-Meteo selected-point forecast input</small></div>' +
+        '<div class="waterlogging-metric"><span>LOWER-TERRAIN ROAD SECTIONS</span><strong id="waterloggingLowRoadCount">—</strong><small>Relative to sampled nearby road elevations</small></div>' +
+        '<div class="waterlogging-metric"><span>MAPPED ROAD SEGMENTS</span><strong id="waterloggingRoadCount">—</strong><small>OpenStreetMap coverage in the local view</small></div>' +
+        '<div class="waterlogging-metric"><span>WATER DEPTH ON STREET</span><strong>Not estimated</strong><small>No verified centimetre/metre value is available</small></div>' +
+      '</div>' +
+      '<div class="intel-toolbar waterlogging-map-toolbar">' +
+        '<span class="waterlogging-toolbar-label">MAP VIEW</span>' +
+        '<button type="button" class="waterlogging-map-view-btn active" data-waterlogging-view="street">Street map</button>' +
+        '<button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="satellite">Satellite</button>' +
+        '<button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="3d">3D city view</button>' +
+        '<button type="button" class="waterlogging-map-view-btn" id="refreshWaterloggingStreetMap">↻ Refresh streets</button>' +
+      '</div>' +
+      '<div id="waterloggingStreetMap" class="intel-map intel-map-tall waterlogging-street-map"></div>' +
+      '<div id="waterlogging3DMap" class="waterlogging-3d-map" hidden></div>' +
+      '<div class="waterlogging-map-legend">' +
+        '<span><i class="terrain-legend-low"></i> Relative lower terrain</span>' +
+        '<span><i class="terrain-legend-mid"></i> Mid-range terrain</span>' +
+        '<span><i class="terrain-legend-high"></i> Higher sampled terrain</span>' +
+        '<span><i class="terrain-legend-building"></i> Mapped building</span>' +
+      '</div>' +
+      '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Loading mapped local streets and terrain context…</div>' +
+      '<div id="waterloggingStreetDetails" class="waterlogging-street-details"><strong>How to read this map</strong><p>Blue road sections mark relatively lower sampled terrain, not confirmed flooding. Select a road line to see its OpenStreetMap name and the available elevation context.</p></div>' +
+      '<p class="data-note">Street and building geometry: © OpenStreetMap contributors. Terrain: Copernicus DEM GLO-90 via Open-Meteo (about 90 m grid). Satellite imagery: Esri World Imagery. 3D building shapes from OpenStreetMap are schematic extrusions, not photogrammetric building models.</p>' +
+    '</section>' +
     '<section class="content-card location-impact-card" style="margin-top:12px">' +
-      '<div class="api-diagnostics-head"><div><h2>LOCATION OBSERVATIONS & WATERLOGGING CONTEXT</h2><p>Choose a point in 3D Earth or use the global location search to update this workspace</p></div><span class="status-pill warn">SCREENING ONLY</span></div>' +
-      '<div id="locationImpactContent"><div class="info-strip">Loading the selected location rainfall and nearby infrastructure observations…</div></div>' +
+      '<div class="api-diagnostics-head"><div><h2>LOCAL DRAINAGE & FLOOD CONTEXT</h2><p>Nearby mapped drains, rainfall, river observations and historical area evidence</p></div><span class="status-pill warn">SCREENING ONLY</span></div>' +
+      '<div id="locationImpactContent"><div class="info-strip">Loading selected-location evidence…</div></div>' +
     '</section>' +
     '<section class="content-card" style="margin-top:12px"><h3>ANTECEDENT SOIL-MOISTURE CONTEXT · ERA5-LAND</h3><div id="waterloggingSoilStatus" class="info-strip">Loading recent daily soil-moisture model context…</div><div class="chart-box"><canvas id="waterloggingSoilMoistureChart"></canvas></div><p class="data-note">Regional gridded reanalysis only. It is not a site soil probe, drainage-capacity test, flood-depth observation or validated waterlogging probability.</p></section>' +
     '<div class="two-col" style="margin-top:12px">' +
-      '<section class="content-card"><h3>WHAT THE CURRENT EVIDENCE CAN TELL US</h3><p>Rainfall forecasts indicate possible water input. Elevation, mapped drains, river-level records and historical district summaries provide surrounding context. Each source has its own spatial resolution and observation time.</p></section>' +
-      '<section class="content-card"><h3>WHAT IS STILL REQUIRED</h3><p>High-resolution terrain, surveyed drainage capacity and condition, soil infiltration, impervious land cover, and location-matched observed flood extent are required before a calibrated waterlogging probability, depth or duration can be estimated.</p></section>' +
+      '<section class="content-card"><h3>WHAT THE STREET MAP CAN SHOW</h3><p>Mapped street layout, nearby building footprints, the local rainfall forecast, drainage inventory counts and road sections that sit lower than other sampled roads in the same neighbourhood.</p></section>' +
+      '<section class="content-card"><h3>WHAT IS NEEDED FOR WATER DEPTH</h3><p>Road-level survey elevation, kerb and drain-invert levels, measured drain capacity and blockage, surface permeability, rainfall-runoff calibration and observed flood-depth reports are needed before centimetre-level predictions can be trusted.</p></section>' +
     '</div>';
+  }
+
+  function waterloggingMapStatus(message,isError=false){
+    const node=$('waterloggingMapStatus');
+    if(node){node.textContent=message;node.classList.toggle('is-error',Boolean(isError));}
+  }
+  function waterloggingDistanceMeters(a,b){
+    const rad=value=>value*Math.PI/180;
+    const dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
+    const q=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
+    return 6371000*2*Math.atan2(Math.sqrt(q),Math.sqrt(Math.max(0,1-q)));
+  }
+  function waterloggingRoadMidpoint(geometry){
+    if(!Array.isArray(geometry)||geometry.length<2)return null;
+    const point=geometry[Math.floor(geometry.length/2)];
+    return point&&Number.isFinite(Number(point.lat))&&Number.isFinite(Number(point.lon))
+      ?{lat:Number(point.lat),lon:Number(point.lon)}:null;
+  }
+  function waterloggingTerrainStyle(band){
+    if(band==='low')return {color:'#35d3e6',weight:5,opacity:.96};
+    if(band==='mid')return {color:'#e3b35d',weight:4,opacity:.9};
+    if(band==='high')return {color:'#89a1b9',weight:3,opacity:.78};
+    return {color:'#60788f',weight:2.5,opacity:.72};
+  }
+  function waterloggingPopupMarkup(road){
+    const tags=road.tags||{};
+    const name=tags.name||tags.ref||'Unnamed mapped road';
+    const band=road.terrainBand==='low'?'Relatively lower than nearby sampled roads':road.terrainBand==='mid'?'Middle range of nearby sampled roads':road.terrainBand==='high'?'Relatively higher than nearby sampled roads':'Elevation sample unavailable';
+    const elevation=Number.isFinite(road.terrainElevation)?num(road.terrainElevation,1)+' m (GLO-90 grid)':'Not available';
+    return '<strong>'+escapeHTML(name)+'</strong><br><span>'+escapeHTML(String(tags.highway||'road').replace(/_/g,' '))+'</span><br>Sampled terrain: '+escapeHTML(elevation)+'<br>Relative position: '+escapeHTML(band)+'<br><br><small>Water depth is not calculated for this road. Relative terrain is only a screening clue.</small>';
+  }
+  async function fetchWaterloggingOsmContext(lat,lon){
+    const query='[out:json][timeout:20];(way(around:450,'+lat+','+lon+')["highway"]["highway"!~"footway|path|steps|track|cycleway|pedestrian|bridleway"];way(around:450,'+lat+','+lon+')["building"];);out tags geom;';
+    const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+    let lastError=null;
+    for(const endpoint of endpoints){
+      try{
+        const response=await fetch(endpoint,{
+          method:'POST',
+          headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
+          body:'data='+encodeURIComponent(query),
+          signal:AbortSignal.timeout(26000)
+        });
+        if(!response.ok)throw new Error('OpenStreetMap detail service returned HTTP '+response.status+'.');
+        const payload=await response.json();
+        if(!Array.isArray(payload.elements))throw new Error('Street map response did not contain a valid feature list.');
+        return payload;
+      }catch(error){lastError=error;}
+    }
+    throw new Error(lastError?.message||'Street geometry is temporarily unavailable.');
+  }
+  async function fetchWaterloggingElevations(samples){
+    if(!samples.length)return [];
+    const coordinates=samples.slice(0,90);
+    const url='https://api.open-meteo.com/v1/elevation?latitude='+
+      coordinates.map(point=>point.lat.toFixed(5)).join(',')+
+      '&longitude='+coordinates.map(point=>point.lon.toFixed(5)).join(',');
+    const response=await getJSON(url,{signal:AbortSignal.timeout(9000)});
+    return Array.isArray(response.elevation)?response.elevation:[];
+  }
+  function waterloggingRoadRank(roads){
+    const sampled=roads.filter(road=>Number.isFinite(road.terrainElevation)).sort((a,b)=>a.terrainElevation-b.terrainElevation);
+    sampled.forEach((road,index)=>{
+      road.terrainRank=sampled.length>1?index/(sampled.length-1):.5;
+      road.terrainBand=road.terrainRank<=.25?'low':road.terrainRank<=.5?'mid':'high';
+    });
+    return sampled.length;
+  }
+  function renderWaterloggingStreetMap(){
+    const map=state.waterloggingStreetMap,data=state.waterloggingStreetData;
+    if(!map||!data||!window.L)return;
+    if(state.waterloggingRoadLayer)map.removeLayer(state.waterloggingRoadLayer);
+    if(state.waterloggingBuildingLayer)map.removeLayer(state.waterloggingBuildingLayer);
+    const roadLayer=L.layerGroup();
+    const roads=(data.roads||[]).slice(0,320);
+    roads.forEach(road=>{
+      const points=(road.geometry||[]).map(point=>[Number(point.lat),Number(point.lon)]).filter(point=>Number.isFinite(point[0])&&Number.isFinite(point[1]));
+      if(points.length<2)return;
+      const style=waterloggingTerrainStyle(road.terrainBand);
+      L.polyline(points,style).bindPopup(waterloggingPopupMarkup(road),{maxWidth:280}).addTo(roadLayer);
+    });
+    roadLayer.addTo(map);state.waterloggingRoadLayer=roadLayer;
+    const buildings=L.geoJSON({
+      type:'FeatureCollection',
+      features:(data.buildings||[]).slice(0,260).map(way=>({
+        type:'Feature',
+        properties:way.tags||{},
+        geometry:{type:'Polygon',coordinates:[(way.geometry||[]).map(point=>[Number(point.lon),Number(point.lat)])]}
+      })).filter(feature=>feature.geometry.coordinates[0].length>=4)
+    },{style:{color:'#9aafc2',weight:1,fillColor:'#526b83',fillOpacity:.12}}).addTo(map);
+    state.waterloggingBuildingLayer=buildings;
+    if(state.waterloggingStreetMarker)map.removeLayer(state.waterloggingStreetMarker);
+    state.waterloggingStreetMarker=L.circleMarker([state.location.lat,state.location.lon],{
+      radius:7,color:'#ffffff',weight:2,fillColor:'#22d3ee',fillOpacity:1
+    }).addTo(map).bindPopup('Selected FORECASTRA location');
+    const bounds=L.latLngBounds([[state.location.lat-.0045,state.location.lon-.0055],[state.location.lat+.0045,state.location.lon+.0055]]);
+    map.fitBounds(bounds,{padding:[14,14],maxZoom:17});
+    map.invalidateSize();
+    const low=roads.filter(road=>road.terrainBand==='low');
+    const lowNode=$('waterloggingLowRoadCount'),roadNode=$('waterloggingRoadCount');
+    if(lowNode)lowNode.textContent=String(low.length);
+    if(roadNode)roadNode.textContent=String(roads.length);
+    const summary=low.slice(0,6).map(road=>{
+      const tags=road.tags||{};
+      return '<div><strong>'+escapeHTML(tags.name||tags.ref||'Unnamed mapped road')+'</strong><span>'+
+        (Number.isFinite(road.terrainElevation)?num(road.terrainElevation,1)+' m · ':'')+
+        'relative lower-ground screen</span></div>';
+    }).join('');
+    const details=$('waterloggingStreetDetails');
+    if(details)details.innerHTML='<strong>Potential low-ground sections · terrain screening only</strong>'+
+      (summary?'<div class="waterlogging-low-road-list">'+summary+'</div>':'<p>No road segments could be assigned a relative terrain band from the returned samples.</p>')+
+      '<p>These are not confirmed waterlogging locations. The elevation grid is about 90 m, so it cannot resolve a road camber, kerb, drain inlet or underpass.</p>';
+  }
+  function renderWaterlogging3DFeatures(){
+    const viewer=state.viewer,data=state.waterloggingStreetData,C=window.Cesium;
+    if(!viewer||!data||!C)return;
+    (state.waterlogging3DEntities||[]).forEach(entity=>{try{viewer.entities.remove(entity);}catch(_){}});
+    state.waterlogging3DEntities=[];
+    (data.roads||[]).slice(0,220).forEach(road=>{
+      const coords=(road.geometry||[]).flatMap(point=>[Number(point.lon),Number(point.lat)]).filter(Number.isFinite);
+      if(coords.length<4)return;
+      const style=waterloggingTerrainStyle(road.terrainBand);
+      const entity=viewer.entities.add({polyline:{
+        positions:C.Cartesian3.fromDegreesArray(coords),
+        width:road.terrainBand==='low'?5:3,
+        material:C.Color.fromCssColorString(style.color).withAlpha(.95),
+        clampToGround:true
+      }});
+      state.waterlogging3DEntities.push(entity);
+    });
+    if(!state.config.googlePhotorealistic3DTilesKey){
+      (data.buildings||[]).slice(0,220).forEach(building=>{
+        const geometry=building.geometry||[];
+        if(geometry.length<4)return;
+        const coords=geometry.flatMap(point=>[Number(point.lon),Number(point.lat)]);
+        if(coords.length<8||coords.some(value=>!Number.isFinite(value)))return;
+        const tags=building.tags||{};
+        const taggedHeight=Number.parseFloat(String(tags.height||'').replace(/[^d.]/g,''));
+        const levels=Number.parseFloat(tags['building:levels']||'');
+        const height=Number.isFinite(taggedHeight)&&taggedHeight>2&&taggedHeight<180
+          ?taggedHeight:Number.isFinite(levels)&&levels>0&&levels<50?levels*3:8;
+        const entity=viewer.entities.add({polygon:{
+          hierarchy:C.Cartesian3.fromDegreesArray(coords),
+          height:0,
+          extrudedHeight:height,
+          material:C.Color.fromCssColorString('#59758e').withAlpha(.46),
+          outline:true,
+          outlineColor:C.Color.fromCssColorString('#9ebbd1').withAlpha(.72)
+        }});
+        state.waterlogging3DEntities.push(entity);
+      });
+    }
+  }
+  async function activateWaterlogging3D(){
+    const node=$('waterlogging3DMap');
+    if(!node)return;
+    if(!state.viewer)createGlobe('waterlogging3DMap',true);
+    const viewer=state.viewer,C=window.Cesium;
+    if(!viewer||!C){waterloggingMapStatus('3D scene unavailable; use the street or satellite map instead.',true);return;}
+    viewer.camera.flyTo({
+      destination:C.Cartesian3.fromDegrees(state.location.lon,state.location.lat,1250),
+      orientation:{heading:C.Math.toRadians(0),pitch:C.Math.toRadians(-48),roll:0},
+      duration:1.3
+    });
+    renderWaterlogging3DFeatures();
+    const key=state.config.googlePhotorealistic3DTilesKey;
+    if(key&&!state.waterloggingGoogleTileset){
+      try{
+        const tileset=await C.Cesium3DTileset.fromUrl(
+          'https://tile.googleapis.com/v1/3dtiles/root.json?key='+encodeURIComponent(key),
+          {showCreditsOnScreen:true}
+        );
+        if(state.viewer!==viewer||viewer.isDestroyed())return;
+        state.waterloggingGoogleTileset=tileset;
+        viewer.scene.primitives.add(tileset);
+        renderWaterlogging3DFeatures();
+        waterloggingMapStatus('Google Photorealistic 3D Tiles requested. Coverage depends on the selected city; Google attribution is displayed in the scene.');
+      }catch(error){
+        waterloggingMapStatus('Google 3D imagery could not load for this location/key. The scene is using satellite imagery and schematic OpenStreetMap building extrusions instead. '+(error?.message||''),true);
+      }
+    }else if(key){
+      waterloggingMapStatus('3D city view active with the configured Google photorealistic tiles and mapped road overlay.');
+    }else{
+      waterloggingMapStatus('3D city view active: satellite imagery with schematic OpenStreetMap building extrusions. Google photorealistic imagery is optional and is not configured.');
+    }
+  }
+  function setWaterloggingMapView(viewName){
+    const street=$('waterloggingStreetMap'),threeD=$('waterlogging3DMap');
+    document.querySelectorAll('[data-waterlogging-view]').forEach(button=>{
+      button.classList.toggle('active',button.dataset.waterloggingView===viewName);
+    });
+    if(viewName==='3d'){
+      if(street)street.hidden=true;
+      if(threeD)threeD.hidden=false;
+      window.requestAnimationFrame(()=>activateWaterlogging3D());
+      return;
+    }
+    if(threeD)threeD.hidden=true;
+    if(street)street.hidden=false;
+    if(state.viewer)destroyGlobe();
+    if(state.waterloggingStreetMap){
+      const layer=viewName==='satellite'?state.waterloggingSatelliteLayer:state.waterloggingStreetLayer;
+      if(layer&& !state.waterloggingStreetMap.hasLayer(layer)){
+        [state.waterloggingStreetLayer,state.waterloggingSatelliteLayer].filter(Boolean).forEach(item=>{
+          if(state.waterloggingStreetMap.hasLayer(item))state.waterloggingStreetMap.removeLayer(item);
+        });
+        layer.addTo(state.waterloggingStreetMap);
+      }
+      state.waterloggingStreetMap.invalidateSize();
+    }
+    waterloggingMapStatus(viewName==='satellite'
+      ?'Satellite imagery selected. Road colours remain relative terrain screening, not observed flood water.'
+      :'Street map selected. Select a coloured road line for its mapped name and available terrain sample.');
+  }
+  async function loadWaterloggingStreetLens(force=false){
+    const mapNode=$('waterloggingStreetMap');
+    if(!mapNode)return;
+    const lat=Number(state.location.lat),lon=Number(state.location.lon);
+    if(!Number.isFinite(lat)||!Number.isFinite(lon)){waterloggingMapStatus('Select a valid location first.',true);return;}
+    const cacheKey=lat.toFixed(4)+','+lon.toFixed(4);
+    if(!window.L){waterloggingMapStatus('The interactive street map library did not load.',true);return;}
+    if(!state.waterloggingStreetMap){
+      const map=L.map(mapNode,{scrollWheelZoom:true,zoomControl:true,preferCanvas:true}).setView([lat,lon],16);
+      state.waterloggingStreetMap=map;
+      state.intelMaps=state.intelMaps||[];state.intelMaps.push(map);
+      state.waterloggingStreetLayer=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+        maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(map);
+      state.waterloggingSatelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
+        maxZoom:19,attribution:'Imagery &copy; Esri and its data partners'
+      });
+      L.control.scale({imperial:false,metric:true,position:'bottomleft'}).addTo(map);
+      map.on('click',event=>{
+        if(state.page==='Waterlogging & Stagnant Water'){
+          selectGlobeLocation(Number(event.latlng.lat.toFixed(5)),Number(event.latlng.lng.toFixed(5)));
+        }
+      });
+    }else{
+      state.waterloggingStreetMap.setView([lat,lon],16);
+    }
+    window.requestAnimationFrame(()=>state.waterloggingStreetMap?.invalidateSize());
+    if(!force&&state.waterloggingStreetData?.cacheKey===cacheKey){
+      renderWaterloggingStreetMap();
+      return;
+    }
+    waterloggingMapStatus('Fetching mapped roads and building footprints around '+lat.toFixed(4)+'°, '+lon.toFixed(4)+'°…');
+    try{
+      const osm=await fetchWaterloggingOsmContext(lat,lon);
+      const elements=Array.isArray(osm.elements)?osm.elements:[];
+      const center={lat,lon};
+      const roads=elements.filter(item=>item.type==='way'&&item.tags?.highway&&Array.isArray(item.geometry)&&item.geometry.length>=2)
+        .map(item=>({...item,distance_m:waterloggingDistanceMeters(center,waterloggingRoadMidpoint(item.geometry)||center)}))
+        .sort((a,b)=>a.distance_m-b.distance_m);
+      const buildings=elements.filter(item=>item.type==='way'&&item.tags?.building&&Array.isArray(item.geometry)&&item.geometry.length>=4);
+      const selectedRoads=roads.length<=90?roads:roads.filter((road,index)=>index%Math.ceil(roads.length/90)===0).slice(0,90);
+      const samples=selectedRoads.map(road=>({road,point:waterloggingRoadMidpoint(road.geometry)})).filter(item=>item.point);
+      let elevations=[];
+      try{elevations=await fetchWaterloggingElevations(samples.map(item=>item.point));}
+      catch(error){console.warn('Waterlogging terrain sample unavailable:',error);}
+      samples.forEach((item,index)=>{
+        const value=Number(elevations[index]);
+        item.road.terrainElevation=Number.isFinite(value)?value:null;
+      });
+      const sampled=waterloggingRoadRank(roads);
+      state.waterloggingStreetData={
+        cacheKey,roads,buildings,terrainSamples:sampled,
+        osmBaseTime:osm.osm3s?.timestamp_osm_base||null,
+        retrievedAt:new Date().toISOString()
+      };
+      renderWaterloggingStreetMap();
+      const low=roads.filter(road=>road.terrainBand==='low').length;
+      waterloggingMapStatus(
+        roads.length+' mapped road sections and '+buildings.length+' building footprints found within about 450 m. '+
+        sampled+' road points sampled against the 90 m terrain grid; '+low+' fall in the lowest local quarter. '+
+        'This is relative topography, not a water-depth forecast.'+
+        (osm.osm3s?.timestamp_osm_base?' OSM data snapshot: '+osm.osm3s.timestamp_osm_base+'.':'')
+      );
+      if(state.viewer)renderWaterlogging3DFeatures();
+    }catch(error){
+      console.error('Street-level waterlogging map load failed:',error);
+      waterloggingMapStatus('Street geometry is currently unavailable: '+(error?.message||String(error))+'. The base map remains available, but no road-level screening is shown.',true);
+    }
+    try{
+      if(state.supabase?.functions?.invoke){
+        const {data,error}=await state.supabase.functions.invoke('forecastra-drainage-context',{body:{lat,lon,radius_m:1000}});
+        if(!error&&data?.ok){
+          const count=Number(data.data?.feature_count||0);
+          const node=$('waterloggingStreetDetails');
+          if(node){
+            const current=node.innerHTML;
+            node.innerHTML=current+'<p><strong>'+count.toLocaleString(languageLocale())+' mapped drainage features within 1 km.</strong> '+Number(data.data?.obstacle_flagged||0)+' records have a non-empty obstacle attribute; the inventory is not a live blockage inspection.</p>';
+          }
+        }
+      }
+    }catch(error){console.warn('Street lens drainage inventory unavailable:',error);}
+  }
+  function bindWaterloggingStreetLensEvents(){
+    document.querySelectorAll('[data-waterlogging-view]').forEach(button=>{
+      button.addEventListener('click',()=>setWaterloggingMapView(button.dataset.waterloggingView));
+    });
+    $('refreshWaterloggingStreetMap')?.addEventListener('click',()=>{
+      const button=$('refreshWaterloggingStreetMap');
+      if(button){button.disabled=true;button.textContent='Loading…';}
+      loadWaterloggingStreetLens(true).finally(()=>{
+        if(button){button.disabled=false;button.textContent='↻ Refresh streets';}
+      });
+    });
+    $('useWaterloggingMyLocation')?.addEventListener('click',()=>{
+      const button=$('useWaterloggingMyLocation');
+      if(!navigator.geolocation){statusToast('This browser does not support location access.',true);return;}
+      if(button){button.disabled=true;button.textContent='◎ Requesting location…';}
+      navigator.geolocation.getCurrentPosition(position=>{
+        if(button){button.disabled=false;button.textContent='◎ Use my location';}
+        selectGlobeLocation(position.coords.latitude,position.coords.longitude,position.coords.accuracy);
+      },error=>{
+        if(button){button.disabled=false;button.textContent='◎ Use my location';}
+        statusToast(error.code===1?'Location permission was not granted. You can still select a point on the map.':'Current location is unavailable. You can still select a point on the map.',true);
+      },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+    });
   }
 
   function getManualTrafficObservations() {
@@ -6466,13 +6821,17 @@ ${weatherInsightsMarkup('overview')}
       if(idx.length)chart('landslideRainChart','bar',idx.map(i=>daily.time[i]),[{label:'Forecast precipitation (mm/day)',data:idx.map(i=>daily.precipitation_sum?.[i]??null)}],{scales:{y:{beginAtZero:true,title:{display:true,text:'mm/day'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:7}}}});
       loadLandslideTerrainContext();
     }
+    if(state.page==='Waterlogging & Stagnant Water'){
+      bindWaterloggingStreetLensEvents();
+      loadWaterloggingStreetLens();
+    }
     calculateRainScenario();
   }
   function renderPage() {
     const restrictedStudentFeature=!state.ownerPreviewAccess&&STUDENT_PLAN_FEATURE_PAGES.has(state.page);
     if (state.thermalMap) { state.thermalMap.remove(); state.thermalMap = null; state.thermalOverlay = null; state.thermalBaseLayer = null; state.thermalStreetLayer = null; state.thermalLocationMarker = null; state.thermalLayerControl = null; state.thermalAuxiliaryLayers = {}; state.vegetationOverlay = null; state.thermalRequestToken = (state.thermalRequestToken || 0) + 1; }
     if(state.trafficIndiaMap){try{state.trafficIndiaMap.remove();}catch(_){}state.trafficIndiaMap=null;state.trafficIndiaLayers=null;}
-    (state.intelMaps || []).forEach(map => { try { map.remove(); } catch (_) {} }); state.intelMaps=[]; state.radarOverlay=null;
+    (state.intelMaps || []).forEach(map => { try { map.remove(); } catch (_) {} }); state.intelMaps=[]; state.waterloggingStreetMap=null;state.waterloggingStreetLayer=null;state.waterloggingSatelliteLayer=null;state.waterloggingRoadLayer=null;state.waterloggingBuildingLayer=null;state.waterloggingStreetMarker=null;state.waterloggingStreetData=null;state.waterloggingGoogleTileset=null;state.waterlogging3DEntities=[];state.radarOverlay=null;
     destroyCharts(); destroyGlobe();
     const view = $('pageView');
     const templates = {
@@ -7159,7 +7518,7 @@ ${weatherInsightsMarkup('overview')}
       });
     }
     $('openEarthBtn')?.addEventListener('click',()=>navigate('3D Earth'));
-    $('refreshWaterloggingObservations')?.addEventListener('click',async()=>{const button=$('refreshWaterloggingObservations');if(button){button.disabled=true;button.textContent='Refreshing…';}try{await loadWeather();await loadSelectedLocationImpact();statusToast('Selected-location observations refreshed.');}catch(error){statusToast('Could not refresh all location observations: '+(error?.message||'unknown error'),true);}finally{if(button){button.disabled=false;button.textContent='↻  Refresh observations';}}});
+    $('refreshWaterloggingObservations')?.addEventListener('click',async()=>{const button=$('refreshWaterloggingObservations');if(button){button.disabled=true;button.textContent='Refreshing…';}try{await loadWeather();await loadSelectedLocationImpact();await loadWaterloggingStreetLens(true);statusToast('Street map and selected-location observations refreshed.');}catch(error){statusToast('Could not refresh all location observations: '+(error?.message||'unknown error'),true);}finally{if(button){button.disabled=false;button.textContent='↻  Refresh observations';}}});
     $('layersBtn')?.addEventListener('click',()=>{
       const panel=$('globeLayersPanel'),button=$('layersBtn');
       if(!panel)return;
