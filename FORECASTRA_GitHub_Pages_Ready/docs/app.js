@@ -4559,20 +4559,16 @@ ${weatherInsightsMarkup('overview')}
   function updateBrowserNotificationControls(){
     const button=$('toggleBrowserNotifications'),status=$('browserNotificationStatus');
     const supported=typeof window.Notification!=='undefined'&&'serviceWorker' in navigator&&'PushManager' in window;
-    const enabled=browserNotificationsEnabled();
-    if(button){button.textContent=enabled?'Disable phone notifications':'Enable phone notifications';button.disabled=!supported;}
+    const enabled=state.pushServerSubscribed===true||(state.pushServerSubscribed===undefined&&browserNotificationsEnabled());
+    if(button){button.textContent=enabled?'Disable phone notifications':'Enable + test this phone';button.disabled=!supported;}
     if(status){
-      status.textContent=!supported
-        ?'This browser does not support Web Push. Open FORECASTRA in an HTTPS browser that supports service workers.'
-        :enabled&&Notification.permission==='granted'
-          ?'Phone push is enabled for '+state.location.name+'. Background checks run every 10 minutes.'
-          :Notification.permission==='denied'
-            ?'Notifications are blocked in browser settings. Allow them for this site, then try again.'
-            :'Optional · enable to receive new nearby cyclone, flood, earthquake and other hazard alerts.';
+      status.textContent=!supported?'This browser does not support Web Push. Open FORECASTRA in a supported HTTPS browser.':
+        Notification.permission==='denied'?'Notifications are blocked in browser settings. Allow them for this site, then check the connection again.':
+        enabled?'CONNECTED · This browser is registered for nearby hazard alerts.':
+        'NOT REGISTERED · Choose Enable + test and allow the browser permission request.';
     }
     const test=$('testPushNotification'),save=$('savePushPreferences');
-    if(test)test.disabled=!enabled;
-    if(save)save.disabled=!enabled;
+    if(test)test.disabled=!enabled;if(save)save.disabled=!enabled;
   }
   function pushDeviceToken(){
     const key='forecastraPushDeviceToken';
@@ -4613,8 +4609,9 @@ ${weatherInsightsMarkup('overview')}
       location:{name:state.location.name,lat:Number(state.location.lat),lon:Number(state.location.lon)},
       radiusKm:preferences.radiusKm,
       forecastWatches:preferences.forecastWatches,
-      hazardTypes:['cyclone','flood','earthquake','landslide','wildfire','storm','other']
+      hazardTypes:['cyclone','flood','earthquake','landslide','wildfire','storm','volcano','drought','tsunami','heatwave','other']
     });
+    state.pushServerSubscribed=true;
     try{
       localStorage.setItem('forecastraPushNotifications','enabled');
       localStorage.setItem('forecastraBrowserNotifications','enabled');
@@ -4638,8 +4635,9 @@ ${weatherInsightsMarkup('overview')}
       try{
         const registration=await navigator.serviceWorker.getRegistration('./');
         const subscription=await registration?.pushManager?.getSubscription();
-        if(subscription)await callHazardPush('unsubscribe',{deviceToken:pushDeviceToken()});
+        await callHazardPush('unsubscribe',{deviceToken:pushDeviceToken()});
         if(subscription)await subscription.unsubscribe();
+        state.pushServerSubscribed=false;
         localStorage.setItem('forecastraPushNotifications','disabled');
         localStorage.setItem('forecastraBrowserNotifications','disabled');
         updateBrowserNotificationControls();
@@ -4687,26 +4685,41 @@ ${weatherInsightsMarkup('overview')}
     }catch(error){statusToast(error?.message||'Could not update notification preferences.',true);}
   }
   async function sendPushTest(){
-    const button=$('testPushNotification');
-    if(button){button.disabled=true;button.textContent='Sending…';}
+    const button=$('testPushNotification');if(button){button.disabled=true;button.textContent='Sending…';}
     try{
-      await callHazardPush('test',{deviceToken:pushDeviceToken()});
-      statusToast('A test notification was queued for this device.');
-    }catch(error){statusToast(error?.message||'Test notification failed.',true);}
-    finally{if(button){button.disabled=false;button.textContent='Send test notification';}}
+      const result=await callHazardPush('test',{deviceToken:pushDeviceToken()});
+      statusToast(result.message||'The push service accepted the test. Check this device notification centre.');
+      const status=$('browserNotificationStatus');if(status)status.textContent='TEST ACCEPTED BY PUSH SERVICE · Check this device notification centre. Display is controlled by browser and device settings.';
+    }catch(error){
+      const message=error?.message||'Test notification failed.';statusToast(message,true);
+      const status=$('browserNotificationStatus');if(status)status.textContent='TEST FAILED · '+message+' · Re-enable this browser or check its notification permission.';
+    }finally{if(button){button.disabled=false;button.textContent='Send test notification';}await refreshPushStatus();}
   }
   async function refreshPushStatus(){
     try{
       const result=await callHazardPush('status',{deviceToken:pushDeviceToken()});
-      if(result.subscribed&&!browserNotificationsEnabled()){
-        try{localStorage.setItem('forecastraPushNotifications','enabled');}catch{}
+      state.pushServerSubscribed=Boolean(result.subscribed);
+      if(result.subscribed){
+        try{
+          localStorage.setItem('forecastraPushNotifications','enabled');
+          localStorage.setItem('forecastraBrowserNotifications','enabled');
+          localStorage.setItem('forecastraPushPreferences',JSON.stringify({radiusKm:Number(result.radiusKm||100),forecastWatches:result.forecastWatches!==false}));
+        }catch{}
+      }else{
+        try{localStorage.setItem('forecastraPushNotifications','disabled');localStorage.setItem('forecastraBrowserNotifications','disabled');}catch{}
       }
-      const status=$('browserNotificationStatus');
-      if(status&&result.subscribed)status.textContent='Registered on this device · '+(result.locationName||state.location.name)+' · '+Number(result.radiusKm||100)+' km radius · background checks every 10 minutes.';
       updateBrowserNotificationControls();
-    }catch(error){
       const status=$('browserNotificationStatus');
-      if(status)status.textContent='Notification status unavailable: '+(error?.message||'service error');
+      if(status&&result.subscribed){
+        status.textContent='CONNECTED · '+(result.locationName||state.location.name)+' · '+Number(result.radiusKm||100)+' km radius · Background scanner checks every 10 minutes. A push is sent only when a matching alert/watch is found.';
+      }else if(status){
+        status.textContent='NOT REGISTERED · This browser has no active server subscription. Tap Enable + test to register it.';
+      }
+    }catch(error){
+      state.pushServerSubscribed=undefined;
+      const status=$('browserNotificationStatus');
+      if(status)status.textContent='CONNECTION CHECK FAILED · '+(error?.message||'service error');
+      updateBrowserNotificationControls();
     }
   }
   function notifyNewOfficialAlerts(){
@@ -4853,25 +4866,28 @@ ${weatherInsightsMarkup('overview')}
     statusToast('Cleared '+visible.length+' displayed official record(s) in FORECASTRA. New records may appear after the next feed refresh.');
   }
   function notificationsPage() {
-    const body='<div class="coverage">FORECASTRA keeps original source labels and distinguishes official bulletins, global event feeds and model-based forecast watches. This app is an information and research aid, not an emergency warning authority.</div>';
     const dismissed=dismissedNotificationKeys();
     const official=(state.officialAlerts||[]).filter(item=>!dismissed.has(notificationRecordKey(item)));
-    const formatTime=value=>value?new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'Not supplied by issuer';
-    const officialCards=official.length?official.map(item=>{
-      const statusLabel=item.status==='active'?'ACTIVE · EXPIRY VERIFIED':item.status==='expired'?'EXPIRED · HISTORICAL':item.status==='cancelled'?'CANCELLED BY ISSUER':'VALIDITY UNKNOWN';
-      const message=item.original_message||item.headline||'Original message not supplied by the source';
-      const extra=(label,value)=>value?'<div class="official-original-extra"><strong>'+label+'</strong><p>'+escapeHTML(value)+'</p></div>':'';
-      const link=item.source_url&&/^https:\/\/sachet\.ndma\.gov\.in\//.test(item.source_url)?item.source_url:'https://sachet.ndma.gov.in/';
-      const authority=officialAuthorityPortal(item);
-      return '<article class="content-card official-alert-card"><div class="api-diagnostics-head"><div><span class="status-pill '+(item.status==='active'?'good':'warn')+'">'+statusLabel+'</span><h3>'+escapeHTML(item.event_name||item.hazard_type||'Official warning')+'</h3></div><span class="metric-foot">'+escapeHTML(item.source_agency||'Issuing authority')+'</span></div><section class="official-original-message"><div class="eyebrow">ORIGINAL ISSUER MESSAGE · VERBATIM</div><p class="official-original-copy">'+escapeHTML(message)+'</p></section><div class="coverage"><div class="list-row"><span>ISSUING SENDER</span><strong>'+escapeHTML(item.source_sender||'Not supplied')+'</strong></div><div class="list-row"><span>AREA</span><strong>'+escapeHTML(item.affected_area||'Not supplied')+'</strong></div><div class="list-row"><span>SEVERITY / URGENCY / CERTAINTY</span><strong>'+escapeHTML([item.severity,item.urgency,item.certainty].filter(Boolean).join(' · ')||'Not supplied')+'</strong></div><div class="list-row"><span>ISSUED</span><strong>'+escapeHTML(formatTime(item.source_sent_at||item.issued_at))+'</strong></div><div class="list-row"><span>ONSET</span><strong>'+escapeHTML(formatTime(item.onset_at))+'</strong></div><div class="list-row"><span>EXPIRES</span><strong>'+escapeHTML(formatTime(item.expires_at))+'</strong></div></div>'+extra('ORIGINAL DESCRIPTION',item.original_description||item.description)+extra('ISSUER INSTRUCTION',item.original_instruction)+extra('ISSUER NOTE',item.original_note)+'<div class="official-warning-links"><a href="'+escapeHTML(link)+'" target="_blank" rel="noopener noreferrer">Original CAP bulletin · NDMA SACHET ↗</a>'+(authority?' · <a href="'+escapeHTML(authority.url)+'" target="_blank" rel="noopener noreferrer">Issuing authority portal · '+escapeHTML(authority.name)+' ↗</a>':'')+'</div></article>';
-    }).join(''):'<div class="coverage">No official CAP records are currently stored. This is not evidence that no warning exists; check the issuing authority directly.</div>';
-    const counts={active:official.filter(x=>x.status==='active').length,expired:official.filter(x=>x.status==='expired').length,cancelled:official.filter(x=>x.status==='cancelled').length,unknown:official.filter(x=>x.status==='unknown').length};
+    const timeLabel=value=>value?new Date(value).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'}):'Time not supplied';
+    const tone=value=>{const level=String(value||'').toLowerCase();return /extreme|severe|red|very high/.test(level)?'red':/moderate|orange|medium|high/.test(level)?'orange':/minor|low|green/.test(level)?'green':'unknown';};
+    const cards=official.length?official.slice(0,35).map(item=>{
+      const message=item.original_message||item.headline||item.description||'The issuing authority did not supply a message.';
+      const url=item.source_url&&/^https:\/\/sachet\.ndma\.gov\.in\//.test(item.source_url)?item.source_url:'https://sachet.ndma.gov.in/';
+      return '<article class="disaster-official-card"><div class="disaster-card-top"><strong>'+escapeHTML(item.event_name||item.hazard_type||'Official bulletin')+'</strong><span class="disaster-severity-badge tone-'+tone(item.severity)+'">'+escapeHTML(item.severity||item.status||'Level not supplied')+'</span></div>'+
+        '<p>'+escapeHTML(message)+'</p><div class="disaster-card-meta"><span>'+escapeHTML(item.affected_area||'Area not supplied')+'</span><span>'+escapeHTML(timeLabel(item.source_sent_at||item.issued_at))+' IST</span><span>'+escapeHTML(item.source_sender||item.source_agency||'Issuing authority')+'</span></div>'+
+        '<a class="text-link" href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">Original bulletin ↗</a></article>';
+    }).join(''):'<div class="info-strip">No active official bulletin is currently stored. Check the latest SACHET or issuing-agency update.</div>';
+    const active=official.filter(item=>item.status==='active').length;
     const preferences=(()=>{try{return JSON.parse(localStorage.getItem('forecastraPushPreferences')||'{}');}catch{return {};}})();
     const radiusOptions=[25,50,100,250,500].map(value=>'<option value="'+value+'" '+(Number(preferences.radiusKm||100)===value?'selected':'')+'>'+value+' km</option>').join('');
     const forecastOn=preferences.forecastWatches!==false;
-    const phonePanel=panel('PHONE PUSH NOTIFICATIONS','Opt in on this device to receive new hazards even when FORECASTRA is closed','<div class="content-card"><div class="report-actions"><button class="primary-btn" id="toggleBrowserNotifications">Enable + test this phone</button><button class="secondary-btn" id="testPushNotification" disabled>Send test notification</button></div><p class="metric-foot" id="browserNotificationStatus" role="status" aria-live="polite">Tap Enable + test, then allow notifications when your browser asks.</p><div class="form-grid" style="margin-top:14px"><div class="field"><label for="pushRadius">ALERT RADIUS FROM SELECTED LOCATION</label><select id="pushRadius">'+radiusOptions+'</select></div><div class="field"><label for="pushForecastWatches">MODEL-BASED WEATHER WATCHES</label><select id="pushForecastWatches"><option value="on" '+(forecastOn?'selected':'')+'>Enabled · clearly labelled forecast watch</option><option value="off" '+(!forecastOn?'selected':'')+'>Disabled · source alerts only</option></select></div></div><div class="report-actions" style="margin-top:14px"><button class="secondary-btn" id="savePushPreferences" disabled>Update location and alert preferences</button><button class="secondary-btn" id="refreshPushStatus">Refresh device status</button></div><p class="metric-foot">Selected location: '+escapeHTML(state.location.name)+' · '+num(state.location.lat,4)+', '+num(state.location.lon,4)+'. The area and radius are stored to match alerts; coordinates are rounded before storage.</p><p class="metric-foot">Forecast watches use simple rainfall / wind thresholds and are not official warnings or validated impact predictions. Delivery depends on device, browser and network availability.</p></div>');
-    const officialPanel=panel('OFFICIAL WARNING RECORDS',counts.active+' active · '+counts.expired+' expired · '+counts.cancelled+' cancelled · '+counts.unknown+' validity unknown · '+(state.officialAlertFeedStatus||'National feed has not been checked in this session.'),'<div class="report-actions"><button class="secondary-btn" id="refreshIndiaWarnings">↻ Refresh official records</button></div>'+officialCards+'<p class="metric-foot">Clear all only dismisses records from this FORECASTRA page in this browser. It does not delete source records or clear notifications already delivered to your browser or device.</p>');
-    return pageHeading('Notification','Phone push preferences · nearby hazard events · source-separated records','<button class="secondary-btn" id="clearAllNotifications">Clear all notifications</button>')+phonePanel+panel('HOW DELIVERY WORKS','Server-side checks run every 10 minutes. New, matched events are deduplicated before one push is sent to each subscribed device.','<div class="list-row"><span>Hazard event feeds</span><strong>IMD cyclone tracks · GDACS · USGS · SACHET</strong></div><div class="list-row"><span>Forecast watches</span><strong>Open-Meteo rainfall / wind thresholds</strong></div><div class="list-row"><span>Duplicate control</span><strong>Event and device delivery ledger</strong></div><div class="list-row"><span>Device control</span><strong>Enable, update preferences, test and disable</strong></div>')+officialPanel+panel('SAFETY AND SOURCE LIMITATIONS','FORECASTRA notifications are informational and may be delayed, incomplete or incorrect. A missing notification never means an area is safe.','<p class="coverage">For urgent decisions, follow the relevant official authority and local emergency services. Model-based weather watches are labelled separately from official messages. Do not use this app as the sole basis for evacuation or safety decisions.</p>');
+    const phonePanel=panel('PHONE NOTIFICATIONS','Register this browser once to receive matching nearby alerts','<div class="content-card"><div class="report-actions"><button class="primary-btn" id="toggleBrowserNotifications">Enable + test this phone</button><button class="secondary-btn" id="testPushNotification" disabled>Send test notification</button></div>'+
+      '<p class="metric-foot" id="browserNotificationStatus" role="status" aria-live="polite">Checking this browser’s registration…</p>'+
+      '<div class="form-grid" style="margin-top:12px"><div class="field"><label for="pushRadius">ALERT RADIUS</label><select id="pushRadius">'+radiusOptions+'</select></div><div class="field"><label for="pushForecastWatches">LOCAL FORECAST WATCHES</label><select id="pushForecastWatches"><option value="on" '+(forecastOn?'selected':'')+'>On · rainfall and wind watches</option><option value="off" '+(!forecastOn?'selected':'')+'>Off · source alerts only</option></select></div></div>'+
+      '<div class="report-actions" style="margin-top:12px"><button class="secondary-btn" id="savePushPreferences" disabled>Save preferences</button><button class="secondary-btn" id="refreshPushStatus">Check connection</button></div>'+
+      '<p class="metric-foot">Location: '+escapeHTML(state.location.name)+' · '+Number(state.location.lat).toFixed(3)+', '+Number(state.location.lon).toFixed(3)+'. The service checks every 10 minutes and sends a push only when an event matches this location, radius and selected hazard types.</p></div>');
+    const officialPanel=panel('OFFICIAL ALERTS',active+' active · '+(state.officialAlertFeedStatus||'Feed status has not been checked yet.'),'<div class="report-actions"><button class="secondary-btn" id="refreshIndiaWarnings">↻ Refresh official alerts</button></div>'+cards+'<p class="metric-foot">Clearing this page hides items in this browser. It does not remove the source bulletin.</p>');
+    return pageHeading('Notifications','Phone connection and official nearby hazard alerts','<button class="secondary-btn" id="clearAllNotifications">Clear displayed alerts</button>')+phonePanel+officialPanel;
   }
     function renderSecondaryProvider(targetId, stateText, values = null, error = false) {
     const target = $(targetId); if (!target) return;
