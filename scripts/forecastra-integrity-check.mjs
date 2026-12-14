@@ -19,10 +19,15 @@ assert.match(html, /data-page="Overview"/, 'the everyday navigation must include
 for (const page of ['Weather','Rainfall','Flood Intelligence','Waterlogging &amp; Stagnant Water','Cyclone Tracking','Ocean &amp; Tsunami','Disaster Monitoring','Notification','Research AI','Plans &amp; Access','Settings']) {
   assert.ok(html.includes('data-page="' + page + '"'), 'everyday navigation is missing ' + page);
 }
-for (const page of ['Climate Analytics','Historical Explorer','Thermal Satellite','Event Intelligence','Weather Radar','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','River Intelligence','Traffic Impact','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports','Research Projects']) {
+for (const page of ['Thermal Satellite','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports','Research Projects']) {
   assert.ok(html.includes('data-page="' + page + '"'), 'Student Plus navigation is missing ' + page);
 }
-assert.doesNotMatch(html, /data-page="Global Intelligence"|data-page="3D Earth"|data-page="API Management"/, 'technical and specialist-only tabs must not clutter the everyday navigation');
+assert.doesNotMatch(html, /data-page="API Management"/, 'API management must remain out of the public navigation');
+assert.match(html, /data-page="Global Intelligence"/, 'Global Intelligence must be visible in Free navigation');
+assert.match(html, /data-page="3D Earth"/, '3D Earth must be visible in Free navigation');
+for (const page of ['Climate Analytics','Historical Explorer','Event Intelligence','Weather Radar','River Intelligence','Traffic Impact']) assert.match(html,new RegExp('data-page="'+page+'"'),'Free navigation must expose '+page);
+const publicNav=html.slice(html.indexOf('<nav class="nav-scroll"'),html.indexOf('class="nav-group advanced-nav-group"'));
+for (const page of ['Global Intelligence','3D Earth','Climate Analytics','Historical Explorer','Event Intelligence','Weather Radar','River Intelligence','Traffic Impact']) assert.ok(publicNav.includes('data-page="'+page+'"'),page+' must appear before the Student Plus groups');
 assert.match(html, /data-page="College Workspace"/, 'institutional workspace must remain available in the hidden specialist navigation');
 assert.match(html, /data-page="Research Projects" data-plan-tier="student-plus"/, 'Student Research Workspace must be identified as Student Plus');
 assert.match(app, /forecastraSimpleNavigationV2/, 'new users must start with the compact everyday navigation by default');
@@ -88,7 +93,12 @@ assert.match(app, /const restrictedStudentFeature=!state\.ownerPreviewAccess&&ST
 assert.match(app, /function studentPlanFeatureGatePage\(page\)/, 'locked Student Plus routes must explain the plan and access state');
 assert.match(app, /Official warning links, notifications and essential safety information/, 'essential public safety information must stay in the Free tier');
 assert.match(app, /Basic Data Laboratory access: local dataset uploads and simple charts/, 'basic data exploration must remain in the Free tier');
-assert.match(app, /Weather Radar/, 'Student Plus must include specialist monitoring modules');
+assert.match(app, /Ensemble Forecasting/, 'Student Plus must retain specialist multi-model forecasting');
+assert.match(app, /Global Intelligence and the interactive 3D Earth globe/, 'Free tier must advertise the new global explorer');
+assert.match(app, /function saveWaterloggingMapsEmbedKey\(\)/, 'Street View key setup must be available inside the area explorer');
+assert.match(app, /forecastraGoogleMapsEmbedApiKey/, 'Street View key must be stored locally in the browser');
+assert.doesNotMatch(app, /waterloggingGoogleStreetViewFallbackLink|waterloggingGoogleStreetViewLink/, 'Street View must not redirect out of FORECASTRA');
+assert.match(css, /\.waterlogging-key-row/, 'in-app Street View setup must be styled');
 const studentToolsStart = app.indexOf('function studentPlanToolsMarkup()');
 const studentToolsEnd = app.indexOf('function researchProjectsPage()', studentToolsStart);
 const studentTools = app.slice(studentToolsStart, studentToolsEnd);
