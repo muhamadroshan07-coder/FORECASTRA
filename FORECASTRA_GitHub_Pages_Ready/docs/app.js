@@ -386,6 +386,28 @@
   function languageName(code) {
     return ({en:'English',ta:'Tamil',hi:'Hindi'})[code]||'English';
   }
+  Object.assign(I18N.ta, {
+    'Combined total · next 3 days':'மொத்தம் · அடுத்த 3 நாட்கள்',
+    'Highest daily total':'அதிகபட்ச தினசரி மொத்தம்',
+    'Highest chance · next 3 days':'அதிக வாய்ப்பு · அடுத்த 3 நாட்கள்',
+    'Lowest low to highest high':'குறைந்தபட்சம் முதல் அதிகபட்சம் வரை',
+    'Three-day forecast unavailable':'மூன்று நாள் முன்னறிவிப்பு கிடைக்கவில்லை',
+    'Daily rainfall unavailable':'தினசரி மழைத் தரவு கிடைக்கவில்லை',
+    'Forecast estimates for this location—not rain-gauge readings or official warnings.':'இந்த இடத்திற்கான முன்னறிவிப்பு மதிப்பீடு; மழைமானி அளவீடோ அதிகாரப்பூர்வ எச்சரிக்கையோ அல்ல.',
+    'Quick summary':'சுருக்கம்',
+    'View field meanings and limitations':'புல விளக்கங்கள் மற்றும் வரம்புகளைப் பார்'
+  });
+  Object.assign(I18N.hi, {
+    'Combined total · next 3 days':'अगले 3 दिनों का कुल',
+    'Highest daily total':'सबसे अधिक दैनिक कुल',
+    'Highest chance · next 3 days':'अगले 3 दिनों में सबसे अधिक संभावना',
+    'Lowest low to highest high':'न्यूनतम से अधिकतम तापमान',
+    'Three-day forecast unavailable':'तीन दिनों का पूर्वानुमान उपलब्ध नहीं',
+    'Daily rainfall unavailable':'दैनिक वर्षा डेटा उपलब्ध नहीं',
+    'Forecast estimates for this location—not rain-gauge readings or official warnings.':'इस स्थान का पूर्वानुमान है—वर्षामापी माप या आधिकारिक चेतावनी नहीं।',
+    'Quick summary':'संक्षिप्त सारांश',
+    'View field meanings and limitations':'फ़ील्ड का अर्थ और सीमाएँ देखें'
+  });
   function tr(value) {
     const language = currentLanguage();
     return language === 'en' ? value : (I18N[language]?.[value] || value);
@@ -1904,7 +1926,7 @@ function renderNoaaRawReportCharts(station) {
       add('Latest weather refresh','Last successful weather values retained for the same selected coordinate','refresh failed · '+state.weatherRefreshError,state.weatherFetchedAt);
     }
     const rows=entries.map(item=>'<div class="data-quality-item"><span>'+escapeHTML(item.source)+'</span><strong>'+escapeHTML(item.status)+'</strong><small>'+escapeHTML(item.type)+(item.time?' · Retrieved/check time: '+escapeHTML(timeLabel(item.time)):' · Retrieval time not recorded here')+'</small></div>').join('');
-    return '<section class="data-quality-panel" role="note" aria-label="Data provenance and quality"><div class="data-quality-heading"><span>SCIENTIFIC DATA QUALITY</span><strong>PROVENANCE · FRESHNESS · LIMITATIONS</strong></div><div class="data-quality-grid">'+rows+'</div><p>'+escapeHTML(note)+'</p></section>';
+    return '<details class="data-quality-panel" aria-label="Data provenance and quality"><summary class="data-quality-heading"><span>DATA SOURCES</span><strong>View source status & limitations ('+entries.length+')</strong></summary><div class="data-quality-grid">'+rows+'</div><p>'+escapeHTML(note)+'</p></details>';
   }
 
   function refreshPageQualityNotice() {
@@ -1961,74 +1983,37 @@ function renderNoaaRawReportCharts(station) {
     };
     const dayLabel = index => {
       const value = daily.time?.[index];
-      return value ? formatDateOnly(value, languageLocale(), { weekday: 'short', day: 'numeric', month: 'short' }) : 'Date not supplied';
+      return value ? formatDateOnly(value, languageLocale(), { weekday: 'short', day: 'numeric', month: 'short' }) : tr('Date not supplied');
     };
-
     const firstThreeRain = firstThree.map(index => readNumber(daily.precipitation_sum, index));
     const rainTotal = firstThree.length === 3 && firstThreeRain.every(value => value !== null)
-      ? firstThreeRain.reduce((sum, value) => sum + value, 0)
-      : null;
-    const rainDays = indices
-      .map(index => ({ index, value: readNumber(daily.precipitation_sum, index) }))
-      .filter(item => item.value !== null);
-    const wettest = rainDays.length
-      ? rainDays.reduce((best, item) => item.value > best.value ? item : best)
-      : null;
-
-    const rainChances = firstThree
-      .map(index => readNumber(daily.precipitation_probability_max, index))
-      .filter(value => value !== null);
+      ? firstThreeRain.reduce((sum, value) => sum + value, 0) : null;
+    const rainDays = indices.map(index => ({ index, value: readNumber(daily.precipitation_sum, index) })).filter(item => item.value !== null);
+    const wettest = rainDays.length ? rainDays.reduce((best, item) => item.value > best.value ? item : best) : null;
+    const rainChances = firstThree.map(index => readNumber(daily.precipitation_probability_max, index)).filter(value => value !== null);
     const peakChance = rainChances.length ? Math.max(...rainChances) : null;
-
     const minimums = indices.map(index => readNumber(daily.temperature_2m_min, index)).filter(value => value !== null);
     const maximums = indices.map(index => readNumber(daily.temperature_2m_max, index)).filter(value => value !== null);
     const temperatureSpan = minimums.length && maximums.length
       ? `${num(Math.min(...minimums), 1)}° / ${num(Math.max(...maximums), 1)}°C`
-      : 'Not available';
-
+      : tr('Not available');
     const cards = [
-      {
-        label: 'RAINFALL · NEXT 3 DAYS',
-        value: rainTotal === null ? 'Not available' : `${num(rainTotal, 1)} mm`,
-        detail: rainTotal === null
-          ? 'A complete three-day forecast was not returned.'
-          : 'Sum of the next three daily precipitation forecasts.'
-      },
-      {
-        label: 'WETTEST FORECAST DAY',
-        value: wettest ? `${num(wettest.value, 1)} mm` : 'Not available',
-        detail: wettest
-          ? `${dayLabel(wettest.index)} · highest daily forecast total in the selected outlook.`
-          : 'Daily precipitation totals are not available.'
-      },
-      {
-        label: 'PEAK RAIN PROBABILITY',
-        value: peakChance === null ? 'Not available' : `${num(peakChance, 0)}%`,
-        detail: 'Highest daily precipitation probability across the next three forecast days.'
-      },
-      {
-        label: `${horizon}-DAY TEMPERATURE SPAN`,
-        value: temperatureSpan,
-        detail: 'Lowest forecast minimum and highest forecast maximum in the selected outlook.'
-      }
+      { label:'RAINFALL · NEXT 3 DAYS', value:rainTotal===null?tr('Not available'):`${num(rainTotal,1)} mm`,
+        detail:rainTotal===null?tr('Three-day forecast unavailable'):tr('Combined total · next 3 days') },
+      { label:'WETTEST FORECAST DAY', value:wettest?`${num(wettest.value,1)} mm`:tr('Not available'),
+        detail:wettest?`${dayLabel(wettest.index)} · ${tr('Highest daily total')}`:tr('Daily rainfall unavailable') },
+      { label:'PEAK RAIN PROBABILITY', value:peakChance===null?tr('Not available'):`${num(peakChance,0)}%`,
+        detail:tr('Highest chance · next 3 days') },
+      { label:`${horizon}-DAY TEMPERATURE SPAN`, value:temperatureSpan,
+        detail:tr('Lowest low to highest high') }
     ];
-
-    const cardsMarkup = cards.map(card => `
-      <article class="weather-insight-card">
-        <span>${escapeHTML(card.label)}</span>
-        <strong>${escapeHTML(card.value)}</strong>
-        <small>${escapeHTML(card.detail)}</small>
-      </article>`).join('');
-    const heading = scope === 'overview' ? 'LOCAL FORECAST INSIGHTS' : scope === 'rainfall' ? 'RAINFALL INSIGHTS' : 'WEATHER FORECAST INSIGHTS';
-    return `
-      <section class="content-card weather-insights-panel" aria-label="Weather forecast insights">
-        <div class="weather-insights-heading">
-          <div><span class="overview-eyebrow">FORECAST INTERPRETATION</span><h3>${heading}</h3></div>
-          <span class="overview-unit">MODEL-GRID SUMMARY</span>
-        </div>
-        <div class="weather-insights-grid">${cardsMarkup}</div>
-        <p class="weather-insights-note">These summaries are calculated from the selected location's daily forecast grid. They are model estimates, not rain-gauge readings, official warnings or guaranteed outcomes.</p>
-      </section>`;
+    const cardsMarkup=cards.map(card=>`<article class="weather-insight-card"><span>${escapeHTML(card.label)}</span><strong>${escapeHTML(card.value)}</strong><small>${escapeHTML(card.detail)}</small></article>`).join('');
+    const heading=scope==='overview'?'LOCAL FORECAST INSIGHTS':scope==='rainfall'?'RAINFALL INSIGHTS':'WEATHER FORECAST INSIGHTS';
+    return `<section class="content-card weather-insights-panel" aria-label="Weather forecast insights">
+      <div class="weather-insights-heading"><div><span class="overview-eyebrow">FORECAST INTERPRETATION</span><h3>${heading}</h3></div><span class="overview-unit">MODEL-GRID SUMMARY</span></div>
+      <div class="weather-insights-grid">${cardsMarkup}</div>
+      <p class="weather-insights-note">${escapeHTML(tr('Forecast estimates for this location—not rain-gauge readings or official warnings.'))}</p>
+    </section>`;
   }
 
   function overviewPage() {
@@ -4031,9 +4016,9 @@ ${weatherInsightsMarkup('overview')}
   }
 
   function chatMarkup() {
-    return `${pageHeading('Research AI','Ask questions, explore environmental data and request graphs directly in the conversation')}
+    return `${pageHeading('Research AI','Ask about weather, rainfall, floods or environmental data')}
     <div class="chat-layout chat-layout-full"><section class="chat-shell chat-shell-full">
-      <div class="chat-head chat-head-prominent"><img class="research-brand-icon" src="./icon.png" alt="FORECASTRA logo"><div class="chat-head-copy"><strong>FORECASTRA Research AI</strong><div>Your environmental research assistant · clear explanations backed by real data</div></div><button type="button" class="research-history-toggle" id="researchHistoryToggle" aria-expanded="false" aria-controls="researchHistoryPanel"><span aria-hidden="true">◷</span> History <span class="research-history-count" id="researchHistoryCount">0</span></button><span class="status-pill off" id="aiConnectionStatus">CHECKING…</span></div>
+      <div class="chat-head chat-head-prominent"><img class="research-brand-icon" src="./icon.png" alt="FORECASTRA logo"><div class="chat-head-copy"><strong>FORECASTRA Research AI</strong><div>Clear answers from available environmental data</div></div><button type="button" class="research-history-toggle" id="researchHistoryToggle" aria-expanded="false" aria-controls="researchHistoryPanel"><span aria-hidden="true">◷</span> History <span class="research-history-count" id="researchHistoryCount">0</span></button><span class="status-pill off" id="aiConnectionStatus">CHECKING…</span></div>
       <div class="ai-usage-strip" id="aiUsagePanel" aria-live="polite">
         <div class="ai-usage-item"><span id="aiUsageAiLabel">Research AI</span><strong id="aiUsageAiRemaining">Loading…</strong></div>
         <div class="ai-usage-item"><span id="aiUsageGraphLabel">Advanced graphs</span><strong id="aiUsageGraphRemaining">Loading…</strong></div>
@@ -4041,8 +4026,8 @@ ${weatherInsightsMarkup('overview')}
         <div class="ai-usage-reset" id="aiUsageReset">Resets daily at midnight IST</div>
       </div>
       <aside class="research-history-panel" id="researchHistoryPanel" hidden aria-hidden="true"><div class="research-history-panel-head"><div><strong>Research history</strong><p>Your earlier questions and answers are kept here.</p></div><button type="button" class="research-history-close" id="closeResearchHistory" aria-label="Close history">×</button></div><div class="research-history-items" id="researchHistoryItems"></div></aside>
-      <div class="chat-stream" id="chatStream"><div class="chat-welcome"><img class="research-welcome-icon" src="./icon.png" alt="FORECASTRA"><h2>What would you like to investigate?</h2><p>Ask me anything about weather, climate, rainfall, floods or environmental datasets. I’ll explain it clearly and use the available evidence.</p><div class="suggestions"><button class="suggestion" data-prompt="Explain the current weather at my selected location in simple words.">Explain current weather</button><button class="suggestion" data-prompt="Show me a graph of the next three days of weather at my selected location.">Show a weather graph</button><button class="suggestion" data-prompt="Compare rainfall forecasts with nearby river observations and historical flood evidence for my selected location. Explain the limits of the comparison.">Compare flood evidence</button><button class="suggestion" data-prompt="Explain the rainfall signals relevant to flood screening at this location.">Explain flood indicators</button><button class="suggestion" data-prompt="Analyse the dataset I uploaded and explain its main trends and limitations.">Analyse uploaded data</button></div></div></div>
-      <form class="chat-compose chat-compose-full" id="chatForm"><div class="composer-box"><textarea id="chatInput" rows="1" placeholder="Ask FORECASTRA anything…" aria-label="Message FORECASTRA"></textarea><div class="composer-tools"><div class="composer-left"><button type="button" class="tool-btn" id="micButton" title="Dictate your message">🎙 Microphone</button><button type="button" class="tool-btn" id="talkButton" title="Start voice conversation">◉ Talk mode</button><span class="tool-status" id="voiceStatus">Enter to send · Shift + Enter for a new line</span></div><button class="send-btn" id="chatSend" type="submit" aria-label="Send message">↑</button></div></div><div class="composer-disclaimer">AI analysis can be incomplete · Not an official emergency warning</div></form>
+      <div class="chat-stream" id="chatStream"><div class="chat-welcome"><img class="research-welcome-icon" src="./icon.png" alt="FORECASTRA"><h2>What would you like to investigate?</h2><p>Ask about local weather, rainfall, floods or environmental data. Get clear answers from available evidence.</p><div class="suggestions"><button class="suggestion" data-prompt="Explain the current weather at my selected location in simple words.">Explain current weather</button><button class="suggestion" data-prompt="Show me a graph of the next three days of weather at my selected location.">Show a weather graph</button><button class="suggestion" data-prompt="Compare rainfall forecasts with nearby river observations and historical flood evidence for my selected location. Explain the limits of the comparison.">Compare flood evidence</button><button class="suggestion" data-prompt="Explain the rainfall signals relevant to flood screening at this location.">Explain flood indicators</button><button class="suggestion" data-prompt="Analyse the dataset I uploaded and explain its main trends and limitations.">Analyse uploaded data</button></div></div></div>
+      <form class="chat-compose chat-compose-full" id="chatForm"><div class="composer-box"><textarea id="chatInput" rows="1" placeholder="Ask about weather, rain or flood risk…" aria-label="Message FORECASTRA"></textarea><div class="composer-tools"><div class="composer-left"><button type="button" class="tool-btn" id="micButton" title="Dictate your message">🎙 Microphone</button><button type="button" class="tool-btn" id="talkButton" title="Start voice conversation">◉ Talk mode</button><span class="tool-status" id="voiceStatus">Enter to send · Shift + Enter for a new line</span></div><button class="send-btn" id="chatSend" type="submit" aria-label="Send message">↑</button></div></div><div class="composer-disclaimer">AI analysis can be incomplete · Not an official emergency warning</div></form>
     </section></div>`;
   }
 
@@ -7071,55 +7056,37 @@ ${weatherInsightsMarkup('overview')}
   }
   function buildChartExplanation(type,labels,datasets,title) {
     const language=currentLanguage();
-    const kind=type==='bar'?(language==='ta'?'பட்டை விளக்கப்படம்':language==='hi'?'स्तंभ आलेख':'bar chart')
-      :type==='line'?(language==='ta'?'கோட்டு விளக்கப்படம்':language==='hi'?'रेखा आलेख':'line chart')
-      :(language==='ta'?'விளக்கப்படம்':language==='hi'?'चार्ट':'chart');
     const series=(Array.isArray(datasets)?datasets:[]).map(dataset=>{
       const points=(dataset.data||[]).map((raw,index)=>({value:raw===null||raw===undefined||raw===''?null:Number(raw),index,label:labels[index]??''})).filter(point=>Number.isFinite(point.value));
       if(!points.length)return null;
       const min=points.reduce((a,b)=>b.value<a.value?b:a,points[0]);
       const max=points.reduce((a,b)=>b.value>a.value?b:a,points[0]);
       const first=points[0],last=points[points.length-1];
-      const name=graphText(dataset.label|| (language==='ta'?'மதிப்பு':language==='hi'?'मान':'Value'));
+      const name=graphText(dataset.label||(language==='ta'?'மதிப்பு':language==='hi'?'मान':'Value'));
       const movement=last.value>first.value?'up':last.value<first.value?'down':'same';
-      if(language==='ta'){
-        let line=name+': '+points.length+' செல்லுபடியான மதிப்புகள். குறைந்தபட்சம் '+graphNumber(min.value)+(min.label?' ('+min.label+')':'')+'; அதிகபட்சம் '+graphNumber(max.value)+(max.label?' ('+max.label+')':'')+'.';
-        if(points.length>1)line+=' தொடக்க மதிப்பு '+graphNumber(first.value)+'; இறுதி மதிப்பு '+graphNumber(last.value)+'. தொடக்கம்–முடிவு ஒப்பீட்டில் '+(movement==='up'?'உயர்ந்துள்ளது':movement==='down'?'குறைந்துள்ளது':'மாறாமல் உள்ளது')+'.';
-        return line;
-      }
-      if(language==='hi'){
-        let line=name+': '+points.length+' मान्य मान उपलब्ध हैं। न्यूनतम मान '+graphNumber(min.value)+(min.label?' ('+min.label+')':'')+' और अधिकतम मान '+graphNumber(max.value)+(max.label?' ('+max.label+')':'')+' है।';
-        if(points.length>1)line+=' शुरुआती मान '+graphNumber(first.value)+' और अंतिम मान '+graphNumber(last.value)+' है। शुरुआत और अंत की तुलना में यह '+(movement==='up'?'बढ़ा है':movement==='down'?'घटा है':'लगभग समान है')+'।';
-        return line;
-      }
-      let line=name+': '+points.length+' valid values. The minimum is '+graphNumber(min.value)+(min.label?' at '+min.label:'')+'; the maximum is '+graphNumber(max.value)+(max.label?' at '+max.label:'')+'.';
-      if(points.length>1)line+=' The first value is '+graphNumber(first.value)+' and the last is '+graphNumber(last.value)+'; the start-to-end comparison '+(movement==='up'?'increased':movement==='down'?'decreased':'remained unchanged')+'.';
-      return line;
-    }).filter(Boolean);
+      const direction=language==='ta'?(movement==='up'?'உயர்வு':movement==='down'?'குறைவு':'மாற்றமில்லை')
+        :language==='hi'?(movement==='up'?'बढ़त':movement==='down'?'गिरावट':'कोई बदलाव नहीं')
+        :(movement==='up'?'up':movement==='down'?'down':'unchanged');
+      const range=graphNumber(min.value)+'–'+graphNumber(max.value);
+      const endpoints=points.length>1?'; '+graphNumber(first.value)+' → '+graphNumber(last.value)+' ('+direction+')':'';
+      return name+': '+range+endpoints+'.';
+    }).filter(Boolean).slice(0,3);
     const totalPoints=labels.length;
+    const intro=language==='ta'
+      ?(title?title+' — ':'')+totalPoints+' தரவுப் புள்ளிகள்.'
+      :language==='hi'
+        ?(title?title+' — ':'')+totalPoints+' डेटा बिंदु।'
+        :(title||'Chart')+': '+totalPoints+' data points.';
     const missing=(datasets||[]).reduce((sum,dataset)=>sum+(dataset.data||[]).filter(value=>value===null||value===undefined||value==='').length,0);
-    let intro;
-    if(language==='ta'){
-      intro='இது '+kind+(title?' — '+title:'')+'. இதில் '+totalPoints+' கிடைமட்ட அச்சுப் பிரிவுகளும் '+datasets.length+' தரவுத் தொடர்களும் உள்ளன. கிடைக்கும் மதிப்புகள் மற்றும் அவற்றின் வரம்பை கீழே விளக்குகிறோம்.';
-      if(type==='line')intro+=' கோட்டின் ஒவ்வொரு புள்ளியும் அந்த நேரம் அல்லது பிரிவுக்கான மதிப்பைக் காட்டுகிறது; கோடு புள்ளிகளுக்கிடையிலான மாற்றத்தைப் பார்க்க உதவுகிறது.';
-      else if(type==='bar')intro+=' ஒவ்வொரு பட்டையின் உயரமும் அந்த நாள், நேரம் அல்லது பிரிவுக்கான மதிப்பைக் காட்டுகிறது.';
-    }else if(language==='hi'){
-      intro='यह '+kind+(title?' — '+title:'')+' है। इसमें '+totalPoints+' क्षैतिज-अक्ष श्रेणियाँ और '+datasets.length+' डेटा श्रृंखलाएँ हैं। नीचे उपलब्ध मानों और उनकी सीमा का अर्थ बताया गया है।';
-      if(type==='line')intro+=' रेखा का प्रत्येक बिंदु उस समय या श्रेणी का मान दिखाता है; रेखा बिंदुओं के बीच बदलाव समझने में मदद करती है।';
-      else if(type==='bar')intro+=' हर स्तंभ की ऊँचाई उस दिन, समय या श्रेणी का मान दिखाती है।';
-    }else{
-      intro='This '+kind+(title?' — '+title:'')+' contains '+totalPoints+' horizontal-axis categories and '+datasets.length+' data series. The notes below explain the available values and their range.';
-      if(type==='line')intro+=' Each point represents the value at a time or category; the line helps you see how values change between points.';
-      else if(type==='bar')intro+=' Each bar height represents the value for that day, time or category.';
-    }
     const missingText=missing
-      ?language==='ta'?missing+' மதிப்புகள் விடுபட்டுள்ளன; அவை பூஜ்யமாகக் கணக்கிடப்படவில்லை.'
+      ?language==='ta'?missing+' மதிப்புகள் இல்லை; அவை பூஜ்யமாகக் கணக்கிடப்படவில்லை.'
         :language==='hi'?missing+' मान अनुपलब्ध हैं; उन्हें शून्य नहीं माना गया है।'
-        :missing+' values are missing; they have not been treated as zero.'
+        :missing+' values missing; they are not counted as zero.'
       :'';
-    const emptyText=language==='ta'?'இந்த விளக்கப்படத்தில் விளக்குவதற்கான செல்லுபடியான எண் மதிப்புகள் இல்லை.':language==='hi'?'इस चार्ट में समझाने के लिए कोई मान्य संख्यात्मक मान उपलब्ध नहीं है।':'No valid numeric values are available to interpret in this chart.';
+    const emptyText=language==='ta'?'விளக்கச் சரியான எண் மதிப்புகள் இல்லை.':language==='hi'?'समझाने के लिए मान्य संख्यात्मक डेटा नहीं है।':'No valid numeric values to explain.';
     return {intro,series:series.length?series:[emptyText],missing:missingText};
   }
+
   function renderChartExplanation(canvas,id,type,labels,datasets) {
     if(!canvas?.parentElement)return;
     const box=canvas.parentElement;
@@ -7878,11 +7845,21 @@ ${weatherInsightsMarkup('overview')}
     const report=classifyWeatherDataset(dataset);
     if(!report.isWeather)return '';
     const fieldList=report.fields.map(escapeHTML).join(' · ');
-    const notes=report.explanations.map(item=>`<li>${escapeHTML(item)}</li>`).join('');
-    const timeNote=report.dateColumns.length?`Time-related columns: ${report.dateColumns.map(escapeHTML).join(', ')}.`:'No clear date/time column was detected; the report period cannot be established from the headers alone.';
-    const placeNote=report.locationColumns.length?`Location-related columns: ${report.locationColumns.map(escapeHTML).join(', ')}.`:'No clear station or location column was detected.';
-    return `<section class="context-card" style="margin:0 14px 14px"><div class="eyebrow">WEATHER REPORT INTERPRETATION</div><h3>What kind of report is this?</h3><p><strong>${escapeHTML(report.kind)}</strong></p><p>${escapeHTML(report.summary)}</p><h3>What information does it contain?</h3><p>${fieldList}</p><ul>${notes}</ul><h3>What does it tell us?</h3><p>Use the values together to understand the reported weather conditions, how they change over time, and which variables may matter for local impacts. The actual interpretation depends on the report's source, units, location and time period.</p><p>${timeNote} ${placeNote}</p><p><strong>Important:</strong> This is a first-pass classification based on column names. It does not verify the publisher, confirm that the data is official, or create an emergency warning. Compare serious conditions with current official meteorological alerts.</p><button class="secondary-btn" id="askWeatherReportAI" type="button">Ask Research AI for a deeper explanation</button></section>`;
+    const notes=report.explanations.map(item=>'<li>'+escapeHTML(item)+'</li>').join('');
+    const timeNote=report.dateColumns.length?'Time columns: '+report.dateColumns.map(escapeHTML).join(', ')+'.':'No clear date/time column was detected.';
+    const placeNote=report.locationColumns.length?'Location columns: '+report.locationColumns.map(escapeHTML).join(', ')+'.':'No clear station or location column was detected.';
+    return `<section class="context-card compact-report" style="margin:0 14px 14px">
+      <div class="eyebrow">WEATHER REPORT</div><h3>${tr('Quick summary')}</h3>
+      <p><strong>${escapeHTML(report.kind)}</strong> · ${fieldList}.</p>
+      <details class="compact-details"><summary>${tr('View field meanings and limitations')}</summary>
+        <p>${escapeHTML(report.summary)}</p><ul>${notes}</ul>
+        <p>${timeNote} ${placeNote}</p>
+        <p><strong>Important:</strong> This is a first-pass classification from column names. It does not verify the publisher or create an official warning. Check serious conditions with the relevant weather authority.</p>
+      </details>
+      <button class="secondary-btn" id="askWeatherReportAI" type="button">Ask Research AI for more detail</button>
+    </section>`;
   }
+
   function datasetExplainColumn(column) {
     const d=state.dataset,p=d?.columnProfiles?.[column],v=d?.summary?.[column];if(!p)return '';
     const lines=[`“${column}” is classified as ${p.type.toLowerCase()}.`,`${p.present.toLocaleString()} of ${d.rows.length.toLocaleString()} records have a value (${p.completeness}% complete); ${p.missing.toLocaleString()} are blank.`,`${p.unique.toLocaleString()} distinct values were found.`];
@@ -7896,7 +7873,7 @@ ${weatherInsightsMarkup('overview')}
     const profiles=Object.entries(d.columnProfiles||{}).slice(0,40).map(([field,value])=>({field,type:value.type,present:value.present,missing:value.missing,unique:value.unique,completeness:value.completeness}));
     const sample=d.rows.slice(0,3).map(row=>Object.fromEntries(d.columns.slice(0,8).map(column=>[column,String(row[column]??'').slice(0,120)])));
     const request=customQuestion.trim() || (mode==='brief'?'Give me a short, beginner-friendly explanation of this dataset and its most important findings.':mode==='deep'?'Give me a deeper, step-by-step explanation of this dataset, its statistics, possible meaning, data quality and limitations.':'Explain this dataset in simple language. Tell me what it contains, what the main numbers mean, what can and cannot be concluded, and what I should investigate next.');
-    return ['You are FORECASTRA Research AI, explaining an uploaded dataset accurately to a learner.','The selected response language is '+languageName(currentLanguage())+'. Write every heading, sentence, field explanation, graph interpretation and recommendation only in this language. Preserve only proper names, standard scientific abbreviations, exact source identifiers, units and numeric values where translation would reduce accuracy; explain their meaning in the selected language. Never leave explanatory prose in English when Tamil or Hindi is selected.','Answer using only supplied dataset facts and clearly labelled general statistical knowledge.','Never guess the meaning or expansion of an acronym or field name. If its definition or unit is absent, say it is unknown and explain what metadata is needed.','Do not treat an index or score as flood probability, flood depth, severity, or a forecast unless the dataset documentation explicitly defines it that way.','Do not infer causation, geography, dates, independent events, official status, or model performance from row counts or summary statistics alone.','Explain mean, minimum, maximum, standard deviation, missing values and outlier flags in plain language. Distinguish computed facts from possible interpretations.','Descriptive statistics alone do not produce Model A/B scores; verified labels and a fair held-out test are required.','Use headings and concise bullet points. End with the most useful next checks.','USER REQUEST: '+request,'DATASET FACTS (computed in the browser): '+JSON.stringify({fileName:d.name,rowCount:d.rows.length,columnCount:d.columns.length,numericFields:d.numeric,duplicateRows:d.duplicateRows,columnProfiles:profiles,numericSummary:stats,sampleRows:sample})].join('\n\n');
+    return ['You are FORECASTRA Research AI, explaining an uploaded dataset accurately to a learner.','The selected response language is '+languageName(currentLanguage())+'. Write every heading, sentence, field explanation, graph interpretation and recommendation only in this language. Preserve only proper names, standard scientific abbreviations, exact source identifiers, units and numeric values where translation would reduce accuracy; explain their meaning in the selected language. Never leave explanatory prose in English when Tamil or Hindi is selected.','Answer using only supplied dataset facts and clearly labelled general statistical knowledge.','Never guess the meaning or expansion of an acronym or field name. If its definition or unit is absent, say it is unknown and explain what metadata is needed.','Do not treat an index or score as flood probability, flood depth, severity, or a forecast unless the dataset documentation explicitly defines it that way.','Do not infer causation, geography, dates, independent events, official status, or model performance from row counts or summary statistics alone.','Explain mean, minimum, maximum, standard deviation, missing values and outlier flags in plain language. Distinguish computed facts from possible interpretations.','Descriptive statistics alone do not produce Model A/B scores; verified labels and a fair held-out test are required.','For ordinary questions, answer in 2–4 short sentences (about 50–90 words). For a dataset summary, give one short overview, up to three key findings, one data-quality caution and one useful next step. Expand only when the user explicitly asks for detail.','Use headings and concise bullet points only when they improve scanning.','USER REQUEST: '+request,'DATASET FACTS (computed in the browser): '+JSON.stringify({fileName:d.name,rowCount:d.rows.length,columnCount:d.columns.length,numericFields:d.numeric,duplicateRows:d.duplicateRows,columnProfiles:profiles,numericSummary:stats,sampleRows:sample})].join('\n\n');
   }
   async function askDatasetAI(mode='beginner') {
     const output=$('datasetAIResult');if(!state.dataset||!output)return;

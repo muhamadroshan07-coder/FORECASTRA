@@ -2376,3 +2376,33 @@ textarea:focus-visible {
 .waterlogging-drain-row span{color:var(--text);font-size:10px}
 .waterlogging-drain-row small{color:var(--muted);font-size:9px;line-height:1.5}
 @media(max-width:760px){.waterlogging-drain-list{grid-template-columns:1fr}}
+
+/* Concise, scan-friendly interface defaults */
+.page-heading p,.overview-heading p,.api-page-heading p{max-width:68ch;line-height:1.5;font-size:12px}
+.panel-sub,.data-note,.metric-foot{max-width:72ch;line-height:1.45}
+.chat-message.assistant .chat-bubble{font-size:13.5px;line-height:1.55}
+.chat-bubble p{max-width:68ch;margin:0 0 8px;line-height:1.55}
+.chat-bubble h4{margin:13px 0 6px}
+.chat-bubble ul,.chat-bubble ol{margin:6px 0 9px}
+.chat-bubble li{margin:4px 0;line-height:1.5}
+.chart-explanation-panel{margin:8px 0 2px;padding:9px 12px;font-size:11px;line-height:1.5}
+.chart-explanation-panel strong{margin-bottom:4px}
+.chart-explanation-panel p{margin:3px 0;line-height:1.5}
+.data-quality-panel{padding:11px 13px}
+.data-quality-panel>summary{list-style:none;cursor:pointer;margin:0}
+.data-quality-panel>summary::-webkit-details-marker{display:none}
+.data-quality-panel>summary::after{content:"＋";margin-left:auto;color:var(--cyan);font-size:13px}
+.data-quality-panel[open]>summary::after{content:"−"}
+.data-quality-heading{margin-bottom:0}
+.data-quality-panel[open] .data-quality-heading{margin-bottom:11px}
+.compact-details{margin:10px 0 12px;padding-top:9px;border-top:1px solid var(--line)}
+.compact-details>summary{cursor:pointer;color:var(--cyan);font-size:12px;font-weight:650;list-style:none}
+.compact-details>summary::-webkit-details-marker{display:none}
+.compact-details>summary::after{content:"＋";margin-left:8px}
+.compact-details[open]>summary::after{content:"−"}
+.compact-details p,.compact-details li{font-size:11px;line-height:1.55}
+.compact-report>h3{margin:7px 0;font-size:13px}
+@media(max-width:640px){
+  .chat-message.assistant .chat-bubble{font-size:13px;line-height:1.55}
+  .page-heading p,.overview-heading p,.api-page-heading p{font-size:11px}
+}

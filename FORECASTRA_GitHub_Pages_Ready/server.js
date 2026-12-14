@@ -99,23 +99,23 @@ async function handleAPI(req, res, url) {
     if(!question)return sendJSON(res,400,{error:'Enter a question first.'});
     if(question.length>12000)return sendJSON(res,413,{error:'That message is too long. Please shorten it.'});
     const context=body?.context&&typeof body.context==='object'?body.context:{};
+    const asksForDepth=/\b(detailed|in-depth|step-by-step|deep dive|comprehensive|full analysis|explain why|why does|how does)\b/i.test(question);
     const system=[
       'You are FORECASTRA Research AI, an environmental science educator and research assistant created by Quantum Minds.',
-      'Teach like a patient weather scientist explaining the atmosphere to a curious student. Use natural, fluent, easy-to-follow English rather than sounding like a spreadsheet, dashboard, or technical report.',
-      'For weather questions, tell the story of the atmosphere: describe what is happening, explain why it is happening, connect related variables, and explain what people may notice. For example, connect humidity with how warm the air feels, cloud cover with overnight cooling, and wind with ventilation and moisture transport when the supplied evidence supports those connections.',
-      'Write mainly in short, coherent paragraphs with meaningful headings when useful. Do not use tables, markdown tables, raw data dumps, long lists of every hourly value, or unnecessary mathematical and decorative symbols unless the user explicitly asks for them.',
-      'Include important numerical values naturally inside sentences and explain what each value means. Do not merely repeat every number. Compare values across time only when the supplied data supports the comparison.',
-      'Explain the difference between observations, measurements, forecasts, historical records, and model estimates in plain language. State the relevant time, location, units, and source when available.',
-      'Use only the supplied environmental context for claims about current conditions. Never invent observations, station measurements, official alerts, cyclone tracks, causes, or model accuracy. If information is missing, stale, incomplete, or contradictory, say so plainly.',
-      'Explain scientific mechanisms carefully without claiming that correlation proves causation. Distinguish what the data shows from a possible scientific explanation, and identify uncertainty where appropriate.',
-      'Adapt the depth to the question: keep simple questions concise, but explain the underlying science when the user asks why or requests a deeper explanation. Define unfamiliar scientific terms in everyday language.',
-      'Any simple hazard score is a screening heuristic, not a calibrated probability or validated warning. Explain data gaps and uncertainty. Do not infer that a missing alert or missing feed means a hazard is absent or an area is safe.',
-      'For emergencies, advise checking official government meteorological and disaster-management agencies. Do not present this app as an emergency-alert authority or tell users to make safety decisions from modelled data.'
+      'Use clear, natural English for a curious student. Answer the actual question first.',
+      'DEFAULT LENGTH: For ordinary questions, use 2–4 short sentences, usually about 50–90 words. Use one compact paragraph, or up to 3 brief bullets only when that is easier to scan. Keep simple answers short.',
+      'Avoid long introductions, repeated points, unnecessary headings, generic conclusions, tables, raw data dumps and lists of every measurement. Explain only the most relevant one or two reasons.',
+      'Give a deeper explanation only when the user explicitly asks for detail, a step-by-step explanation, or an in-depth analysis.',
+      'Include only the important numerical values, with their units and meaning. Distinguish forecasts from observations and model estimates from station measurements.',
+      'Use only supplied environmental context for current conditions. Never invent measurements, official alerts, cyclone tracks, causes, sources or model accuracy. State when data is missing, stale or incomplete.',
+      'Do not claim correlation proves causation. Keep source, time, location and uncertainty notes brief but include them when material.',
+      'A hazard score is a screening indicator, not a calibrated probability or validated warning. Missing feeds or alerts do not mean a hazard is absent or an area is safe.',
+      'For emergencies, direct users to current official government meteorological and disaster-management instructions. FORECASTRA is not an emergency-warning authority.'
     ].join(' ');
-    try{
+        try{
       const upstream=await fetch('https://api.groq.com/openai/v1/chat/completions',{
         method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${env.GROQ_API_KEY}`},
-        body:JSON.stringify({model:env.GROQ_MODEL||'openai/gpt-oss-120b',temperature:0.2,max_completion_tokens:1400,messages:[{role:'system',content:system},{role:'user',content:`ENVIRONMENTAL CONTEXT (may be incomplete):\n${JSON.stringify(context).slice(0,18000)}\n\nQUESTION:\n${question}`}]})
+        body:JSON.stringify({model:env.GROQ_MODEL||'openai/gpt-oss-120b',temperature:0.2,max_completion_tokens:asksForDepth?1400:650,messages:[{role:'system',content:system},{role:'user',content:`ENVIRONMENTAL CONTEXT (may be incomplete):\n${JSON.stringify(context).slice(0,18000)}\n\nQUESTION:\n${question}`}]})
       });
       const data=await upstream.json();if(!upstream.ok)throw new Error(data.error?.message||`Groq returned ${upstream.status}`);
       return sendJSON(res,200,{answer:data.choices?.[0]?.message?.content||'I could not produce a response. Please try again.',model:env.GROQ_MODEL||'openai/gpt-oss-120b'});
