@@ -53,7 +53,11 @@ jobs:
           grep -q "forecastraCollegeWorkspaceV1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "data-page=\"Research Projects\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "data-page=\"College Workspace\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q "20261211-public-student-plus-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261214-waterlogging-street-lens-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "async function loadWaterloggingStreetLens" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function activateWaterlogging3D" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "googlePhotorealistic3DTilesKey" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "waterlogging-map-legend" FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           grep -q "topicModisVegetationQaChart" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "Kelvin values converted" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function renderChartExplanation" FORECASTRA_GitHub_Pages_Ready/docs/app.js
