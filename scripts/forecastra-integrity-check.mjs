@@ -50,10 +50,15 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261214-india-street-coverage-v5/, 'dashboard must load the latest India/Tamil Nadu KartaView coverage assets');
+assert.match(html, /20261214-historical-flood-reconstruction-v1/, 'dashboard must load the latest India/Tamil Nadu KartaView coverage assets');
 assert.match(html, /20261214-globe-free-tools-inapp-streetview-v2/, 'dashboard must load the current Google Maps Embed configuration version');
 assert.match(app, /function updateWaterloggingStreetView\(\)/, 'area explorer must update the keyless KartaView street imagery viewer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'area explorer must load public KartaView street imagery without an embedded Google API key');
+assert.match(app, /WATERLOGGING_CYCLONE_EVENTS/, 'area explorer must include source-backed historical cyclone map profiles');
+assert.match(app, /dateFrom/, 'historical KartaView searches must request the selected event date window');
+assert.match(app, /function updateWaterloggingFloodSimulation\(\)/, '360-degree viewer must provide the adjustable reconstructed flood-water layer');
+assert.match(app, /SIMULATED FLOOD SCENE/, 'the reconstructed water layer must be labelled as simulated');
+assert.match(css, /\.waterlogging-flood-refraction/, 'the 360-degree flood-water overlay must be styled');
 assert.match(app, /function renderDisasterEvents\(\)/, 'Disaster Monitoring must render source-located event pins and cards');
 assert.match(app, /function renderDisasterOfficialAlerts\(\)/, 'Disaster Monitoring must render official bulletins separately');
 assert.match(app, /state.pushServerSubscribed=true/, 'phone notification registration must sync server status to browser UI');
