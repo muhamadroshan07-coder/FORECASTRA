@@ -7599,6 +7599,7 @@ ${weatherInsightsMarkup('overview')}
       $('refreshHazards')?.addEventListener('click',loadMultiHazards);
       $('disasterHazardFilter')?.addEventListener('change',renderDisasterEvents);
       $('disasterSeverityFilter')?.addEventListener('change',renderDisasterEvents);
+      renderDisasterOfficialAlerts();
       if(state.hazardFetchedAt)renderDisasterEvents();
       if(!state.officialWarningsLoading){
         state.officialWarningsLoading=true;
