@@ -50,10 +50,10 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261214-globe-free-tools-inapp-streetview-v3/, 'dashboard must load the current global explorer, free-tier and in-app panorama assets');
+assert.match(html, /20261214-kartaview-keyless-v4/, 'dashboard must load the current keyless KartaView panorama assets');
 assert.match(html, /20261214-globe-free-tools-inapp-streetview-v2/, 'dashboard must load the current Google Maps Embed configuration version');
-assert.match(app, /function updateWaterloggingStreetView\(\)/, 'area explorer must support Google Street View links and embedded panoramas');
-assert.match(app, /googleMapsEmbedApiKey/, 'optional Maps Embed API key must be wired to the area explorer');
+assert.match(app, /function updateWaterloggingStreetView\(\)/, 'area explorer must update the keyless KartaView street imagery viewer');
+assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'area explorer must load public KartaView street imagery without an embedded Google API key');
 assert.match(app, /function renderDisasterEvents\(\)/, 'Disaster Monitoring must render source-located event pins and cards');
 assert.match(app, /function renderDisasterOfficialAlerts\(\)/, 'Disaster Monitoring must render official bulletins separately');
 assert.match(app, /state.pushServerSubscribed=true/, 'phone notification registration must sync server status to browser UI');
@@ -95,10 +95,10 @@ assert.match(app, /Official warning links, phone notifications and essential saf
 assert.match(app, /Basic Data Laboratory access: local dataset uploads and simple charts/, 'basic data exploration must remain in the Free tier');
 assert.match(app, /Ensemble Forecasting/, 'Student Plus must retain specialist multi-model forecasting');
 assert.match(app, /Global Intelligence and the interactive 3D Earth globe/, 'Free tier must advertise the new global explorer');
-assert.match(app, /function saveWaterloggingMapsEmbedKey\(\)/, 'Street View key setup must be available inside the area explorer');
-assert.match(app, /forecastraGoogleMapsEmbedApiKey/, 'Street View key must be stored locally in the browser');
+assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'keyless KartaView photo search must be available inside the area explorer');
+assert.match(app, /api\.kartaview\.org\/2\.0\/photo\//, 'area explorer must use the public KartaView photo catalogue');
 assert.doesNotMatch(app, /waterloggingGoogleStreetViewFallbackLink|waterloggingGoogleStreetViewLink/, 'Street View must not redirect out of FORECASTRA');
-assert.match(css, /\.waterlogging-key-row/, 'in-app Street View setup must be styled');
+assert.match(css, /\.karta-view-stage/, 'the KartaView panorama and photo stage must be styled');
 const studentToolsStart = app.indexOf('function studentPlanToolsMarkup()');
 const studentToolsEnd = app.indexOf('function researchProjectsPage()', studentToolsStart);
 const studentTools = app.slice(studentToolsStart, studentToolsEnd);

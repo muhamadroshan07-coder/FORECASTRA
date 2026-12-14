@@ -778,7 +778,6 @@
       supabaseAnonKey: runtimeConfig.supabaseAnonKey || '',
       cesiumToken: runtimeConfig.cesiumToken || '',
       googlePhotorealistic3DTilesKey: runtimeConfig.googlePhotorealistic3DTilesKey || '',
-      googleMapsEmbedApiKey: runtimeConfig.googleMapsEmbedApiKey || '',
       groqConfigured: false,
       groqModel: runtimeConfig.groqModel || 'openai/gpt-oss-120b',
       visualCrossingConfigured: false,
@@ -2132,41 +2131,176 @@ ${weatherInsightsMarkup('overview')}
       '<div class="waterlogging-lens-heading"><div><span class="api-overline">CURRENT AREA</span><h2 id="waterloggingSelectedArea">'+escapeHTML(state.location.name)+'</h2><p>Pan and zoom the map, then click a street to explore that location.</p></div><span class="status-pill">'+escapeHTML(coords)+'</span></div>'+
       '<div class="intel-toolbar waterlogging-map-toolbar"><span class="waterlogging-toolbar-label">MAP STYLE</span><button type="button" class="waterlogging-map-view-btn active" data-waterlogging-view="street">Map</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="satellite">Satellite</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="streetview">Street View</button><span class="waterlogging-google-label">360° PANORAMA · IN FORECASTRA</span></div>'+
       '<div id="waterloggingStreetMap" class="intel-map intel-map-tall waterlogging-street-map"></div>'+
-      '<div id="waterloggingGoogleStreetViewPanel" class="waterlogging-panorama-panel" hidden><iframe id="waterloggingStreetViewFrame" title="Google Street View 360 degree panorama" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" hidden></iframe><div id="waterloggingStreetViewFallback" class="waterlogging-streetview-fallback"><strong>Show 360° Street View inside FORECASTRA</strong><p>Google requires a Maps Embed API key for an in-page panorama. The Embed API has no per-load charge, but Google requires a billing-enabled Cloud project.</p><div class="waterlogging-key-row"><input id="waterloggingMapsEmbedKey" type="password" maxlength="256" autocomplete="off" placeholder="Paste your restricted Maps Embed API key" aria-label="Google Maps Embed API key"><button class="primary-btn" type="button" id="saveWaterloggingMapsEmbedKey">Enable in-app 360°</button></div><p class="waterlogging-streetview-setup-note">Enable <strong>Maps Embed API</strong>, restrict this key to <code>https://muhamadroshan07-coder.github.io/*</code> and the Maps Embed API only, then paste it above. <a href="https://console.cloud.google.com/google/maps-apis/credentials" target="_blank" rel="noopener noreferrer">Open Google Cloud API credentials</a>. The key is stored only in this browser.</p></div></div>'+
+      '<div id="waterloggingStreetViewPanel" class="waterlogging-panorama-panel" hidden>'+
+      '<div class="waterlogging-kartaview-toolbar"><div><strong>OPEN STREET-LEVEL IMAGERY</strong><span id="waterloggingKartaViewMeta">Search for community-captured road photos near the selected point.</span></div><button class="small-btn" type="button" id="refreshKartaViewPhotos">↻ Find nearby</button></div>'+
+      '<div class="karta-view-stage"><div id="waterloggingKartaViewPano" class="karta-view-pano" hidden></div><img id="waterloggingKartaViewPhoto" class="karta-view-photo" alt="KartaView street-level photograph" hidden><div id="waterloggingKartaViewEmpty" class="karta-view-empty">Select Street View to search for available road imagery.</div></div>'+
+      '<div class="waterlogging-kartaview-controls"><button type="button" class="small-btn" id="waterloggingKartaPrev" disabled>← Previous</button><span id="waterloggingKartaViewPosition">No photo selected</span><button type="button" class="small-btn" id="waterloggingKartaNext" disabled>Next →</button></div>'+
+      '<div id="waterloggingKartaViewList" class="karta-view-photo-list" aria-label="Available street-level photos"></div>'+
+      '<p class="waterlogging-streetview-setup-note">Imagery source: KartaView community contributions. Coverage and capture dates vary by road. Only images marked as spherical / 360° are opened in the interactive panorama viewer; ordinary photographs remain regular photos.</p></div>'+
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Loading the selected area…</div>'+
       '<p class="waterlogging-depth-note">This page is for exploring the area. Street-level water depth is shown only when reliable local measurements are available.</p></section>';
   }
-  function getGoogleMapsEmbedKey(){
-    let localKey='';
-    try{localKey=localStorage.getItem('forecastraGoogleMapsEmbedApiKey')||'';}catch{}
-    return String(localKey||state.config?.googleMapsEmbedApiKey||'').trim();
+  function normalizeKartaViewPhotos(payload){
+    let rows=payload?.result?.data??payload?.data??payload?.results??payload?.photos??[];
+    if(!Array.isArray(rows))rows=rows?.photos??rows?.items??rows?.data??(rows&&typeof rows==='object'?[rows]:[]);
+    return rows.map(item=>item?.data??item?.photo??item).filter(item=>item&&typeof item==='object')
+      .map(item=>({
+        ...item,
+        photoId:String(item.id??item.photoId??item.photo_id??''),
+        lat:Number(item.lat??item.latitude),
+        lon:Number(item.lng??item.lon??item.longitude),
+        sequenceId:String(item.sequenceId??item.sequence_id??item.sequence?.id??''),
+        sequenceIndex:Number(item.sequenceIndex??item.sequence_index??-1),
+        heading:Number(item.heading??item.direction??0),
+        fieldOfView:Number(item.fieldOfView??item.field_of_view??item.fov??0),
+        projection:String(item.projection??'').toUpperCase(),
+        shotDate:String(item.shotDate??item.shot_date??item.dateAdded??item.date_added??''),
+        imageUrl:String(item.fileurlProc??item.fileurl_proc??item.fileurl??item.imageUrl??item.image_url??item.url??'')
+      }))
+      .filter(photo=>Number.isFinite(photo.lat)&&Number.isFinite(photo.lon)&&photo.imageUrl);
   }
-  function saveWaterloggingMapsEmbedKey(){
-    const input=$('waterloggingMapsEmbedKey'),key=String(input?.value||'').trim();
-    if(!key){statusToast('Paste your Maps Embed API key first.',true);input?.focus();return;}
-    try{localStorage.setItem('forecastraGoogleMapsEmbedApiKey',key);}
-    catch(error){statusToast('This browser could not save the key. Check its site-storage settings.',true);return;}
-    state.config=state.config||{};
-    state.config.googleMapsEmbedApiKey=key;
-    updateWaterloggingStreetView();
-    statusToast('Maps Embed key saved in this browser. The 360° panorama is now embedded in FORECASTRA wherever Street View coverage exists.');
+  function safeKartaViewImageUrl(value){
+    try{
+      const url=new URL(String(value||''));
+      return url.protocol==='https:'?url.href:'';
+    }catch{return '';}
+  }
+  function kartaViewDistanceKm(a,b){
+    const rad=value=>value*Math.PI/180;
+    const dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
+    const q=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
+    return 6371*2*Math.atan2(Math.sqrt(q),Math.sqrt(Math.max(0,1-q)));
   }
   function updateWaterloggingStreetView(){
     const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
     if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
-    const coords=lat.toFixed(5)+','+lon.toFixed(5);
     const area=$('waterloggingSelectedArea');if(area)area.textContent=state.location.name;
-    const key=getGoogleMapsEmbedKey();
-    const frame=$('waterloggingStreetViewFrame'),fallback=$('waterloggingStreetViewFallback');
-    if(frame&&key){
-      const src='https://www.google.com/maps/embed/v1/streetview?key='+encodeURIComponent(key)+'&location='+encodeURIComponent(coords)+'&heading=0&pitch=0&fov=85';
-      if(frame.src!==src)frame.src=src;
-      frame.hidden=false;
-      if(fallback)fallback.hidden=true;
+    const meta=$('waterloggingKartaViewMeta');
+    if(meta)meta.textContent='Selected area: '+state.location.name+' · no Google API key required.';
+    const panel=$('waterloggingStreetViewPanel');
+    const requestKey=lat.toFixed(5)+','+lon.toFixed(5);
+    if(panel&&!panel.hidden&&state.waterloggingKartaViewRequestKey!==requestKey)loadKartaViewPhotos(true);
+  }
+  function renderWaterloggingKartaViewPhotoList(){
+    const list=$('waterloggingKartaViewList');
+    const photos=state.waterloggingKartaViewPhotos||[];
+    if(!list)return;
+    if(!photos.length){list.innerHTML='';return;}
+    list.innerHTML=photos.slice(0,30).map((photo,index)=>{
+      const date=photo.shotDate?escapeHTML(photo.shotDate.slice(0,10)):'Capture date not supplied';
+      const fov=photo.projection==='SPHERE'||photo.fieldOfView>=350?'360° panorama':'Road photograph';
+      const distance=kartaViewDistanceKm(state.location,photo);
+      return '<button type="button" class="karta-view-photo-item'+(index===state.waterloggingKartaViewIndex?' active':'')+'" data-karta-index="'+index+'"><strong>'+date+'</strong><span>'+fov+' · '+(Number.isFinite(distance)?distance.toFixed(2)+' km':'nearby')+'</span></button>';
+    }).join('');
+  }
+  function showWaterloggingKartaViewEmpty(message,isError=false){
+    const empty=$('waterloggingKartaViewEmpty'),pano=$('waterloggingKartaViewPano'),photo=$('waterloggingKartaViewPhoto');
+    if(state.waterloggingKartaViewViewer){try{state.waterloggingKartaViewViewer.destroy();}catch{}state.waterloggingKartaViewViewer=null;}
+    if(pano){pano.hidden=true;pano.innerHTML='';}
+    if(photo){photo.hidden=true;photo.removeAttribute('src');}
+    if(empty){empty.hidden=false;empty.textContent=message;empty.classList.toggle('is-error',Boolean(isError));}
+    const meta=$('waterloggingKartaViewPosition');if(meta)meta.textContent='No photo selected';
+    const prev=$('waterloggingKartaPrev'),next=$('waterloggingKartaNext');
+    if(prev)prev.disabled=true;if(next)next.disabled=true;
+  }
+  function selectWaterloggingKartaViewPhoto(index){
+    const photos=state.waterloggingKartaViewPhotos||[];
+    if(!photos.length)return;
+    const nextIndex=Math.max(0,Math.min(photos.length-1,Number(index)||0));
+    state.waterloggingKartaViewIndex=nextIndex;
+    const item=photos[nextIndex],url=safeKartaViewImageUrl(item.imageUrl);
+    const pano=$('waterloggingKartaViewPano'),photo=$('waterloggingKartaViewPhoto'),empty=$('waterloggingKartaViewEmpty');
+    if(!url){showWaterloggingKartaViewEmpty('The selected KartaView record does not contain a usable public image URL.',true);return;}
+    if(state.waterloggingKartaViewViewer){try{state.waterloggingKartaViewViewer.destroy();}catch{}state.waterloggingKartaViewViewer=null;}
+    if(empty){empty.hidden=true;empty.classList.remove('is-error');}
+    const is360=item.projection==='SPHERE'||item.fieldOfView>=350;
+    const position=$('waterloggingKartaViewPosition');
+    const date=item.shotDate?item.shotDate.slice(0,10):'Capture date not supplied';
+    const mode=is360?'Interactive 360° panorama':'Standard street photograph';
+    if(position)position.textContent=(nextIndex+1)+' / '+photos.length+' · '+mode+' · '+date;
+    const prev=$('waterloggingKartaPrev'),next=$('waterloggingKartaNext');
+    if(prev)prev.disabled=nextIndex<=0;if(next)next.disabled=nextIndex>=photos.length-1;
+    if(is360&&window.pannellum?.viewer&&pano){
+      if(photo)photo.hidden=true;
+      pano.hidden=false;
+      try{
+        state.waterloggingKartaViewViewer=window.pannellum.viewer('waterloggingKartaViewPano',{
+          type:'equirectangular',panorama:url,autoLoad:true,autoRotate:false,
+          showZoomCtrl:true,showFullscreenCtrl:true,mouseZoom:true,keyboardZoom:true,
+          draggable:true,compass:true,yaw:Number.isFinite(item.heading)?item.heading:0,
+          pitch:0,hfov:100
+        });
+      }catch(error){
+        console.warn('KartaView panorama renderer could not open this frame:',error);
+        pano.hidden=true;if(photo){photo.src=url;photo.hidden=false;}
+        if(position)position.textContent=(nextIndex+1)+' / '+photos.length+' · 360° source (flat image fallback) · '+date;
+      }
     }else{
-      if(frame){frame.removeAttribute('src');frame.hidden=true;}
-      if(fallback)fallback.hidden=false;
+      if(pano){pano.hidden=true;pano.innerHTML='';}
+      if(photo){photo.onerror=()=>showWaterloggingKartaViewEmpty('The KartaView photo could not be loaded. Try another nearby image.',true);photo.src=url;photo.alt=is360?'KartaView 360-degree source image':'KartaView street-level photo';photo.hidden=false;}
+      if(is360&&position)position.textContent=(nextIndex+1)+' / '+photos.length+' · 360° source (panorama library unavailable) · '+date;
     }
+    renderWaterloggingKartaViewPhotoList();
+  }
+  async function loadKartaViewPhotos(force=false){
+    const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
+    if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+    const requestKey=lat.toFixed(5)+','+lon.toFixed(5);
+    if(!force&&state.waterloggingKartaViewRequestKey===requestKey&&Array.isArray(state.waterloggingKartaViewPhotos)&&state.waterloggingKartaViewPhotos.length){
+      renderWaterloggingKartaViewPhotoList();selectWaterloggingKartaViewPhoto(state.waterloggingKartaViewIndex||0);return;
+    }
+    if(state.waterloggingKartaViewLoading)return;
+    state.waterloggingKartaViewLoading=true;
+    state.waterloggingKartaViewRequestKey=requestKey;
+    const meta=$('waterloggingKartaViewMeta');
+    if(meta)meta.textContent='Searching KartaView public imagery within 500 metres…';
+    showWaterloggingKartaViewEmpty('Searching for street-level photos near '+state.location.name+'…');
+    try{
+      const query=new URLSearchParams({
+        lat:String(lat),lng:String(lon),
+        zoomLevel:String(Math.min(19,Math.max(15,state.waterloggingStreetMap?.getZoom?.()||18))),
+        join:'sequence',orderBy:'id',orderDirection:'desc',radius:'500'
+      });
+      const response=await fetch('https://api.kartaview.org/2.0/photo/?'+query.toString(),{signal:AbortSignal.timeout(18000)});
+      if(!response.ok)throw new Error('KartaView returned HTTP '+response.status+'.');
+      const payload=await response.json();
+      const rows=normalizeKartaViewPhotos(payload);
+      const unique=new Map();
+      rows.forEach(photo=>{
+        const key=photo.photoId||photo.imageUrl;
+        if(!unique.has(key))unique.set(key,photo);
+      });
+      const photos=Array.from(unique.values()).sort((a,b)=>kartaViewDistanceKm(state.location,a)-kartaViewDistanceKm(state.location,b));
+      state.waterloggingKartaViewPhotos=photos;
+      state.waterloggingKartaViewIndex=0;
+      if(!photos.length){
+        if(state.waterloggingKartaViewMarkers&&state.waterloggingStreetMap){try{state.waterloggingStreetMap.removeLayer(state.waterloggingKartaViewMarkers);}catch{}}
+        state.waterloggingKartaViewMarkers=null;
+        if(meta)meta.textContent='No public KartaView photos were returned within 500 metres of this point.';
+        showWaterloggingKartaViewEmpty('No KartaView street imagery was found nearby. Try another road or move the map to a different location.');
+        renderWaterloggingKartaViewPhotoList();waterloggingMapStatus('No nearby KartaView imagery was found. The street and satellite maps are still available.');
+        return;
+      }
+      if(meta)meta.textContent=photos.length+' public street-level photo(s) found within 500 metres. Select one below or click a photo marker on the map.';
+      if(state.waterloggingStreetMap&&window.L){
+        if(state.waterloggingKartaViewMarkers){try{state.waterloggingStreetMap.removeLayer(state.waterloggingKartaViewMarkers);}catch{}}
+        const group=L.layerGroup();
+        photos.slice(0,100).forEach((item,index)=>{
+          const marker=L.circleMarker([item.lat,item.lon],{radius:5,color:'#e9fbff',weight:1.5,fillColor:'#16b8df',fillOpacity:.9});
+          marker.bindPopup((item.projection==='SPHERE'||item.fieldOfView>=350?'360° panorama':'Street photo')+' · '+(item.shotDate?escapeHTML(item.shotDate.slice(0,10)):'date unavailable'));
+          marker.on('click',()=>{setWaterloggingMapView('streetview');selectWaterloggingKartaViewPhoto(index);});
+          marker.addTo(group);
+        });
+        group.addTo(state.waterloggingStreetMap);state.waterloggingKartaViewMarkers=group;
+      }
+      renderWaterloggingKartaViewPhotoList();selectWaterloggingKartaViewPhoto(0);
+    }catch(error){
+      state.waterloggingKartaViewRequestKey='';
+      const message=error?.message||'KartaView imagery is temporarily unavailable.';
+      if(meta)meta.textContent='Street-level imagery could not be loaded.';
+      showWaterloggingKartaViewEmpty('Could not load public street imagery: '+message+' The map and satellite layer remain available.',true);
+      waterloggingMapStatus('KartaView imagery unavailable: '+message,true);
+    }finally{state.waterloggingKartaViewLoading=false;}
   }
   function waterloggingMapStatus(message,isError=false){
     const node=$('waterloggingMapStatus');
@@ -2354,11 +2488,13 @@ ${weatherInsightsMarkup('overview')}
     }
   }
   function setWaterloggingMapView(viewName){
-    const street=$('waterloggingStreetMap'),panorama=$('waterloggingGoogleStreetViewPanel');
+    const street=$('waterloggingStreetMap'),panorama=$('waterloggingStreetViewPanel');
     document.querySelectorAll('[data-waterlogging-view]').forEach(button=>button.classList.toggle('active',button.dataset.waterloggingView===viewName));
     if(viewName==='streetview'){
-      if(street)street.hidden=true;if(panorama)panorama.hidden=false;updateWaterloggingStreetView();
-      waterloggingMapStatus(getGoogleMapsEmbedKey()?'Google Street View is embedded in FORECASTRA. Drag the panorama to look around; coverage varies by road.':'Add your restricted Maps Embed API key below to load the 360° panorama inside FORECASTRA. No Street View redirect is used.');return;
+      if(street)street.hidden=true;if(panorama)panorama.hidden=false;
+      if(state.waterloggingStreetMap)state.waterloggingStreetMap.invalidateSize();
+      loadKartaViewPhotos(false);
+      return;
     }
     if(panorama)panorama.hidden=true;if(street)street.hidden=false;
     if(state.waterloggingStreetMap){
@@ -2395,8 +2531,13 @@ ${weatherInsightsMarkup('overview')}
       if(button){button.disabled=true;button.textContent='◎ Finding location…';}
       navigator.geolocation.getCurrentPosition(position=>{if(button){button.disabled=false;button.textContent='◎ Use my location';}selectGlobeLocation(position.coords.latitude,position.coords.longitude,position.coords.accuracy);},error=>{if(button){button.disabled=false;button.textContent='◎ Use my location';}statusToast(error.code===1?'Location permission was not granted. Select a point on the map instead.':'Current location is unavailable. Select a point on the map instead.',true);},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
     });
-    $('saveWaterloggingMapsEmbedKey')?.addEventListener('click',saveWaterloggingMapsEmbedKey);
-    $('waterloggingMapsEmbedKey')?.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();saveWaterloggingMapsEmbedKey();}});
+    $('refreshKartaViewPhotos')?.addEventListener('click',()=>loadKartaViewPhotos(true));
+    $('waterloggingKartaPrev')?.addEventListener('click',()=>selectWaterloggingKartaViewPhoto((state.waterloggingKartaViewIndex||0)-1));
+    $('waterloggingKartaNext')?.addEventListener('click',()=>selectWaterloggingKartaViewPhoto((state.waterloggingKartaViewIndex||0)+1));
+    $('waterloggingKartaViewList')?.addEventListener('click',event=>{
+      const button=event.target.closest('[data-karta-index]');
+      if(button)selectWaterloggingKartaViewPhoto(Number(button.dataset.kartaIndex));
+    });
     updateWaterloggingStreetView();
   }
   function getManualTrafficObservations() {
@@ -6832,7 +6973,8 @@ ${weatherInsightsMarkup('overview')}
     const restrictedStudentFeature=!state.ownerPreviewAccess&&STUDENT_PLAN_FEATURE_PAGES.has(state.page);
     if (state.thermalMap) { state.thermalMap.remove(); state.thermalMap = null; state.thermalOverlay = null; state.thermalBaseLayer = null; state.thermalStreetLayer = null; state.thermalLocationMarker = null; state.thermalLayerControl = null; state.thermalAuxiliaryLayers = {}; state.vegetationOverlay = null; state.thermalRequestToken = (state.thermalRequestToken || 0) + 1; }
     if(state.trafficIndiaMap){try{state.trafficIndiaMap.remove();}catch(_){}state.trafficIndiaMap=null;state.trafficIndiaLayers=null;}
-    (state.intelMaps || []).forEach(map => { try { map.remove(); } catch (_) {} }); state.intelMaps=[]; state.waterloggingStreetMap=null;state.waterloggingStreetLayer=null;state.waterloggingSatelliteLayer=null;state.waterloggingRoadLayer=null;state.waterloggingBuildingLayer=null;state.waterloggingStreetMarker=null;state.waterloggingStreetData=null;state.waterloggingGoogleTileset=null;state.waterlogging3DEntities=[];state.disasterMap=null;state.disasterMarkerLayer=null;state.disasterVisibleRecords=[];state.radarOverlay=null;
+    if(state.waterloggingKartaViewViewer){try{state.waterloggingKartaViewViewer.destroy();}catch{}state.waterloggingKartaViewViewer=null;}
+    (state.intelMaps || []).forEach(map => { try { map.remove(); } catch (_) {} }); state.intelMaps=[]; state.waterloggingStreetMap=null;state.waterloggingStreetLayer=null;state.waterloggingSatelliteLayer=null;state.waterloggingRoadLayer=null;state.waterloggingBuildingLayer=null;state.waterloggingStreetMarker=null;state.waterloggingStreetData=null;state.waterloggingKartaViewMarkers=null;state.waterloggingGoogleTileset=null;state.waterlogging3DEntities=[];state.disasterMap=null;state.disasterMarkerLayer=null;state.disasterVisibleRecords=[];state.radarOverlay=null;
     destroyCharts(); destroyGlobe();
     const view = $('pageView');
     const templates = {

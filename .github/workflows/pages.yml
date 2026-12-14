@@ -53,12 +53,13 @@ jobs:
           grep -q "forecastraCollegeWorkspaceV1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "data-page=\"Research Projects\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "data-page=\"College Workspace\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q "20261214-globe-free-tools-inapp-streetview-v3" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261214-kartaview-keyless-v4" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "20261214-globe-free-tools-inapp-streetview-v2" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "function updateWaterloggingStreetView" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "googleMapsEmbedApiKey" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "function saveWaterloggingMapsEmbedKey" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "forecastraGoogleMapsEmbedApiKey" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "async function loadKartaViewPhotos" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          ! grep -q "googleMapsEmbedApiKey" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function selectWaterloggingKartaViewPhoto" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "api.kartaview.org/2.0/photo/" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'data-page="3D Earth"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'data-page="Global Intelligence"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "function renderDisasterEvents" FORECASTRA_GitHub_Pages_Ready/docs/app.js
