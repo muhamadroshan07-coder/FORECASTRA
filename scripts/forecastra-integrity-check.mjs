@@ -50,7 +50,7 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261214-kartaview-keyless-v4/, 'dashboard must load the current keyless KartaView panorama assets');
+assert.match(html, /20261214-india-street-coverage-v5/, 'dashboard must load the latest India/Tamil Nadu KartaView coverage assets');
 assert.match(html, /20261214-globe-free-tools-inapp-streetview-v2/, 'dashboard must load the current Google Maps Embed configuration version');
 assert.match(app, /function updateWaterloggingStreetView\(\)/, 'area explorer must update the keyless KartaView street imagery viewer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'area explorer must load public KartaView street imagery without an embedded Google API key');
@@ -97,6 +97,15 @@ assert.match(app, /Ensemble Forecasting/, 'Student Plus must retain specialist m
 assert.match(app, /Global Intelligence and the interactive 3D Earth globe/, 'Free tier must advertise the new global explorer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'keyless KartaView photo search must be available inside the area explorer');
 assert.match(app, /api\.kartaview\.org\/2\.0\/photo\//, 'area explorer must use the public KartaView photo catalogue');
+assert.ok(app.includes('api.kartaview.org/2.0/sequence/tiles/{x}/{y}/{z}.png'), 'area explorer must display keyless KartaView imagery coverage tiles');
+assert.ok(app.includes('function setWaterloggingMapRegion(region)'), 'area explorer must provide India and Tamil Nadu map presets');
+assert.ok(app.includes('function setWaterloggingCoverageEnabled(enabled)'), 'area explorer must allow coverage overlay to be toggled');
+assert.ok(app.includes('waterloggingKartaViewRequestToken'), 'new street clicks must supersede stale nearby-photo requests');
+assert.ok(app.includes('selectGlobeLocation(selectedLat,selectedLon).then'), 'clicking a map location must open nearby street imagery');
+assert.ok(app.includes('KartaView contributors · CC BY-SA 4.0'), 'street imagery must show contributor attribution and its licence');
+assert.ok(app.includes('data-waterlogging-region="tn"'), 'area explorer must provide a Tamil Nadu view preset');
+assert.ok(app.includes('data-waterlogging-region="india"'), 'area explorer must provide an India view preset');
+assert.ok(app.includes('id="toggleKartaViewCoverage"'), 'area explorer must expose a KartaView coverage toggle');
 assert.doesNotMatch(app, /waterloggingGoogleStreetViewFallbackLink|waterloggingGoogleStreetViewLink/, 'Street View must not redirect out of FORECASTRA');
 assert.match(css, /\.karta-view-stage/, 'the KartaView panorama and photo stage must be styled');
 const studentToolsStart = app.indexOf('function studentPlanToolsMarkup()');
