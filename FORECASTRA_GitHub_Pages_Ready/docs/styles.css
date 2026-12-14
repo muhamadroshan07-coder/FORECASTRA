@@ -2479,3 +2479,19 @@ textarea:focus-visible {
   .disaster-filter-row .intel-select{flex:1;min-width:115px}
   .disaster-event-card,.disaster-official-card{padding:11px}
 }
+
+/* Competition-readiness refinements: in-app Street View key setup and 360° panorama. */
+.waterlogging-google-label{display:inline-flex;align-items:center;padding:7px 10px;border:1px solid #24536a;border-radius:5px;background:#0b2638;color:#8bdcf0;font-size:10px;letter-spacing:.08em}
+.waterlogging-panorama-panel{position:relative;width:100%;min-height:420px;background:#050d17;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:10px 0}
+.waterlogging-panorama-panel iframe{display:block;width:100%;height:min(68vh,680px);min-height:420px;border:0;background:#050d17}
+.waterlogging-streetview-fallback{max-width:760px;margin:0 auto;padding:30px 24px;text-align:left}
+.waterlogging-streetview-fallback strong{display:block;font-size:16px;color:var(--text);margin-bottom:9px}
+.waterlogging-streetview-fallback>p{color:var(--muted);font-size:12px;line-height:1.65;margin:0 0 12px}
+.waterlogging-key-row{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.waterlogging-key-row input{flex:1 1 280px;min-width:0;height:42px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);outline:none}
+.waterlogging-key-row input:focus{border-color:var(--cyan);box-shadow:0 0 0 2px #28c6e622}
+.waterlogging-streetview-setup-note{font-size:11px!important;color:var(--muted)!important;line-height:1.65}
+.waterlogging-streetview-setup-note code{color:#9de8f5;background:#0c2233;padding:2px 5px;border-radius:4px}
+.waterlogging-streetview-setup-note a{color:#70d6ec;text-decoration:underline}
+.overview-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+@media(max-width:760px){.waterlogging-panorama-panel,.waterlogging-panorama-panel iframe{min-height:360px}.waterlogging-streetview-fallback{padding:22px 16px}.overview-heading-actions{justify-content:flex-start}}
