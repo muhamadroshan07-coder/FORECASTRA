@@ -57,11 +57,16 @@ jobs:
           grep -q "20261214-maps-embed-street-view-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "function updateWaterloggingStreetView" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "googleMapsEmbedApiKey" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function saveWaterloggingMapsEmbedKey" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "forecastraGoogleMapsEmbedApiKey" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'data-page="3D Earth"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'data-page="Global Intelligence"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "function renderDisasterEvents" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function renderDisasterOfficialAlerts" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "state.pushServerSubscribed=true" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "heatwave" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "waterlogging-panorama-panel" FORECASTRA_GitHub_Pages_Ready/docs/styles.css
+          grep -q "waterlogging-key-row" FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           grep -q "disaster-event-card" FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           grep -q "async function loadWaterloggingStreetLens" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function activateWaterlogging3D" FORECASTRA_GitHub_Pages_Ready/docs/app.js
