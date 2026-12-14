@@ -50,8 +50,8 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261214-area-explorer-disaster-map-v1/, 'dashboard must use current area-explorer and Disaster Monitoring assets');
-assert.match(html, /20261214-maps-embed-street-view-v1/, 'dashboard must use the current Google Maps Embed configuration version');
+assert.match(html, /20261214-globe-free-tools-inapp-streetview-v2/, 'dashboard must load the current global explorer, free-tier and in-app panorama assets');
+assert.match(html, /20261214-globe-free-tools-inapp-streetview-v2/, 'dashboard must load the current Google Maps Embed configuration version');
 assert.match(app, /function updateWaterloggingStreetView\(\)/, 'area explorer must support Google Street View links and embedded panoramas');
 assert.match(app, /googleMapsEmbedApiKey/, 'optional Maps Embed API key must be wired to the area explorer');
 assert.match(app, /function renderDisasterEvents\(\)/, 'Disaster Monitoring must render source-located event pins and cards');
