@@ -2473,10 +2473,25 @@ ${weatherInsightsMarkup('overview')}
         const {data,error}=await state.supabase.functions.invoke('forecastra-drainage-context',{body:{lat,lon,radius_m:1000}});
         if(!error&&data?.ok){
           const count=Number(data.data?.feature_count||0);
+          const sample=Array.isArray(data.data?.sample_features)?data.data.sample_features:[];
+          const rows=sample.map(item=>{
+            const street=escapeHTML(item.street||item.location||'Unnamed mapped drain');
+            const distance=Number.isFinite(Number(item.distance_m))?num(item.distance_m,0)+' m':'Distance unavailable';
+            const status=escapeHTML(item.status||'Not recorded');
+            const flow=escapeHTML(item.water_flow||'Not recorded');
+            const width=Number.isFinite(Number(item.width_m))?Number(item.width_m):null;
+            const depth=Number.isFinite(Number(item.depth_m))?Number(item.depth_m):null;
+            const size=width!==null&&depth!==null?num(width,2)+' × '+num(depth,2)+' m': 'Size not recorded';
+            return '<div class="waterlogging-drain-row"><div><strong>'+street+'</strong><small>'+distance+' from selected point · '+escapeHTML(item.drain_type||'Drain type not recorded')+'</small></div><div><span>'+status+'</span><small>Recorded flow: '+flow+' · Drain size: '+size+'</small></div></div>';
+          }).join('');
           const node=$('waterloggingStreetDetails');
           if(node){
             const current=node.innerHTML;
-            node.innerHTML=current+'<p><strong>'+count.toLocaleString(languageLocale())+' mapped drainage features within 1 km.</strong> '+Number(data.data?.obstacle_flagged||0)+' records have a non-empty obstacle attribute; the inventory is not a live blockage inspection.</p>';
+            node.innerHTML=current+
+              '<div class="waterlogging-drainage-context"><strong>'+count.toLocaleString(languageLocale())+' mapped drainage features within 1 km</strong>'+
+              '<p>Recorded flow flag: '+Number(data.data?.water_flow_yes||0)+' · Obstacle attributes: '+Number(data.data?.obstacle_flagged||0)+' · Status not marked Good: '+Number(data.data?.status_not_good||0)+'</p>'+
+              (rows?'<div class="waterlogging-drain-list">'+rows+'</div>':'<p>No named sample drains were returned for this point.</p>')+
+              '<p class="metric-foot">These are imported inventory attributes, not live sensor readings. “Water flow: Yes” does not confirm current flow, drain capacity or absence of blockage.</p></div>';
           }
         }
       }
