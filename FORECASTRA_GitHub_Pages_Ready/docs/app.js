@@ -5817,21 +5817,22 @@ ${weatherInsightsMarkup('overview')}
     }));
     state.liveMetarNetwork=results;
     state.liveMetar=results.find(item=>item.station.id==='VOMM')?.data||null;
-    const responding=results.filter(item=>!item.error).length;
-    const reports=results.filter(item=>item.data?.report).length;
-    status.textContent=responding+' / '+stations.length+' station endpoints responded · '+reports+' current reports returned · checked '+new Date().toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})+' IST.';
+    const currentReports=results.filter(item=>item.data?.report&&!item.data?.stale).length;
+    const staleReports=results.filter(item=>item.data?.report&&item.data?.stale).length;
+    status.textContent=responding+' / '+stations.length+' station endpoints responded · '+currentReports+' fresh reports'+(staleReports?' · '+staleReports+' stored stale report(s)':'')+' · checked '+new Date().toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'})+' IST.';
     grid.innerHTML=results.map(item=>{
-      const station=item.station,report=item.data?.report;
+      const station=item.station,report=item.data?.report,isStale=item.data?.stale===true;
       if(item.error)return '<article class="content-card"><div class="intel-status-row"><h3>'+escapeHTML(station.name)+'</h3><span class="status-pill off">UNAVAILABLE</span></div><p class="metric-foot">Station '+station.id+'</p><p class="warning-text">'+escapeHTML(item.error)+'</p></article>';
       if(!report)return '<article class="content-card"><div class="intel-status-row"><h3>'+escapeHTML(station.name)+'</h3><span class="status-pill warn">NO RECENT REPORT</span></div><p class="metric-foot">Station '+station.id+' · endpoint responded</p><p class="metric-foot">'+escapeHTML(item.data?.note||'No report was returned in the provider time window. This is not an all-clear.')+'</p></article>';
       const observed=report.observedAt?new Date(report.observedAt).toLocaleString(languageLocale(),{timeZone:'Asia/Kolkata'}):'Time not supplied';
-      return '<article class="content-card"><div class="intel-status-row"><h3>'+escapeHTML(station.name)+'</h3><span class="status-pill">'+escapeHTML(station.id)+'</span></div>'+
+      return '<article class="content-card"><div class="intel-status-row"><h3>'+escapeHTML(station.name)+'</h3><span class="status-pill '+(isStale?'warn':'')+'">'+(isStale?'STORED · STALE':escapeHTML(station.id))+'</span></div>'+
         '<div class="metric-grid">'+
         '<div><span class="metric-label">AIR TEMPERATURE</span><strong>'+escapeHTML(num(report.temperatureC))+' °C</strong></div>'+
         '<div><span class="metric-label">WIND SPEED</span><strong>'+escapeHTML(num(report.windSpeedKph))+' km/h</strong></div>'+
         '<div><span class="metric-label">DEW POINT</span><strong>'+escapeHTML(num(report.dewpointC))+' °C</strong></div>'+
         '<div><span class="metric-label">VISIBILITY</span><strong>'+escapeHTML(num(report.visibilityKm))+' km</strong></div></div>'+
         '<p class="metric-foot">Observed '+escapeHTML(observed)+' IST · '+(item.data?.freshnessMinutes!=null?escapeHTML(String(item.data.freshnessMinutes))+' min old':'age not supplied')+'</p>'+
+        (isStale?'<p class="warning-text">'+escapeHTML(item.data?.warning||'This is a stored observation, not a current live report.')+'</p>':'')+
         '<p class="metric-foot">Source: AviationWeather.gov METAR · '+(item.data?.stored?'stored':'not stored')+' · Temperature/wind comparisons require matching archived forecast times.</p></article>';
     }).join('');
     if(raw)raw.textContent='Station reports are point observations at airport locations, not representative measurements for every neighbourhood. METAR does not provide a measured precipitation total in this integration.';
