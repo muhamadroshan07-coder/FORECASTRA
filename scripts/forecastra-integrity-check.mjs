@@ -62,7 +62,7 @@ assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 're
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
 assert.match(html, /20261215-chennai-3d-archive-v1/, 'dashboard must load the native local panorama viewer');
-assert.match(html, /waterlogging-model\.js\?v=20261215-water-balance-v1/, 'the rainfall model must load before the app');
+assert.match(html, /waterlogging-model\.js\?v=20261215-water-balance-v2/, 'the rainfall model must load before the app');
 
 assert.match(app, /id="waterloggingNative360Canvas"/, 'the area explorer must expose its native WebGL panorama canvas');
 assert.match(app, /function native360BuildSphere\(/, 'the viewer must render an equirectangular image on a spherical mesh');
