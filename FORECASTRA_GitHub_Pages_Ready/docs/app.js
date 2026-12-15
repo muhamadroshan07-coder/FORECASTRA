@@ -2815,6 +2815,10 @@ ${weatherInsightsMarkup('overview')}
     updateWaterloggingNative360Depth();
   }
   function destroyWaterloggingNative360(){
+    state.waterloggingGoogleStreetPanorama?.setVisible?.(false);
+    state.waterloggingGoogleStreetPanorama=null;
+    state.waterloggingGoogleStreetViewHost=null;
+    state.googleStreetViewLocationKey=null;
     const renderer=state.waterloggingNative360;if(!renderer)return;
     if(renderer.frame)cancelAnimationFrame(renderer.frame);
     renderer.resizeObserver?.disconnect();
