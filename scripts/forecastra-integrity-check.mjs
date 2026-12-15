@@ -96,7 +96,9 @@ assert.match(app, /bboxParams=new URLSearchParams\(/, 'Mapillary must retry usin
 assert.match(app, /is_pano:'true'/, 'the Mapillary area retry must filter for panorama captures at the API');
 assert.match(app, /async function loadPublic360Panorama\(/, 'public 360 search must try Mapillary and then fall back to KartaView');
 assert.match(app, /function fetchKartaView360Photos\(/, 'the viewer must search public street imagery for 360-degree captures');
-assert.match(app, /searchFieldOfView:'360'/, 'the public imagery request must ask for 360-degree captures');
+assert.match(app, /fieldOfView:'360'/, 'the public imagery request must ask for 360-degree captures');
+assert.match(app, /projection:'SPHERE'/, 'the public imagery request must filter spherical captures at the API');
+assert.match(app, /waterlogging360CaptureSelect/, 'the viewer must allow browsing every returned KartaView panorama');
 assert.match(app, /function kartaViewIsFullSphere\(/, 'the viewer must verify spherical projection and full 360-degree field of view');
 assert.match(app, /\['SPHERE','SPHERICAL','EQUIRECTANGULAR'\]/, 'only spherical or equirectangular imagery may be opened');
 assert.match(app, /api\.kartaview\.org\/2\.0\/photo\//, 'the viewer must use the documented public KartaView imagery API');
