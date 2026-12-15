@@ -1811,6 +1811,7 @@ function renderNoaaRawReportCharts(station) {
     try{await loadWeather();}catch(error){console.warn('Selected-point weather refresh failed',error);}
     updateTopLocation();
     if(state.page==='Waterlogging & Stagnant Water'){
+      runWaterloggingRainfallModel();
       await loadWaterloggingStreetLens(true);
       updateWaterloggingStreetView();
       if(!$('waterloggingStreetViewPanel')?.hidden&&state.waterloggingStreetProvider==='google')await initGoogleStreetViewMap(true);
