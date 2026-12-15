@@ -2439,6 +2439,29 @@ ${weatherInsightsMarkup('overview')}
   function updateWaterloggingFloodSimulation(){
     updateWaterloggingNative360Depth();
   }
+  function chennai3DArchiveMarkup(){
+    const photos=[
+      {title:'East Gopuram · Exterior',place:'Kapaleeshwarar Temple · Mylapore',date:'24 October 2026',image:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/CHK01-Kapaleeshwarar-temple-East-gopuram-1_3D.jpg/1200px-CHK01-Kapaleeshwarar-temple-East-gopuram-1_3D.jpg',original:'https://upload.wikimedia.org/wikipedia/commons/1/1e/CHK01-Kapaleeshwarar-temple-East-gopuram-1_3D.jpg',source:'https://commons.wikimedia.org/wiki/File:CHK01-Kapaleeshwarar-temple-East-gopuram-1_3D.jpg',license:'CC BY 4.0'},
+      {title:'Main Gopuram & Subramania Shrine',place:'Kapaleeshwarar Temple · Mylapore',date:'24 October 2026',image:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/CHK02-Kapaleeshwarar-temple-Subramaniar-sannidhi-and-East-gopuram_3D.jpg/1200px-CHK02-Kapaleeshwarar-temple-Subramaniar-sannidhi-and-East-gopuram_3D.jpg',original:'https://upload.wikimedia.org/wikipedia/commons/1/16/CHK02-Kapaleeshwarar-temple-Subramaniar-sannidhi-and-East-gopuram_3D.jpg',source:'https://commons.wikimedia.org/wiki/File:CHK02-Kapaleeshwarar-temple-Subramaniar-sannidhi-and-East-gopuram_3D.jpg',license:'CC BY 4.0'},
+      {title:'West Gopuram · Inner Courtyard',place:'Kapaleeshwarar Temple · Mylapore',date:'24 October 2026',image:'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/CHK03-Kapaleeshwarar-temple-West-gopuram_3D.jpg/1200px-CHK03-Kapaleeshwarar-temple-West-gopuram_3D.jpg',original:'https://upload.wikimedia.org/wikipedia/commons/4/4c/CHK03-Kapaleeshwarar-temple-West-gopuram_3D.jpg',source:'https://commons.wikimedia.org/wiki/File:CHK03-Kapaleeshwarar-temple-West-gopuram_3D.jpg',license:'CC BY 4.0'},
+      {title:'Gopurams & Moon · Evening View',place:'Kapaleeshwarar Temple · Mylapore',date:'9 February 2017',image:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Kapaleeswarar_Temple_Gopurams_3D_view2East_20170209_small.jpg/1200px-Kapaleeswarar_Temple_Gopurams_3D_view2East_20170209_small.jpg',original:'https://upload.wikimedia.org/wikipedia/commons/e/e5/Kapaleeswarar_Temple_Gopurams_3D_view2East_20170209_small.jpg',source:'https://commons.wikimedia.org/wiki/File:Kapaleeswarar_Temple_Gopurams_3D_view2East_20170209_small.jpg',license:'CC BY-SA 4.0'},
+      {title:'Sculpture Artwork · Phoenix MarketCity',place:'Phoenix MarketCity · Velachery',date:'30 November 2016',image:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Phoenix_MarketCity_Chennai_Art_2016_small.jpg/1200px-Phoenix_MarketCity_Chennai_Art_2016_small.jpg',original:'https://upload.wikimedia.org/wikipedia/commons/b/bf/Phoenix_MarketCity_Chennai_Art_2016_small.jpg',source:'https://commons.wikimedia.org/wiki/File:Phoenix_MarketCity_Chennai_Art_2016_small.jpg',license:'CC BY-SA 4.0'}
+    ];
+    return '<section class="content-card chennai-3d-archive" aria-labelledby="chennai3DArchiveTitle">'+
+      '<div class="chennai-3d-archive-head"><div><span class="api-overline">CURATED CITY COLLECTION · 05 PHOTOS</span><h2 id="chennai3DArchiveTitle">Chennai 3D Photo Archive</h2><p>Real side-by-side stereoscopic photographs of Chennai landmarks, credited to their photographers.</p></div><span class="status-pill">STEREO PAIRS</span></div>'+
+      '<div class="chennai-3d-grid">'+photos.map(photo=>
+        '<article class="chennai-3d-card">'+
+          '<a class="chennai-3d-image-link" href="'+escapeHTML(photo.original)+'" target="_blank" rel="noopener noreferrer" aria-label="Open full-resolution '+escapeHTML(photo.title)+'">'+
+            '<img src="'+escapeHTML(photo.image)+'" alt="Side-by-side left-eye and right-eye stereoscopic photograph: '+escapeHTML(photo.title)+'" loading="lazy" decoding="async">'+
+          '</a>'+
+          '<div class="chennai-3d-card-copy"><strong>'+escapeHTML(photo.title)+'</strong><span>'+escapeHTML(photo.place)+'</span><small>Photo date: '+escapeHTML(photo.date)+'</small>'+
+          '<div class="chennai-3d-credit">Photo: VasuVR · '+escapeHTML(photo.license)+'</div>'+
+          '<a class="chennai-3d-source" href="'+escapeHTML(photo.source)+'" target="_blank" rel="noopener noreferrer">Source &amp; licence details ↗</a></div>'+
+        '</article>'
+      ).join('')+'</div>'+
+      '<p class="chennai-3d-archive-note">These are stereoscopic left/right photo pairs, not 360° street panoramas or current street-condition evidence. Images are loaded from Wikimedia Commons; every card links to its source and licence. CC BY-SA images retain their share-alike terms.</p>'+
+      '</section>';
+  }
   function waterloggingPage(){
     const lat=Number(state.location.lat),lon=Number(state.location.lon),coords=lat.toFixed(5)+','+lon.toFixed(5);
     return pageHeading('Explore Your Area','Add a captured 360° street photo and estimate how rainfall can build up surface water over time.','<button class="small-btn" id="useWaterloggingMyLocation">◎ &nbsp;Use my location</button><button class="small-btn" id="refreshWaterloggingStreetMap">↻ &nbsp;Refresh area</button>')+
@@ -2456,7 +2479,8 @@ ${weatherInsightsMarkup('overview')}
       '<p class="waterlogging-native360-note">The viewer and renderer run inside FORECASTRA. Photos are saved only in this browser and are not uploaded to a third-party imagery service. Use a full-sphere equirectangular image (normally 2:1); a normal phone panorama may not cover the sky and ground. No street image is generated when none has been captured.</p>'+
       '</section>'+
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Native 360° viewer ready. Add a photo for the selected coordinates.</div>'+
-      '</section>';
+      '</section>'+
+      chennai3DArchiveMarkup();
   }
     function setWaterloggingMapRegion(region){
     const map=state.waterloggingStreetMap;
