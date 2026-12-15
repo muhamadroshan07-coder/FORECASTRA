@@ -2732,13 +2732,13 @@ ${weatherInsightsMarkup('overview')}
     }).catch(error=>{state.waterloggingPanoramaDbPromise=null;throw error;});
     return state.waterloggingPanoramaDbPromise;
   }
-  async function native360SavePanorama(blob,fileName,width,height){
-    const key=native360LocationKey();if(!key)throw new Error('Choose a valid map location before saving a panorama.');
+  async function native360SavePanorama(blob,fileName,width,height,key=native360LocationKey(),locationName=state.location.name){
+    if(!key)throw new Error('Choose a valid map location before saving a panorama.');
     const db=await native360OpenPanoramaDB();
     await new Promise((resolve,reject)=>{
       const transaction=db.transaction('panoramas','readwrite');
       transaction.objectStore('panoramas').put({
-        locationKey:key,locationName:String(state.location.name||'Selected location'),
+        locationKey:key,locationName:String(locationName||'Selected location'),
         blob,fileName:String(fileName||'local-360-panorama'),width,height,
         savedAt:new Date().toISOString()
       });
@@ -2748,8 +2748,8 @@ ${weatherInsightsMarkup('overview')}
     });
     return key;
   }
-  async function native360GetPanorama(){
-    const key=native360LocationKey();if(!key)return null;
+  async function native360GetPanorama(key=native360LocationKey()){
+    if(!key)return null;
     const db=await native360OpenPanoramaDB();
     return new Promise((resolve,reject)=>{
       const transaction=db.transaction('panoramas','readonly');
@@ -2771,11 +2771,14 @@ ${weatherInsightsMarkup('overview')}
   async function renderNative360PanoramaBlob(blob,fileName,saveToBrowser=false){
     const renderer=native360EnsureRenderer();if(!renderer)return false;
     if(!blob||Number(blob.size)>60*1024*1024){native360SetStatus('Choose a panorama smaller than 60 MB.',true);return false;}
+    const locationKeyAtStart=native360LocationKey(),locationNameAtStart=state.location.name;
+    if(!locationKeyAtStart){native360SetStatus('Choose a valid map location before loading a panorama.',true);return false;}
     const url=URL.createObjectURL(blob);
     return new Promise(resolve=>{
       const imageElement=new Image();
       imageElement.onload=async()=>{
         try{
+          if(native360LocationKey()!==locationKeyAtStart){URL.revokeObjectURL(url);resolve(false);return;}
           const ratio=imageElement.width/imageElement.height;
           if(Math.abs(ratio-2)>.08){
             native360SetStatus('This image is '+imageElement.width+' × '+imageElement.height+'. A full 360° equirectangular panorama must be approximately 2:1.',true);
@@ -2792,7 +2795,7 @@ ${weatherInsightsMarkup('overview')}
           gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
           if(renderer.texture)gl.deleteTexture(renderer.texture);
           renderer.texture=texture;renderer.mode='panorama';renderer.yaw=0;renderer.pitch=0;renderer.fov=75;
-          renderer.panoramaLocationKey=native360LocationKey();
+          renderer.panoramaLocationKey=locationKeyAtStart;
           if(renderer.textureUrl)URL.revokeObjectURL(renderer.textureUrl);
           renderer.textureUrl=url;
           const empty=$('waterloggingNative360Empty');if(empty)empty.hidden=true;
@@ -2800,7 +2803,7 @@ ${weatherInsightsMarkup('overview')}
           if(label)label.textContent='LOCAL 360° PHOTO · '+imageElement.width+' × '+imageElement.height;
           let saved=false;
           if(saveToBrowser){
-            try{await native360SavePanorama(blob,fileName,imageElement.width,imageElement.height);saved=true;}
+            try{await native360SavePanorama(blob,fileName,imageElement.width,imageElement.height,locationKeyAtStart,locationNameAtStart);saved=true;}
             catch(error){console.warn('Panorama is viewable but could not be saved locally:',error);}
           }
           native360SetStatus('360° photo loaded · '+imageElement.width+' × '+imageElement.height+' px · '+(saved?'saved in this browser for '+state.location.name:'viewing this session only; local storage was unavailable')+'. Drag to look around.');
@@ -2824,12 +2827,13 @@ ${weatherInsightsMarkup('overview')}
     const renderer=native360EnsureRenderer();if(!renderer)return false;
     const key=native360LocationKey(),empty=$('waterloggingNative360Empty');
     if(!key)return false;
-    if(renderer.mode==='panorama'&&renderer.panoramaLocationKey===key&&renderer.texture)return true;
+    if(renderer.mode==='panorama'&&renderer.panoramaLocationKey===key&&renderer.texture){if(empty)empty.hidden=true;return true;}
     if(empty)empty.hidden=false;
     const label=$('waterloggingNative360ModeLabel');
     if(label)label.textContent='CHECKING LOCAL 360° PHOTOS…';
     try{
-      const saved=await native360GetPanorama();
+      const saved=await native360GetPanorama(key);
+      if(native360LocationKey()!==key)return false;
       if(!saved?.blob){
         if(label)label.textContent='NO LOCAL 360° PHOTO';
         native360SetStatus('No 360° photo is saved for '+state.location.name+'. Add a real 2:1 equirectangular image to view this location.');
