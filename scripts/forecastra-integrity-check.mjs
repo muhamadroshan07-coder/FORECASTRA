@@ -60,6 +60,12 @@ assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode m
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
 assert.match(html, /20261216-google-streetview-plus-access-v1/, 'dashboard must load the Google Street View and updated access assets');
 assert.match(html, /20261214-globe-free-tools-inapp-streetview-v2/, 'dashboard must load the current Google Maps Embed configuration version');
+assert.match(app, /data-waterlogging-provider="google"/, 'area explorer must expose Google Street View as an in-app provider');
+assert.match(app, /id="waterloggingGoogleStreetMap"/, 'Google Street View provider must include a real map mount element');
+assert.match(app, /id="waterloggingGoogleStreetStatus"/, 'Google Street View provider must include a visible status message');
+assert.match(app, /googleMaps\.importLibrary\('streetView'\)/, 'Google Street View must load its dedicated JavaScript library');
+assert.match(app, /new maps\.Map\(node/, 'Google Maps must be mounted in the FORECASTRA page');
+assert.match(app, /streetViewControl:true/, 'Google map must expose its built-in Pegman control');
 assert.match(app, /function updateWaterloggingStreetView\(\)/, 'area explorer must update the KartaView street imagery viewer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'area explorer must load public KartaView street imagery without an embedded Google API key');
 assert.match(app, /WATERLOGGING_CYCLONE_EVENTS/, 'area explorer must include source-backed historical cyclone map profiles');
