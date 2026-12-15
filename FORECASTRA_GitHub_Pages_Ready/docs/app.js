@@ -995,7 +995,7 @@
       state.ownerPreviewAuthStatus=state.ownerPreviewAccess?'owner':state.studentPlusAccess?'student_plus':'paid_required';
       return state.studentPlusAccess;
     } catch(error) {
-      state.ownerPreviewAccess=false;
+      state.ownerPreviewAccess=false;state.studentPlusAccess=false;
       state.ownerPreviewAuthStatus='error';
       state.ownerPreviewAuthError=error?.message||'Could not verify preview access.';
       return false;
@@ -5467,7 +5467,7 @@ ${weatherInsightsMarkup('overview')}
           '<article class="plans-tier-card plans-college-card"><div class="plans-eyebrow">'+t.collegeTag+'</div><h2>'+t.collegeTitle+'</h2><div class="plans-price">'+t.collegePrice+'</div><p>'+t.collegeDesc+'</p><ul>'+list(t.collegeFeatures)+'</ul><div class="plans-card-actions"><button class="primary-btn" type="button" data-open-workspace="college">'+t.collegeOpen+'</button><button class="secondary-btn" type="button" data-plan-copy="college">'+t.collegeAction+'</button></div></article>'+
           '<article class="plans-tier-card plans-campus-card"><div class="plans-eyebrow">'+t.campusTag+'</div><h2>'+t.campusTitle+'</h2><div class="plans-price">'+t.campusPrice+'</div><p>'+t.campusDesc+'</p><ul>'+list(t.campusFeatures)+'</ul><span class="plans-coming-soon">'+t.preview+'</span></article>'+
         '</div>'+
-        '<div class="plans-info-grid"><section class="content-card"><h3>'+t.statusTitle+'</h3><strong>'+t.status+'</strong><p>'+t.statusNote+'</p></section><section class="content-card"><h3>'+t.safetyTitle+'</h3><p>'+t.safety+'</p></section></div>'+
+        '<div class="plans-info-grid"><section class="content-card"><h3>'+t.statusTitle+'</h3><strong>'+(state.studentPlusAccess?'Student Plus · active':t.status)+'</strong><p>'+(state.studentPlusAccess?'Your verified account has Student Plus access.':'Student Plus access is checked securely by Supabase. Paid checkout is not enabled yet.')+'</p></section><section class="content-card"><h3>'+t.safetyTitle+'</h3><p>'+t.safety+'</p></section></div>'+
         '<section class="content-card plans-launch-note"><h3>'+t.noteTitle+'</h3><p>'+t.note+'</p></section>'+
       '</section>';
   }
@@ -5865,7 +5865,7 @@ ${weatherInsightsMarkup('overview')}
       '<div class="report-actions" style="margin-top:12px"><button class="secondary-btn" id="savePushPreferences" disabled>Save preferences</button><button class="secondary-btn" id="refreshPushStatus">Check connection</button></div>'+
       '<p class="metric-foot">Location: '+escapeHTML(state.location.name)+' · '+Number(state.location.lat).toFixed(3)+', '+Number(state.location.lon).toFixed(3)+'. The service checks every 10 minutes and sends a push only when an event matches this location, radius and selected hazard types.</p></div>');
     const officialPanel=panel('OFFICIAL ALERTS',active+' active · '+(state.officialAlertFeedStatus||'Feed status has not been checked yet.'),'<div class="report-actions"><button class="secondary-btn" id="refreshIndiaWarnings">↻ Refresh official alerts</button></div>'+cards+'<p class="metric-foot">Clearing this page hides items in this browser. It does not remove the source bulletin.</p>');
-    return pageHeading('Notifications','Phone connection and official nearby hazard alerts','<button class="secondary-btn" id="clearAllNotifications">Clear displayed alerts</button>')+phonePanel+officialPanel;
+    return pageHeading('Notifications','Phone connection and official nearby hazard alerts','<button class="secondary-btn" id="clearAllNotifications">Clear displayed alerts</button>')+'<div class="notifications-layout"><div class="notifications-settings">'+phonePanel+'</div><div class="notifications-alerts">'+officialPanel+'</div></div>';
   }
     function renderSecondaryProvider(targetId, stateText, values = null, error = false) {
     const target = $(targetId); if (!target) return;
