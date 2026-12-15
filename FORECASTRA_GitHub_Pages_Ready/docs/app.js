@@ -2,6 +2,8 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
+  const KartaView = window.ForecastraKartaView;
+  if(!KartaView)throw new Error('KartaView utility module failed to load.');
   const STUDENT_PLAN_FEATURE_PAGES = new Set(['Thermal Satellite','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports']);
   const state = {
     page: 'Overview',
