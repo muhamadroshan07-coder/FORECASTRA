@@ -15,11 +15,5 @@ window.FORECASTRA_CONFIG = {
   // restrict it to the FORECASTRA GitHub Pages referrer and the Map Tiles API only.
   // Photorealistic 3D Tiles requires Google billing and may incur usage charges.
   googlePhotorealistic3DTilesKey: '',
-  // Optional Google Maps JavaScript API browser key for the native map + Street View Pegman.
-  // This key is public. Restrict HTTP referrers to the FORECASTRA site and enable only
-  // the Maps JavaScript API. Google Street View may require a billing-enabled project.
-  googleMapsJavaScriptApiKey: '',
-  // Optional Maps Embed API key, restricted to this site and Maps Embed API.
-  googleMapsEmbedApiKey: '',
   groqModel: 'openai/gpt-oss-120b'
 };
