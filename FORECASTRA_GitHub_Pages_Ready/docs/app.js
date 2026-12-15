@@ -8,11 +8,11 @@
     page: 'Overview',
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
     config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, weatherCacheUsed: false, weatherSources: null, weatherSourcesFetchedAt: null, weatherSourcesError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
-    viewer: null, googleMapsJsPromise:null, waterloggingGoogleStreetMap:null, waterloggingGoogleStreetView:null, waterloggingGoogleStreetViewService:null, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
+    viewer: null, waterloggingNative360:null, waterloggingStreetData:null, waterloggingStreetDataLocationKey:null, waterloggingStreetDataRequestToken:0, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
     trafficLastResult: null,
     trafficContext:null,trafficHistory:null,trafficContextLoading:false,trafficContextLocationKey:null,trafficContextError:null,trafficHistoryError:null,trafficFetchedAt:null,trafficRouteResult:null,
     trafficIndiaMap:null,trafficIndiaLayers:null,trafficIndiaCityData:[],trafficIndiaCityDataFetchedAt:null,trafficLocationDetails:null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingStreetProvider:'google', waterloggingCycloneEvent:'latest', waterloggingRainMode:'forecast', waterloggingRainDurationHours:4, waterloggingRainIntensityMmHr:0.7, waterloggingRunoffCoefficient:0.65, waterloggingDrainageCapacityMmPerHour:5, waterloggingPondedDepthMm:0, waterloggingWaterModelResult:null, waterloggingActiveFloodOverlay:'', waterloggingFloodSimulationEnabled:true, waterloggingFloodAnimationFrame:null, waterloggingKartaViewUsingFallback:false, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
+    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingCycloneEvent:'latest', waterloggingRainMode:'forecast', waterloggingRainDurationHours:4, waterloggingRainIntensityMmHr:0.7, waterloggingRunoffCoefficient:0.65, waterloggingDrainageCapacityMmPerHour:5, waterloggingPondedDepthMm:0, waterloggingWaterModelResult:null, waterloggingActiveFloodOverlay:'', waterloggingFloodSimulationEnabled:true, waterloggingFloodAnimationFrame:null, waterloggingKartaViewUsingFallback:false, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false, dailyUsage: null, responseDepth: 'standard', dailyUsageRequestId: 0, studentPlusAccess:false,
@@ -1816,8 +1816,7 @@ function renderNoaaRawReportCharts(station) {
     if(state.page==='Waterlogging & Stagnant Water'){
       runWaterloggingRainfallModel();
       await loadWaterloggingStreetLens(true);
-      updateWaterloggingStreetView();
-      if(!$('waterloggingStreetViewPanel')?.hidden&&state.waterloggingStreetProvider==='google')await initGoogleStreetViewMap(true);
+      updateWaterloggingNative360Depth();
     }else{
       await loadSelectedLocationImpact();
     }
@@ -2481,31 +2480,7 @@ ${weatherInsightsMarkup('overview')}
     state.waterloggingFloodAnimationFrame=window.requestAnimationFrame(drawWaterloggingFloodFrame);
   }
   function updateWaterloggingFloodSimulation(){
-    const kartaWater=$('waterloggingFloodRefraction'),kartaBadge=$('waterloggingFloodBadge');
-    const googleWater=$('waterloggingGoogleFloodRefraction'),googleBadge=$('waterloggingGoogleFloodBadge');
-    const item=(state.waterloggingKartaViewPhotos||[])[state.waterloggingKartaViewIndex||0];
-    const kartaIs360=Boolean(item&&isKartaView360(item)&&$('waterloggingKartaViewPano')&&!$('waterloggingKartaViewPano').hidden);
-    const embedFrame=$('waterloggingGoogleStreetEmbed');
-    const googleIs360=Boolean(state.waterloggingGoogleStreetView?.getVisible?.()||(embedFrame&&!embedFrame.hidden&&embedFrame.src&&embedFrame.src!=='about:blank'));
-    [kartaWater,googleWater].filter(Boolean).forEach(node=>{node.hidden=true;});
-    [kartaBadge,googleBadge].filter(Boolean).forEach(node=>{node.hidden=true;});
-    const depthMm=Math.max(0,Number(state.waterloggingPondedDepthMm)||0);
-    const usingGoogle=state.waterloggingStreetProvider==='google'&&googleIs360;
-    const usingKarta=state.waterloggingStreetProvider==='kartaview'&&kartaIs360;
-    if(!depthMm||(!usingGoogle&&!usingKarta)){
-      state.waterloggingActiveFloodOverlay='';stopWaterloggingFloodAnimation();return;
-    }
-    const google=usingGoogle,water=google?googleWater:kartaWater,badge=google?googleBadge:kartaBadge;
-    if(!water){stopWaterloggingFloodAnimation();return;}
-    state.waterloggingActiveFloodOverlay=google?'google':'kartaview';
-    water.style.height=Math.min(58,Math.max(2,(depthMm/1000)*55)).toFixed(1)+'%';
-    water.hidden=false;
-    if(badge){
-      badge.hidden=false;
-      const label=badge.querySelector('[data-water-depth-label]');
-      if(label)label.textContent='Modelled water-equivalent depth · '+num(depthMm,1)+' mm ('+num(depthMm/10,2)+' cm)';
-    }
-    if(!state.waterloggingFloodAnimationFrame)state.waterloggingFloodAnimationFrame=window.requestAnimationFrame(drawWaterloggingFloodFrame);
+    updateWaterloggingNative360Depth();
   }
   function waterloggingPage(){
     const lat=Number(state.location.lat),lon=Number(state.location.lon),coords=lat.toFixed(5)+','+lon.toFixed(5);
