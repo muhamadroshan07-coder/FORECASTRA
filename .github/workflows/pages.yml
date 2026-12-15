@@ -31,7 +31,7 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
-          grep -q "20261215-native-360-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261215-native-360-v2" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "function native360MakeProgram" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function native360BuildSphere" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "async function buildWaterloggingNativeScene" FORECASTRA_GitHub_Pages_Ready/docs/app.js
