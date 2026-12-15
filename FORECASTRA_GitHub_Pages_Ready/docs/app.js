@@ -2266,6 +2266,16 @@ ${weatherInsightsMarkup('overview')}
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Loading the selected area…</div>'+
       '<p class="waterlogging-depth-note">A source-map locality match shows that an area was marked as affected. It does not establish the depth at this exact street or property.</p></section>';
   }
+  function trimKartaPath(value){
+    let path=String(value||'');
+    while(path.startsWith('/'))path=path.slice(1);
+    return path;
+  }
+  function kartaStoragePath(storage,filePath){
+    const bucket=String(storage||'').trim();
+    const relative=trimKartaPath(filePath).split('[[sizeprefix]]').join('wrapped_proc');
+    return bucket&&relative?'https://api.kartaview.org/'+bucket+'/files/photo/'+relative:'';
+  }
   function normalizeKartaViewPhotos(payload){
     let rows=payload?.result?.data??payload?.data??payload?.results??payload?.photos??payload?.osv?.photos??payload?.osv?.photo??[];
     if(!Array.isArray(rows))rows=rows?.photos??rows?.items??rows?.photo??rows?.data??(rows&&typeof rows==='object'?[rows]:[]);
@@ -2274,13 +2284,9 @@ ${weatherInsightsMarkup('overview')}
         const storage=String(item.storage??item.storageName??'').trim();
         const filePath=String(item.filepathProc??item.filepath_proc??item.filepath??'').trim();
         const rawImageUrl=String(item.fileurlProc??item.fileurl_proc??item.fileurl??item.imageUrl??item.image_url??item.url??'').trim();
-        let imageUrl=rawImageUrl;
-        if(!imageUrl&&filePath&&storage){
-          const relative=filePath.replace(/^\\/+/, '').replace(/\\[\\[sizeprefix\\]\\]/g,'wrapped_proc');
-          imageUrl=storage+'/files/photo/'+relative;
-        }
+        const imageUrl=rawImageUrl||(filePath&&storage?kartaStoragePath(storage,filePath):'');
         return {
-          ...item, photoId:String(item.id??item.photoId??item.photo_id??''),
+          ...item,photoId:String(item.id??item.photoId??item.photo_id??''),
           lat:Number(item.lat??item.latitude??item.matchLat),
           lon:Number(item.lng??item.lon??item.longitude??item.matchLng),
           sequenceId:String(item.sequenceId??item.sequence_id??item.sequence?.id??''),
@@ -2305,38 +2311,50 @@ ${weatherInsightsMarkup('overview')}
   function kartaViewImageCandidates(photo){
     const candidates=[];
     const add=value=>{const text=String(value||'').trim();if(text&&!candidates.includes(text))candidates.push(text);};
-    const values=[photo?.imageUrl,photo?.fileurlProc,photo?.fileurl_proc,photo?.fileurl,photo?.fileUrl,photo?.filepathProc,photo?.filePath,photo?.filepath];
+    const values=[photo?.imageUrl,photo?.fileurlProc,photo?.fileurl_proc,photo?.fileurl,photo?.fileUrl];
     for(const value of values){
       const raw=String(value||'').trim();if(!raw)continue;
-      if(!/^https?:\\/\\//i.test(raw)&&!/^storage\\d+\\//i.test(raw)&&!/^files\\/photo\\//i.test(raw))continue;
+      const isHttp=raw.startsWith('https://')||raw.startsWith('http://');
+      if(!isHttp){
+        const relative=trimKartaPath(raw);
+        const first=relative.split('/')[0]||'';
+        const storageDigits=first.startsWith('storage')?first.slice(7):'';
+        const storageValid=storageDigits.length>0&&Number.isInteger(Number(storageDigits));
+        if(storageValid&&relative.indexOf('/files/photo/')>0){
+          add('https://api.kartaview.org/'+relative);
+        }else if(relative.startsWith('files/photo/')&&photo?.storage){
+          add(kartaStoragePath(photo.storage,relative.slice('files/photo/'.length)));
+        }
+        continue;
+      }
       try{
-        const url=new URL(raw,'https://api.kartaview.org/');
-        const storageHost=url.hostname.match(/^storage(\\d+)\\.openstreetcam\\.org$/i);
-        if(storageHost){
-          const storage='storage'+storageHost[1],pathname=url.pathname.replace(/^\\/+/, '');
-          add('https://api.kartaview.org/'+storage+'/'+pathname);
-          add('https://api.openstreetcam.org/'+storage+'/'+pathname);
-          add('https://'+url.hostname+url.pathname+url.search);
+        const url=new URL(raw);
+        const host=url.hostname.toLowerCase();
+        const parts=host.split('.');
+        const storageLabel=parts[0]||'';
+        const storageDigits=storageLabel.startsWith('storage')?storageLabel.slice(7):'';
+        const isStorageHost=parts.length===3&&parts[1]==='openstreetcam'&&parts[2]==='org'&&storageDigits.length>0&&Number.isInteger(Number(storageDigits));
+        if(isStorageHost){
+          const pathname=trimKartaPath(url.pathname);
+          add('https://api.kartaview.org/'+storageLabel+'/'+pathname);
+          add('https://api.openstreetcam.org/'+storageLabel+'/'+pathname);
+          add('https://'+host+'/'+pathname+url.search);
           continue;
         }
-        if(url.hostname==='api.openstreetcam.org'){
+        if(host==='api.openstreetcam.org'){
           add('https://api.kartaview.org'+url.pathname+url.search);
           add('https://api.openstreetcam.org'+url.pathname+url.search);
           continue;
         }
-        if(url.hostname==='api.kartaview.org'){add('https://api.kartaview.org'+url.pathname+url.search);continue;}
+        if(host==='api.kartaview.org'){
+          add('https://api.kartaview.org'+url.pathname+url.search);
+          continue;
+        }
         if(url.protocol==='https:')add(url.href);
         else if(url.protocol==='http:')add('https://'+url.host+url.pathname+url.search);
-      }catch{
-        const relative=raw.replace(/^\\/+/, '');
-        if(/^storage\\d+\\//i.test(relative))add('https://api.kartaview.org/'+relative);
-        else if(/^files\\/photo\\//i.test(relative)&&photo?.storage)add('https://api.kartaview.org/'+photo.storage+'/'+relative);
-      }
+      }catch(error){console.warn('Ignored an invalid KartaView photo URL:',error);}
     }
-    if(photo?.filePath&&photo?.storage){
-      const relative=String(photo.filePath).replace(/^\\/+/, '').replace(/\\[\\[sizeprefix\\]\\]/g,'wrapped_proc');
-      add('https://api.kartaview.org/'+photo.storage+'/files/photo/'+relative);
-    }
+    if(photo?.filePath&&photo?.storage)add(kartaStoragePath(photo.storage,photo.filePath));
     return candidates;
   }
   function safeKartaViewImageUrl(value,photo=null){return kartaViewImageCandidates(photo||{imageUrl:value})[0]||'';}
