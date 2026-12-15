@@ -3157,7 +3157,7 @@ ${weatherInsightsMarkup('overview')}
       if(token!==state.waterloggingStreetDataRequestToken||state.page!=='Waterlogging & Stagnant Water')return;
       const ways=(payload.elements||[]).filter(item=>item?.type==='way'&&Array.isArray(item.geometry)&&item.geometry.length>=2);
       const roads=ways.filter(item=>item.tags?.highway).map(item=>({id:item.id,tags:item.tags||{},geometry:item.geometry.map(point=>({lat:Number(point.lat),lon:Number(point.lon)}))}));
-      const buildings=ways.filter(item=>item.tags?.building||item.tags?.building:part).map(item=>({id:item.id,tags:item.tags||{},geometry:item.geometry.map(point=>({lat:Number(point.lat),lon:Number(point.lon)}))}));
+      const buildings=ways.filter(item=>item.tags?.building||item.tags?.['building:part']).map(item=>({id:item.id,tags:item.tags||{},geometry:item.geometry.map(point=>({lat:Number(point.lat),lon:Number(point.lon)}))}));
       state.waterloggingStreetData={roads,buildings};state.waterloggingStreetDataLocationKey=key;
       renderer.sceneBuffers=native360UploadMesh(renderer.gl,native360SceneMesh(state.waterloggingStreetData,{lat,lon}));
       renderer.sceneKey=key;
