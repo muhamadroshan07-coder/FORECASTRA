@@ -2971,80 +2971,85 @@ ${weatherInsightsMarkup('overview')}
     }
   }
   function setWaterloggingMapView(viewName){
-    const street=$('waterloggingStreetMap'),panorama=$('waterloggingStreetViewPanel');
+    const street=$('waterloggingStreetMap'),panel=$('waterloggingNative360Panel'),is360=viewName==='360';
     document.querySelectorAll('[data-waterlogging-view]').forEach(button=>button.classList.toggle('active',button.dataset.waterloggingView===viewName));
-    if(viewName==='streetview'){
-      if(street)street.hidden=true;if(panorama)panorama.hidden=false;
+    if(street)street.hidden=is360;
+    if(panel)panel.hidden=!is360;
+    if(is360){
+      if(state.waterloggingNative360?.canvas?.isConnected)native360RequestDraw();
       if(state.waterloggingStreetMap)state.waterloggingStreetMap.invalidateSize();
-      setWaterloggingStreetProvider(state.waterloggingStreetProvider||'google');
+      if(!state.waterloggingStreetData)buildWaterloggingNativeScene(false);
       return;
     }
-    if(panorama)panorama.hidden=true;if(street)street.hidden=false;
     stopWaterloggingFloodAnimation();
     if(state.waterloggingStreetMap){
       const selected=viewName==='satellite'?state.waterloggingSatelliteLayer:state.waterloggingStreetLayer;
-      [state.waterloggingStreetLayer,state.waterloggingSatelliteLayer].filter(Boolean).forEach(layer=>{if(state.waterloggingStreetMap.hasLayer(layer))state.waterloggingStreetMap.removeLayer(layer);});
-      if(selected&&!state.waterloggingStreetMap.hasLayer(selected))selected.addTo(state.waterloggingStreetMap);state.waterloggingStreetMap.invalidateSize();
+      [state.waterloggingStreetLayer,state.waterloggingSatelliteLayer].filter(Boolean).forEach(layer=>{
+        if(state.waterloggingStreetMap.hasLayer(layer))state.waterloggingStreetMap.removeLayer(layer);
+      });
+      if(selected&&!state.waterloggingStreetMap.hasLayer(selected))selected.addTo(state.waterloggingStreetMap);
+      state.waterloggingStreetMap.invalidateSize();
     }
-    waterloggingMapStatus(viewName==='satellite'?'Satellite imagery selected.':'Street map selected. Click a road or place to explore nearby streets.');
+    waterloggingMapStatus(viewName==='satellite'?'Satellite basemap selected.':'Street map selected. Click a point to rebuild the native 360° scene there.');
   }
   async function loadWaterloggingStreetLens(force=false){
     const node=$('waterloggingStreetMap');if(!node)return;
     const lat=Number(state.location.lat),lon=Number(state.location.lon);
     if(!Number.isFinite(lat)||!Number.isFinite(lon)){waterloggingMapStatus('Select a valid location first.',true);return;}
-    if(!window.L){waterloggingMapStatus('The map library could not load. Check your connection and refresh.',true);return;}
+    if(!window.L){
+      waterloggingMapStatus('The area map could not load. The native 360° renderer can still use local panorama images.',true);
+      await buildWaterloggingNativeScene(force);return;
+    }
     if(!state.waterloggingStreetMap){
       const map=L.map(node,{scrollWheelZoom:true,zoomControl:true,preferCanvas:true}).setView([lat,lon],16);
       state.waterloggingStreetMap=map;state.intelMaps=state.intelMaps||[];state.intelMaps.push(map);
       state.waterloggingStreetLayer=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
       state.waterloggingSatelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery &copy; Esri and its data partners'});
-      state.waterloggingKartaViewCoverageLayer=L.tileLayer('https://api.kartaview.org/2.0/sequence/tiles/{x}/{y}/{z}.png',{
-        minZoom:13,maxZoom:19,maxNativeZoom:14,opacity:.82,zIndex:650,
-        attribution:'Street-imagery coverage &copy; <a href="https://kartaview.org" target="_blank" rel="noopener">KartaView</a> contributors'
-      });
-      state.waterloggingCoverageEnabled=true;
-      state.waterloggingKartaViewCoverageLayer.addTo(map);
       L.control.scale({imperial:false,metric:true,position:'bottomleft'}).addTo(map);
       map.on('click',event=>{
         const selectedLat=Number(event.latlng.lat.toFixed(5)),selectedLon=Number(event.latlng.lng.toFixed(5));
-        selectGlobeLocation(selectedLat,selectedLon).then(()=>{
-          if(state.page==='Waterlogging & Stagnant Water')setWaterloggingMapView('streetview');
-        });
+        selectGlobeLocation(selectedLat,selectedLon);
       });
-    }else{state.waterloggingStreetMap.setView([lat,lon],Math.max(15,state.waterloggingStreetMap.getZoom()));}
+    }else{
+      state.waterloggingStreetMap.setView([lat,lon],Math.max(15,state.waterloggingStreetMap.getZoom()));
+    }
     if(state.waterloggingStreetMarker)state.waterloggingStreetMap.removeLayer(state.waterloggingStreetMarker);
-    state.waterloggingStreetMarker=L.circleMarker([lat,lon],{radius:7,color:'#ffffff',weight:2,fillColor:'#22d3ee',fillOpacity:1}).addTo(state.waterloggingStreetMap).bindPopup('Selected area · choose Street View to look around');
-    window.requestAnimationFrame(()=>state.waterloggingStreetMap?.invalidateSize());updateWaterloggingStreetView();
-    waterloggingMapStatus('Showing '+state.location.name+'. Pan, zoom and click the map to explore nearby streets.');
+    state.waterloggingStreetMarker=L.circleMarker([lat,lon],{radius:7,color:'#ffffff',weight:2,fillColor:'#22d3ee',fillOpacity:1})
+      .addTo(state.waterloggingStreetMap).bindPopup('Selected FORECASTRA location · the native 360° scene is reconstructed from mapped geometry.');
+    window.requestAnimationFrame(()=>state.waterloggingStreetMap?.invalidateSize());
+    if(!state.waterloggingStreetData||force||state.waterloggingStreetDataLocationKey!==lat.toFixed(5)+','+lon.toFixed(5)){
+      await buildWaterloggingNativeScene(force);
+    }else{
+      renderWaterloggingStreetMap();native360RequestDraw();
+    }
+    updateWaterloggingNative360Depth();
+    waterloggingMapStatus('Showing '+state.location.name+'. Choose a map point to rebuild its native 360° local scene.');
   }
   function bindWaterloggingStreetLensEvents(){
     document.querySelectorAll('[data-waterlogging-view]').forEach(button=>button.addEventListener('click',()=>setWaterloggingMapView(button.dataset.waterloggingView)));
     document.querySelectorAll('[data-waterlogging-region]').forEach(button=>button.addEventListener('click',()=>setWaterloggingMapRegion(button.dataset.waterloggingRegion)));
-    document.querySelectorAll('[data-waterlogging-provider]').forEach(button=>button.addEventListener('click',()=>setWaterloggingStreetProvider(button.dataset.waterloggingProvider)));
-    $('toggleKartaViewCoverage')?.addEventListener('click',()=>setWaterloggingCoverageEnabled(state.waterloggingCoverageEnabled===false));
     $('refreshWaterloggingStreetMap')?.addEventListener('click',()=>loadWaterloggingStreetLens(true));
     $('refreshWaterloggingObservations')?.addEventListener('click',()=>loadWaterloggingStreetLens(true));
     $('useWaterloggingMyLocation')?.addEventListener('click',()=>{
-      const button=$('useWaterloggingMyLocation');if(!navigator.geolocation){statusToast('This browser does not support location access.',true);return;}
+      const button=$('useWaterloggingMyLocation');
+      if(!navigator.geolocation){statusToast('This browser does not support location access.',true);return;}
       if(button){button.disabled=true;button.textContent='◎ Finding location…';}
-      navigator.geolocation.getCurrentPosition(position=>{if(button){button.disabled=false;button.textContent='◎ Use my location';}selectGlobeLocation(position.coords.latitude,position.coords.longitude,position.coords.accuracy);},error=>{if(button){button.disabled=false;button.textContent='◎ Use my location';}statusToast(error.code===1?'Location permission was not granted. Select a point on the map instead.':'Current location is unavailable. Select a point on the map instead.',true);},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+      navigator.geolocation.getCurrentPosition(position=>{
+        if(button){button.disabled=false;button.textContent='◎ Use my location';}
+        selectGlobeLocation(position.coords.latitude,position.coords.longitude,position.coords.accuracy);
+      },error=>{
+        if(button){button.disabled=false;button.textContent='◎ Use my location';}
+        statusToast(error.code===1?'Location permission was not granted. Select a point on the map instead.':'Current location is unavailable. Select a point on the map instead.',true);
+      },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
     });
     document.querySelectorAll('[data-waterlogging-rain-mode]').forEach(button=>button.addEventListener('click',()=>setWaterloggingRainMode(button.dataset.waterloggingRainMode)));
     $('waterloggingRainDuration')?.addEventListener('change',()=>runWaterloggingRainfallModel());
     $('waterloggingRainIntensity')?.addEventListener('input',()=>runWaterloggingRainfallModel());
     $('waterloggingRunoffSurface')?.addEventListener('change',()=>runWaterloggingRainfallModel());
     $('waterloggingDrainageCapacity')?.addEventListener('change',()=>runWaterloggingRainfallModel());
-    $('refreshKartaViewPhotos')?.addEventListener('click',()=>loadKartaViewPhotos(true));
-    $('waterloggingKartaRadius')?.addEventListener('change',()=>loadKartaViewPhotos(true));
-    $('waterloggingKartaPrev')?.addEventListener('click',()=>selectWaterloggingKartaViewPhoto((state.waterloggingKartaViewIndex||0)-1));
-    $('waterloggingKartaNext')?.addEventListener('click',()=>selectWaterloggingKartaViewPhoto((state.waterloggingKartaViewIndex||0)+1));
-    $('waterloggingKartaViewList')?.addEventListener('click',event=>{
-      const button=event.target.closest('[data-karta-index]');
-      if(button)selectWaterloggingKartaViewPhoto(Number(button.dataset.kartaIndex));
-    });
     runWaterloggingRainfallModel();
-    updateWaterloggingStreetView();
-    setWaterloggingStreetProvider(state.waterloggingStreetProvider||'google');
+    updateWaterloggingNative360Depth();
+    loadWaterloggingStreetLens(false);
   }
   function getManualTrafficObservations() {
     try {
