@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 
 const root = new URL('../FORECASTRA_GitHub_Pages_Ready/', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
@@ -7,6 +8,14 @@ const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const html = read('docs/index.html');
 const app = read('docs/app.js');
 const css = read('docs/styles.css');
+const kartaUtilitiesSource = read('docs/kartaview-utils.js');
+const kartaModule = { exports: {} };
+vm.runInNewContext(kartaUtilitiesSource, {
+  module: kartaModule, exports: kartaModule.exports,
+  URL, URLSearchParams, AbortSignal, Date, Math, Number, String, Array, Object, RegExp,
+  Promise, Error, TypeError, Boolean, encodeURIComponent, decodeURIComponent
+});
+const kartaView = kartaModule.exports;
 const ai = read('supabase/functions/forecastra-ai/index.ts');
 const weatherSources = read('supabase/functions/forecastra-weather-sources/index.ts');
 const visualCrossing = read('supabase/functions/forecastra-visual-crossing/index.ts');
@@ -101,13 +110,85 @@ assert.match(app, /Basic Data Laboratory access: local dataset uploads and simpl
 assert.match(app, /Ensemble Forecasting/, 'Student Plus must retain specialist multi-model forecasting');
 assert.match(app, /Global Intelligence and the interactive 3D Earth globe/, 'Free tier must advertise the new global explorer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'keyless KartaView photo search must be available inside the area explorer');
-assert.ok(app.includes('api.kartaview.org/1.0/list/nearby-photos/'), 'street imagery must use the anonymous nearby-photo endpoint');
-assert.ok(app.includes("method:'POST',mode:'cors',credentials:'omit'"), 'anonymous nearby-photo searches must use a public form POST');
-assert.ok(app.includes('apiCode!==600'), 'KartaView HTTP 200 responses must be checked for API success status');
-assert.ok(app.includes('function isKartaView360(photo)'), 'only KartaView SPHERE projections may be labelled as true 360 panoramas');
-assert.ok(app.includes('projectionYaw'), '360 panorama orientation must use projection yaw metadata');
-assert.ok(app.includes('function waterloggingKartaRadiusMeters()'), 'the area explorer must allow an adjustable street imagery search radius');
-assert.ok(app.includes('function kartaStoragePath'), 'storage-relative imagery paths must be resolved through the current KartaView host');
+assert.match(html, /kartaview-utils\.js/, 'the shared KartaView utility must load before the application');
+assert.match(app, /KartaView\.fetchNearbyPhotos/, 'the viewer must use the tested KartaView request implementation');
+assert.match(app, /waterloggingKartaViewResultKey/, 'completed results must have a cache key separate from in-flight requests');
+assert.match(app, /waterloggingKartaViewSelectionToken/, 'image errors must be bound to the active photo selection');
+assert.match(app, /openPanorama\(candidateIndex\+1\)/, 'panorama failures must retry alternate image hosts');
+assert.match(app, /nearby imagery is displayed and is not verified as cyclone-era/, 'historical fallbacks must not be mislabelled as current imagery');
+assert.match(kartaUtilitiesSource, /api\.kartaview\.org\/1\.0\/list\/nearby-photos\//, 'shared utilities must include the anonymous nearby-photo endpoint');
+
+// Require a confirmed spherical projection and a finite full-field-of-view value.
+assert.equal(kartaView.isFull360({ projection: 'SPHERE', fieldOfView: 360 }), true);
+assert.equal(kartaView.isFull360({ projection: 'SPHERE', fieldOfView: 350 }), true);
+assert.equal(kartaView.isFull360({ projection: 'SPHERE', fieldOfView: 349 }), false);
+assert.equal(kartaView.isFull360({ projection: 'SPHERE', fieldOfView: 0 }), false);
+assert.equal(kartaView.isFull360({ projection: 'SPHERE' }), false);
+assert.equal(kartaView.isFull360({ projection: 'SPHERE', fieldOfView: 'invalid' }), false);
+assert.equal(kartaView.isFull360({ projection: 'CYLINDER', fieldOfView: 360 }), false);
+
+// Arbitrary hosts and local-network targets must never become visitor image requests.
+assert.deepEqual(Array.from(kartaView.imageCandidates({ imageUrl: 'https://attacker.example/tracker.jpg' })), []);
+assert.deepEqual(Array.from(kartaView.imageCandidates({ imageUrl: 'https://api.kartaview.org.attacker.example/image.jpg' })), []);
+assert.deepEqual(Array.from(kartaView.imageCandidates({ imageUrl: 'http://127.0.0.1:8080/private.jpg' })), []);
+assert.equal(kartaView.storagePath('storage3', '[[sizeprefix]]/frame.jpg'), 'https://api.kartaview.org/storage3/files/photo/wrapped_proc/frame.jpg');
+assert.equal(kartaView.storagePath('storage3', '../private.jpg'), '');
+const storageCandidates = Array.from(kartaView.imageCandidates({
+  imageUrl: 'https://storage3.openstreetcam.org/files/photo/wrapped_proc/frame.jpg'
+}));
+assert.ok(storageCandidates.includes('https://api.kartaview.org/storage3/files/photo/wrapped_proc/frame.jpg'));
+assert.ok(storageCandidates.includes('https://api.openstreetcam.org/storage3/files/photo/wrapped_proc/frame.jpg'));
+assert.ok(storageCandidates.every(url => /^(https:\/\/api\.kartaview\.org|https:\/\/api\.openstreetcam\.org|https:\/\/storage\d+\.openstreetcam\.org)\//.test(url)));
+
+// The selected 500 m–5 km radius is preserved and clamped only to the supported range.
+assert.equal(kartaView.clampRadius(500), 500);
+assert.equal(kartaView.clampRadius(1500), 1500);
+assert.equal(kartaView.clampRadius(3000), 3000);
+assert.equal(kartaView.clampRadius(5000), 5000);
+assert.equal(kartaView.clampRadius(100), 500);
+assert.equal(kartaView.clampRadius(7000), 5000);
+assert.equal(kartaView.clampRadius('not-a-number'), 1500);
+
+// Projection yaw is authoritative when it differs from the camera heading.
+assert.equal(kartaView.viewerOptions({ projectionYaw: 137, heading: 292 }).yaw, 137);
+assert.equal(kartaView.viewerOptions({ projectionYaw: null, heading: 292 }).yaw, 292);
+
+// A successful empty result may be cached, but a mismatched or expired result may not.
+assert.equal(kartaView.isCacheFresh('same-key', 'same-key', 1000, 2000), true);
+assert.equal(kartaView.isCacheFresh('other-key', 'same-key', 1000, 2000), false);
+assert.equal(kartaView.isCacheFresh('same-key', 'same-key', 1000, 400000), false);
+
+// Exercise the actual fetch helper using a stub: POST options, checked API status,
+// selected radius, and a successful empty catalogue response must all be observable.
+const apiCalls = [];
+const mockResponse = (payload, status = 200) => ({
+  ok: status >= 200 && status < 300, status, json: async () => payload
+});
+const searchResult = await kartaView.fetchNearbyPhotos({
+  lat: 13.08, lon: 80.27, radiusMeters: 3000, zoomLevel: 18, timeoutMs: 10000,
+  fetchImpl: async (url, options) => {
+    apiCalls.push({ url: String(url), options });
+    return apiCalls.length === 1
+      ? mockResponse({ status: { apiCode: 503, apiMessage: 'v1 unavailable' } })
+      : mockResponse({ status: { apiCode: 600 }, data: [] });
+  }
+});
+assert.equal(apiCalls.length, 2, 'the catalogue must be called after v1 reports an error');
+assert.equal(apiCalls[0].options.method, 'POST', 'nearby-photo API must use POST');
+assert.equal(apiCalls[0].options.mode, 'cors');
+assert.equal(apiCalls[0].options.credentials, 'omit');
+assert.match(apiCalls[0].options.headers['Content-Type'], /application\/x-www-form-urlencoded/i);
+assert.equal(new URLSearchParams(apiCalls[0].options.body).get('radius'), '3000');
+assert.equal(new URL(apiCalls[1].url).searchParams.get('radius'), '3000', 'catalogue fallback must retain the selected radius');
+assert.equal(searchResult.rows.length, 0, 'a successful API response with no records is a valid empty result');
+assert.equal(searchResult.source, 'KartaView public photo API v2');
+
+// A non-600 API status in an HTTP-200 response must fail rather than masquerade as an empty search.
+await assert.rejects(() => kartaView.fetchNearbyPhotos({
+  lat: 13.08, lon: 80.27, radiusMeters: 1500, timeoutMs: 10000,
+  fetchImpl: async () => mockResponse({ status: { apiCode: 401, apiMessage: 'not authorised' } })
+}), /KartaView nearby-photo API v1 API status 401|KartaView photo API v2 API status 401/);
+
 assert.match(app, /api\.kartaview\.org\/2\.0\/photo\//, 'area explorer must use the public KartaView photo catalogue');
 assert.ok(app.includes('api.kartaview.org/2.0/sequence/tiles/{x}/{y}/{z}.png'), 'area explorer must display keyless KartaView imagery coverage tiles');
 assert.ok(app.includes('function setWaterloggingMapRegion(region)'), 'area explorer must provide India and Tamil Nadu map presets');
