@@ -61,8 +61,19 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261215-chennai-3d-archive-v1/, 'dashboard must load the native local panorama viewer');
-assert.match(html, /waterlogging-model\.js\?v=20261215-water-balance-v2/, 'the rainfall model must load before the app');
+const pageScriptTags = html.match(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi) || [];
+const pageScriptTag = (filename) => pageScriptTags.find((tag) => tag.includes(`./${filename}?`)) || '';
+const waterModelScriptTag = pageScriptTag('waterlogging-model.js');
+const appScriptTag = pageScriptTag('app.js');
+assert.ok(waterModelScriptTag, 'index.html must load the standalone rainfall water-balance model');
+assert.ok(appScriptTag, 'index.html must load the FORECASTRA application');
+for (const [label, tag] of [['rainfall model', waterModelScriptTag], ['application', appScriptTag]]) {
+  const source = tag.match(/\\bsrc=[\"']([^\"']+)[\"']/i)?.[1] || '';
+  assert.ok(source, `${label} script must have a source URL`);
+  assert.ok(new URL(source, 'https://forecastra.invalid/').searchParams.get('v')?.trim(), `${label} script must have a non-empty cache version`);
+  assert.match(tag, /\\bdefer\\b/i, `${label} script must be deferred`);
+}
+assert.ok(html.indexOf(waterModelScriptTag) < html.indexOf(appScriptTag), 'the rainfall model must load before the application');
 
 assert.match(app, /id="waterloggingNative360Canvas"/, 'the area explorer must expose its native WebGL panorama canvas');
 assert.match(app, /function native360BuildSphere\(/, 'the viewer must render an equirectangular image on a spherical mesh');
