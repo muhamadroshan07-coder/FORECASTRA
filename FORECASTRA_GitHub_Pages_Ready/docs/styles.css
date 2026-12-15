@@ -2800,3 +2800,23 @@ textarea:focus-visible {
 
 /* Saved personal Home Street View — exact embed is stored in this browser, never in the public source. */
 #waterloggingNative360Canvas[hidden]{display:none!important}
+
+
+/* AI-assisted interpretation of the deterministic local water-balance output. */
+.waterlogging-ai-depth-panel{margin-top:14px;padding:14px;border:1px solid rgba(65,177,202,.3);border-radius:11px;background:linear-gradient(145deg,rgba(8,36,52,.78),rgba(6,20,33,.92))}
+.waterlogging-ai-depth-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.waterlogging-ai-depth-heading h4{margin:4px 0;color:var(--text);font-size:14px}
+.waterlogging-ai-depth-heading p{margin:0;color:var(--muted);font-size:11px;line-height:1.5}
+.waterlogging-ai-depth-heading button{flex:none}
+.waterlogging-ai-depth-summary{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px}
+.waterlogging-ai-depth-summary>div,.waterlogging-ai-depth-scenarios>div{min-width:0;padding:11px;border:1px solid var(--line);border-radius:9px;background:rgba(5,17,29,.62)}
+.waterlogging-ai-depth-summary span,.waterlogging-ai-depth-scenarios span{display:block;color:var(--muted);font-size:9px;font-weight:700;letter-spacing:.07em}
+.waterlogging-ai-depth-summary strong,.waterlogging-ai-depth-scenarios strong{display:block;margin-top:7px;color:var(--text);font:700 17px 'IBM Plex Mono',monospace;overflow-wrap:anywhere}
+.waterlogging-ai-depth-primary{border-color:rgba(45,194,221,.48)!important;background:rgba(15,97,119,.16)!important}
+.waterlogging-ai-depth-primary strong{color:#8ae9f3}
+.waterlogging-ai-depth-summary small{display:block;margin-top:5px;color:var(--muted);font-size:9px;line-height:1.4}
+.waterlogging-ai-depth-scenarios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.waterlogging-ai-result{margin-top:10px;padding:11px 12px;min-height:50px;border-left:2px solid var(--cyan);border-radius:7px;background:rgba(40,158,185,.08);color:var(--text);font-size:11px;line-height:1.65;white-space:pre-wrap}
+.waterlogging-ai-depth-footnote{margin:9px 0 0;color:var(--muted);font-size:9px;line-height:1.55}
+@media(max-width:740px){.waterlogging-ai-depth-summary{grid-template-columns:1fr 1fr}.waterlogging-ai-depth-primary{grid-column:1/-1}}
+@media(max-width:520px){.waterlogging-ai-depth-heading{align-items:flex-start;flex-direction:column}.waterlogging-ai-depth-scenarios{grid-template-columns:1fr}.waterlogging-ai-depth-summary{grid-template-columns:1fr 1fr}.waterlogging-ai-depth-primary{grid-column:1/-1}}
