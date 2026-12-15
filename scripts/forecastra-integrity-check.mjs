@@ -61,7 +61,7 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261215-rainfall-water-balance-streetview-v3/, 'dashboard must load the rainfall model and Street View assets');
+assert.match(html, /20261215-rainfall-google-streetview-fallback-v4/, 'dashboard must load the rainfall model and Street View assets');
 assert.match(html, /waterlogging-model\.js\?v=20261215-water-balance-v1/, 'the rainfall model must load before the app');
 assert.match(html, /20261214-globe-free-tools-inapp-streetview-v2/, 'dashboard must load the current Google Maps Embed configuration version');
 assert.match(app, /data-waterlogging-provider="google"/, 'area explorer must expose Google Street View as an in-app provider');
@@ -111,6 +111,10 @@ assert.match(app, /googleMapsEmbedApiKey/, 'the page must support the Google Map
 assert.match(app, /radius:350,preference:'NEAREST'/, 'Google Street View lookup must search nearby rather than only the exact coordinate');
 assert.match(app, /state\.waterloggingStreetProvider==='google'/, 'Google Street View must be the primary imagery provider');
 assert.match(app, /No KartaView community photos found/, 'empty KartaView results must not be described as a usable panorama');
+assert.match(app, /id="waterloggingGoogleStreetSetup"/, 'Google fallback must explain when embedded Street View is not configured');
+assert.match(app, /await setWaterloggingStreetProvider\('google'\)/, 'empty KartaView results must automatically switch to Google Street View');
+assert.match(css, /\.waterlogging-google-street-setup/, 'the Google Street View configuration state must be styled');
+assert.doesNotMatch(app, /waterloggingGoogleStreetOpenLink|google\.com\/maps\/@/, 'Street View must remain inside FORECASTRA without an external redirect');
 assert.doesNotMatch(app, /KartaView search completed successfully · .*no public photos returned/, 'a successful empty KartaView response must not look like a successful panorama load');
 assert.match(css, /\.waterlogging-rain-model/, 'rainfall model controls and metrics must be styled');
 assert.match(css, /\.waterlogging-google-panorama-stage/, 'Google panorama and calculated water overlay must share a styled stage');
