@@ -983,7 +983,7 @@
       const user=userData?.user||null;
       state.ownerPreviewAuthEmail=user?.email||null;
       if(!user){
-        state.ownerPreviewAccess=false;state.ownerPreviewAuthStatus='signed_out';
+        state.ownerPreviewAccess=false;state.studentPlusAccess=false;state.ownerPreviewAuthStatus='signed_out';
         return false;
       }
       const {data:allowed,error:entitlementError}=await state.supabase.rpc('has_forecastra_owner_preview');
@@ -1079,7 +1079,7 @@
     let detail='',action='';
     if(state.studentPlusAccess){
       detail=state.ownerPreviewAccess?'<strong>Owner preview is active.</strong><p>Student Plus and College Workspace are enabled for this verified Google account.</p>':'<strong>Student Plus access is active.</strong><p>Your verified account has access to the advanced Student Plus modules.</p>';
-      action='<span class="owner-preview-approved">OWNER PREVIEW ACTIVE</span><button class="secondary-btn" type="button" id="ownerPreviewGoogleSignOut">Sign out</button>';
+      action=(state.ownerPreviewAccess?'<span class="owner-preview-approved">OWNER PREVIEW ACTIVE</span>':'<span class="owner-preview-approved">STUDENT PLUS ACTIVE</span>')+'<button class="secondary-btn" type="button" id="ownerPreviewGoogleSignOut">Sign out</button>';
     } else if(state.ownerPreviewAuthLoading){
       detail='<strong>Checking account access…</strong><p>The workspace opens only after Supabase verifies the Google account.</p>';
       action='<span class="workspace-status">CHECKING</span>';
