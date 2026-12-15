@@ -2790,38 +2790,10 @@ textarea:focus-visible {
 #waterloggingNative360Canvas{position:absolute;inset:0;z-index:1;}
 
 
-/* Chennai stereoscopic photo archive */
-.chennai-3d-archive{margin-top:14px;padding:16px;}
-.chennai-3d-archive-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px;}
-.chennai-3d-archive-head h2{margin:4px 0 5px;font-size:17px;color:var(--text);}
-.chennai-3d-archive-head p{margin:0;color:var(--muted);font-size:11px;line-height:1.55;}
-.chennai-3d-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
-.chennai-3d-card{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:rgba(4,15,27,.56);}
-.chennai-3d-image-link{display:flex;align-items:center;justify-content:center;min-height:132px;background:#02070d;overflow:hidden;}
-.chennai-3d-image-link img{display:block;width:100%;max-height:245px;object-fit:contain;}
-.chennai-3d-card-copy{display:flex;flex-direction:column;gap:5px;padding:11px 12px 12px;}
-.chennai-3d-card-copy>strong{font-size:12px;color:var(--text);}
-.chennai-3d-card-copy>span,.chennai-3d-card-copy>small{font-size:10px;color:var(--muted);line-height:1.45;}
-.chennai-3d-credit{margin-top:4px;font-size:9px;color:#8bd9e9;letter-spacing:.02em;}
-.chennai-3d-source{width:max-content;max-width:100%;font-size:10px;color:var(--cyan,#43c6e4);text-decoration:none;}
-.chennai-3d-source:hover{text-decoration:underline;}
-.chennai-3d-archive-note{margin:13px 0 0;padding-top:11px;border-top:1px solid var(--line);font-size:10px;line-height:1.6;color:var(--muted);}
-@media(max-width:680px){.chennai-3d-grid{grid-template-columns:1fr;}.chennai-3d-archive-head{flex-direction:column;}.chennai-3d-image-link{min-height:110px;}}
 
-
-/* Porur and nearby-area public photo references */
-.porur-area-photo-archive{margin-top:14px;padding:16px;}
-.porur-area-photo-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px;}
-.porur-area-photo-head h2{margin:4px 0 5px;font-size:17px;color:var(--text);}
-.porur-area-photo-head p{margin:0;color:var(--muted);font-size:11px;line-height:1.55;}
-.porur-area-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
-.porur-area-photo-card{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:rgba(4,15,27,.56);}
-.porur-area-photo-image{display:flex;align-items:center;justify-content:center;min-height:150px;height:190px;overflow:hidden;background:#02070d;}
-.porur-area-photo-image img{display:block;width:100%;height:100%;object-fit:contain;}
-.porur-area-photo-copy{display:flex;flex-direction:column;gap:5px;padding:11px 12px 12px;}
-.porur-area-photo-copy>strong{font-size:12px;color:var(--text);}
-.porur-area-photo-copy>span,.porur-area-photo-copy>small{font-size:10px;color:var(--muted);line-height:1.45;}
-.porur-area-photo-credit{margin-top:4px;font-size:9px;color:#8bd9e9;letter-spacing:.02em;}
-.porur-area-photo-note{margin:13px 0 0;padding-top:11px;border-top:1px solid var(--line);font-size:10px;line-height:1.6;color:var(--muted);}
-@media(max-width:900px){.porur-area-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
-@media(max-width:680px){.porur-area-photo-grid{grid-template-columns:1fr;}.porur-area-photo-head{flex-direction:column;}.porur-area-photo-image{height:180px;}}
+/* Provider credit shown only when a verified public 360° panorama is loaded */
+.waterlogging-native360-source{margin-top:8px;padding:8px 11px;border:1px solid rgba(91,174,198,.24);border-radius:8px;background:rgba(5,19,30,.65);font-size:10px;line-height:1.55;color:var(--muted);}
+.waterlogging-native360-source a{color:var(--cyan,#43c6e4);text-decoration:none;}
+.waterlogging-native360-source a:hover{text-decoration:underline;}
+.waterlogging-native360-empty-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;}
+@media(max-width:680px){.waterlogging-native360-empty-actions{width:100%;flex-direction:column;}.waterlogging-native360-empty-actions button{width:100%;max-width:280px;}}
