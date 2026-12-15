@@ -2949,7 +2949,6 @@ ${weatherInsightsMarkup('overview')}
     $('waterloggingDrainageCapacity')?.addEventListener('change',()=>runWaterloggingRainfallModel());
     runWaterloggingRainfallModel();
     updateWaterloggingNative360Depth();
-    loadWaterloggingStreetLens(false);
   }
   function getManualTrafficObservations() {
     try {
