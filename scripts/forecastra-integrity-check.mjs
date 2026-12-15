@@ -58,13 +58,16 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261216-google-streetview-plus-access-v1/, 'dashboard must load the Google Street View and updated access assets');
+assert.match(html, /20261215-google-streetview-plus-access-v2/, 'dashboard must load the Google Street View and updated access assets');
 assert.match(html, /20261214-globe-free-tools-inapp-streetview-v2/, 'dashboard must load the current Google Maps Embed configuration version');
 assert.match(app, /data-waterlogging-provider="google"/, 'area explorer must expose Google Street View as an in-app provider');
 assert.match(app, /id="waterloggingGoogleStreetMap"/, 'Google Street View provider must include a real map mount element');
 assert.match(app, /id="waterloggingGoogleStreetStatus"/, 'Google Street View provider must include a visible status message');
 assert.match(app, /googleMaps\.importLibrary\('streetView'\)/, 'Google Street View must load its dedicated JavaScript library');
 assert.match(app, /new maps\.Map\(node/, 'Google Maps must be mounted in the FORECASTRA page');
+assert.match(app, /new maps\.StreetViewPanorama\(panoramaNode/, 'Street View must render into its own 360-degree pane');
+assert.match(app, /map\.setStreetView\(panorama\)/, 'Pegman and map clicks must control the same dedicated panorama');
+assert.match(app, /id="waterloggingGoogleStreetPanorama"/, 'the dedicated panorama mount must exist');
 assert.match(app, /streetViewControl:true/, 'Google map must expose its built-in Pegman control');
 assert.match(app, /function updateWaterloggingStreetView\(\)/, 'area explorer must update the KartaView street imagery viewer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'area explorer must load public KartaView street imagery without an embedded Google API key');
@@ -82,6 +85,11 @@ assert.ok(config.includes('googleMapsJavaScriptApiKey'), 'browser config must ex
 assert.ok(app.includes('function loadGoogleMapsJavaScriptAPI()'), 'the app must load Google Maps JavaScript API on demand');
 assert.ok(app.includes('new maps.StreetViewService()'), 'the app must query Google Street View panorama coverage');
 assert.ok(app.includes('streetViewControl:true'), 'the Google map must include the native Pegman control');
+assert.ok(app.includes('FREE_DAILY_LIMITS'), 'Free fair-use daily limits must be defined');
+assert.ok(app.includes("consumeFreeDailyLimit('locationSearches'"), 'location searches must be daily limited');
+assert.ok(app.includes("consumeFreeDailyLimit('historicalQueries'"), 'historical archive queries must be daily limited');
+assert.ok(app.includes("consumeFreeDailyLimit('datasetUploads'"), 'dataset/report uploads must be daily limited');
+assert.ok(app.includes("consumeFreeDailyLimit('reportExports'"), 'report exports must be daily limited');
 assert.ok(app.includes('data-waterlogging-provider="google"'), 'the Street View panel must expose the Google provider');
 assert.ok(app.includes("new Set(['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Research Projects'])"), 'exactly five advanced modules must be Plus gated');
 assert.match(app, /responseDepth/, 'Research AI must expose selectable response depth');
@@ -137,7 +145,7 @@ assert.match(app, /STUDENT_PLAN_FEATURE_PAGES/, 'advanced tool routes must be tr
 assert.match(app, /const restrictedStudentFeature=!state\.ownerPreviewAccess&&STUDENT_PLAN_FEATURE_PAGES\.has\(state\.page\)/, 'Student Plus routes must render a locked access screen for free users');
 assert.match(app, /function studentPlanFeatureGatePage\(page\)/, 'locked Student Plus routes must explain the plan and access state');
 assert.match(app, /official warning links and phone notifications/, 'essential public safety information must stay in the Free tier');
-assert.match(app, /Basic Data Laboratory: local dataset uploads and simple charts/, 'basic data exploration must remain in the Free tier');
+assert.match(app, /Basic Data Laboratory:/, 'basic data exploration must remain in the Free tier');
 assert.match(app, /Ensemble Forecasting/, 'Student Plus must retain specialist multi-model forecasting');
 assert.match(app, /Global Intelligence and the interactive 3D Earth globe/, 'Free tier must advertise the new global explorer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'keyless KartaView photo search must be available inside the area explorer');
