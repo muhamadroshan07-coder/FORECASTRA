@@ -31,17 +31,20 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
-          grep -q "function chennai3DArchiveMarkup" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "CHK01-Kapaleeshwarar-temple-East-gopuram-1_3D.jpg" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "Phoenix_MarketCity_Chennai_Art_2016_small.jpg" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "CC BY-SA 4.0" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function fetchKartaView360Photos" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "searchFieldOfView:'360'" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function kartaViewIsFullSphere" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function openGoogleMaps360ForSelectedLocation" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "map_action" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          ! grep -q "chennai3DArchiveMarkup" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          ! grep -q "porurAreaPhotoArchiveMarkup" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'id="waterloggingNative360Canvas"' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function native360OpenPanoramaDB" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "indexedDB.open('forecastra-local-360',1)" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function loadStoredNative360Panorama" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           ! grep -q "loadGoogleStreetView" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           ! grep -q "StreetViewPanorama" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          ! grep -q "api.kartaview.org" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "api.kartaview.org/2.0/photo/" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "FREE_DAILY_LIMITS" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "locationSearches:15" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           ! grep -q 'id="accessBanner"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
