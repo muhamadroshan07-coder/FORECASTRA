@@ -9,6 +9,7 @@ const html = read('docs/index.html');
 const app = read('docs/app.js');
 const css = read('docs/styles.css');
 const kartaUtilitiesSource = read('docs/kartaview-utils.js');
+const depthUtilitiesSource = read('docs/water-depth-utils.js');
 const kartaModule = { exports: {} };
 vm.runInNewContext(kartaUtilitiesSource, {
   module: kartaModule, exports: kartaModule.exports,
@@ -16,6 +17,13 @@ vm.runInNewContext(kartaUtilitiesSource, {
   Promise, Error, TypeError, Boolean, encodeURIComponent, decodeURIComponent
 });
 const kartaView = kartaModule.exports;
+const depthModule = { exports: {} };
+vm.runInNewContext(depthUtilitiesSource, {
+  module: depthModule, exports: depthModule.exports,
+  URL, URLSearchParams, Date, Math, Number, String, Array, Object, RegExp,
+  Promise, Error, TypeError, Boolean
+});
+const waterDepth = depthModule.exports;
 const ai = read('supabase/functions/forecastra-ai/index.ts');
 const weatherSources = read('supabase/functions/forecastra-weather-sources/index.ts');
 const visualCrossing = read('supabase/functions/forecastra-visual-crossing/index.ts');
@@ -111,6 +119,31 @@ assert.match(app, /Ensemble Forecasting/, 'Student Plus must retain specialist m
 assert.match(app, /Global Intelligence and the interactive 3D Earth globe/, 'Free tier must advertise the new global explorer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'keyless KartaView photo search must be available inside the area explorer');
 assert.match(html, /kartaview-utils\.js/, 'the shared KartaView utility must load before the application');
+assert.match(html, /water-depth-utils\.js/, 'depth reference utilities must load before the app');
+assert.match(app, /WaterDepth\.depthBand/, 'flood labels must use the tested depth-band helper');
+assert.match(app, /data-water-depth="0\.6"/, 'the viewer must expose a knee-level preset');
+assert.match(app, /data-water-depth="0\.9"/, 'the viewer must expose a thigh-level preset');
+assert.match(app, /no Google Maps API, Google account/, 'the street viewer must explicitly run without Google services');
+assert.doesNotMatch(app, /googleMapsJavaScriptApiKey|Google Maps JavaScript API|Google Street View|maps\.googleapis\.com\/maps\/api\/js/, 'the in-app panorama must not contain a Google Street View API integration');
+assert.doesNotMatch(read('docs/config.js'), /googleMapsJavaScriptApiKey|googleMapsEmbedApiKey/, 'browser configuration must not request Google Maps Street View or Embed keys');
+assert.match(app, /WaterDepth\.fetchNearbyPhotos|KartaView\.fetchNearbyPhotos/, 'the viewer must use the independent community imagery implementation');
+
+// Human-reference bands are illustrative labels; the slider still exposes continuous metric depth.
+assert.equal(waterDepth.depthBand(0.2).label, 'Ankle');
+assert.equal(waterDepth.depthBand(0.4).label, 'Shin');
+assert.equal(waterDepth.depthBand(0.6).label, 'Knee');
+assert.equal(waterDepth.depthBand(0.9).label, 'Thigh');
+assert.equal(waterDepth.depthBand(1.2).label, 'Waist');
+assert.equal(waterDepth.depthBand(1.5).label, 'Chest');
+assert.equal(waterDepth.depthBand(2.0).label, 'Very deep');
+assert.equal(waterDepth.depthBand(0.6).display, '0.6 m · Knee level');
+assert.equal(waterDepth.clampDepth(0), 0.1);
+assert.equal(waterDepth.clampDepth(3), 2.5);
+assert.equal(waterDepth.clampDepth('invalid'), 1.5);
+assert.ok(waterDepth.waterlinePercent(0.6) < waterDepth.waterlinePercent(0.9));
+assert.ok(waterDepth.waterlinePercent(0.9) < waterDepth.waterlinePercent(1.5));
+assert.equal(waterDepth.waterlinePercent(2.5), 55);
+
 assert.match(app, /KartaView\.fetchNearbyPhotos/, 'the viewer must use the tested KartaView request implementation');
 assert.match(app, /waterloggingKartaViewResultKey/, 'completed results must have a cache key separate from in-flight requests');
 assert.match(app, /waterloggingKartaViewSelectionToken/, 'image errors must be bound to the active photo selection');
