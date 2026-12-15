@@ -15,7 +15,5 @@ window.FORECASTRA_CONFIG = {
   // restrict it to the FORECASTRA GitHub Pages referrer and the Map Tiles API only.
   // Photorealistic 3D Tiles requires Google billing and may incur usage charges.
   googlePhotorealistic3DTilesKey: '',
-  // Optional Maps Embed API key, restricted to this site and Maps Embed API.
-  googleMapsEmbedApiKey: '',
   groqModel: 'openai/gpt-oss-120b'
 };
