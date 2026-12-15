@@ -87,6 +87,12 @@ assert.match(app, /waterloggingNative360Fullscreen/, 'the local panorama viewer 
 assert.doesNotMatch(app, /loadGoogleMapsJavaScript|loadGoogleStreetView|StreetViewPanorama|googleMapsJavaScriptApiKey/, 'the 360 photo viewer must not depend on Google Maps or Street View');
 assert.match(css, /\.waterlogging-native360-empty/, 'the empty state must explain that a local photo is needed');
 assert.doesNotMatch(html, /pannellum/, 'the 360 renderer must not load a third-party panorama viewer library');
+assert.match(config, /mapillaryAccessToken:\s*'MLY\|[0-9]+\|[a-f0-9]+'/i, 'a browser-visible Mapillary client token must be configured for MapillaryJS');
+assert.match(app, /function fetchMapillary360Photos\(/, 'the viewer must query Mapillary public street imagery');
+assert.match(app, /image\.is_pano===true\|\|image\.is_pano==='true'/, 'Mapillary results must be filtered to panoramic captures only');
+assert.match(app, /function loadMapillary360Panorama\(/, 'the viewer must render Mapillary panoramas through MapillaryJS');
+assert.match(app, /new library\.Viewer\(\{accessToken:token,container,imageId:null,trackResize:true\}\)/, 'MapillaryJS must receive the client token and selected image ID navigation');
+assert.match(app, /async function loadPublic360Panorama\(/, 'public 360 search must try Mapillary and then fall back to KartaView');
 assert.match(app, /function fetchKartaView360Photos\(/, 'the viewer must search public street imagery for 360-degree captures');
 assert.match(app, /searchFieldOfView:'360'/, 'the public imagery request must ask for 360-degree captures');
 assert.match(app, /function kartaViewIsFullSphere\(/, 'the viewer must verify spherical projection and full 360-degree field of view');
