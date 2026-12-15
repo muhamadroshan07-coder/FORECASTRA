@@ -58,7 +58,7 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261216-google-streetview-plus-access-v1/, 'dashboard must load the Google Street View and updated access assets');
+assert.match(html, /20261216-kartaview-default-lightweight-v2/, 'dashboard must load the Google Street View and updated access assets');
 assert.match(html, /20261214-globe-free-tools-inapp-streetview-v2/, 'dashboard must load the current Google Maps Embed configuration version');
 assert.match(app, /function updateWaterloggingStreetView\(\)/, 'area explorer must update the KartaView street imagery viewer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'area explorer must load public KartaView street imagery without an embedded Google API key');
@@ -77,6 +77,12 @@ assert.ok(app.includes('function loadGoogleMapsJavaScriptAPI()'), 'the app must 
 assert.ok(app.includes('new maps.StreetViewService()'), 'the app must query Google Street View panorama coverage');
 assert.ok(app.includes('streetViewControl:true'), 'the Google map must include the native Pegman control');
 assert.ok(app.includes('data-waterlogging-provider="google"'), 'the Street View panel must expose the Google provider');
+assert.ok(app.includes('data-waterlogging-provider="kartaview"'), 'the Street View panel must expose the keyless KartaView provider');
+assert.ok(app.includes("waterloggingStreetProvider:'kartaview'"), 'keyless KartaView must be the default Street View provider when no Google API key is configured');
+assert.ok(app.includes("waterloggingStreetProvider=provider==='google'?'google':'kartaview'"), 'only an explicit provider selection may switch away from KartaView');
+assert.ok(app.includes("waterloggingStreetProvider||'kartaview'"), 'opening the Street View panel must default to KartaView');
+assert.ok(app.includes('waterloggingFloodSimulationEnabled:false'), 'the animated water layer must be opt-in to avoid continuous rendering load');
+assert.ok(app.includes('Flood recreation: OFF'), 'the flood animation control must start in the off state');
 assert.ok(app.includes("new Set(['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Research Projects'])"), 'exactly five advanced modules must be Plus gated');
 assert.match(app, /responseDepth/, 'Research AI must expose selectable response depth');
 assert.match(app, /waterloggingAIDepthAssessment/, 'the flood viewer must provide an AI evidence-first depth assessment action');
