@@ -50,7 +50,7 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261214-historical-flood-reconstruction-v1/, 'dashboard must load the latest India/Tamil Nadu KartaView coverage assets');
+assert.match(html, /20261215-kartaview-360-fix-v2/, 'dashboard must load the corrected anonymous KartaView 360 viewer assets');
 assert.match(html, /20261214-globe-free-tools-inapp-streetview-v2/, 'dashboard must load the current Google Maps Embed configuration version');
 assert.match(app, /function updateWaterloggingStreetView\(\)/, 'area explorer must update the keyless KartaView street imagery viewer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'area explorer must load public KartaView street imagery without an embedded Google API key');
@@ -101,6 +101,13 @@ assert.match(app, /Basic Data Laboratory access: local dataset uploads and simpl
 assert.match(app, /Ensemble Forecasting/, 'Student Plus must retain specialist multi-model forecasting');
 assert.match(app, /Global Intelligence and the interactive 3D Earth globe/, 'Free tier must advertise the new global explorer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'keyless KartaView photo search must be available inside the area explorer');
+assert.match(app, /api\\.kartaview\\.org\\/1\\.0\\/list\\/nearby-photos\\//, 'street imagery must use the anonymous nearby-photo endpoint');
+assert.match(app, /method:'POST',mode:'cors',credentials:'omit'/, 'anonymous nearby-photo searches must use a public form POST');
+assert.match(app, /apiCode!==600/, 'KartaView HTTP 200 responses must be checked for API success status');
+assert.match(app, /function isKartaView360\\(photo\\)/, 'only KartaView SPHERE projections may be labelled as true 360 panoramas');
+assert.match(app, /projectionYaw/, '360 panorama orientation must use projection yaw metadata');
+assert.match(app, /function waterloggingKartaRadiusMeters\\(\)/, 'the area explorer must allow an adjustable street imagery search radius');
+assert.match(app, /api\\.kartaview\\.org\\/storage/, 'storage-relative imagery paths must be resolved through the current KartaView host');
 assert.match(app, /api\.kartaview\.org\/2\.0\/photo\//, 'area explorer must use the public KartaView photo catalogue');
 assert.ok(app.includes('api.kartaview.org/2.0/sequence/tiles/{x}/{y}/{z}.png'), 'area explorer must display keyless KartaView imagery coverage tiles');
 assert.ok(app.includes('function setWaterloggingMapRegion(region)'), 'area explorer must provide India and Tamil Nadu map presets');
