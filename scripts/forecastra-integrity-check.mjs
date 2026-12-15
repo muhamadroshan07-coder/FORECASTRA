@@ -78,7 +78,8 @@ assert.ok(app.includes('new StreetViewService()'), 'the app must query Google St
 assert.ok(app.includes('new StreetViewPanorama'), 'the app must render Google Street View in its own panorama container');
 assert.ok(app.includes('id="waterloggingGoogleStreetMap"'), 'the Google map container must exist in the in-app viewer');
 assert.ok(app.includes('id="waterloggingGoogleStreetPanorama"'), 'the separate 360-degree panorama container must exist');
-assert.ok(app.includes('streetViewControl:false'), 'the map must keep Street View in the dedicated adjacent panorama pane');
+assert.ok(app.includes('streetViewControl:true'), 'the map must expose Pegman control for the adjacent panorama pane');
+assert.ok(app.includes('map.setStreetView(panorama)'), 'Pegman must control the same dedicated panorama pane as map clicks');
 assert.ok(app.includes('data-waterlogging-provider="google"'), 'the Street View panel must expose the Google provider');
 assert.ok(app.includes('FREE_DAILY_LIMITS'), 'the Free plan must define visible daily fair-use quotas');
 assert.ok(app.includes("consumeFreeDailyLimit('locationSearches'"), 'Free location searches must be quota-limited');
