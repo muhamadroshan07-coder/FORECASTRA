@@ -2959,10 +2959,11 @@ ${weatherInsightsMarkup('overview')}
       const library=await maps.importLibrary('streetView');
       const StreetViewService=library.StreetViewService||maps.StreetViewService;
       const StreetViewPanorama=library.StreetViewPanorama||maps.StreetViewPanorama;
+      const StreetViewSource=library.StreetViewSource||maps.StreetViewSource;
       if(!StreetViewService||!StreetViewPanorama)throw new Error('Google Street View library is unavailable.');
       const service=state.waterloggingGoogleStreetViewService||(state.waterloggingGoogleStreetViewService=new StreetViewService());
       const request={location:{lat,lng},radius:100,preference:maps.StreetViewPreference?.NEAREST};
-      if(maps.StreetViewSource?.OUTDOOR)request.sources=[maps.StreetViewSource.OUTDOOR];
+      if(StreetViewSource?.OUTDOOR)request.sources=[StreetViewSource.OUTDOOR];
       const response=await service.getPanorama(request);
       if(token!==state.googleStreetViewRequestToken||state.page!=='Waterlogging & Stagnant Water')return;
       const data=response?.data,location=data?.location;
@@ -2995,7 +2996,8 @@ ${weatherInsightsMarkup('overview')}
     }catch(error){
       if(token!==state.googleStreetViewRequestToken)return;
       state.waterloggingGoogleStreetPanorama?.setVisible?.(false);
-      const noCoverage=error?.message==='NO_GOOGLE_STREET_VIEW_COVERAGE';
+      const errorText=String(error?.message||error||'');
+      const noCoverage=errorText==='NO_GOOGLE_STREET_VIEW_COVERAGE'||error?.code==='ZERO_RESULTS'||/ZERO_RESULTS|no panorama|street view data not found|no street view data/i.test(errorText);
       const message=noCoverage
         ?'Google has no outdoor Street View photo within 100 metres of this point. Move the pin to a nearby road or choose another location.'
         :(error?.message||'Google Street View could not be loaded.');
