@@ -93,6 +93,8 @@ assert.match(app, /function kartaViewIsFullSphere\(/, 'the viewer must verify sp
 assert.match(app, /\['SPHERE','SPHERICAL','EQUIRECTANGULAR'\]/, 'only spherical or equirectangular imagery may be opened');
 assert.match(app, /api\.kartaview\.org\/2\.0\/photo\//, 'the viewer must use the documented public KartaView imagery API');
 assert.match(app, /function openGoogleMaps360ForSelectedLocation\(/, 'the viewer must provide a no-key Google Maps Street View fallback');
+assert.match(app, /function openPorur360Panorama\(/, 'the supplied Porur full 360° panorama must be available in the area viewer');
+assert.match(app, /FORECASTRA_PORUR_360_POINT=\{lat:13\.03852276631962,lon:80\.15020902198489\}/, 'the Porur panorama must be tied to its verified capture coordinates');
 assert.match(app, /FORECASTRA_HOME_STREETVIEW_KEY = 'forecastra-home-streetview-v1'/, 'the home panorama must be stored in browser-local storage');
 assert.match(app, /function forecastraParseHomeStreetViewEmbed\(/, 'the app must validate and parse a supplied Google Maps 360° embed');
 assert.ok(app.includes('pb.match(/!1d(-?\\d+(?:\\.\\d+)?)!2d(-?\\d+(?:\\.\\d+)?)/)'), 'the Home importer must correctly parse Google Maps panorama coordinates');
