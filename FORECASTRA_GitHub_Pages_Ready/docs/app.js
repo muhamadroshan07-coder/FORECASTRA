@@ -14,12 +14,17 @@
     notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingCycloneEvent:'michaung', waterloggingFloodDepth:1.5, waterloggingFloodSimulationEnabled:true, waterloggingFloodAnimationFrame:null, waterloggingKartaViewUsingFallback:false, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
-    listening: false, talkMode: false, aiBusy: false, dailyUsage: null, responseDepth: 'standard', responseDepth: 'standard',
+    listening: false, talkMode: false, aiBusy: false, dailyUsage: null, responseDepth: 'standard', dailyUsageRequestId: 0,
     supabase: null, authSession: null, authSubscription: null, ownerPreviewAccess:false, ownerPreviewAuthLoading:true, ownerPreviewAuthEmail:null, ownerPreviewAuthStatus:'checking', ownerPreviewAuthError:null, appStarted: false, globalFeedsLoading: false, globalFeedsFetchedAt: null, airQuality: null, airQualityFetchedAt: null, airQualityError: null, airQualityLocationKey: null, airQualityLoading: false, supabaseConversationId: null, researchOwnerToken: null, researchHistoryLoading: false, scienceReadiness: null, scienceReadinessLoading: false, scienceReadinessError: null, alertMetrics: { available:false, complete:false, red:0, orange:0, total:0, pastRain:null, nextRain:null, maxWind:null, antecedent72Rain:null, forecast24MaxRain:null, peakForecastHourly:null, soilMoistureTop:null, soilMoistureSub:null, floodScreeningScore:null, floodScreeningClass:'UNAVAILABLE', rainfall24Score:null, hourlyBurstScore:null },
     settings: { units: 'metric', voice: true, autoSpeak: true, speechVoice: 'auto-female-en-IN', forecastDays: 7, language: 'en' }
   };
   const I18N = {
     ta: {
+      'Sign in with Google':'Google மூலம் உள்நுழைக','Sign out':'வெளியேறு','FREE ACCESS':'இலவச அணுகல்','OWNER ACCESS':'உரிமையாளர் அணுகல்','Student Plus · Limited Preview':'Student Plus · வரையறுக்கப்பட்ட முன்னோட்டம்','ANSWER DEPTH':'பதில் விளக்கத்தின் ஆழம்','Quick':'விரைவு','Standard':'நிலையான','Deep analysis':'ஆழமான பகுப்பாய்வு','AI depth assessment':'AI ஆழ மதிப்பீடு',
+      'Owner access active · Research AI and advanced graphs are unlimited.':'உரிமையாளர் அணுகல் செயல்பாட்டில் உள்ளது · Research AI மற்றும் மேம்பட்ட வரைபடங்களுக்கு தினசரி வரம்பில்லை.',
+      'Free access · 10 Research AI questions/day · 3 advanced graphs/day · resets at midnight IST.':'இலவச அணுகல் · நாளுக்கு 10 Research AI கேள்விகள் · 3 மேம்பட்ட வரைபடங்கள் · இந்திய நேரப்படி நள்ளிரவில் மீட்டமைக்கப்படும்.',
+      'Signed in with Google · click to sign out':'Google மூலம் உள்நுழைந்துள்ளீர்கள் · வெளியேற கிளிக் செய்யவும்',
+      'Sign in with Google to link daily Research AI usage to your account':'தினசரி Research AI பயன்பாட்டை உங்கள் கணக்குடன் இணைக்க Google மூலம் உள்நுழைக',
       'OPERATIONS':'செயல்பாடுகள்','OBSERVATION':'கண்காணிப்பு','ANALYSIS':'பகுப்பாய்வு','RESEARCH':'ஆராய்ச்சி','ADVANCED MONITORING':'மேம்பட்ட கண்காணிப்பு','HAZARD RESEARCH':'பேரிடர் ஆராய்ச்சி','SPATIAL RESEARCH':'இடவியல் ஆராய்ச்சி','MOBILITY & RESPONSE':'போக்குவரத்து மற்றும் பதிலளிப்பு','SYSTEM':'அமைப்பு',
       'Overview':'மேலோட்டம்','Global Intelligence':'உலகளாவிய நுண்ணறிவு','3D Earth':'3D பூமி','Forecast':'முன்னறிவிப்பு','Weather':'வானிலை','Rainfall':'மழைப்பொழிவு','Flood Intelligence':'வெள்ள நுண்ணறிவு','Ocean & Tsunami':'கடல் மற்றும் சுனாமி','Thermal Satellite':'வெப்ப செயற்கைக்கோள்','Cyclone Tracking':'புயல் கண்காணிப்பு','Climate Analytics':'காலநிலை பகுப்பாய்வு','Disaster Monitoring':'பேரிடர் கண்காணிப்பு','Historical Explorer':'வரலாற்று தரவு ஆய்வு','Research AI':'ஆராய்ச்சி AI','Data Laboratory':'தரவு ஆய்வகம்','Reports':'அறிக்கைகள்','Research Projects':'ஆய்வுத் திட்டங்கள்','College Workspace':'கல்லூரி பணியிடம்','Event Intelligence':'நிகழ்வு நுண்ணறிவு','Weather Radar':'வானிலை ரேடார்','Ensemble Forecasting':'பல மாதிரி முன்னறிவிப்பு','Weather Station Network':'வானிலை நிலைய வலைப்பின்னல்','Flood Inundation Mapping':'வெள்ளப் பரவல் வரைபடம்','Waterlogging & Stagnant Water':'நீர்த்தேக்கம் மற்றும் தேங்கிய நீர்','Landslide Susceptibility Screening':'நிலச்சரிவு சாத்தியக்கூறு ஆய்வு','River Intelligence':'நதி நுண்ணறிவு','Multi-Hazard Interaction':'பல பேரிடர் தொடர்புகள்','Forecast Validation Centre':'முன்னறிவிப்பு சரிபார்ப்பு மையம்','Infrastructure Intelligence':'உள்கட்டமைப்பு நுண்ணறிவு','Environmental Digital Twin':'சுற்றுச்சூழல் டிஜிட்டல் இரட்டை','What-If Scenario Lab':'என்ன ஆகும்? சூழ்நிலை ஆய்வகம்','Interactive Timeline':'ஊடாடும் காலவரிசை','Scientific Reports':'அறிவியல் அறிக்கைகள்','Traffic Impact':'போக்குவரத்து பாதிப்பு','Notification':'அறிவிப்புகள்','API Management':'API மேலாண்மை','Settings':'அமைப்புகள்','Show Student Plus':'Student Plus கருவிகளைக் காட்டு','Hide Student Plus':'Student Plus கருவிகளை மறை','Collapse':'சுருக்கு','MADE BY QUANTUM MINDS':'குவாண்டம் மைண்ட்ஸ் உருவாக்கியது',
       'Ask Research AI':'ஆராய்ச்சி AI-யிடம் கேள்','Search location…':'இடத்தைத் தேடு…','Choose language':'மொழியைத் தேர்ந்தெடு','LANGUAGE':'மொழி','Weather overview':'வானிலை மேலோட்டம்','Atmospheric conditions and the seven-day outlook for your selected location.':'தேர்ந்தெடுத்த இடத்தின் வளிமண்டல நிலைகளும் அடுத்த ஏழு நாட்களுக்கான முன்னறிவிப்பும்.',
@@ -32,6 +37,11 @@
       'VARIABLE RELATIONSHIPS':'மாறிகளுக்கிடையிலான தொடர்புகள்','Correlation (r)':'தொடர்பு (r)','Show original sample rows (first 8)':'முதல் 8 அசல் பதிவுகளைக் காட்டு','Chennai Airport: daily weather patterns':'சென்னை விமான நிலையம்: தினசரி வானிலை மாறுபாடுகள்','SEVEN-DAY RAINFALL':'ஏழு நாள் மழைப்பொழிவு','Rainfall by forecast day':'முன்னறிவிப்பு நாள்வாரியான மழை','PRELIMINARY · REVIEW QC':'ஆரம்பநிலை · தரச் சரிபார்ப்பைப் பாருங்கள்','English':'English','Tamil':'தமிழ்','Hindi':'हिन्दी','No valid source values are available for this chart. Missing data is not zero.':'இந்த விளக்கப்படத்திற்கு சரியான மூல மதிப்புகள் இல்லை. விடுபட்ட தரவு பூஜ்யம் அல்ல.'
     },
     hi: {
+      'Sign in with Google':'Google से साइन इन करें','Sign out':'साइन आउट','FREE ACCESS':'मुफ़्त उपयोग','OWNER ACCESS':'मालिक का उपयोग','Student Plus · Limited Preview':'Student Plus · सीमित पूर्वावलोकन','ANSWER DEPTH':'उत्तर का विवरण','Quick':'संक्षिप्त','Standard':'सामान्य','Deep analysis':'गहन विश्लेषण','AI depth assessment':'AI गहराई आकलन',
+      'Owner access active · Research AI and advanced graphs are unlimited.':'मालिक का उपयोग सक्रिय है · Research AI और उन्नत ग्राफ़ पर दैनिक सीमा नहीं है।',
+      'Free access · 10 Research AI questions/day · 3 advanced graphs/day · resets at midnight IST.':'मुफ़्त उपयोग · प्रतिदिन 10 Research AI प्रश्न · 3 उन्नत ग्राफ़ · IST आधी रात को रीसेट।',
+      'Signed in with Google · click to sign out':'Google से साइन इन हैं · साइन आउट करने के लिए क्लिक करें',
+      'Sign in with Google to link daily Research AI usage to your account':'दैनिक Research AI उपयोग को अपने खाते से जोड़ने के लिए Google से साइन इन करें',
       'OPERATIONS':'संचालन','OBSERVATION':'अवलोकन','ANALYSIS':'विश्लेषण','RESEARCH':'अनुसंधान','ADVANCED MONITORING':'उन्नत निगरानी','HAZARD RESEARCH':'आपदा अनुसंधान','SPATIAL RESEARCH':'स्थानिक अनुसंधान','MOBILITY & RESPONSE':'गतिशीलता और प्रतिक्रिया','SYSTEM':'प्रणाली',
       'Overview':'अवलोकन','Global Intelligence':'वैश्विक जानकारी','3D Earth':'3D पृथ्वी','Forecast':'पूर्वानुमान','Weather':'मौसम','Rainfall':'वर्षा','Flood Intelligence':'बाढ़ जानकारी','Ocean & Tsunami':'समुद्र और सुनामी','Thermal Satellite':'तापीय उपग्रह','Cyclone Tracking':'चक्रवात निगरानी','Climate Analytics':'जलवायु विश्लेषण','Disaster Monitoring':'आपदा निगरानी','Historical Explorer':'ऐतिहासिक खोज','Research AI':'अनुसंधान AI','Data Laboratory':'डेटा प्रयोगशाला','Reports':'रिपोर्ट','Research Projects':'शोध प्रोजेक्ट','College Workspace':'कॉलेज वर्कस्पेस','Event Intelligence':'घटना जानकारी','Weather Radar':'मौसम रडार','Ensemble Forecasting':'बहु-मॉडल पूर्वानुमान','Weather Station Network':'मौसम केंद्र नेटवर्क','Flood Inundation Mapping':'बाढ़ विस्तार मानचित्र','Waterlogging & Stagnant Water':'जलभराव और जमा पानी','Landslide Susceptibility Screening':'भूस्खलन संवेदनशीलता जाँच','River Intelligence':'नदी जानकारी','Multi-Hazard Interaction':'बहु-आपदा संबंध','Forecast Validation Centre':'पूर्वानुमान सत्यापन केंद्र','Infrastructure Intelligence':'बुनियादी ढाँचा जानकारी','Environmental Digital Twin':'पर्यावरण डिजिटल ट्विन','What-If Scenario Lab':'क्या हो अगर? प्रयोगशाला','Interactive Timeline':'इंटरैक्टिव समयरेखा','Scientific Reports':'वैज्ञानिक रिपोर्ट','Traffic Impact':'यातायात प्रभाव','Notification':'सूचनाएँ','API Management':'API प्रबंधन','Settings':'सेटिंग्स','Show Student Plus':'Student Plus टूल दिखाएँ','Hide Student Plus':'Student Plus टूल छिपाएँ','Collapse':'समेटें','MADE BY QUANTUM MINDS':'क्वांटम माइंड्स द्वारा निर्मित',
       'Ask Research AI':'Research AI से पूछें','Search location…':'स्थान खोजें…','Choose language':'भाषा चुनें','LANGUAGE':'भाषा','Weather overview':'मौसम का अवलोकन','Atmospheric conditions and the seven-day outlook for your selected location.':'चुने गए स्थान की वायुमंडलीय स्थिति और अगले सात दिनों का पूर्वानुमान।',
@@ -487,6 +497,7 @@
     localStorage.setItem('forecastraSettings', JSON.stringify(state.settings));
     window.speechSynthesis?.cancel();
     applyInterfaceLanguage();
+    updateAccountAccessButton();updateAccessBanner();
     renderPage();
     updateAIUsagePanel();
     statusToast('Language updated.');
@@ -576,17 +587,25 @@
     $('aiUsageReset').textContent=lang==='ta'?'இன்னும் '+hours+' மணி '+minutes+' நிமிடங்களில் · '+resetTime+' IST':lang==='hi'?'रीसेट में '+hours+' घंटे '+minutes+' मिनट · '+resetTime+' IST':'Resets in '+hours+'h '+minutes+'m · '+resetTime+' IST';
   }
   async function refreshDailyUsage() {
+    const requestAccessToken=state.authSession?.access_token||null;
+    const requestId=state.dailyUsageRequestId+1;
     try {
       await getJSON('/api/ai-usage',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
     } catch(error) {
       console.warn('Daily usage status unavailable:',error?.message||error);
-      state.dailyUsage=null;
-      updateAIUsagePanel();
+      if(requestAccessToken===(state.authSession?.access_token||null)&&requestId===state.dailyUsageRequestId){
+        state.dailyUsage=null;
+        updateAIUsagePanel();
+      }
     }
   }
   async function getJSON(url, options = {}) {
     if (url === '/api/ai' || url === '/api/ai-usage') {
       if (!state.supabase) throw new Error('Supabase is not configured. Check docs/config.js.');
+      const requestAccessToken=state.authSession?.access_token||null;
+      const usageRequestId=url==='/api/ai-usage'?++state.dailyUsageRequestId:null;
+      const requestStillCurrent=()=>requestAccessToken===(state.authSession?.access_token||null)&&
+        (usageRequestId===null||usageRequestId===state.dailyUsageRequestId);
       const body = options.body ? JSON.parse(options.body) : {};
       if(url === '/api/ai-usage') body.action='usage';
       else body.language = currentLanguage();
@@ -597,7 +616,7 @@
           const response = error.context;
           if (response && typeof response.clone === 'function') payload = await response.clone().json();
         } catch (_) {}
-        if(payload?.usage){state.dailyUsage=payload.usage;updateAIUsagePanel();}
+        if(payload?.usage&&requestStillCurrent()){state.dailyUsage=payload.usage;updateAIUsagePanel();}
         if(payload?.code==='DAILY_LIMIT_REACHED'){
           const limitError=new Error(dailyLimitMessage(payload.reason));
           limitError.code=payload.code;
@@ -606,7 +625,7 @@
         }
         throw new Error(payload?.error || error.message || 'FORECASTRA AI request failed.');
       }
-      if (data?.usage) {
+      if (data?.usage&&requestStillCurrent()) {
         state.dailyUsage=data.usage;
         updateAIUsagePanel();
       }
@@ -814,14 +833,14 @@
     const button=$('accountAccessButton');if(!button)return;
     const sessionUser=state.authSession?.user||null;
     const signedIn=Boolean(sessionUser?.id||state.ownerPreviewAuthEmail);
-    button.textContent=signedIn?'Sign out':'Sign in with Google';
-    button.title=signedIn?'Signed in as '+(state.ownerPreviewAuthEmail||sessionUser?.email||'Google account')+' · click to sign out':'Sign in with Google to link daily Research AI usage to your account';
+    button.textContent=translateValue(signedIn?'Sign out':'Sign in with Google');
+    button.title=signedIn?translateValue('Signed in with Google · click to sign out'):translateValue('Sign in with Google to link daily Research AI usage to your account');
     button.classList.toggle('is-signed-in',signedIn);
   }
   function updateAccessBanner() {
     const message=$('accessBannerMessage'),badge=$('accessBannerBadge');if(!message)return;
-    if(state.ownerPreviewAccess){message.textContent='Owner access active · Research AI and advanced graphs are unlimited.';if(badge)badge.textContent='OWNER ACCESS';}
-    else{message.textContent='Free access · 10 Research AI questions/day · 3 advanced graphs/day · resets at midnight IST.';if(badge)badge.textContent='FREE ACCESS';}
+    if(state.ownerPreviewAccess){message.textContent=translateValue('Owner access active · Research AI and advanced graphs are unlimited.');if(badge)badge.textContent=translateValue('OWNER ACCESS');}
+    else{message.textContent=translateValue('Free access · 10 Research AI questions/day · 3 advanced graphs/day · resets at midnight IST.');if(badge)badge.textContent=translateValue('FREE ACCESS');}
   }
   async function refreshWorkspacePreviewEntitlement() {
     if(!state.supabase){
@@ -1027,6 +1046,8 @@
   }
   async function loadSupabaseResearchHistory() {
     if(!state.supabase||!state.researchOwnerToken||state.researchHistoryLoading)return;
+    const ownerTokenAtStart=state.researchOwnerToken;
+    const chatLengthAtStart=state.chat.length;
     state.researchHistoryLoading=true;
     try {
       const {data:recent,error:sessionError}=await state.supabase.from('research_chat_sessions')
@@ -1040,8 +1061,11 @@
         .eq('owner_token',state.researchOwnerToken)
         .order('created_at',{ascending:true}).limit(100);
       if(error)throw error;
+      if(ownerTokenAtStart!==state.researchOwnerToken)return;
       if(Array.isArray(data)&&data.length){
-        state.chat=data.map(item=>({role:item.role,content:item.content,createdAt:item.created_at}));
+        const fetchedMessages=data.map(item=>({role:item.role,content:item.content,createdAt:item.created_at}));
+        const newerLocalMessages=state.chat.slice(chatLengthAtStart);
+        state.chat=[...fetchedMessages,...newerLocalMessages];
         localStorage.setItem('forecastraResearchChat',JSON.stringify(state.chat.slice(-60)));
         if(state.page==='Research AI')renderChatHistory();
       }
@@ -2751,7 +2775,7 @@ ${weatherInsightsMarkup('overview')}
       updateWaterloggingCycloneEvidence();updateWaterloggingFloodSimulation();loadKartaViewPhotos(true);
     });
     $('waterloggingFloodDepth')?.addEventListener('input',event=>{state.waterloggingFloodDepth=Number(event.target.value);updateWaterloggingFloodDepthControl();updateWaterloggingFloodSimulation();});
-    $('waterloggingAIDepthAssessment')?.addEventListener('click',()=>{
+    $('waterloggingAIDepthAssessment')?.addEventListener('click',async()=>{
       const event=waterloggingSelectedCycloneEvent();
       const eventLabel=event?.label||'the selected historical period';
       const sourceNames=event?.sources?.map(source=>source.label).join('; ')||'available historical records';
@@ -2759,6 +2783,10 @@ ${weatherInsightsMarkup('overview')}
       state.responseDepth='deep';
       navigate('Research AI');
       if($('aiResponseDepth'))$('aiResponseDepth').value='deep';
+      const historyWaitStarted=Date.now();
+      while(state.researchHistoryLoading&&Date.now()-historyWaitStarted<5000){
+        await new Promise(resolve=>setTimeout(resolve,50));
+      }
       sendAIMessage(question);
     });
     $('toggleWaterloggingFloodSimulation')?.addEventListener('click',()=>{
@@ -9406,7 +9434,7 @@ ${weatherReportHtml(d)}
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
     const simpleNavigationSetting=localStorage.getItem('forecastraSimpleNavigationV2');
     applySimpleNavigation(simpleNavigationSetting===null || simpleNavigationSetting!=='false');
-    bindNavigationAndHeader();applyInterfaceLanguage();clockTick();setInterval(clockTick,1000);setInterval(updateAIUsagePanel,60*1000);updateAccountAccessButton();updateAccessBanner();updateTopLocation();
+    bindNavigationAndHeader();applyInterfaceLanguage();clockTick();setInterval(clockTick,1000);setInterval(refreshDailyUsage,60*1000);updateAccountAccessButton();updateAccessBanner();updateTopLocation();
     if($('topTitle'))$('topTitle').textContent=state.page;
     if($('pageView')&&!$('pageView').children.length)$('pageView').innerHTML='<div class="content-card" style="margin:24px 0;text-align:center;padding:48px 20px"><div class="metric-foot" style="letter-spacing:.14em">LOADING</div><h2 style="margin:10px 0 6px">Fetching live weather for '+escapeHTML(state.location?.name||'your location')+'…</h2><p class="metric-foot">This usually takes a few seconds.</p></div>';
     restoreCycloneCache();restoreHazardCache();
