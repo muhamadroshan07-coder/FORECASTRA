@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import {
   buildOwnerUsage,
   getResponseDepthPolicy,
@@ -13,6 +14,7 @@ const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const html = read('docs/index.html');
 const app = read('docs/app.js');
 const css = read('docs/styles.css');
+const waterModelSource = read('docs/waterlogging-model.js');
 const config = read('docs/config.js');
 const ai = read('supabase/functions/forecastra-ai/index.ts');
 const weatherSources = read('supabase/functions/forecastra-weather-sources/index.ts');
@@ -59,7 +61,8 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261215-google-streetview-plus-access-v2/, 'dashboard must load the Google Street View and updated access assets');
+assert.match(html, /20261215-rainfall-water-balance-streetview-v3/, 'dashboard must load the rainfall model and Street View assets');
+assert.match(html, /waterlogging-model\.js\?v=20261215-water-balance-v1/, 'the rainfall model must load before the app');
 assert.match(html, /20261214-globe-free-tools-inapp-streetview-v2/, 'dashboard must load the current Google Maps Embed configuration version');
 assert.match(app, /data-waterlogging-provider="google"/, 'area explorer must expose Google Street View as an in-app provider');
 assert.match(app, /id="waterloggingGoogleStreetMap"/, 'Google Street View provider must include a real map mount element');
@@ -75,7 +78,7 @@ assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'area exp
 assert.match(app, /WATERLOGGING_CYCLONE_EVENTS/, 'area explorer must include source-backed historical cyclone map profiles');
 assert.match(app, /dateFrom/, 'historical KartaView searches must request the selected event date window');
 assert.match(app, /function updateWaterloggingFloodSimulation\(\)/, '360-degree viewer must provide the adjustable reconstructed flood-water layer');
-assert.match(app, /SIMULATED FLOOD SCENE/, 'the reconstructed water layer must be labelled as simulated');
+assert.match(app, /WATER BALANCE VISUAL/, 'the rainfall overlay must be labelled as a water-balance visual');
 assert.match(css, /\.waterlogging-flood-refraction/, 'the 360-degree flood-water overlay must be styled');
 assert.match(css, /\.waterlogging-google-street-map/, 'the Google Street View map must have a visible container');
 assert.match(css, /\.waterlogging-street-provider-tabs/, 'street imagery provider buttons must be styled');
@@ -99,7 +102,30 @@ assert.match(app, /function compactAIContextForRequest\(/, 'Research AI must fit
 assert.match(app, /function prepareAIRequestBody\(/, 'all Research AI callers must receive a bounded request body');
 assert.match(app, /slice\(-4\)[\s\S]*?aiUtf8Trim\(message\.content,450\)/, 'the browser must send only four compact history messages, matching the backend limit');
 assert.match(app, /AI_REQUEST_MAX_BYTES = 40_000/, 'the browser must stay safely below the 48 KB edge-function limit');
-assert.match(app, /waterloggingAIDepthAssessment/, 'the flood viewer must provide an AI evidence-first depth assessment action');
+assert.doesNotMatch(app, /waterloggingAIDepthAssessment|id="waterloggingAIDepthAssessment"/, 'the area page must not render an AI depth-assessment action or click handler');
+assert.match(app, /function waterloggingRainfallModelMarkup\(\)/, 'the area page must show rainfall scenario controls');
+assert.match(app, /function runWaterloggingRainfallModel\(\)/, 'rainfall scenarios must calculate water rise directly');
+assert.match(app, /state\.weather\?\.hourly/, 'the simulator must use the selected location hourly forecast');
+assert.match(app, /waterloggingPondedDepthMm/, 'the calculated standing-water depth must drive the panorama overlay');
+assert.match(app, /googleMapsEmbedApiKey/, 'the page must support the Google Maps Embed API fallback');
+assert.match(app, /radius:350,preference:'NEAREST'/, 'Google Street View lookup must search nearby rather than only the exact coordinate');
+assert.match(app, /state\.waterloggingStreetProvider==='google'/, 'Google Street View must be the primary imagery provider');
+assert.match(app, /No KartaView community photos found/, 'empty KartaView results must not be described as a usable panorama');
+assert.doesNotMatch(app, /KartaView search completed successfully · .*no public photos returned/, 'a successful empty KartaView response must not look like a successful panorama load');
+assert.match(css, /\.waterlogging-rain-model/, 'rainfall model controls and metrics must be styled');
+assert.match(css, /\.waterlogging-google-panorama-stage/, 'Google panorama and calculated water overlay must share a styled stage');
+assert.match(waterModelSource, /function simulateRainfallWaterLevel/, 'the standalone water-balance model must expose its calculation');
+const waterModelContext = {};
+runInNewContext(waterModelSource, waterModelContext);
+const simulateWater = waterModelContext.FORECASTRA_WATER_MODEL.simulateRainfallWaterLevel;
+const gentleRain = simulateWater({rainfallByHourMm:[0.7,0.7,0.7,0.7],durationHours:4,runoffCoefficient:0.65,drainageCapacityMmPerHour:0.1});
+assert.equal(gentleRain.rainfallTotalMm,2.8,'four hours at 0.7 mm/hour must total 2.8 mm rainfall');
+assert.ok(Math.abs(gentleRain.finalWaterDepthMm-1.42)<1e-9,'runoff and drainage must be calculated hour by hour');
+const intenseRain = simulateWater({rainfallByHourMm:[175,175,175,175],durationHours:4,runoffCoefficient:0.9,drainageCapacityMmPerHour:5});
+assert.equal(intenseRain.rainfallTotalMm,700,'175 mm/hour for four hours must total 700 mm rainfall');
+assert.equal(intenseRain.runoffGeneratedMm,630,'high-runoff surface must apply its runoff coefficient');
+assert.equal(intenseRain.drainageRemovedMm,20,'four hourly drainage steps must be applied');
+assert.equal(intenseRain.finalWaterDepthMm,610,'the model must return the remaining water-equivalent depth');
 assert.match(ai, /userClient\.auth\.getUser\(bearerToken\)/, 'the AI service must verify optional signed-in account identities');
 assert.match(ai, /has_forecastra_owner_preview/, 'the AI service must verify owner access through the private Google allowlist');
 assert.match(ai, /forecastra-account:/, 'signed-in users must receive account-based daily quota buckets');

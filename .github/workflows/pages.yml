@@ -24,12 +24,14 @@ jobs:
       - name: Validate frontend JavaScript and required assets
         run: |
           node --check FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
           node --check FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/policy.js
           node scripts/forecastra-integrity-check.mjs
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
-          grep -q "20261215-google-streetview-plus-access-v2" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
+          grep -q "20261215-rainfall-water-balance-streetview-v3" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "googleMapsJavaScriptApiKey" FORECASTRA_GitHub_Pages_Ready/docs/config.js
           grep -q "function loadGoogleMapsJavaScriptAPI" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "new maps.StreetViewService" FORECASTRA_GitHub_Pages_Ready/docs/app.js
