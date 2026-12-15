@@ -24,7 +24,16 @@ jobs:
       - name: Validate frontend JavaScript and required assets
         run: |
           node --check FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          node --check FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/policy.js
           node scripts/forecastra-integrity-check.mjs
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/policy.js
+          test -f FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261215062300_forecastra_daily_quota_refund_uses_charge_date.sql
+          grep -q "forecastra-anonymous-ip:" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/index.ts
+          grep -q "AbortSignal.timeout(4000)" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/index.ts
+          grep -q "p_usage_date: chargedUsageDate" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/index.ts
+          grep -q "getResponseDepthPolicy(body.responseDepth, question)" FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/index.ts
+          grep -q "newerLocalMessages" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "setInterval(refreshDailyUsage,60\*1000)" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
