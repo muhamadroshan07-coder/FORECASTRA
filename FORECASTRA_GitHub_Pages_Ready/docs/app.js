@@ -810,7 +810,7 @@
       return;
     }
     const nowIndex=currentHourlyIndex(weather);
-    const precipitation=Array.isArray(weather.hourly.precipitation)?weather.hourly.precipitation:[];
+    const precipitation=Array.isArray(weather.hourly.rain)?weather.hourly.rain:(Array.isArray(weather.hourly.precipitation)?weather.hourly.precipitation:[]);
     const windSeries=Array.isArray(weather.hourly.wind_speed_10m)?weather.hourly.wind_speed_10m:[];
     const soilTopSeries=Array.isArray(weather.hourly.soil_moisture_0_to_7cm)?weather.hourly.soil_moisture_0_to_7cm:[];
     const soilSubSeries=Array.isArray(weather.hourly.soil_moisture_7_to_28cm)?weather.hourly.soil_moisture_7_to_28cm:[];
@@ -1243,8 +1243,8 @@
     const params = new URLSearchParams({
       latitude: lat, longitude: lon,
       current: 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,showers,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m',
-      hourly: 'temperature_2m,precipitation,precipitation_probability,wind_speed_10m,relative_humidity_2m,cloud_cover,soil_moisture_0_to_7cm,soil_moisture_7_to_28cm',
-      daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,relative_humidity_2m_mean,cloud_cover_mean,weather_code,sunrise,sunset',
+      hourly: 'temperature_2m,precipitation,rain,precipitation_probability,wind_speed_10m,relative_humidity_2m,cloud_cover,soil_moisture_0_to_7cm,soil_moisture_7_to_28cm',
+      daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum,rain_sum,precipitation_probability_max,wind_speed_10m_max,relative_humidity_2m_mean,cloud_cover_mean,weather_code,sunrise,sunset',
       past_days: '2', past_hours: '168', forecast_hours: '168', forecast_days: String([7,14].includes(Number(state.settings.forecastDays)) ? Number(state.settings.forecastDays) : 7), timezone: 'auto'
     });
     const weather = await getJSON(`https://api.open-meteo.com/v1/forecast?${params}`);
@@ -2164,10 +2164,10 @@ function renderNoaaRawReportCharts(station) {
       const value = daily.time?.[index];
       return value ? formatDateOnly(value, languageLocale(), { weekday: 'short', day: 'numeric', month: 'short' }) : tr('Date not supplied');
     };
-    const firstThreeRain = firstThree.map(index => readNumber(daily.precipitation_sum, index));
+    const firstThreeRain = firstThree.map(index => readNumber(daily.rain_sum ?? daily.precipitation_sum, index));
     const rainTotal = firstThree.length === 3 && firstThreeRain.every(value => value !== null)
       ? firstThreeRain.reduce((sum, value) => sum + value, 0) : null;
-    const rainDays = indices.map(index => ({ index, value: readNumber(daily.precipitation_sum, index) })).filter(item => item.value !== null);
+    const rainDays = indices.map(index => ({ index, value: readNumber(daily.rain_sum ?? daily.precipitation_sum, index) })).filter(item => item.value !== null);
     const wettest = rainDays.length ? rainDays.reduce((best, item) => item.value > best.value ? item : best) : null;
     const rainChances = firstThree.map(index => readNumber(daily.precipitation_probability_max, index)).filter(value => value !== null);
     const peakChance = rainChances.length ? Math.max(...rainChances) : null;
@@ -2362,7 +2362,7 @@ ${weatherInsightsMarkup('overview')}
     state.waterloggingRainDurationHours=duration;
     let rainfallByHourMm=[],sourceLabel='';
     if(state.waterloggingRainMode!=='custom'){
-      const hourly=state.weather?.hourly||{},series=hourly.precipitation||[],start=currentHourlyIndex(state.weather);
+      const hourly=state.weather?.hourly||{},series=hourly.rain||hourly.precipitation||[],start=currentHourlyIndex(state.weather);
       rainfallByHourMm=series.slice(start,start+duration).map(value=>value==null?NaN:Number(value));
       if(rainfallByHourMm.length!==duration||rainfallByHourMm.some(value=>!Number.isFinite(value)||value<0)){
         const status=$('waterloggingRainfallModelStatus');
@@ -3469,12 +3469,12 @@ ${weatherInsightsMarkup('overview')}
   function rainfallPage() {
     const daily = state.weather?.daily;
     const todayIndex = currentDailyIndex(daily);
-    const todayTotal = todayIndex >= 0 ? daily?.precipitation_sum?.[todayIndex] : null;
+    const todayTotal = todayIndex >= 0 ? (daily?.rain_sum?.[todayIndex] ?? daily?.precipitation_sum?.[todayIndex] ?? null) : null;
     const todayChance = todayIndex >= 0 ? daily?.precipitation_probability_max?.[todayIndex] : null;
     return pageHeading('Rainfall','Hourly precipitation and daily forecast totals for the selected location')
       + weatherInsightsMarkup('rainfall')
-      + '<div class="metric-grid">' + metric('RAIN RIGHT NOW',num(currentOrDash('precipitation')),'mm','Current model estimate') + metric('TODAY TOTAL',num(todayTotal),'mm','Daily forecast for local today') + metric('NEXT 72 HOURS',num(state.alertMetrics.nextRain),'mm','Forecast accumulation from now') + metric('RAIN CHANCE',num(todayChance,0),'%','Maximum daily forecast probability') + '</div>'
-      + '<div class="two-col">' + panel('HOURLY PRECIPITATION','mm per hour · recent 12 hours and next 48 hours','<div class="chart-box"><canvas id="rainHourChart"></canvas></div>') + panel('DAILY PRECIPITATION','mm per day · today and next six days','<div class="chart-box"><canvas id="rainDayChart"></canvas></div>') + '</div>'
+      + '<div class="metric-grid">' + metric('CURRENT-HOUR RAIN',num(currentOrDash('rain')),'mm','Model estimate · current interval, not a gauge reading') + metric('TODAY RAIN TOTAL',num(todayTotal),'mm','Daily rain-only forecast for local today') + metric('NEXT 72 HOURS',num(state.alertMetrics.nextRain),'mm','Forecast accumulation from now') + metric('RAIN CHANCE',num(todayChance,0),'%','Maximum daily forecast probability') + '</div>'
+      + '<div class="two-col">' + panel('HOURLY RAINFALL','preceding-hour total · mm · recent 12 hours and next 48 hours','<div class="chart-box"><canvas id="rainHourChart"></canvas></div>') + panel('DAILY RAINFALL','rain-only total · mm/day · today and next six days','<div class="chart-box"><canvas id="rainDayChart"></canvas></div>') + '</div>'
       + '<div class="info-strip" style="margin-top:13px">Precipitation estimates are forecast-grid values, not a local rain-gauge reading. Rainfall can vary substantially over short distances.</div>';
   }
   function floodPage() {
@@ -8035,19 +8035,19 @@ ${weatherInsightsMarkup('overview')}
 
     if (state.page === 'Rainfall') {
       chart('rainHourChart','bar',hourLabels,[{
-        label:tr('Hourly precipitation (mm)'),
-        data:(hourly.precipitation || []).slice(hourStart,hourEnd),
+        label:tr('Hourly rainfall · preceding-hour total (mm)'),
+        data:(hourly.rain || hourly.precipitation || []).slice(hourStart,hourEnd),
         backgroundColor:'rgba(40,189,224,.62)',
         borderColor:'#28bde0',
         borderWidth:1
       }],{scales:{y:{beginAtZero:true,title:{display:true,text:'Precipitation (mm)'}}}});
       chart('rainDayChart','bar',futureLabels,[{
-        label:'Daily precipitation total (mm)',
-        data:futureIndices.map(i=>valueAt('precipitation_sum',i)),
+        label:'Daily rain-only total (mm)',
+        data:futureIndices.map(i=>valueAt('rain_sum',i) ?? valueAt('precipitation_sum',i)), 
         backgroundColor:'rgba(229,161,59,.62)',
         borderColor:'#e5a13b',
         borderWidth:1
-      }],{scales:{y:{beginAtZero:true,title:{display:true,text:'Daily precipitation (mm)'}}}});
+      }],{scales:{y:{beginAtZero:true,title:{display:true,text:'Daily rainfall (mm)'}}}});
     }
 
     if (state.page === 'Ocean & Tsunami' && state.ocean?.hourly) {
@@ -9473,7 +9473,7 @@ ${weatherReportHtml(d)}
     const sourceForecast='Open-Meteo forecast grid · '+selectedLocation+' · retrieved '+retrievedAt+' · modelled forecast values, not ground-station measurements';
     const variableRules=[
       {id:'probability',pattern:/\b(rain chance|chance of rain|rain probability|precipitation probability|probability)\b/,daily:'precipitation_probability_max',hourly:'precipitation_probability',label:'Precipitation probability',unit:'%',kind:'line',color:'#70d6b1'},
-      {id:'rain',pattern:/\b(rain|rainfall|precipitation|precip)\b/,daily:'precipitation_sum',hourly:'precipitation',label:'Precipitation',unit:'mm',kind:'bar',color:'#35a9d5'},
+      {id:'rain',pattern:/\b(rain|rainfall|precipitation|precip)\b/,daily:'rain_sum',hourly:'rain',label:'Rainfall',unit:'mm',kind:'bar',color:'#35a9d5'},
       {id:'temperature',pattern:/\b(temperature|temp|hot|cold)\b/,daily:'temperature_2m_max',hourly:'temperature_2m',label:'Temperature',unit:'°C',kind:'line',color:'#35c8e5'},
       {id:'wind',pattern:/\b(wind|gust)\b/,daily:'wind_speed_10m_max',hourly:'wind_speed_10m',label:'Wind speed',unit:'km/h',kind:'line',color:'#e5a13b'},
       {id:'humidity',pattern:/\b(humidity|moisture in air)\b/,daily:'relative_humidity_2m_mean',hourly:'relative_humidity_2m',label:'Relative humidity',unit:'%',kind:'line',color:'#70d6b1'},
