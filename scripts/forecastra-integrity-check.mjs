@@ -61,7 +61,7 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261215-native-360-v1/, 'dashboard must load the native 360 viewer assets');
+assert.match(html, /20261215-native-360-v2/, 'dashboard must load the native 360 viewer assets');
 assert.match(html, /waterlogging-model\.js\?v=20261215-water-balance-v1/, 'the rainfall model must load before the app');
 
 assert.match(app, /id="waterloggingNative360Canvas"/, 'the area explorer must expose a native 360 WebGL canvas');
