@@ -120,7 +120,7 @@ runInNewContext(waterModelSource, waterModelContext);
 const simulateWater = waterModelContext.FORECASTRA_WATER_MODEL.simulateRainfallWaterLevel;
 const gentleRain = simulateWater({rainfallByHourMm:[0.7,0.7,0.7,0.7],durationHours:4,runoffCoefficient:0.65,drainageCapacityMmPerHour:0.1});
 assert.equal(gentleRain.rainfallTotalMm,2.8,'four hours at 0.7 mm/hour must total 2.8 mm rainfall');
-assert.equal(gentleRain.finalWaterDepthMm,1.42,'runoff and drainage must be calculated hour by hour');
+assert.ok(Math.abs(gentleRain.finalWaterDepthMm-1.42)<1e-9,'runoff and drainage must be calculated hour by hour');
 const intenseRain = simulateWater({rainfallByHourMm:[175,175,175,175],durationHours:4,runoffCoefficient:0.9,drainageCapacityMmPerHour:5});
 assert.equal(intenseRain.rainfallTotalMm,700,'175 mm/hour for four hours must total 700 mm rainfall');
 assert.equal(intenseRain.runoffGeneratedMm,630,'high-runoff surface must apply its runoff coefficient');
