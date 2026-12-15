@@ -62,7 +62,14 @@ jobs:
           grep -q "forecastraCollegeWorkspaceV1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "data-page=\"Research Projects\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "data-page=\"College Workspace\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q "20261215-kartaview-360-fix-v3" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261216-google-streetview-plus-access-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "googleMapsJavaScriptApiKey" FORECASTRA_GitHub_Pages_Ready/docs/config.js
+          grep -q "function loadGoogleMapsJavaScriptAPI" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "new maps.StreetViewService" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "streetViewControl:true" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "LIMITED ACCESS" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "Student Plus · 5 advanced modules" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "Research Projects" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "api.kartaview.org/1.0/list/nearby-photos/" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function isKartaView360" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "apiCode!==600" FORECASTRA_GitHub_Pages_Ready/docs/app.js
