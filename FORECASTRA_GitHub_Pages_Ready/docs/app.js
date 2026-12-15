@@ -12,7 +12,7 @@
     trafficLastResult: null,
     trafficContext:null,trafficHistory:null,trafficContextLoading:false,trafficContextLocationKey:null,trafficContextError:null,trafficHistoryError:null,trafficFetchedAt:null,trafficRouteResult:null,
     trafficIndiaMap:null,trafficIndiaLayers:null,trafficIndiaCityData:[],trafficIndiaCityDataFetchedAt:null,trafficLocationDetails:null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingCycloneEvent:'latest', waterloggingRainMode:'forecast', waterloggingRainDurationHours:4, waterloggingRainIntensityMmHr:0.7, waterloggingRunoffCoefficient:0.65, waterloggingInfiltrationCapacityMmPerHour:5, waterloggingDrainageCapacityMmPerHour:5, waterloggingPondedDepthMm:0, waterloggingWaterModelResult:null, waterloggingFloodSimulationEnabled:true, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
+    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingCycloneEvent:'latest', waterloggingRainMode:'forecast', waterloggingRainDurationHours:4, waterloggingRainIntensityMmHr:0.7, waterloggingRunoffCoefficient:0.65, waterloggingInfiltrationCapacityMmPerHour:5, waterloggingDrainageCapacityMmPerHour:5, waterloggingInitialWaterDepthMm:0, waterloggingPondedDepthMm:0, waterloggingWaterModelResult:null, waterloggingDepthAnalysis:null, waterloggingAIAnalysisBusy:false, waterloggingFloodSimulationEnabled:true, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false, dailyUsage: null, responseDepth: 'standard', dailyUsageRequestId: 0, studentPlusAccess:false,
@@ -2324,13 +2324,26 @@ ${weatherInsightsMarkup('overview')}
       '<label id="waterloggingRainIntensityWrap" hidden>Rainfall intensity <span class="waterlogging-control-unit">mm / hour</span><input id="waterloggingRainIntensity" type="number" min="0" max="1000" step="0.1" value="0.7" inputmode="decimal"></label>'+
       '<label>Surface type<select id="waterloggingRunoffSurface"><option value="0.90">Paved / concrete · high runoff</option><option value="0.65" selected>Mixed urban area</option><option value="0.25">Vegetated / permeable ground</option></select></label>'+
       '<label>Infiltration capacity<select id="waterloggingInfiltrationCapacity"><option value="0">Sealed · 0 mm/hour</option><option value="2">Low · 2 mm/hour</option><option value="5" selected>Moderate · 5 mm/hour</option><option value="15">High · 15 mm/hour</option></select></label>'+ 
-      '<label>Drainage capacity<select id="waterloggingDrainageCapacity"><option value="1">Poor · 1 mm/hour</option><option value="5" selected>Typical · 5 mm/hour</option><option value="15">Good · 15 mm/hour</option></select></label></div>'+
+      '<label>Drainage capacity<select id="waterloggingDrainageCapacity"><option value="1">Poor · 1 mm/hour</option><option value="5" selected>Typical · 5 mm/hour</option><option value="15">Good · 15 mm/hour</option></select></label>'+
+      '<label>Water already on surface <span class="waterlogging-control-unit">mm at start</span><input id="waterloggingInitialDepth" type="number" min="0" max="5000" step="1" value="0" inputmode="decimal"></label></div>'+
       '<div class="waterlogging-rain-metrics">'+
       '<div><span>INFILTRATED</span><strong id="waterloggingInfiltrationTotal">—</strong><small>Estimated soil intake · mm</small></div>'+
       '<div><span>RAINFALL TOTAL</span><strong id="waterloggingRainfallTotal">—</strong><small id="waterloggingRainfallSource">Waiting for local forecast…</small></div>'+
       '<div><span>RUNOFF GENERATED</span><strong id="waterloggingRunoffTotal">—</strong><small>Rainfall × surface runoff factor</small></div>'+
       '<div><span>DRAINED IN PERIOD</span><strong id="waterloggingDrainageTotal">—</strong><small>Selected drainage capacity</small></div>'+
       '<div class="waterlogging-rain-result"><span>ESTIMATED STANDING WATER</span><strong id="waterloggingPondedDepth">—</strong><small>After selected duration · water-equivalent depth</small></div></div>'+
+      '<section class="waterlogging-ai-depth-panel" aria-labelledby="waterloggingAIDepthTitle">'+
+      '<div class="waterlogging-ai-depth-heading"><div><span class="api-overline">FORECASTRA RESEARCH AI · WATER LEVEL</span><h4 id="waterloggingAIDepthTitle">AI water-level depth insight</h4><p>Numbers come from the transparent water-balance model; AI explains the result and its limits.</p></div><button type="button" class="secondary-btn" id="runWaterloggingAIAnalysis">Explain with AI</button></div>'+
+      '<div class="waterlogging-ai-depth-summary">'+
+      '<div class="waterlogging-ai-depth-primary"><span>SELECTED SCENARIO · FINAL DEPTH</span><strong id="waterloggingAIDepthValue">—</strong><small>Water-equivalent depth after the selected duration</small></div>'+
+      '<div><span>DRAINAGE SENSITIVITY ENVELOPE</span><strong id="waterloggingAIDepthRange">—</strong><small>Illustrative 1–15 mm/hour drainage comparison</small></div>'+
+      '<div><span>PEAK MODELLED LEVEL</span><strong id="waterloggingAIPeakDepth">—</strong><small>Highest hourly water-equivalent depth</small></div></div>'+
+      '<div class="waterlogging-ai-depth-scenarios">'+
+      '<div><span>RESTRICTED DRAINAGE · 1 mm/h</span><strong id="waterloggingDepthRestricted">—</strong></div>'+
+      '<div><span>SELECTED DRAINAGE</span><strong id="waterloggingDepthSelected">—</strong></div>'+
+      '<div><span>IMPROVED DRAINAGE · 15 mm/h</span><strong id="waterloggingDepthImproved">—</strong></div></div>'+
+      '<div id="waterloggingAIResult" class="waterlogging-ai-result" role="status" aria-live="polite">Set a rainfall duration and intensity. The depth estimate updates automatically; use Explain with AI for a plain-language interpretation.</div>'+
+      '<p class="waterlogging-ai-depth-footnote">The sensitivity envelope is not a statistical confidence interval. Actual street depth needs local road levels, drain condition/capacity, upstream inflow and field measurements. This estimate is not an observed water-level reading.</p></section>'+
       '<div class="waterlogging-hydrograph-wrap"><div class="waterlogging-hydrograph-heading"><strong>WATER LEVEL BY HOUR</strong><span id="waterloggingHydrographCaption">Cumulative modelled ponding</span></div><canvas id="waterloggingHydrograph" role="img" aria-label="Estimated standing water depth by hour"></canvas></div>'+
       '<p id="waterloggingRainfallModelStatus" class="waterlogging-rain-model-status" role="status" aria-live="polite">Loading hourly rainfall for the selected location…</p>'+
       '<p class="waterlogging-rain-model-note">Scenario water balance: rainfall is split into infiltration (limited by the selected hourly soil-intake capacity) and surface runoff; estimated drainage is then removed each hour. The displayed depth is a uniform water-equivalent scenario, not measured street depth. It excludes upstream catchment inflow, slope routing, drain-network hydraulics, blocked inlets, spatial ponding and observed initial water. Coefficients are assumptions until calibrated against local field measurements. Do not use for safety decisions.</p></section>';
@@ -2359,6 +2372,92 @@ ${weatherInsightsMarkup('overview')}
     const custom=$('waterloggingRainIntensityWrap');if(custom)custom.hidden=state.waterloggingRainMode!=='custom';
     runWaterloggingRainfallModel();
   }
+  function waterloggingDepthDisplay(valueMm){
+    const value=Math.max(0,Number(valueMm)||0);
+    return num(value,1)+' mm · '+num(value/10,2)+' cm';
+  }
+  function updateWaterloggingAIDepthPanel(result,settings=null){
+    const set=(id,value)=>{const node=$(id);if(node)node.textContent=value;};
+    const output=$('waterloggingAIResult'),button=$('runWaterloggingAIAnalysis');
+    if(!result){
+      state.waterloggingDepthAnalysis=null;
+      ['waterloggingAIDepthValue','waterloggingAIDepthRange','waterloggingAIPeakDepth','waterloggingDepthRestricted','waterloggingDepthSelected','waterloggingDepthImproved'].forEach(id=>set(id,'—'));
+      if(output)output.textContent='A complete rainfall window is required before a water-level estimate can be calculated.';
+      if(button)button.disabled=true;
+      return;
+    }
+    const model=window.FORECASTRA_WATER_MODEL;
+    const config=settings||{
+      runoffCoefficient:state.waterloggingRunoffCoefficient,
+      infiltrationCapacityMmPerHour:state.waterloggingInfiltrationCapacityMmPerHour,
+      drainageCapacityMmPerHour:state.waterloggingDrainageCapacityMmPerHour,
+      initialWaterDepthMm:state.waterloggingInitialWaterDepthMm||0
+    };
+    const rainfallByHourMm=result.hourly.map(row=>row.rainfallMm);
+    const scenario=drainageCapacityMmPerHour=>model.simulateRainfallWaterLevel({
+      rainfallByHourMm,durationHours:result.durationHours,
+      runoffCoefficient:config.runoffCoefficient,
+      infiltrationCapacityMmPerHour:config.infiltrationCapacityMmPerHour,
+      drainageCapacityMmPerHour,
+      initialWaterDepthMm:config.initialWaterDepthMm
+    });
+    const restricted=scenario(1),selected=scenario(config.drainageCapacityMmPerHour),improved=scenario(15);
+    const scenarioDepths=[restricted.finalWaterDepthMm,selected.finalWaterDepthMm,improved.finalWaterDepthMm];
+    const minimum=Math.min(...scenarioDepths),maximum=Math.max(...scenarioDepths);
+    const peak=Math.max(config.initialWaterDepthMm,...result.hourly.map(row=>row.waterDepthMm));
+    set('waterloggingAIDepthValue',waterloggingDepthDisplay(result.finalWaterDepthMm));
+    set('waterloggingAIDepthRange',num(minimum,1)+'–'+num(maximum,1)+' mm');
+    set('waterloggingAIPeakDepth',waterloggingDepthDisplay(peak));
+    set('waterloggingDepthRestricted',waterloggingDepthDisplay(restricted.finalWaterDepthMm));
+    set('waterloggingDepthSelected',waterloggingDepthDisplay(selected.finalWaterDepthMm));
+    set('waterloggingDepthImproved',waterloggingDepthDisplay(improved.finalWaterDepthMm));
+    state.waterloggingDepthAnalysis={
+      locationLabel:state.location?.name||'Selected map point',
+      rainfallSource:state.waterloggingRainMode==='custom'?'User-entered rainfall scenario':'Open-Meteo hourly forecast',
+      durationHours:result.durationHours,
+      rainfallByHourMm,
+      rainfallTotalMm:result.rainfallTotalMm,
+      infiltrationTotalMm:result.infiltrationTotalMm,
+      runoffGeneratedMm:result.runoffGeneratedMm,
+      drainageRemovedMm:result.drainageRemovedMm,
+      initialWaterDepthMm:config.initialWaterDepthMm,
+      selectedFinalWaterEquivalentDepthMm:result.finalWaterDepthMm,
+      selectedPeakHourlyWaterEquivalentDepthMm:peak,
+      assumptions:{runoffCoefficient:config.runoffCoefficient,infiltrationCapacityMmPerHour:config.infiltrationCapacityMmPerHour,selectedDrainageCapacityMmPerHour:config.drainageCapacityMmPerHour},
+      drainageSensitivity:[
+        {case:'restricted drainage',drainageCapacityMmPerHour:1,finalDepthMm:restricted.finalWaterDepthMm},
+        {case:'selected drainage',drainageCapacityMmPerHour:config.drainageCapacityMmPerHour,finalDepthMm:selected.finalWaterDepthMm},
+        {case:'improved drainage',drainageCapacityMmPerHour:15,finalDepthMm:improved.finalWaterDepthMm}
+      ],
+      dataLimits:['No street-level water sensor reading supplied','No verified drain-network capacity or blockage data supplied','No upstream catchment or street cross-section routing in this calculation','No local field calibration supplied']
+    };
+    if(output)output.textContent='Inputs updated. The depth and drainage scenarios are recalculated; run Explain with AI for an interpretation of these exact values.';
+    if(button)button.disabled=false;
+  }
+  async function runWaterloggingAIAnalysis(){
+    const output=$('waterloggingAIResult'),button=$('runWaterloggingAIAnalysis');
+    const analysis=state.waterloggingDepthAnalysis;
+    if(!analysis||state.waterloggingAIAnalysisBusy){
+      if(output&&!analysis)output.textContent='Calculate a complete rainfall scenario first.';
+      return;
+    }
+    state.waterloggingAIAnalysisBusy=true;if(button)button.disabled=true;
+    if(output)output.textContent='FORECASTRA Research AI is interpreting the calculated water-level scenarios…';
+    const question='Explain the supplied FORECASTRA water-level depth estimate in clear everyday language. The deterministic model has already calculated the numeric depths: do not recalculate, change, round differently, or invent any numeric result. Explain how the supplied hourly rainfall, runoff, infiltration, starting water and drainage lead to the selected final depth. Compare the restricted, selected and improved drainage cases. State that these are uniform water-equivalent scenario depths, not measured depth on this road or at every point. If the selected result is zero, explain only that the selected assumptions drain the modelled runoff during the period; this does not prove that real-world waterlogging cannot occur. Do not invent drain condition, upstream inflow, street geometry, local water readings or flood probability. Mention the missing evidence supplied in dataLimits. Keep the answer concise (about 90–140 words) and use the selected response language.';
+    try{
+      const data=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+        question,context:analysis,history:[],language:currentLanguage(),responseDepth:'standard',requestType:'research_ai'
+      })});
+      const answer=String(data?.answer||'The AI service returned no explanation.');
+      if(output)output.textContent=answer;
+      if(button)button.textContent='Refresh AI explanation';
+    }catch(error){
+      if(output)output.textContent='AI explanation unavailable: '+String(error?.message||error)+'. The calculated depth and drainage scenarios above remain available.';
+    }finally{
+      state.waterloggingAIAnalysisBusy=false;
+      if(button)button.disabled=!state.waterloggingDepthAnalysis;
+    }
+  }
   function runWaterloggingRainfallModel(){
     const duration=Math.max(1,Math.min(12,Number($('waterloggingRainDuration')?.value||state.waterloggingRainDurationHours||4)));
     state.waterloggingRainDurationHours=duration;
@@ -2370,7 +2469,7 @@ ${weatherInsightsMarkup('overview')}
         const status=$('waterloggingRainfallModelStatus');
         if(status)status.textContent='The selected forecast window does not contain complete hourly rainfall values. Refresh the forecast or switch to Custom rainfall.';
         ['waterloggingRainfallTotal','waterloggingInfiltrationTotal','waterloggingRunoffTotal','waterloggingDrainageTotal','waterloggingPondedDepth'].forEach(id=>{const node=$(id);if(node)node.textContent='—';});
-        state.waterloggingWaterModelResult=null;state.waterloggingPondedDepthMm=0;updateWaterloggingFloodSimulation();return null;
+        state.waterloggingWaterModelResult=null;state.waterloggingPondedDepthMm=0;updateWaterloggingAIDepthPanel(null);updateWaterloggingFloodSimulation();return null;
       }
       sourceLabel='Open-Meteo hourly forecast · model-grid estimate';
     }else{
@@ -2385,7 +2484,9 @@ ${weatherInsightsMarkup('overview')}
     try{
       const model=window.FORECASTRA_WATER_MODEL;
       if(!model?.simulateRainfallWaterLevel)throw new Error('The rainfall water-balance model did not load. Refresh the page and try again.');
-      const result=model.simulateRainfallWaterLevel({rainfallByHourMm,durationHours:duration,runoffCoefficient,infiltrationCapacityMmPerHour,drainageCapacityMmPerHour,initialWaterDepthMm:0});
+      const initialWaterDepthMm=Math.max(0,Math.min(5000,Number($('waterloggingInitialDepth')?.value??state.waterloggingInitialWaterDepthMm??0)));
+      state.waterloggingInitialWaterDepthMm=initialWaterDepthMm;
+      const result=model.simulateRainfallWaterLevel({rainfallByHourMm,durationHours:duration,runoffCoefficient,infiltrationCapacityMmPerHour,drainageCapacityMmPerHour,initialWaterDepthMm});
       state.waterloggingWaterModelResult=result;state.waterloggingPondedDepthMm=result.finalWaterDepthMm;
       const set=(id,value)=>{const node=$(id);if(node)node.textContent=value;};
       set('waterloggingRainfallTotal',num(result.rainfallTotalMm,1)+' mm');
@@ -2398,9 +2499,9 @@ ${weatherInsightsMarkup('overview')}
       set('waterloggingRainfallModelStatus',state.waterloggingRainMode==='custom'
         ?sourceLabel+' = '+num(result.rainfallTotalMm,1)+' mm total rainfall.'
         :sourceLabel+' for '+state.location.name+'. Hourly precipitation is a forecast, not a rain-gauge measurement.');
-      drawWaterloggingHydrograph(result);updateWaterloggingFloodSimulation();return result;
+      drawWaterloggingHydrograph(result);updateWaterloggingAIDepthPanel(result,{runoffCoefficient,infiltrationCapacityMmPerHour,drainageCapacityMmPerHour,initialWaterDepthMm});updateWaterloggingFloodSimulation();return result;
     }catch(error){
-      state.waterloggingWaterModelResult=null;state.waterloggingPondedDepthMm=0;
+      state.waterloggingWaterModelResult=null;state.waterloggingPondedDepthMm=0;updateWaterloggingAIDepthPanel(null);
       const status=$('waterloggingRainfallModelStatus');if(status)status.textContent=error.message||'The water-level scenario could not be calculated.';
       updateWaterloggingFloodSimulation();return null;
     }
@@ -3208,6 +3309,8 @@ ${weatherInsightsMarkup('overview')}
     $('waterloggingRunoffSurface')?.addEventListener('change',()=>runWaterloggingRainfallModel());
     $('waterloggingInfiltrationCapacity')?.addEventListener('change',()=>runWaterloggingRainfallModel());
     $('waterloggingDrainageCapacity')?.addEventListener('change',()=>runWaterloggingRainfallModel());
+    $('waterloggingInitialDepth')?.addEventListener('input',()=>runWaterloggingRainfallModel());
+    $('runWaterloggingAIAnalysis')?.addEventListener('click',runWaterloggingAIAnalysis);
     runWaterloggingRainfallModel();
     updateWaterloggingNative360Depth();
   }
