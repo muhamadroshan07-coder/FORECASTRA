@@ -31,22 +31,20 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
-          grep -q "20261215-student-plus-notifications-v2" FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q "googleMapsJavaScriptApiKey" FORECASTRA_GitHub_Pages_Ready/docs/config.js
-          grep -q "function loadGoogleMapsJavaScriptAPI" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "new maps.StreetViewService" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "new maps.StreetViewPanorama" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "map.setStreetView(panorama)" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q 'id="waterloggingGoogleStreetPanorama"' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "20261215-native-360-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "function native360MakeProgram" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function native360BuildSphere" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "async function buildWaterloggingNativeScene" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function native360SceneMesh" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "function loadNative360Panorama" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'id="waterloggingNative360Canvas"' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          ! grep -q "api.kartaview.org" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          ! grep -q "maps.StreetViewService" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "FREE_DAILY_LIMITS" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "locationSearches:15" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "streetViewControl:true" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           ! grep -q 'id="accessBanner"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'data-plan-tier="student-plus"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "has_forecastra_student_plus_access" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "function isKartaView360" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q 'waterloggingGoogleStreetSetup' FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q 'await setWaterloggingStreetProvider' FORECASTRA_GitHub_Pages_Ready/docs/app.js
 
 
   deploy:
