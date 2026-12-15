@@ -2644,3 +2644,19 @@ textarea:focus-visible {
 .waterlogging-google-pane[hidden]{display:none!important}
 @media(max-width:950px){.waterlogging-rain-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.waterlogging-rain-mode{grid-column:1/-1}}
 @media(max-width:620px){.waterlogging-rain-model{padding:13px}.waterlogging-rain-model-heading{flex-direction:column}.waterlogging-rain-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.waterlogging-rain-controls{grid-template-columns:minmax(0,1fr)}.waterlogging-rain-mode{grid-column:auto}.waterlogging-google-panorama-stage,.waterlogging-google-panorama-stage .waterlogging-google-street-panorama,.waterlogging-google-panorama-stage .waterlogging-google-street-embed{min-height:280px}}
+
+
+/* Clear Google Street View fallback when an embedded Maps key is not configured. */
+.waterlogging-google-street-setup{
+  box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+  gap:12px;min-height:360px;height:100%;padding:26px;
+  background:radial-gradient(ellipse at 15% 15%,rgba(22,184,223,.12),transparent 55%),linear-gradient(140deg,#0b2030,#101a2b);
+  border:1px solid rgba(89,190,215,.22);border-radius:9px;
+}
+.waterlogging-google-street-setup[hidden]{display:none!important}
+.waterlogging-google-street-setup strong{color:var(--text);font-size:16px;line-height:1.4}
+.waterlogging-google-street-setup p{max-width:58ch;margin:0;color:var(--muted);font-size:12px;line-height:1.7}
+.waterlogging-google-street-setup a{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:9px 13px;border:1px solid rgba(67,198,228,.4);border-radius:8px;color:#9de8f5;background:rgba(40,198,230,.1);font-size:12px;font-weight:700;text-decoration:none}
+.waterlogging-google-street-setup a:hover{background:rgba(40,198,230,.18);border-color:var(--cyan)}
+.waterlogging-kartaview-controls[hidden],.waterlogging-streetview-setup-note[hidden]{display:none!important}
+@media(max-width:620px){.waterlogging-google-street-setup{min-height:280px;padding:20px 16px}}
