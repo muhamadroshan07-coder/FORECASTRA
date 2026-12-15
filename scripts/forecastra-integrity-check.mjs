@@ -23,7 +23,7 @@ const readiness = read('DATA_SOURCE_READINESS.md');
 const ownerPreviewMigration = read('supabase/migrations/20261210160328_forecastra_workspace_owner_preview_allowlist.sql');
 const quotaRefundMigration = read('supabase/migrations/20261215062300_forecastra_daily_quota_refund_uses_charge_date.sql');
 
-assert.match(html, /id="simpleNavigationToggle"/, 'navigation must expose a simple/advanced mode toggle');
+assert.doesNotMatch(html, /id="simpleNavigationToggle"/, 'redundant bottom Student Plus navigation toggle must stay removed');
 assert.equal((html.match(/advanced-nav-group/g) || []).length, 3, 'three remaining specialist navigation groups should be collapsible');
 assert.match(html, /data-page="Overview"/, 'the everyday navigation must include Overview');
 for (const page of ['Weather','Rainfall','Flood Intelligence','Waterlogging &amp; Stagnant Water','Cyclone Tracking','Ocean &amp; Tsunami','Disaster Monitoring','Notification','Research AI','Plans &amp; Access','Settings']) {
@@ -61,9 +61,9 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261215-rainfall-water-balance-streetview-v3/, 'dashboard must load the rainfall model and Street View assets');
+assert.match(html, /20261215-student-plus-notifications-v1/, 'dashboard must load the refreshed Student Plus UI assets');
 assert.match(html, /waterlogging-model\.js\?v=20261215-water-balance-v1/, 'the rainfall model must load before the app');
-assert.match(html, /20261214-globe-free-tools-inapp-streetview-v2/, 'dashboard must load the current Google Maps Embed configuration version');
+assert.match(html, /20261214-globe-free-tools-inapp-streetview-v2/, 'dashboard must retain the current Google Maps Embed configuration version');
 assert.match(app, /data-waterlogging-provider="google"/, 'area explorer must expose Google Street View as an in-app provider');
 assert.match(app, /id="waterloggingGoogleStreetMap"/, 'Google Street View provider must include a real map mount element');
 assert.match(app, /id="waterloggingGoogleStreetStatus"/, 'Google Street View provider must include a visible status message');
@@ -83,8 +83,8 @@ assert.match(css, /\.waterlogging-flood-refraction/, 'the 360-degree flood-water
 assert.match(css, /\.waterlogging-google-street-map/, 'the Google Street View map must have a visible container');
 assert.match(css, /\.waterlogging-street-provider-tabs/, 'street imagery provider buttons must be styled');
 assert.match(html, /accountAccessButton/, 'the top bar must expose Google sign in and sign out');
-assert.match(html, /LIMITED ACCESS/, 'the top banner must show Limited Access for Free users');
-assert.match(html, /Student Plus · 5 advanced modules/, 'the top banner must show the five Plus modules');
+assert.doesNotMatch(html, /id="accessBanner"|LIMITED ACCESS|Student Plus · 5 advanced modules/, 'the persistent access upsell banner must remain removed');
+assert.match(html, /data-page="Plans &amp; Access"/, 'Plans & Access must remain directly reachable from navigation');
 assert.ok(config.includes('googleMapsJavaScriptApiKey'), 'browser config must expose the optional Google Maps JavaScript API key slot');
 assert.ok(app.includes('function loadGoogleMapsJavaScriptAPI()'), 'the app must load Google Maps JavaScript API on demand');
 assert.ok(app.includes('new maps.StreetViewService()'), 'the app must query Google Street View panorama coverage');
@@ -95,7 +95,7 @@ assert.ok(app.includes("consumeFreeDailyLimit('historicalQueries'"), 'historical
 assert.ok(app.includes("consumeFreeDailyLimit('datasetUploads'"), 'dataset/report uploads must be daily limited');
 assert.ok(app.includes("consumeFreeDailyLimit('reportExports'"), 'report exports must be daily limited');
 assert.ok(app.includes('data-waterlogging-provider="google"'), 'the Street View panel must expose the Google provider');
-assert.ok(app.includes("new Set(['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Research Projects'])"), 'exactly five advanced modules must be Plus gated');
+assert.ok(app.includes("new Set(['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Research Projects','Infrastructure Intelligence','What-If Scenario Lab','Interactive Timeline','Scientific Reports','College Workspace'])"), 'all ten advanced modules must be Plus gated');
 assert.match(app, /responseDepth/, 'Research AI must expose selectable response depth');
 assert.match(app, /function compactAIContextValue\(/, 'Research AI must compact loaded environmental context before transport');
 assert.match(app, /function compactAIContextForRequest\(/, 'Research AI must fit environmental context within a UTF-8 byte budget');
@@ -280,6 +280,6 @@ assert.match(app, /responseDepth:\$\('aiResponseDepth'\)\?\.value/, 'the selecte
 assert.match(app, /Owner access active · no daily Research AI or advanced-graph cap\./, 'owner access messaging must describe the daily cap accurately');
 assert.match(app, /'விரைவு'/, 'new answer-depth controls must include Tamil translations');
 assert.match(app, /'गहन विश्लेषण'/, 'new answer-depth controls must include Hindi translations');
-assert.match(html, /Student Plus · 5 advanced modules/, 'the five Plus modules must be visible in the top access banner');
+assert.match(app, /has_forecastra_student_plus_access/, 'Student Plus access must be verified by Supabase');\nassert.match(intelligenceHub, /has_forecastra_student_plus_access/, 'protected intelligence endpoints must enforce Student Plus server-side');
 
 console.log('FORECASTRA integrity checks passed.');
