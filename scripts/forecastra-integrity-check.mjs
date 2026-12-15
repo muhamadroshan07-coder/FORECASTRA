@@ -234,6 +234,6 @@ assert.match(app, /responseDepth:\$\('aiResponseDepth'\)\?\.value/, 'the selecte
 assert.match(app, /Owner access active · no daily Research AI or advanced-graph cap\./, 'owner access messaging must describe the daily cap accurately');
 assert.match(app, /'விரைவு'/, 'new answer-depth controls must include Tamil translations');
 assert.match(app, /'गहन विश्लेषण'/, 'new answer-depth controls must include Hindi translations');
-assert.match(html, /Student Plus · Limited Preview/, 'the limited Plus preview must be visible in the top access banner');
+assert.match(html, /Student Plus · 5 advanced modules/, 'the five Plus modules must be visible in the top access banner');
 
 console.log('FORECASTRA integrity checks passed.');
