@@ -2779,10 +2779,12 @@ textarea:focus-visible {
 }
 
 
-/* Google Street View photographic panorama stage */
-.waterlogging-google-streetview{position:absolute;inset:0;width:100%;height:100%;background:#020811;z-index:1}
-.waterlogging-google-streetview-empty{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;max-width:620px;margin:auto;padding:28px;text-align:center;color:#b7c9d8;font-size:13px;line-height:1.7;background:rgba(2,8,17,.94)}
-.waterlogging-google-streetview-empty[hidden]{display:none!important}
+/* Native, self-hosted 360° photo viewer. The image itself is supplied by the user. */
+.waterlogging-native360-empty{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:28px;text-align:center;background:rgba(3,12,22,.94);color:var(--muted);}
+.waterlogging-native360-empty[hidden]{display:none!important}
+.waterlogging-native360-empty strong{font-size:17px;color:var(--text);}
+.waterlogging-native360-empty span{max-width:580px;font-size:12px;line-height:1.65;}
 .waterlogging-native360-water-badge,.waterlogging-native360-hint{z-index:3}
-.waterlogging-native360-stage{touch-action:auto}
-.waterlogging-native360-stage:fullscreen .waterlogging-google-streetview{height:100vh}
+.waterlogging-native360-stage{touch-action:none}
+.waterlogging-native360-stage:fullscreen #waterloggingNative360Canvas{height:100vh;min-height:100vh}
+#waterloggingNative360Canvas{position:absolute;inset:0;z-index:1;}
