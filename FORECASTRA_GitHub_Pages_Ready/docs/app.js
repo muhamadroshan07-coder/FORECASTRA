@@ -1081,7 +1081,7 @@
       detail=state.ownerPreviewAccess?'<strong>Owner preview is active.</strong><p>Student Plus and College Workspace are enabled for this verified Google account.</p>':'<strong>Student Plus access is active.</strong><p>Your verified account has access to the advanced Student Plus modules.</p>';
       action=(state.ownerPreviewAccess?'<span class="owner-preview-approved">OWNER PREVIEW ACTIVE</span>':'<span class="owner-preview-approved">STUDENT PLUS ACTIVE</span>')+'<button class="secondary-btn" type="button" id="ownerPreviewGoogleSignOut">Sign out</button>';
     } else if(state.ownerPreviewAuthLoading){
-      detail='<strong>Checking account access…</strong><p>The workspace opens only after Supabase verifies the Google account.</p>';
+      detail='<strong>Checking account access…</strong><p>The workspace opens only after Supabase verifies Student Plus access.</p>';
       action='<span class="workspace-status">CHECKING</span>';
     } else if(state.ownerPreviewAuthStatus==='paid_required'){
       detail='<strong>This Google account is not on the free preview list.</strong><p>Student Plus or College access is reserved for paid subscriptions for other accounts. Checkout is not active in this product preview.</p>';
@@ -1113,21 +1113,21 @@
       '</section>'+ownerPreviewStatusPanel();
   }
   function ownerPreviewSessionBar(planLabel) {
-    return '<div class="owner-preview-session-bar"><div><span class="owner-preview-approved">FREE OWNER PREVIEW</span><strong>'+escapeHTML(planLabel)+'</strong><span>'+escapeHTML(state.ownerPreviewAuthEmail||'Verified owner account')+'</span></div><button class="secondary-btn" type="button" id="ownerPreviewGoogleSignOut">Sign out</button></div>';
+    return '<div class="owner-preview-session-bar"><div><span class="owner-preview-approved">STUDENT PLUS ACTIVE</span><strong>'+escapeHTML(planLabel)+'</strong><span>'+escapeHTML(state.ownerPreviewAuthEmail||'Verified owner account')+'</span></div><button class="secondary-btn" type="button" id="ownerPreviewGoogleSignOut">Sign out</button></div>';
   }
   function workspaceAccessGatePage(planType) {
     const student=planType==='student',title=student?'Student Plus workspace':'College research workspace';
     const subtitle=student?'Saved student projects, evidence comparisons and research reports.':'Department projects, student submissions and teacher review.';
     let status='';
     if(state.ownerPreviewAuthLoading)status='<div class="info-strip">Checking Google account access…</div>';
-    else if(state.ownerPreviewAuthStatus==='paid_required')status='<div class="info-strip warning-strip"><strong>This account needs a paid plan.</strong><br>The free preview is reserved for one approved Google account. Student Plus and College paid checkout are not active yet.</div>';
+    else if(state.ownerPreviewAuthStatus==='paid_required')status='<div class="info-strip warning-strip"><strong>This account needs a paid plan.</strong><br>This account does not currently have a verified Student Plus entitlement. Checkout is not active yet.</div>';
     else if(state.ownerPreviewAuthStatus==='unavailable')status='<div class="info-strip warning-strip"><strong>Google sign-in setup required.</strong><br>The Supabase Google provider and redirect URL must be enabled before the owner account can enter this workspace.</div>';
     else if(state.ownerPreviewAuthStatus==='error')status='<div class="info-strip warning-strip"><strong>Access verification failed.</strong><br>No workspace access has been granted. '+escapeHTML(state.ownerPreviewAuthError||'Please reload and retry.')+'</div>';
     else status='<div class="info-strip">Sign in with Google. The server checks the account against the private owner-preview allowlist.</div>';
     const signInLabel=state.ownerPreviewAuthEmail?'Choose another Google account':'Continue with Google';
     return pageHeading(title,subtitle)+
-      '<div class="workspace-notice"><strong>PAID FEATURE · OWNER PREVIEW ACCESS</strong><p>Only the approved Google account can use both workspaces for free. Other accounts require a paid subscription. Payment checkout is not active in this preview.</p></div>'+
-      '<section class="owner-preview-gate content-card"><div class="owner-preview-gate-icon">⌑</div><div class="eyebrow">ACCOUNT VERIFICATION REQUIRED</div><h2>Unlock the owner preview</h2><p>FORECASTRA checks the signed-in Google identity with Supabase. Typing an email address is not enough to unlock access.</p>'+status+
+      '<div class="workspace-notice"><strong>PAID FEATURE · OWNER PREVIEW ACCESS</strong><p>Access is granted only when Supabase verifies an active Student Plus entitlement or approved owner-preview access. Checkout is not active in this preview.</p></div>'+
+      '<section class="owner-preview-gate content-card"><div class="owner-preview-gate-icon">⌑</div><div class="eyebrow">ACCOUNT VERIFICATION REQUIRED</div><h2>Unlock the owner preview</h2><p>FORECASTRA checks the signed-in account and its Student Plus entitlement with Supabase.</p>'+status+
       '<div class="report-actions">'+ownerPreviewGoogleSignInButton(signInLabel)+'<button class="secondary-btn" type="button" data-go="Plans & Access">View plans</button>'+
       (state.ownerPreviewAuthEmail?'<button class="secondary-btn" type="button" id="ownerPreviewGoogleSignOut">Sign out</button>':'')+'</div></section>';
   }
@@ -5185,7 +5185,7 @@ ${weatherInsightsMarkup('overview')}
       '</div></section>';
   }
   function researchProjectsPage() {
-    if(!state.ownerPreviewAccess)return workspaceAccessGatePage('student');
+    if(!state.studentPlusAccess)return workspaceAccessGatePage('student');
     const projects=getStudentResearchProjects(),editing=!!state.editingStudentResearchProject;
     return pageHeading('Student Research Workspace','Build investigations, save evidence snapshots and create source-aware reports','<button class="secondary-btn" type="button" data-go="Plans & Access">Plans & Access</button>')+
       ownerPreviewSessionBar('Student Plus')+
@@ -5295,7 +5295,7 @@ ${weatherInsightsMarkup('overview')}
       '<div class="workspace-project-actions"><button class="secondary-btn" type="button" data-college-save-note="'+escapeHTML(project.id)+'">Save review</button><button class="secondary-btn" type="button" data-college-export-project="'+escapeHTML(project.id)+'">Export project</button><button class="secondary-btn" type="button" data-college-report="'+escapeHTML(project.id)+'">Report</button><button class="secondary-btn danger-btn" type="button" data-college-delete="'+escapeHTML(project.id)+'">Remove</button></div></article>';
   }
   function collegeWorkspacePage() {
-    if(!state.ownerPreviewAccess)return workspaceAccessGatePage('college');
+    if(!state.studentPlusAccess)return workspaceAccessGatePage('college');
     const workspace=getCollegeWorkspace(),projects=workspace.projects,submitted=projects.filter(item=>item.source==='student submission').length;
     const active=projects.filter(item=>['Planning','Submitted','Reviewing','Revision requested'].includes(item.reviewStatus)).length,completed=projects.filter(item=>['Approved','Completed'].includes(item.reviewStatus)).length,teams=new Set(projects.map(item=>item.team).filter(Boolean)).size;
     return pageHeading('College Research Workspace','Organise department projects, import student submissions and review progress','<button class="secondary-btn" type="button" data-go="Plans & Access">Plans & Access</button>')+
