@@ -110,17 +110,19 @@ assert.match(app, /function bindCollegeWorkspaceEvents\(\)/, 'College workspace 
 assert.match(html, /data-page="Research Projects"/, 'student research workspace must be reachable');
 assert.match(html, /data-page="College Workspace"/, 'college workspace must be reachable');
 const specialistNav = html.slice(html.indexOf('<nav class="nav-scroll"'), html.indexOf('</nav>') + 6);
-for (const page of ['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Research Projects']) {
+function assertNavigationTier(page, isPlus) {
   const pageIndex = specialistNav.indexOf('data-page="' + page + '"');
-  const plusGroupIndex = specialistNav.lastIndexOf('class="nav-group advanced-nav-group"', pageIndex);
-  const publicGroupIndex = specialistNav.lastIndexOf('class="nav-group"', pageIndex);
-  assert.ok(pageIndex >= 0 && plusGroupIndex > publicGroupIndex, page + ' must remain inside the collapsed Student Plus navigation');
+  assert.ok(pageIndex >= 0, 'navigation is missing ' + page);
+  const groupStart = specialistNav.lastIndexOf('<div class="nav-group', pageIndex);
+  const groupEnd = specialistNav.indexOf('>', groupStart);
+  const groupOpening = specialistNav.slice(groupStart, groupEnd + 1);
+  assert.equal(groupOpening.includes('advanced-nav-group'), isPlus, page + ' must be in the correct access group');
+}
+for (const page of ['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Research Projects']) {
+  assertNavigationTier(page, true);
 }
 for (const page of ['Thermal Satellite','Weather Station Network','Landslide Susceptibility Screening','Forecast Validation Centre','Infrastructure Intelligence','What-If Scenario Lab','Interactive Timeline','Scientific Reports']) {
-  const pageIndex = specialistNav.indexOf('data-page="' + page + '"');
-  const plusGroupIndex = specialistNav.lastIndexOf('class="nav-group advanced-nav-group"', pageIndex);
-  const publicGroupIndex = specialistNav.lastIndexOf('class="nav-group"', pageIndex);
-  assert.ok(pageIndex >= 0 && publicGroupIndex > plusGroupIndex, page + ' must remain accessible in Free navigation');
+  assertNavigationTier(page, false);
 }
 assert.match(html, /STUDENT PLUS · SPATIAL RESEARCH/, 'the spatial Plus group must contain only advanced spatial research');
 assert.match(css, /\.student-plan-tools/, 'Student Plan feature cards must have responsive styling');
