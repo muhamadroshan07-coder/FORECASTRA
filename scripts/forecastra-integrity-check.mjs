@@ -61,17 +61,17 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-const pageScriptTags = html.match(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi) || [];
+const pageScriptTags = html.split('\n').filter((line) => line.includes('<script') && line.includes('</script>'));
 const pageScriptTag = (filename) => pageScriptTags.find((tag) => tag.includes(`./${filename}?`)) || '';
 const waterModelScriptTag = pageScriptTag('waterlogging-model.js');
 const appScriptTag = pageScriptTag('app.js');
 assert.ok(waterModelScriptTag, 'index.html must load the standalone rainfall water-balance model');
 assert.ok(appScriptTag, 'index.html must load the FORECASTRA application');
 for (const [label, tag] of [['rainfall model', waterModelScriptTag], ['application', appScriptTag]]) {
-  const source = tag.match(/\\bsrc=[\"']([^\"']+)[\"']/i)?.[1] || '';
+  const source = tag.split('src="')[1]?.split('"')[0] || '';
   assert.ok(source, `${label} script must have a source URL`);
   assert.ok(new URL(source, 'https://forecastra.invalid/').searchParams.get('v')?.trim(), `${label} script must have a non-empty cache version`);
-  assert.match(tag, /\\bdefer\\b/i, `${label} script must be deferred`);
+  assert.ok(tag.includes('defer'), `${label} script must be deferred`);
 }
 assert.ok(html.indexOf(waterModelScriptTag) < html.indexOf(appScriptTag), 'the rainfall model must load before the application');
 
