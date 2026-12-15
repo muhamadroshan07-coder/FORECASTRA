@@ -110,20 +110,26 @@ assert.match(app, /function bindCollegeWorkspaceEvents\(\)/, 'College workspace 
 assert.match(html, /data-page="Research Projects"/, 'student research workspace must be reachable');
 assert.match(html, /data-page="College Workspace"/, 'college workspace must be reachable');
 const specialistNav = html.slice(html.indexOf('<nav class="nav-scroll"'), html.indexOf('</nav>') + 6);
-for (const page of ['Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports']) {
+for (const page of ['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Research Projects']) {
   const pageIndex = specialistNav.indexOf('data-page="' + page + '"');
   const plusGroupIndex = specialistNav.lastIndexOf('class="nav-group advanced-nav-group"', pageIndex);
   const publicGroupIndex = specialistNav.lastIndexOf('class="nav-group"', pageIndex);
   assert.ok(pageIndex >= 0 && plusGroupIndex > publicGroupIndex, page + ' must remain inside the collapsed Student Plus navigation');
 }
-assert.doesNotMatch(html, /SPATIAL RESEARCH/, 'the empty spatial navigation group must be removed');
+for (const page of ['Thermal Satellite','Weather Station Network','Landslide Susceptibility Screening','Forecast Validation Centre','Infrastructure Intelligence','What-If Scenario Lab','Interactive Timeline','Scientific Reports']) {
+  const pageIndex = specialistNav.indexOf('data-page="' + page + '"');
+  const plusGroupIndex = specialistNav.lastIndexOf('class="nav-group advanced-nav-group"', pageIndex);
+  const publicGroupIndex = specialistNav.lastIndexOf('class="nav-group"', pageIndex);
+  assert.ok(pageIndex >= 0 && publicGroupIndex > plusGroupIndex, page + ' must remain accessible in Free navigation');
+}
+assert.match(html, /STUDENT PLUS · SPATIAL RESEARCH/, 'the spatial Plus group must contain only advanced spatial research');
 assert.match(css, /\.student-plan-tools/, 'Student Plan feature cards must have responsive styling');
 assert.match(app, /function studentPlanToolsMarkup\(\)/, 'Student Plan must render the advanced tool launcher');
 assert.match(app, /STUDENT_PLAN_FEATURE_PAGES/, 'advanced tool routes must be tracked as Student Plan features');
 assert.match(app, /const restrictedStudentFeature=!state\.ownerPreviewAccess&&STUDENT_PLAN_FEATURE_PAGES\.has\(state\.page\)/, 'Student Plus routes must render a locked access screen for free users');
 assert.match(app, /function studentPlanFeatureGatePage\(page\)/, 'locked Student Plus routes must explain the plan and access state');
-assert.match(app, /Official warning links, phone notifications and essential safety information/, 'essential public safety information must stay in the Free tier');
-assert.match(app, /Basic Data Laboratory access: local dataset uploads and simple charts/, 'basic data exploration must remain in the Free tier');
+assert.match(app, /official warning links and phone notifications/, 'essential public safety information must stay in the Free tier');
+assert.match(app, /Basic Data Laboratory: local dataset uploads and simple charts/, 'basic data exploration must remain in the Free tier');
 assert.match(app, /Ensemble Forecasting/, 'Student Plus must retain specialist multi-model forecasting');
 assert.match(app, /Global Intelligence and the interactive 3D Earth globe/, 'Free tier must advertise the new global explorer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'keyless KartaView photo search must be available inside the area explorer');
