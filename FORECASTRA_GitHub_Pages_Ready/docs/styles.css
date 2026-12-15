@@ -2597,3 +2597,15 @@ textarea:focus-visible {
 .waterlogging-google-street-map{width:100%;height:440px;min-height:320px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0c1b2a}
 .waterlogging-google-street-help{margin:9px 2px 0;color:var(--muted);font-size:11px;line-height:1.55}
 @media(max-width:760px){.waterlogging-google-street-map{height:380px;min-height:300px}.waterlogging-street-provider-tabs{display:grid;grid-template-columns:1fr 1fr}.waterlogging-provider-btn{padding:8px 6px;font-size:10px}}
+
+
+/* FORECASTRA two-pane Google Maps + dedicated 360-degree Street View. */
+.waterlogging-google-street-panel[hidden]{display:none!important}
+.waterlogging-google-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:12px;align-items:stretch}
+.waterlogging-google-pane{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.waterlogging-google-pane-title{min-height:36px;display:flex;align-items:center;padding:8px 11px;border-bottom:1px solid var(--line);color:var(--muted);font:700 9px "IBM Plex Mono",monospace;letter-spacing:.06em}
+.waterlogging-google-street-map,.waterlogging-google-street-panorama{width:100%;height:430px;min-height:320px;background:#071321}
+.waterlogging-google-street-status{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font-size:11px;line-height:1.6}
+.waterlogging-google-street-status.is-error{border-color:rgba(237,98,91,.45);color:#f0a3a0}
+.waterlogging-google-street-help{margin:8px 2px 0;color:var(--muted);font-size:10px;line-height:1.5}
+@media(max-width:900px){.waterlogging-google-workspace{grid-template-columns:minmax(0,1fr)}.waterlogging-google-street-map,.waterlogging-google-street-panorama{height:380px;min-height:290px}}
