@@ -10,7 +10,7 @@
       const url=new URL(String(source||''));
       if(url.protocol!=='https:'||url.hostname!=='www.google.com'||url.pathname!=='/maps/embed')return null;
       const pb=url.searchParams.get('pb')||'';
-      const coordinates=pb.match(/!1d(-?\\d+(?:\\.\\d+)?)!2d(-?\\d+(?:\\.\\d+)?)/);
+      const coordinates=pb.match(/!1d(-?\d+(?:\.\d+)?)!2d(-?\d+(?:\.\d+)?)/);
       const panorama=pb.match(/!1s([^!]+)/);
       if(!coordinates||!panorama)return null;
       const lat=Number(coordinates[1]),lon=Number(coordinates[2]);
@@ -9054,7 +9054,7 @@ ${weatherReportHtml(d)}
   function exportDatasetSummary() {
     const d=state.dataset;if(!d)return;
     const payload={fileName:d.name,loadedAt:d.loadedAt,rowCount:d.rows.length,columnCount:d.columns.length,duplicateRows:d.duplicateRows,columnProfiles:d.columnProfiles,numericSummary:d.summary,notes:['Numeric blanks are excluded, not converted to zero.','Outliers use the 1.5 × IQR rule.','Outlier flags require domain review.']};
-    createDownload(`${d.name.replace(/\\.[^.]+$/,'')}-analysis.json`,JSON.stringify(payload,null,2),'application/json');
+    createDownload(`${d.name.replace(/\.[^.]+$/,'')}-analysis.json`,JSON.stringify(payload,null,2),'application/json');
   }
   function createDownload(filename,content,type) {
     const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
