@@ -2767,7 +2767,11 @@ ${weatherInsightsMarkup('overview')}
   async function buildWaterloggingNativeScene(force=false){
     const canvas=$('waterloggingNative360Canvas');if(!canvas)return;
     const renderer=native360EnsureRenderer();if(!renderer)return;
-    if(renderer.mode==='panorama'){native360SetStatus('Local panorama is open. Choose Build local scene to return to the mapped 3D reconstruction.');return;}
+    if(renderer.mode==='panorama'){
+      renderer.mode='scene';
+      const modeLabel=$('waterloggingNative360ModeLabel');
+      if(modeLabel)modeLabel.textContent='NATIVE 3D RECONSTRUCTION';
+    }
     const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
     if(!Number.isFinite(lat)||!Number.isFinite(lon)){native360SetStatus('Choose a valid map location first.',true);return;}
     const key=lat.toFixed(5)+','+lon.toFixed(5);
