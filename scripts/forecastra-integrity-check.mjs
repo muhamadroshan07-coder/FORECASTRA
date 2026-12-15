@@ -88,6 +88,13 @@ assert.doesNotMatch(app, /loadGoogleMapsJavaScript|loadGoogleStreetView|StreetVi
 assert.match(css, /\.waterlogging-native360-empty/, 'the empty state must explain that a local photo is needed');
 assert.doesNotMatch(html, /pannellum/, 'the 360 renderer must not load a third-party panorama viewer library');
 assert.match(app, /function chennai3DArchiveMarkup\(/, 'Waterlogging must include the curated Chennai stereoscopic photo archive');
+assert.match(app, /function porurAreaPhotoArchiveMarkup\(/, 'the Porur area gallery must be available for nearby selected map points');
+assert.match(app, /Porur Bypass Metro Station/, 'the Porur area gallery must include the recent metro station photograph');
+assert.match(app, /Porur_Lake_and_flyover\.jpg/, 'the Porur area gallery must include the licensed Porur Lake photograph');
+assert.match(app, /Porur_Flyover\.jpg/, 'the Porur area gallery must include the licensed Porur Flyover photograph');
+assert.match(app, /waterloggingDistanceMeters\(\{lat:selectedLat,lon:selectedLon\},porurReference\)>6500/, 'the Porur gallery must be geographically limited to nearby selected map points');
+assert.match(css, /\.porur-area-photo-grid/, 'the Porur local photo gallery must have responsive styling');
+
 assert.match(app, /CHK01-Kapaleeshwarar-temple-East-gopuram-1_3D\.jpg/, 'the Chennai archive must include the documented Kapaleeshwarar east gopuram stereogram');
 assert.match(app, /Phoenix_MarketCity_Chennai_Art_2016_small\.jpg/, 'the Chennai archive must include the documented Phoenix MarketCity stereo image');
 assert.match(app, /CC BY-SA 4\.0/, 'the archive must preserve share-alike photo licence information');
