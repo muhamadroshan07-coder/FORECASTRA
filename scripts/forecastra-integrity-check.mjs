@@ -67,8 +67,8 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261215-kartaview-reviewfix-v4/, 'dashboard must load the corrected anonymous KartaView utilities and 360 viewer assets');
-assert.match(html, /20261214-globe-free-tools-inapp-streetview-v2/, 'dashboard must load the current Google Maps Embed configuration version');
+assert.match(html, /20261215-kartaview-reviewfix-v5/, 'dashboard must load the corrected anonymous KartaView utilities and 360 viewer assets');
+assert.match(html, /20261215-independent-360-depth-v1/, 'dashboard must load the current independent browser configuration version');
 assert.match(app, /function updateWaterloggingStreetView\(\)/, 'area explorer must update the keyless KartaView street imagery viewer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'area explorer must load public KartaView street imagery without an embedded Google API key');
 assert.match(app, /WATERLOGGING_CYCLONE_EVENTS/, 'area explorer must include source-backed historical cyclone map profiles');
