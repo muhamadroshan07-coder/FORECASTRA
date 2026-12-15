@@ -89,7 +89,7 @@ assert.match(css, /\.waterlogging-native360-empty/, 'the empty state must explai
 assert.doesNotMatch(html, /pannellum/, 'the 360 renderer must not load a third-party panorama viewer library');
 assert.match(config, /mapillaryAccessToken:\s*'MLY\|[0-9]+\|[a-f0-9]+'/i, 'a browser-visible Mapillary client token must be configured for MapillaryJS');
 assert.match(app, /function fetchMapillary360Photos\(/, 'the viewer must query Mapillary public street imagery');
-assert.match(app, /image\.is_pano===true\|\|image\.is_pano==='true'/, 'Mapillary results must be filtered to panoramic captures only');
+assert.match(app, /const isPanorama=image=>image\?\.is_pano===true/, 'Mapillary results must be filtered to panoramic captures only');
 assert.match(app, /function loadMapillary360Panorama\(/, 'the viewer must render Mapillary panoramas through MapillaryJS');
 assert.match(app, /new library\.Viewer\(\{accessToken:token,container,imageId:null,trackResize:true\}\)/, 'MapillaryJS must receive the client token and selected image ID navigation');
 assert.match(app, /bboxParams=new URLSearchParams\(/, 'Mapillary must retry using a bounded area query when its radius result has no panorama');
