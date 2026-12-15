@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { buildOwnerUsage, getResponseDepthPolicy, selectUsageKeyHash, shouldConsumeDailyQuota } from "./policy.js";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://muhamadroshan07-coder.github.io",
@@ -65,9 +66,9 @@ Deno.serve(async (req: Request) => {
   }
 
   const forwarded = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const browserToken = req.headers.get("x-forecastra-session-token") || "";
-  const safeBrowserToken = /^[a-f0-9]{64}$/i.test(browserToken) ? browserToken.toLowerCase() : "no-browser-token";
-  const anonymousUsageKeyHash = await sha256(forwarded + "|" + safeBrowserToken);
+  // Anonymous users are limited by the server-observed network address.
+  // Do not trust a browser token: callers can rotate that header at will.
+  const anonymousUsageKeyHash = await sha256("forecastra-anonymous-ip:" + forwarded);
 
   // Verify the optional signed-in user's bearer token with Supabase Auth.
   // Owner access is read from the private Google allowlist through a
@@ -80,8 +81,10 @@ Deno.serve(async (req: Request) => {
   let ownerAccess = false;
   if (bearerToken && publishableKey) {
     try {
+      const authTimeoutFetch: typeof fetch = (input, init = {}) =>
+        fetch(input, { ...init, signal: AbortSignal.timeout(4000) });
       const userClient = createClient(supabaseUrl, publishableKey, {
-        global: { headers: { Authorization: authorization } },
+        global: { headers: { Authorization: authorization }, fetch: authTimeoutFetch },
         auth: { persistSession: false, autoRefreshToken: false },
       });
       const { data: userData, error: userError } = await userClient.auth.getUser(bearerToken);
@@ -97,20 +100,13 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  // Signed-in users share their quota across devices. Anonymous visitors keep
-  // the existing privacy-preserving hashed IP + browser-token bucket.
-  const usageKeyHash = verifiedUser?.id
+  // Signed-in users share one quota bucket across devices; anonymous visitors
+  // use the hashed network key and cannot reset it by rotating a browser token.
+  const accountUsageKeyHash = verifiedUser?.id
     ? await sha256("forecastra-account:" + verifiedUser.id)
-    : anonymousUsageKeyHash;
-
-  const unlimitedOwnerUsage = {
-    allowed: true,
-    owner_access: true,
-    research_ai: { used: 0, limit: null, remaining: null, unlimited: true },
-    advanced_graphs: { used: 0, limit: null, remaining: null, unlimited: true },
-    simple_charts: { unlimited: true },
-    timezone: "Asia/Kolkata",
-  };
+    : "";
+  const usageKeyHash = selectUsageKeyHash(verifiedUser?.id, accountUsageKeyHash, anonymousUsageKeyHash);
+  const unlimitedOwnerUsage = buildOwnerUsage();
 
   if (body.action === "usage") {
     if (ownerAccess) return json({ usage: unlimitedOwnerUsage });
@@ -139,7 +135,8 @@ Deno.serve(async (req: Request) => {
 
   const isAdvancedGraph = body.requestType === "advanced_graph";
   let dailyUsage: Record<string, unknown>;
-  if (ownerAccess) {
+  let chargedUsageDate: string | null = null;
+  if (!shouldConsumeDailyQuota(ownerAccess)) {
     dailyUsage = unlimitedOwnerUsage;
   } else {
     const { data, error: dailyLimitError } = await client.rpc("consume_forecastra_daily_usage", {
@@ -150,6 +147,7 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Daily usage could not be checked. Please try again shortly." }, 503);
     }
     dailyUsage = data as Record<string, unknown>;
+    chargedUsageDate = typeof dailyUsage.usage_date === "string" ? dailyUsage.usage_date : null;
     if (dailyUsage.allowed !== true) {
       return json({
         error: "Daily free limit reached.",
@@ -164,16 +162,9 @@ Deno.serve(async (req: Request) => {
     : JSON.stringify(body.context ?? {}).slice(0, 22_000);
   const requestedLanguage = String(body.language || "en").toLowerCase();
   const responseLanguage = requestedLanguage === "ta" ? "Tamil" : requestedLanguage === "hi" ? "Hindi" : "English";
-  const responseDepth = ["concise", "standard", "deep"].includes(String(body.responseDepth || ""))
-    ? String(body.responseDepth)
-    : "standard";
-  const responseDepthGuidance = responseDepth === "concise"
-    ? "QUICK ANSWER: Use about 2–4 short sentences. Give the direct answer and only the essential evidence or caveat."
-    : responseDepth === "deep"
-      ? "DEEP ANALYSIS: Give a substantially fuller explanation with scientific reasoning, relevant comparisons, assumptions, source dates and important limitations. Use short sections only when useful. Do not invent missing evidence or numerical values."
-      : "STANDARD ANSWER: Give a clear explanation in about 3–6 sentences, with the main evidence and any important limitation.";
+  const { responseDepth, responseDepthGuidance, responseTokenBudget } =
+    getResponseDepthPolicy(body.responseDepth, question);
   const asksForDepth = responseDepth === "deep" || /\b(detailed|in-depth|step-by-step|deep dive|comprehensive|full analysis|explain why|why does|how does)\b/i.test(question);
-  const responseTokenBudget = responseDepth === "concise" ? 450 : responseDepth === "deep" ? 1800 : (asksForDepth ? 1100 : 850);
 
   const history = Array.isArray(body.history)
     ? body.history.slice(-4).filter((m) => m && ["user", "assistant"].includes(m.role))
@@ -303,9 +294,11 @@ Deno.serve(async (req: Request) => {
 
   if (!ownerAccess) {
     try {
+      if (!chargedUsageDate) throw new Error("The charged quota date was not returned by the database.");
       const { data: released } = await client.rpc("release_forecastra_daily_usage", {
         p_usage_key_hash: usageKeyHash,
         p_is_advanced_graph: isAdvancedGraph,
+        p_usage_date: chargedUsageDate,
       });
       if (released) Object.assign(dailyUsage, released);
     } catch (error) {
