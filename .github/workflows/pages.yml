@@ -52,10 +52,21 @@ jobs:
           grep -q "has_forecastra_student_plus_access" FORECASTRA_GitHub_Pages_Ready/docs/app.js
 
 
+  build:
+    name: Package GitHub Pages artifact
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Upload static site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: FORECASTRA_GitHub_Pages_Ready/docs
+
   deploy:
     name: Deploy GitHub Pages
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: validate
+    needs: [validate, build]
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -65,14 +76,8 @@ jobs:
       id-token: write
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Upload static site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: FORECASTRA_GitHub_Pages_Ready/docs
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
