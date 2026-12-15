@@ -3,6 +3,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const STUDENT_PLAN_FEATURE_PAGES = new Set(['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Research Projects']);
+  const FREE_DAILY_LIMITS = Object.freeze({locationSearches:15,historicalQueries:5,datasetUploads:3,reportExports:3});
   const state = {
     page: 'Overview',
     location: { name: 'Chennai, Tamil Nadu, India', lat: 13.0827, lon: 80.2707 },
@@ -16,13 +17,16 @@
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false, dailyUsage: null, responseDepth: 'standard', dailyUsageRequestId: 0,
     supabase: null, authSession: null, authSubscription: null, ownerPreviewAccess:false, ownerPreviewAuthLoading:true, ownerPreviewAuthEmail:null, ownerPreviewAuthStatus:'checking', ownerPreviewAuthError:null, appStarted: false, globalFeedsLoading: false, globalFeedsFetchedAt: null, airQuality: null, airQualityFetchedAt: null, airQualityError: null, airQualityLocationKey: null, airQualityLoading: false, supabaseConversationId: null, researchOwnerToken: null, researchHistoryLoading: false, scienceReadiness: null, scienceReadinessLoading: false, scienceReadinessError: null, alertMetrics: { available:false, complete:false, red:0, orange:0, total:0, pastRain:null, nextRain:null, maxWind:null, antecedent72Rain:null, forecast24MaxRain:null, peakForecastHourly:null, soilMoistureTop:null, soilMoistureSub:null, floodScreeningScore:null, floodScreeningClass:'UNAVAILABLE', rainfall24Score:null, hourlyBurstScore:null },
+    freeUsageDay:null, freeUsageCounts:{},
     settings: { units: 'metric', voice: true, autoSpeak: true, speechVoice: 'auto-female-en-IN', forecastDays: 7, language: 'en' }
   };
   const I18N = {
     ta: {
       'Sign in with Google':'Google மூலம் உள்நுழைக','Sign out':'வெளியேறு','FREE ACCESS':'இலவச அணுகல்','LIMITED ACCESS':'வரையறுக்கப்பட்ட அணுகல்','OWNER ACCESS':'உரிமையாளர் அணுகல்','Student Plus · 5 advanced modules':'Student Plus · 5 மேம்பட்ட கருவிகள்','Student Plus · Limited Preview':'Student Plus · வரையறுக்கப்பட்ட முன்னோட்டம்','ANSWER DEPTH':'பதில் விளக்கத்தின் ஆழம்','Quick':'விரைவு','Standard':'நிலையான','Deep analysis':'ஆழமான பகுப்பாய்வு','AI depth assessment':'AI ஆழ மதிப்பீடு',
       'Owner access active · no daily Research AI or advanced-graph cap.':'உரிமையாளர் அணுகல் செயல்பாட்டில் உள்ளது · Research AI மற்றும் மேம்பட்ட வரைபடங்களுக்கு தினசரி வரம்பில்லை.',
+      'Limited access · 10 AI questions/day · 3 AI graphs/day · 15 location searches/day · 5 archive queries/day · 3 uploads/day · 3 report exports/day.':'வரையறுக்கப்பட்ட அணுகல் · நாளுக்கு 10 AI கேள்விகள் · 3 AI வரைபடங்கள் · 15 இடத் தேடல்கள் · 5 வரலாற்றுத் தரவுத் தேடல்கள் · 3 பதிவேற்றங்கள் · 3 அறிக்கை ஏற்றுமதிகள்.',
       'Limited access · 10 Research AI questions/day · 3 AI advanced graphs/day · resets at midnight IST.':'வரையறுக்கப்பட்ட அணுகல் · நாளுக்கு 10 Research AI கேள்விகள் · 3 AI மேம்பட்ட வரைபடங்கள் · இந்திய நேரப்படி நள்ளிரவில் மீட்டமைக்கப்படும்.',
+      'Free access · 10 AI questions/day · 3 AI graphs/day · 15 location searches/day · 5 archive queries/day · 3 uploads/day · 3 report exports/day.':'இலவச அணுகல் · நாளுக்கு 10 AI கேள்விகள் · 3 AI வரைபடங்கள் · 15 இடத் தேடல்கள் · 5 வரலாற்றுத் தரவுத் தேடல்கள் · 3 பதிவேற்றங்கள் · 3 அறிக்கை ஏற்றுமதிகள்.',
       'Free access · 10 Research AI questions/day · 3 advanced graphs/day · resets at midnight IST.':'இலவச அணுகல் · நாளுக்கு 10 Research AI கேள்விகள் · 3 மேம்பட்ட வரைபடங்கள் · இந்திய நேரப்படி நள்ளிரவில் மீட்டமைக்கப்படும்.',
       'Signed in with Google · click to sign out':'Google மூலம் உள்நுழைந்துள்ளீர்கள் · வெளியேற கிளிக் செய்யவும்',
       'Sign in with Google to link daily Research AI usage to your account':'தினசரி Research AI பயன்பாட்டை உங்கள் கணக்குடன் இணைக்க Google மூலம் உள்நுழைக',
@@ -840,10 +844,34 @@
     button.title=signedIn?translateValue('Signed in with Google · click to sign out'):translateValue('Sign in with Google to link daily Research AI usage to your account');
     button.classList.toggle('is-signed-in',signedIn);
   }
+  function freeUsageDayKey() {
+    const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+    const get=type=>parts.find(part=>part.type===type)?.value||'00';
+    return get('year')+'-'+get('month')+'-'+get('day');
+  }
+  function consumeFreeDailyLimit(action,limit,label) {
+    if(state.ownerPreviewAccess)return true;
+    const day=freeUsageDayKey(),storageKey='forecastraFreeUsage:'+day;
+    let usage=state.freeUsageDay===day?{...(state.freeUsageCounts||{})}:{};
+    try {
+      const stored=JSON.parse(localStorage.getItem(storageKey)||'{}');
+      if(stored&&typeof stored==='object'&&!Array.isArray(stored))usage={...usage,...stored};
+    } catch(error) { console.warn('Free usage counters could not be read:',error?.message||error); }
+    const used=Math.max(0,Number(usage[action])||0);
+    if(used>=limit) {
+      statusToast('LIMITED ACCESS: Free access allows '+limit+' '+label+' per day. This limit resets at midnight IST.',true);
+      return false;
+    }
+    usage[action]=used+1;
+    state.freeUsageDay=day;state.freeUsageCounts=usage;
+    try { localStorage.setItem(storageKey,JSON.stringify(usage)); }
+    catch(error) { console.warn('Free usage counter could not be persisted; this browser session will retain the limit:',error?.message||error); }
+    return true;
+  }
   function updateAccessBanner() {
     const message=$('accessBannerMessage'),badge=$('accessBannerBadge');if(!message)return;
     if(state.ownerPreviewAccess){message.textContent=translateValue('Owner access active · no daily Research AI or advanced-graph cap.');if(badge)badge.textContent=translateValue('OWNER ACCESS');}
-    else{message.textContent=translateValue('Limited access · 10 Research AI questions/day · 3 AI advanced graphs/day · resets at midnight IST.');if(badge)badge.textContent=translateValue('LIMITED ACCESS');}
+    else{message.textContent=translateValue('Limited access · 10 AI questions/day · 3 AI graphs/day · 15 location searches/day · 5 archive queries/day · 3 uploads/day · 3 report exports/day.');if(badge)badge.textContent=translateValue('LIMITED ACCESS');}
   }
   async function refreshWorkspacePreviewEntitlement() {
     if(!state.supabase){
@@ -1515,6 +1543,7 @@ function renderNoaaRawReportCharts(station) {
         if(!place)throw new Error('Location not found. Try a city or coordinates.');
         loc={name:[place.name,place.admin1,place.country].filter(Boolean).join(', '),lat:place.latitude,lon:place.longitude};
       }
+      if(!consumeFreeDailyLimit('locationSearches',FREE_DAILY_LIMITS.locationSearches,'location searches'))return;
       const updated=await refreshLocationData(true,loc);
       if(updated)statusToast(`Location changed to ${loc.name}`);
     }catch(error){statusToast(error.message,true);}
@@ -2310,8 +2339,11 @@ ${weatherInsightsMarkup('overview')}
       '<div class="intel-toolbar waterlogging-map-toolbar"><span class="waterlogging-toolbar-label">MAP</span><button type="button" class="waterlogging-map-view-btn active" data-waterlogging-view="street">Map</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="satellite">Satellite</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="streetview">360° Street View</button><span class="waterlogging-toolbar-label">REGION</span><button type="button" class="small-btn" data-waterlogging-region="tn">Tamil Nadu</button><button type="button" class="small-btn" data-waterlogging-region="india">India</button><button type="button" class="small-btn active" id="toggleKartaViewCoverage" aria-pressed="true">Imagery coverage: ON</button></div>'+
       '<div id="waterloggingStreetMap" class="intel-map intel-map-tall waterlogging-street-map"></div>'+
       '<div id="waterloggingStreetViewPanel" class="waterlogging-panorama-panel" hidden>'+
-      '<div class="waterlogging-street-provider-tabs" role="group" aria-label="Street imagery provider"><button type="button" class="waterlogging-provider-btn active" data-waterlogging-provider="kartaview" aria-pressed="true">360° community panoramas</button></div>'+
-      '<div id="waterloggingGoogleStreetPanel" class="waterlogging-google-street-panel" hidden></div>'+
+      '<div class="waterlogging-street-provider-tabs" role="group" aria-label="Street imagery provider"><button type="button" class="waterlogging-provider-btn" data-waterlogging-provider="google" aria-pressed="false">Google Maps Street View</button><button type="button" class="waterlogging-provider-btn active" data-waterlogging-provider="kartaview" aria-pressed="true">Community 360° panoramas</button></div>'+
+      '<div id="waterloggingGoogleStreetPanel" class="waterlogging-google-street-panel" hidden>'+
+      '<div class="waterlogging-google-workspace"><section class="waterlogging-google-pane"><div class="waterlogging-google-pane-title">INTERACTIVE MAP · CLICK A ROAD TO FIND A PANORAMA</div><div id="waterloggingGoogleStreetMap" class="waterlogging-google-street-map"></div></section><section class="waterlogging-google-pane"><div class="waterlogging-google-pane-title">GOOGLE STREET VIEW · 360°</div><div id="waterloggingGoogleStreetPanorama" class="waterlogging-google-street-panorama"></div></section></div>'+
+      '<div id="waterloggingGoogleStreetStatus" class="waterlogging-google-street-status" role="status" aria-live="polite">Google Maps Street View will appear here when its API key is configured.</div>'+
+      '<p class="waterlogging-google-street-help">Google imagery appears only where Street View coverage exists. The separate community imagery tab remains available without a Google API key.</p></div>'+
       '<div id="waterloggingKartaViewPanel">'+
       '<div class="waterlogging-kartaview-toolbar"><div><strong>360° STREET SCENE + HISTORICAL FLOOD RECONSTRUCTION</strong><span id="waterloggingKartaViewMeta">Searching for available street panoramas near the selected point.</span></div><div class="waterlogging-kartaview-actions"><label class="karta-radius-label">SEARCH RADIUS <select id="waterloggingKartaRadius" aria-label="Street imagery search radius"><option value="500">500 m</option><option value="1500" selected>1.5 km</option><option value="3000">3 km</option><option value="5000">5 km</option></select></label><button class="small-btn" type="button" id="refreshKartaViewPhotos">↻ Find nearby</button></div></div>'+
       '<div class="waterlogging-flood-controls">'+
@@ -2851,12 +2883,13 @@ ${weatherInsightsMarkup('overview')}
   async function loadGoogleMapsJavaScriptAPI(){
     const key=String(state.config?.googleMapsJavaScriptApiKey||'').trim();
     if(!key)throw new Error('Google Maps JavaScript API key is not configured in docs/config.js.');
-    if(window.google?.maps?.Map&&window.google?.maps?.StreetViewService)return window.google.maps;
+    if(window.google?.maps?.importLibrary&&window.google?.maps?.Map&&window.google?.maps?.StreetViewService)return window.google.maps;
     if(!state.googleMapsJsPromise){
       state.googleMapsJsPromise=new Promise((resolve,reject)=>{
         const existing=document.querySelector('script[data-forecastra-google-maps="true"]');
         if(existing){
-          existing.addEventListener('load',()=>window.google?.maps?.Map?resolve(window.google.maps):reject(new Error('Google Maps JavaScript API did not initialise.')),{once:true});
+          if(window.google?.maps?.importLibrary){resolve(window.google.maps);return;}
+          existing.addEventListener('load',()=>window.google?.maps?.importLibrary?resolve(window.google.maps):reject(new Error('Google Maps JavaScript API did not initialise.')),{once:true});
           existing.addEventListener('error',()=>reject(new Error('Google Maps JavaScript API could not be loaded.')),{once:true});
           return;
         }
@@ -2864,15 +2897,14 @@ ${weatherInsightsMarkup('overview')}
         const params=new URLSearchParams({key,v:'weekly',loading:'async'});
         script.src='https://maps.googleapis.com/maps/api/js?'+params.toString();
         script.async=true;script.defer=true;script.dataset.forecastraGoogleMaps='true';
-        script.onload=()=>window.google?.maps?.Map?resolve(window.google.maps):reject(new Error('Google Maps JavaScript API did not initialise.'));
+        script.onload=()=>window.google?.maps?.importLibrary?resolve(window.google.maps):reject(new Error('Google Maps JavaScript API did not initialise.'));
         script.onerror=()=>reject(new Error('Google Maps JavaScript API could not be loaded. Check the key and allowed referrer.'));
         document.head.appendChild(script);
       }).catch(error=>{state.googleMapsJsPromise=null;throw error;});
     }
     const maps=await state.googleMapsJsPromise;
-    if(typeof maps.importLibrary==='function'){
-      await Promise.all([maps.importLibrary('maps'),maps.importLibrary('streetView')]);
-    }
+    if(typeof maps.importLibrary!=='function')throw new Error('This Google Maps JavaScript API build does not support importLibrary.');
+    await Promise.all([maps.importLibrary('maps'),maps.importLibrary('streetView')]);
     return maps;
   }
   async function findGoogleStreetViewAt(location){
@@ -2880,11 +2912,12 @@ ${weatherInsightsMarkup('overview')}
     if(!service||!panorama||!location)return false;
     googleStreetViewStatus('Checking Google Street View coverage near the selected point…');
     try{
-      const response=await service.getPanorama({location,radius:50});
+      const requestedLocation=typeof location.toJSON==='function'?location.toJSON():location;
+      const response=await service.getPanorama({location:requestedLocation,radius:100});
       const data=response?.data,status=String(response?.status||'');
       if(status!=='OK'||!data?.location?.pano){
         panorama.setVisible(false);
-        googleStreetViewStatus('No Google Street View panorama was found within 50 metres. Drag Pegman onto a blue-covered road or try another point.');
+        googleStreetViewStatus('No Google Street View panorama was found within 100 metres. Try another road or use the community 360° imagery tab.');
         return false;
       }
       panorama.setPano(data.location.pano);
@@ -2893,6 +2926,8 @@ ${weatherInsightsMarkup('overview')}
       const description=data.location.description||'Google Street View panorama';
       const captureDate=data.imageDate?' · capture '+data.imageDate:'';
       googleStreetViewStatus(description+captureDate+' · Google Street View');
+      const panoramaPosition=data.location.latLng?.toJSON?.()||data.location.latLng||requestedLocation;
+      state.waterloggingGoogleStreetMap?.setCenter(panoramaPosition);
       return true;
     }catch(error){
       panorama.setVisible(false);
@@ -2901,46 +2936,61 @@ ${weatherInsightsMarkup('overview')}
     }
   }
   async function initGoogleStreetViewMap(searchCurrentPoint=true){
-    const node=$('waterloggingGoogleStreetMap');
-    if(!node)return false;
+    const mapNode=$('waterloggingGoogleStreetMap');
+    const panoramaNode=$('waterloggingGoogleStreetPanorama');
+    if(!mapNode||!panoramaNode)return false;
     const key=String(state.config?.googleMapsJavaScriptApiKey||'').trim();
     if(!key){
-      node.hidden=true;
-      googleStreetViewStatus('Google Street View is ready to connect, but no Maps JavaScript API key is configured. Add googleMapsJavaScriptApiKey in docs/config.js, restricted to the FORECASTRA website and the Maps JavaScript API. KartaView community imagery is available in the other tab.');
+      mapNode.hidden=true;panoramaNode.hidden=true;
+      googleStreetViewStatus('Google Maps Street View is not connected yet. Add a browser key to googleMapsJavaScriptApiKey in docs/config.js, enable the Maps JavaScript API, and restrict the key to the FORECASTRA site. No key is currently configured.');
       return false;
     }
     try{
       const maps=await loadGoogleMapsJavaScriptAPI();
-      if(!node.isConnected||state.page!=='Waterlogging & Stagnant Water')return false;
-      node.hidden=false;
+      const [{Map},{StreetViewPanorama,StreetViewService}]=await Promise.all([
+        maps.importLibrary('maps'),
+        maps.importLibrary('streetView')
+      ]);
+      if(!mapNode.isConnected||!panoramaNode.isConnected||state.page!=='Waterlogging & Stagnant Water')return false;
+      mapNode.hidden=false;panoramaNode.hidden=false;
       const center={lat:Number(state.location.lat),lng:Number(state.location.lon)};
       if(!state.waterloggingGoogleStreetMap){
-        const map=new maps.Map(node,{
+        const map=new Map(mapNode,{
           center,zoom:16,mapTypeId:'roadmap',
           mapTypeControl:true,
-          mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','hybrid']},
-          streetViewControl:true,
+          mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','hybrid','terrain']},
+          streetViewControl:false,
           fullscreenControl:true,
           zoomControl:true,
           clickableIcons:false,
           gestureHandling:'greedy'
         });
-        const panorama=map.getStreetView();
-        panorama.setOptions({enableCloseButton:true,fullscreenControl:true,addressControl:true,linksControl:true,panControl:true,zoomControl:true,visible:false});
+        const panorama=new StreetViewPanorama(panoramaNode,{
+          position:center,pov:{heading:0,pitch:0},visible:false,
+          enableCloseButton:true,fullscreenControl:true,addressControl:true,
+          linksControl:true,panControl:true,zoomControl:true,
+          motionTracking:false,motionTrackingControl:false
+        });
         state.waterloggingGoogleStreetMap=map;
         state.waterloggingGoogleStreetView=panorama;
-        state.waterloggingGoogleStreetViewService=new maps.StreetViewService();
+        state.waterloggingGoogleStreetViewService=new StreetViewService();
         map.addListener('click',event=>{if(event?.latLng)findGoogleStreetViewAt(event.latLng);});
         panorama.addListener('visible_changed',()=>{
-          if(panorama.getVisible())googleStreetViewStatus('Google Street View is open. Use the on-screen arrows to move along connected panoramas.');
+          if(panorama.getVisible())googleStreetViewStatus('Google Street View is open. Use the arrows or drag the panorama to look around.');
         });
       }else{
         state.waterloggingGoogleStreetMap.setCenter(center);
         state.waterloggingGoogleStreetMap.setZoom(16);
+        state.waterloggingGoogleStreetView.setPosition(center);
       }
       if(searchCurrentPoint)await findGoogleStreetViewAt(center);
-      else googleStreetViewStatus('Google map ready. Drag Pegman onto a blue-covered road or click the map to search for a panorama.');
-      window.requestAnimationFrame(()=>maps.event.trigger(state.waterloggingGoogleStreetMap,'resize'));
+      else googleStreetViewStatus('Google map ready. Click a road or place on the map to open a nearby 360° panorama.');
+      window.requestAnimationFrame(()=>{
+        if(state.waterloggingGoogleStreetMap){
+          maps.event?.trigger(state.waterloggingGoogleStreetMap,'resize');
+          state.waterloggingGoogleStreetMap.setCenter(center);
+        }
+      });
       return true;
     }catch(error){
       googleStreetViewStatus(error?.message||'Google Maps JavaScript API could not start.',true);
@@ -2965,8 +3015,8 @@ ${weatherInsightsMarkup('overview')}
     document.querySelectorAll('[data-waterlogging-view]').forEach(button=>button.classList.toggle('active',button.dataset.waterloggingView===viewName));
     if(viewName==='streetview'){
       if(street)street.hidden=true;if(panorama)panorama.hidden=false;
-      if(state.waterloggingStreetMap)state.waterloggingStreetMap.invalidateSize();
-      setWaterloggingStreetProvider(state.waterloggingStreetProvider||'google');
+      if(state.waterloggingStreetMap)window.requestAnimationFrame(()=>state.waterloggingStreetMap?.invalidateSize());
+      setWaterloggingStreetProvider(state.waterloggingStreetProvider||'kartaview');
       return;
     }
     if(panorama)panorama.hidden=true;if(street)street.hidden=false;
@@ -5191,7 +5241,7 @@ ${weatherInsightsMarkup('overview')}
         title:'Plans & Access', subtitle:'Keep essential public weather and safety information open. Add deeper research capability for students and institutions.',
         preview:'PREVIEW ONLY', previewText:'Core public monitoring stays free with fair-use limits. Exactly five advanced modules are reserved for Student Plus; all other monitoring and research pages remain available in Free. Owner-preview access is limited to one approved Google account. Paid checkout is not enabled.',
         current:'CURRENTLY ACTIVE', freeTitle:'Free Public Access', freePrice:'₹0 · always free', freeDesc:'The public FORECASTRA workspace remains open without login or signup.',
-        freeFeatures:['Weather forecasts, rainfall and location-based weather insights','Global Intelligence and the interactive 3D Earth globe','Climate Analytics, Historical Explorer and Event Intelligence','Weather Radar, Weather Station Network, Thermal Satellite and River Intelligence','Flood Intelligence, Landslide Screening, Infrastructure Intelligence, Traffic Impact and waterlogging guidance','Ocean & Tsunami, Disaster Monitoring, official warning links and phone notifications','Forecast Validation, What-If Scenario Lab, Interactive Timeline and Scientific Reports remain available in Free','Research AI: 10 questions/day and 3 AI-generated advanced graphs/day; resets at midnight IST','Basic Data Laboratory: local dataset uploads and simple charts','Standard reports and exports'],
+        freeFeatures:['Weather forecasts, rainfall and location-based weather insights','Global Intelligence and the interactive 3D Earth globe','Climate Analytics, Historical Explorer and Event Intelligence','Weather Radar, Weather Station Network, Thermal Satellite and River Intelligence','Flood Intelligence, Landslide Screening, Infrastructure Intelligence, Traffic Impact and waterlogging guidance','Ocean & Tsunami, Disaster Monitoring, official warning links and phone notifications','Forecast Validation, What-If Scenario Lab, Interactive Timeline and Scientific Reports remain available in Free','Research AI: 10 questions/day and 3 AI-generated advanced graphs/day; resets at midnight IST','Free daily limits: 15 location searches, 5 historical archive queries, 3 dataset/report uploads and 3 report exports','Basic Data Laboratory: simple charts; standard reports are limited to 3 exports/day'],
         studentTag:'INDIVIDUAL STUDENTS', studentTitle:'Student Plus', studentPrice:'₹499 / year · proposed', studentDesc:'Five advanced modules for model comparison, flood mapping, multi-hazard research, digital-twin analysis and a dedicated student workspace.',
         studentFeatures:['Ensemble Forecasting · advanced multi-model comparison','Flood Inundation Mapping · specialist flood-spread analysis','Multi-Hazard Interaction · combined hazard research','Environmental Digital Twin · advanced spatial context workspace','Student Research Workspace · save projects, methods, evidence and findings'],
         studentAction:'Copy Student Plus enquiry', studentOpen:'Open Student Research Workspace',
@@ -5200,7 +5250,7 @@ ${weatherInsightsMarkup('overview')}
         collegeAction:'Copy college enquiry', collegeOpen:'Open College Workspace',
         campusTag:'LARGER INSTITUTIONS', campusTitle:'Campus / Enterprise', campusPrice:'Custom proposal', campusDesc:'For universities and multi-department research groups.',
         campusFeatures:['Department-specific research environments','Custom dashboards and approved data integrations','API access with documented usage limits','Cross-department collaboration and onboarding'],
-        noteTitle:'Important before launch', note:'Only the five listed advanced modules are Plus-gated. All other monitoring, forecast, map and research pages remain in Free with the daily Research AI and AI-generated graph limits shown above. Official safety information stays free. Paid checkout and subscription verification are not launched; listed prices are proposals. Workspace data in this beta is stored locally, with manual JSON transfer.',
+        noteTitle:'Important before launch', note:'Only the five listed advanced modules are Plus-gated. All other monitoring, forecast, map and research pages remain in Free with daily fair-use caps. AI question and graph quotas are checked by the Supabase function; location, history, upload and export counters are stored in this browser and can be reset by clearing site data. Official safety information stays free. Paid checkout and subscription verification are not launched; listed prices are proposals. Workspace data in this beta is stored locally, with manual JSON transfer.',
         safetyTitle:'Public safety stays free', safety:'Official warning links, essential hazard information and public safety guidance will never be hidden behind a subscription.',
         statusTitle:'Your current access', status:'Free Public Access · no account required', statusNote:'No subscription is active on this preview, and no payment is being collected.'
       },
@@ -5208,7 +5258,7 @@ ${weatherInsightsMarkup('overview')}
         title:'திட்டங்கள் மற்றும் அணுகல்', subtitle:'அத்தியாவசிய வானிலை மற்றும் பாதுகாப்புத் தகவல்கள் அனைவருக்கும் இலவசமாகக் கிடைக்கும். மாணவர்கள் மற்றும் கல்வி நிறுவனங்களுக்கு கூடுதல் ஆய்வு வசதிகள் திட்டமிடப்படுகின்றன.',
         preview:'முன்னோட்டம் மட்டும்', previewText:'அத்தியாவசிய பொது கண்காணிப்பு இலவசமாக கிடைக்கும்; நியாயமான தினசரி வரம்புகள் பொருந்தும். ஐந்து மிக மேம்பட்ட தொகுதிகள் மட்டுமே Student Plus-க்கு ஒதுக்கப்பட்டுள்ளன. மற்ற கண்காணிப்பு மற்றும் ஆய்வுப் பக்கங்கள் Free-இல் கிடைக்கும். கட்டண வசதி இன்னும் தொடங்கப்படவில்லை.',
         current:'தற்போது கிடைக்கிறது', freeTitle:'பொது இலவச அணுகல்', freePrice:'₹0 · எப்போதும் இலவசம்', freeDesc:'FORECASTRA பொதுத் தளத்தை உள்நுழைவு அல்லது பதிவு இல்லாமல் பயன்படுத்தலாம்.',
-        freeFeatures:['வானிலை முன்னறிவிப்பு, மழைப்பொழிவு மற்றும் இட அடிப்படையிலான வானிலை நுண்ணறிவு','உலகளாவிய நுண்ணறிவு மற்றும் ஊடாடும் 3D பூமி உருண்டை','காலநிலை பகுப்பாய்வு, வரலாற்று ஆய்வு மற்றும் நிகழ்வு நுண்ணறிவு','வானிலை ரேடார், வானிலை நிலைய வலைப்பின்னல், வெப்ப செயற்கைக்கோள் மற்றும் நதி நுண்ணறிவு','வெள்ள நுண்ணறிவு, நிலச்சரிவு ஆய்வு, உள்கட்டமைப்பு நுண்ணறிவு, போக்குவரத்து மற்றும் நீர்த்தேக்க வழிகாட்டுதல்','கடல் மற்றும் சுனாமி, பேரிடர் கண்காணிப்பு, அதிகாரப்பூர்வ எச்சரிக்கைகள் மற்றும் தொலைபேசி அறிவிப்புகள்','Forecast Validation, What-If ஆய்வகம், ஊடாடும் காலவரிசை மற்றும் Scientific Reports ஆகியவை Free-இல் கிடைக்கும்','Research AI: நாளுக்கு 10 கேள்விகள் மற்றும் 3 AI மேம்பட்ட வரைபடங்கள்; நள்ளிரவு IST-இல் மீட்டமைக்கப்படும்','Data Laboratory-யில் உள்ளூர் தரவு பதிவேற்றம் மற்றும் எளிய வரைபடங்கள்','அடிப்படை அறிக்கைகள் மற்றும் ஏற்றுமதி வசதிகள்'],
+        freeFeatures:['வானிலை முன்னறிவிப்பு, மழைப்பொழிவு மற்றும் இட அடிப்படையிலான வானிலை நுண்ணறிவு','உலகளாவிய நுண்ணறிவு மற்றும் ஊடாடும் 3D பூமி உருண்டை','காலநிலை பகுப்பாய்வு, வரலாற்று ஆய்வு மற்றும் நிகழ்வு நுண்ணறிவு','வானிலை ரேடார், வானிலை நிலைய வலைப்பின்னல், வெப்ப செயற்கைக்கோள் மற்றும் நதி நுண்ணறிவு','வெள்ள நுண்ணறிவு, நிலச்சரிவு ஆய்வு, உள்கட்டமைப்பு நுண்ணறிவு, போக்குவரத்து மற்றும் நீர்த்தேக்க வழிகாட்டுதல்','கடல் மற்றும் சுனாமி, பேரிடர் கண்காணிப்பு, அதிகாரப்பூர்வ எச்சரிக்கைகள் மற்றும் தொலைபேசி அறிவிப்புகள்','Forecast Validation, What-If ஆய்வகம், ஊடாடும் காலவரிசை மற்றும் Scientific Reports ஆகியவை Free-இல் கிடைக்கும்','Research AI: நாளுக்கு 10 கேள்விகள் மற்றும் 3 AI மேம்பட்ட வரைபடங்கள்; நள்ளிரவு IST-இல் மீட்டமைக்கப்படும்','Free தினசரி வரம்புகள்: 15 இடத் தேடல்கள், 5 வரலாற்றுத் தரவுத் தேடல்கள், 3 தரவு/அறிக்கை பதிவேற்றங்கள், 3 அறிக்கை ஏற்றுமதிகள்','Data Laboratory-யில் எளிய வரைபடங்கள்; அறிக்கை ஏற்றுமதி நாளுக்கு 3 முறை மட்டுமே',],
         studentTag:'தனிப்பட்ட மாணவர்கள்', studentTitle:'Student Plus', studentPrice:'₹499 / ஆண்டு · முன்மொழிவு', studentDesc:'முன்னறிவிப்பு ஒப்பீடு, வெள்ள வரைபடம், பல பேரிடர் ஆய்வு, டிஜிட்டல் இரட்டை மற்றும் மாணவர் ஆய்வுப் பணியிடத்திற்கான ஐந்து மேம்பட்ட தொகுதிகள்.',
         studentFeatures:['Ensemble Forecasting · பல மாதிரி முன்னறிவிப்பு ஒப்பீடு','Flood Inundation Mapping · மேம்பட்ட வெள்ளப் பரவல் பகுப்பாய்வு','Multi-Hazard Interaction · பல பேரிடர் தொடர்பு ஆய்வு','Environmental Digital Twin · மேம்பட்ட இடவியல் பணியிடம்','Student Research Workspace · திட்டங்கள், முறைகள், ஆதாரங்கள் மற்றும் முடிவுகளைச் சேமித்தல்'],
         studentAction:'Student Plus விசாரணை உரையை நகலெடு', studentOpen:'மாணவர் ஆய்வுப் பணியிடத்தைத் திற',
@@ -5217,7 +5267,7 @@ ${weatherInsightsMarkup('overview')}
         collegeAction:'கல்லூரி விசாரணை உரையை நகலெடு', collegeOpen:'கல்லூரி பணியிடத்தைத் திற',
         campusTag:'பெரிய கல்வி நிறுவனங்கள்', campusTitle:'Campus / Enterprise', campusPrice:'தனிப்பயன் முன்மொழிவு', campusDesc:'பல துறைகள் அல்லது பல்கலைக்கழக ஆய்வுக் குழுக்களுக்காக.',
         campusFeatures:['துறைக்கேற்ற ஆய்வு சூழல்கள்','தனிப்பயன் டாஷ்போர்டுகள் மற்றும் அனுமதிக்கப்பட்ட தரவு இணைப்புகள்','வரையறுக்கப்பட்ட பயன்பாட்டு அளவுகளுடன் API அணுகல்','துறைகளுக்கு இடையிலான ஒத்துழைப்பு மற்றும் தொடக்கப் பயிற்சி'],
-        noteTitle:'தொடங்குவதற்கு முன் முக்கிய குறிப்பு', note:'பொது Free திட்டத்தை உள்நுழையாமல் பயன்படுத்தலாம். Student Plus மற்றும் College கருவிகள் கட்டணத் திட்ட அம்சங்களாகக் காட்டப்படுகின்றன; ஆனால் கட்டண வசதியும் சந்தா சரிபார்ப்பும் இன்னும் தொடங்கப்படவில்லை. இலவச முன்னோட்டம் அங்கீகரிக்கப்பட்ட ஒரே Google கணக்கிற்கு மட்டுமே. இந்த பீட்டா பணியிடத் தரவு சாதனத்தில் உள்ளூராகச் சேமிக்கப்படும்; JSON பரிமாற்றம் நேரடி மேக ஒத்திசைவு அல்ல. காட்டப்பட்ட விலைகள் முன்மொழிவுகள் மட்டுமே.',
+        noteTitle:'தொடங்குவதற்கு முன் முக்கிய குறிப்பு', note:'பொது Free திட்டத்தை உள்நுழையாமல் பயன்படுத்தலாம். ஐந்து மேம்பட்ட தொகுதிகள் மட்டும் Student Plus-இல் உள்ளன; மற்ற பக்கங்களுக்கு தினசரி நியாயமான பயன்பாட்டு வரம்புகள் உள்ளன. AI வரம்புகள் Supabase மூலம் சரிபார்க்கப்படும்; இடத் தேடல், வரலாறு, பதிவேற்றம் மற்றும் ஏற்றுமதி எண்ணிக்கைகள் இந்த உலாவியில் சேமிக்கப்படும்; தளத் தரவை அழித்தால் அவை மீண்டும் தொடங்கலாம். Student Plus மற்றும் College கட்டணச் சரிபார்ப்பு இன்னும் தொடங்கப்படவில்லை; காட்டப்பட்ட விலைகள் முன்மொழிவுகள் மட்டுமே. இந்த பீட்டா பணியிடத் தரவு சாதனத்தில் உள்ளூராகச் சேமிக்கப்படும்.',
         safetyTitle:'பொது பாதுகாப்புத் தகவல்கள் எப்போதும் இலவசம்', safety:'அதிகாரப்பூர்வ எச்சரிக்கை இணைப்புகள், அத்தியாவசிய பேரிடர் தகவல்கள் மற்றும் பாதுகாப்பு வழிகாட்டுதல்கள் சந்தா கட்டணத்திற்குள் மறைக்கப்படமாட்டாது.',
         statusTitle:'உங்கள் தற்போதைய அணுகல்', status:'பொது இலவச அணுகல் · கணக்கு தேவையில்லை', statusNote:'இந்த முன்னோட்டத்தில் எந்தச் சந்தாவும் செயல்பாட்டில் இல்லை; கட்டணம் வசூலிக்கப்படவில்லை.'
       },
@@ -5225,7 +5275,7 @@ ${weatherInsightsMarkup('overview')}
         title:'योजनाएँ और पहुँच', subtitle:'ज़रूरी सार्वजनिक मौसम और सुरक्षा जानकारी सभी के लिए खुली रहेगी। विद्यार्थियों और संस्थानों के लिए उन्नत शोध सुविधाएँ प्रस्तावित हैं।',
         preview:'केवल पूर्वावलोकन', previewText:'आवश्यक सार्वजनिक निगरानी मुफ़्त रहेगी और दैनिक उचित उपयोग सीमाएँ लागू होंगी। केवल पाँच सबसे उन्नत मॉड्यूल Student Plus में रखे गए हैं; अन्य निगरानी और शोध पृष्ठ Free में उपलब्ध रहेंगे। भुगतान सुविधा अभी शुरू नहीं हुई है।',
         current:'अभी उपलब्ध', freeTitle:'निःशुल्क सार्वजनिक पहुँच', freePrice:'₹0 · हमेशा निःशुल्क', freeDesc:'FORECASTRA का सार्वजनिक कार्यक्षेत्र बिना लॉगिन या साइनअप के खुला रहेगा।',
-        freeFeatures:['मौसम पूर्वानुमान, वर्षा और स्थान-आधारित मौसम जानकारी','Global Intelligence और इंटरैक्टिव 3D Earth ग्लोब','Climate Analytics, Historical Explorer और Event Intelligence','Weather Radar, Weather Station Network, Thermal Satellite और River Intelligence','Flood Intelligence, Landslide Screening, Infrastructure Intelligence, Traffic Impact और जलभराव मार्गदर्शन','Ocean & Tsunami, Disaster Monitoring, आधिकारिक चेतावनी लिंक और फोन सूचनाएँ','Forecast Validation, What-If Scenario Lab, Interactive Timeline और Scientific Reports Free में उपलब्ध','Research AI: प्रतिदिन 10 प्रश्न और 3 AI-जनित उन्नत ग्राफ़; IST आधी रात को रीसेट','Data Laboratory में स्थानीय डेटा अपलोड और सरल चार्ट','सामान्य रिपोर्ट और निर्यात'],
+        freeFeatures:['मौसम पूर्वानुमान, वर्षा और स्थान-आधारित मौसम जानकारी','Global Intelligence और इंटरैक्टिव 3D Earth ग्लोब','Climate Analytics, Historical Explorer और Event Intelligence','Weather Radar, Weather Station Network, Thermal Satellite और River Intelligence','Flood Intelligence, Landslide Screening, Infrastructure Intelligence, Traffic Impact और जलभराव मार्गदर्शन','Ocean & Tsunami, Disaster Monitoring, आधिकारिक चेतावनी लिंक और फोन सूचनाएँ','Forecast Validation, What-If Scenario Lab, Interactive Timeline और Scientific Reports Free में उपलब्ध','Research AI: प्रतिदिन 10 प्रश्न और 3 AI-जनित उन्नत ग्राफ़; IST आधी रात को रीसेट','Free दैनिक सीमाएँ: 15 स्थान खोज, 5 ऐतिहासिक आर्काइव प्रश्न, 3 डेटा/रिपोर्ट अपलोड और 3 रिपोर्ट एक्सपोर्ट','Data Laboratory में सरल चार्ट; रिपोर्ट एक्सपोर्ट प्रतिदिन 3 तक सीमित',],
         studentTag:'व्यक्तिगत विद्यार्थी', studentTitle:'Student Plus', studentPrice:'₹499 / वर्ष · प्रस्तावित', studentDesc:'मॉडल तुलना, बाढ़ मानचित्रण, बहु-आपदा शोध, डिजिटल-ट्विन विश्लेषण और विद्यार्थी वर्कस्पेस के लिए पाँच उन्नत मॉड्यूल।',
         studentFeatures:['Ensemble Forecasting · उन्नत बहु-मॉडल तुलना','Flood Inundation Mapping · विशेषज्ञ बाढ़-फैलाव विश्लेषण','Multi-Hazard Interaction · संयुक्त आपदा अनुसंधान','Environmental Digital Twin · उन्नत स्थानिक कार्यक्षेत्र','Student Research Workspace · प्रोजेक्ट, विधियाँ, साक्ष्य और निष्कर्ष सहेजें'],
         studentAction:'Student Plus पूछताछ संदेश कॉपी करें', studentOpen:'Student Research Workspace खोलें',
@@ -5234,7 +5284,7 @@ ${weatherInsightsMarkup('overview')}
         collegeAction:'कॉलेज पूछताछ संदेश कॉपी करें', collegeOpen:'College Workspace खोलें',
         campusTag:'बड़े संस्थान', campusTitle:'Campus / Enterprise', campusPrice:'कस्टम प्रस्ताव', campusDesc:'विश्वविद्यालयों और कई विभागों वाले शोध समूहों के लिए।',
         campusFeatures:['विभाग-विशिष्ट शोध वातावरण','कस्टम डैशबोर्ड और स्वीकृत डेटा एकीकरण','निर्धारित उपयोग सीमा के साथ API पहुँच','विभागों के बीच सहयोग और प्रशिक्षण'],
-        noteTitle:'शुरू करने से पहले महत्वपूर्ण जानकारी', note:'सार्वजनिक Free योजना बिना लॉगिन उपलब्ध रहेगी। Student Plus और College उपकरण सशुल्क योजना की सुविधाओं के रूप में दिखाए गए हैं, लेकिन भुगतान और सदस्यता सत्यापन अभी शुरू नहीं हुए हैं। निःशुल्क पूर्वावलोकन केवल एक स्वीकृत Google खाते के लिए है। इस बीटा में वर्कस्पेस डेटा इसी डिवाइस पर सहेजा जाता है; JSON ट्रांसफर लाइव क्लाउड सहयोग नहीं है। दिखाई गई कीमतें केवल प्रस्ताव हैं।',
+        noteTitle:'शुरू करने से पहले महत्वपूर्ण जानकारी', note:'सार्वजनिक Free योजना बिना लॉगिन उपलब्ध रहेगी। केवल पाँच उन्नत मॉड्यूल Student Plus में हैं; अन्य पृष्ठों पर दैनिक उचित उपयोग सीमाएँ लागू हैं। AI सीमाएँ Supabase द्वारा जाँची जाती हैं; स्थान खोज, इतिहास, अपलोड और एक्सपोर्ट काउंटर इसी ब्राउज़र में सहेजे जाते हैं और साइट डेटा साफ़ करने पर रीसेट हो सकते हैं। Student Plus और College भुगतान सत्यापन अभी शुरू नहीं हुआ है; दिखाई गई कीमतें प्रस्ताव हैं।',
         safetyTitle:'सार्वजनिक सुरक्षा हमेशा निःशुल्क', safety:'आधिकारिक चेतावनी लिंक, ज़रूरी आपदा जानकारी और सुरक्षा मार्गदर्शन को कभी सदस्यता के पीछे नहीं रखा जाएगा।',
         statusTitle:'आपकी वर्तमान पहुँच', status:'निःशुल्क सार्वजनिक पहुँच · खाते की आवश्यकता नहीं', statusNote:'इस पूर्वावलोकन में कोई सदस्यता सक्रिय नहीं है और कोई भुगतान एकत्र नहीं किया जा रहा है।'
       }
@@ -8231,9 +8281,9 @@ ${weatherInsightsMarkup('overview')}
     $('ownerPreviewGoogleSignIn')?.addEventListener('click',startOwnerPreviewGoogleSignIn);
     $('ownerPreviewGoogleSignOut')?.addEventListener('click',signOutOwnerPreview);
     document.querySelectorAll('[data-plan-copy]').forEach(button=>button.addEventListener('click',()=>copyPlanRequest(button.dataset.planCopy)));
-    $('exportJson')?.addEventListener('click',exportJSONReport);
-    $('exportCsv')?.addEventListener('click',exportForecastCSV);
-    $('printReport')?.addEventListener('click',()=>window.print());
+    $('exportJson')?.addEventListener('click',()=>{if(consumeFreeDailyLimit('reportExports',FREE_DAILY_LIMITS.reportExports,'report exports'))exportJSONReport();});
+    $('exportCsv')?.addEventListener('click',()=>{if(consumeFreeDailyLimit('reportExports',FREE_DAILY_LIMITS.reportExports,'report exports'))exportForecastCSV();});
+    $('printReport')?.addEventListener('click',()=>{if(consumeFreeDailyLimit('reportExports',FREE_DAILY_LIMITS.reportExports,'report exports'))window.print();});
     $('refreshHealth')?.addEventListener('click',refreshHealthStatus);
     $('testGroqModels')?.addEventListener('click',testGroqModels);
     $('lightSetting')?.addEventListener('change',event=>document.body.classList.toggle('light',event.target.checked));
@@ -8348,6 +8398,7 @@ ${weatherInsightsMarkup('overview')}
   async function loadHistoricalPage() {
     const start=$('historyStart')?.value,end=$('historyEnd')?.value;
     if(!start||!end||start>end){statusToast('Choose a valid start and end date.',true);return;}
+    if(!consumeFreeDailyLimit('historicalQueries',FREE_DAILY_LIMITS.historicalQueries,'historical archive queries'))return;
     const output=$('historyOutput'); if(output) output.innerHTML='<div class="info-strip">Loading historical weather data…</div>';
     try {
       const data=await loadArchive(start,end); state.archive=data;
@@ -8429,6 +8480,7 @@ ${weatherInsightsMarkup('overview')}
     const file=event.target.files?.[0];if(!file)return;
     try{
       if(file.size>25*1024*1024)throw new Error('File is larger than 25 MB.');
+      if(!consumeFreeDailyLimit('datasetUploads',FREE_DAILY_LIMITS.datasetUploads,'dataset/report uploads')){event.target.value='';return;}
       if(/\.(pdf|txt)$/i.test(file.name)){
         const extracted=await readWeatherDocument(file);state.weatherDocument=identifyWeatherReport(extracted,file.name);state.dataset=null;
         showWeatherDocument(state.weatherDocument);statusToast('Report read. Identification and explanation are displayed below.');return;
