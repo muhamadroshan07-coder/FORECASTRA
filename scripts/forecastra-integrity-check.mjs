@@ -87,18 +87,17 @@ assert.match(app, /waterloggingNative360Fullscreen/, 'the local panorama viewer 
 assert.doesNotMatch(app, /loadGoogleMapsJavaScript|loadGoogleStreetView|StreetViewPanorama|googleMapsJavaScriptApiKey/, 'the 360 photo viewer must not depend on Google Maps or Street View');
 assert.match(css, /\.waterlogging-native360-empty/, 'the empty state must explain that a local photo is needed');
 assert.doesNotMatch(html, /pannellum/, 'the 360 renderer must not load a third-party panorama viewer library');
-assert.match(app, /function chennai3DArchiveMarkup\(/, 'Waterlogging must include the curated Chennai stereoscopic photo archive');
-assert.match(app, /function porurAreaPhotoArchiveMarkup\(/, 'the Porur area gallery must be available for nearby selected map points');
-assert.match(app, /Porur Bypass Metro Station/, 'the Porur area gallery must include the recent metro station photograph');
-assert.match(app, /Porur_Lake_and_flyover\.jpg/, 'the Porur area gallery must include the licensed Porur Lake photograph');
-assert.match(app, /Porur_Flyover\.jpg/, 'the Porur area gallery must include the licensed Porur Flyover photograph');
-assert.match(app, /waterloggingDistanceMeters\(\{lat:selectedLat,lon:selectedLon\},porurReference\)>6500/, 'the Porur gallery must be geographically limited to nearby selected map points');
-assert.match(css, /\.porur-area-photo-grid/, 'the Porur local photo gallery must have responsive styling');
-
-assert.match(app, /CHK01-Kapaleeshwarar-temple-East-gopuram-1_3D\.jpg/, 'the Chennai archive must include the documented Kapaleeshwarar east gopuram stereogram');
-assert.match(app, /Phoenix_MarketCity_Chennai_Art_2016_small\.jpg/, 'the Chennai archive must include the documented Phoenix MarketCity stereo image');
-assert.match(app, /CC BY-SA 4\.0/, 'the archive must preserve share-alike photo licence information');
-assert.match(css, /\.chennai-3d-grid/, 'the Chennai stereoscopic archive must have responsive gallery styling');
+assert.match(app, /function fetchKartaView360Photos\(/, 'the viewer must search public street imagery for 360-degree captures');
+assert.match(app, /searchFieldOfView:'360'/, 'the public imagery request must ask for 360-degree captures');
+assert.match(app, /function kartaViewIsFullSphere\(/, 'the viewer must verify spherical projection and full 360-degree field of view');
+assert.match(app, /\['SPHERE','SPHERICAL','EQUIRECTANGULAR'\]/, 'only spherical or equirectangular imagery may be opened');
+assert.match(app, /api\.kartaview\.org\/2\.0\/photo\//, 'the viewer must use the documented public KartaView imagery API');
+assert.match(app, /function openGoogleMaps360ForSelectedLocation\(/, 'the viewer must provide a no-key Google Maps Street View fallback');
+assert.match(app, /map_action/, 'the no-key fallback must open the Maps URLs panorama action');
+assert.match(app, /id="waterloggingNative360GoogleMaps"/, 'the area viewer must expose an external 360-degree street-view action');
+assert.match(app, /id="waterloggingNative360FindOnline"/, 'the area viewer must expose a public 360-degree coverage search');
+assert.doesNotMatch(app, /porurAreaPhotoArchiveMarkup|chennai3DArchiveMarkup|Porur Bypass Metro Station|Phoenix MarketCity_Chennai_Art/, 'the 360-degree viewer must not show ordinary photo galleries as panorama content');
+assert.match(css, /\.waterlogging-native360-source/, 'the viewer must show provider and distance attribution for public panoramas');
 assert.match(html, /accountAccessButton/, 'the top bar must expose Google sign in and sign out');
 assert.doesNotMatch(html, /id="accessBanner"|LIMITED ACCESS|Student Plus · 5 advanced modules/, 'the persistent access upsell banner must remain removed');
 assert.match(app, /function native360Perspective\(/, 'the native camera must use a perspective projection');
@@ -125,7 +124,6 @@ assert.match(app, /waterloggingPondedDepthMm/, 'the calculated standing-water de
 assert.match(app, /id="waterloggingNative360WaterBadge"/, 'the calculated water depth must be visible beside the local panorama');
 assert.match(app, /ESTIMATED SURFACE WATER/, 'the in-scene water badge must distinguish modelled water from a measurement');
 assert.match(app, /saved in this browser for/, 'the app must confirm when a local 360° photo has been saved');
-assert.doesNotMatch(app, /api\.kartaview\.org/, 'the viewer must not fall back to the KartaView API');
 assert.match(css, /\.waterlogging-rain-model/, 'rainfall model controls and metrics must be styled');
 assert.match(css, /\.waterlogging-native360-water-badge/, 'the native 360 viewer must show the calculated water estimate');
 assert.match(waterModelSource, /function simulateRainfallWaterLevel/, 'the standalone water-balance model must expose its calculation');
