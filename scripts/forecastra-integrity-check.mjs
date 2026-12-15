@@ -189,7 +189,7 @@ await assert.rejects(() => kartaView.fetchNearbyPhotos({
   fetchImpl: async () => mockResponse({ status: { apiCode: 401, apiMessage: 'not authorised' } })
 }), /KartaView nearby-photo API v1 API status 401|KartaView photo API v2 API status 401/);
 
-assert.match(app, /api\.kartaview\.org\/2\.0\/photo\//, 'area explorer must use the public KartaView photo catalogue');
+assert.match(kartaUtilitiesSource, /api\.kartaview\.org\/2\.0\/photo\//, 'shared KartaView request utility must use the public photo catalogue');
 assert.ok(app.includes('api.kartaview.org/2.0/sequence/tiles/{x}/{y}/{z}.png'), 'area explorer must display keyless KartaView imagery coverage tiles');
 assert.ok(app.includes('function setWaterloggingMapRegion(region)'), 'area explorer must provide India and Tamil Nadu map presets');
 assert.ok(app.includes('function setWaterloggingCoverageEnabled(enabled)'), 'area explorer must allow coverage overlay to be toggled');
