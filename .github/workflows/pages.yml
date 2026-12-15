@@ -70,7 +70,7 @@ jobs:
           grep -q "async function loadKartaViewPhotos" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           ! grep -q "googleMapsEmbedApiKey" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function selectWaterloggingKartaViewPhoto" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "api.kartaview.org/2.0/photo/" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "api.kartaview.org/2.0/photo/" FORECASTRA_GitHub_Pages_Ready/docs/kartaview-utils.js
           grep -q "WATERLOGGING_CYCLONE_EVENTS" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "dateFrom" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function updateWaterloggingFloodSimulation" FORECASTRA_GitHub_Pages_Ready/docs/app.js
