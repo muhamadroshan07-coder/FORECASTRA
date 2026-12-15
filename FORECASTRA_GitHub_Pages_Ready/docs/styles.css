@@ -2544,7 +2544,7 @@ textarea:focus-visible {
 .waterlogging-flood-controls{display:grid;grid-template-columns:minmax(190px,1fr) minmax(250px,1.5fr) auto;align-items:end;gap:12px;padding:13px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#0d2032,#0b1a2a)}
 .flood-event-select-label,.flood-depth-control{display:flex;flex-direction:column;gap:7px;color:var(--muted);font:700 9px "IBM Plex Mono",monospace;letter-spacing:.7px}
 .flood-event-select-label select{width:100%;min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#0a1928;color:var(--text);font:600 12px "DM Sans",sans-serif}
-.flood-depth-control>span{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.flood-depth-control>span,.flood-depth-control label>span{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .flood-depth-control output{color:#9debf4;font:700 12px "DM Sans",sans-serif;letter-spacing:0}
 .flood-depth-control input{width:100%;accent-color:#24c6de;cursor:pointer}
 .flood-depth-control small{font:400 10px "DM Sans",sans-serif;letter-spacing:0;color:var(--muted2)}
