@@ -2788,3 +2788,22 @@ textarea:focus-visible {
 .waterlogging-native360-stage{touch-action:none}
 .waterlogging-native360-stage:fullscreen #waterloggingNative360Canvas{height:100vh;min-height:100vh}
 #waterloggingNative360Canvas{position:absolute;inset:0;z-index:1;}
+
+
+/* Chennai stereoscopic photo archive */
+.chennai-3d-archive{margin-top:14px;padding:16px;}
+.chennai-3d-archive-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px;}
+.chennai-3d-archive-head h2{margin:4px 0 5px;font-size:17px;color:var(--text);}
+.chennai-3d-archive-head p{margin:0;color:var(--muted);font-size:11px;line-height:1.55;}
+.chennai-3d-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.chennai-3d-card{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:rgba(4,15,27,.56);}
+.chennai-3d-image-link{display:flex;align-items:center;justify-content:center;min-height:132px;background:#02070d;overflow:hidden;}
+.chennai-3d-image-link img{display:block;width:100%;max-height:245px;object-fit:contain;}
+.chennai-3d-card-copy{display:flex;flex-direction:column;gap:5px;padding:11px 12px 12px;}
+.chennai-3d-card-copy>strong{font-size:12px;color:var(--text);}
+.chennai-3d-card-copy>span,.chennai-3d-card-copy>small{font-size:10px;color:var(--muted);line-height:1.45;}
+.chennai-3d-credit{margin-top:4px;font-size:9px;color:#8bd9e9;letter-spacing:.02em;}
+.chennai-3d-source{width:max-content;max-width:100%;font-size:10px;color:var(--cyan,#43c6e4);text-decoration:none;}
+.chennai-3d-source:hover{text-decoration:underline;}
+.chennai-3d-archive-note{margin:13px 0 0;padding-top:11px;border-top:1px solid var(--line);font-size:10px;line-height:1.6;color:var(--muted);}
+@media(max-width:680px){.chennai-3d-grid{grid-template-columns:1fr;}.chennai-3d-archive-head{flex-direction:column;}.chennai-3d-image-link{min-height:110px;}}
