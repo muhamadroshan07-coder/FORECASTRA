@@ -58,7 +58,7 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261216-google-streetview-plus-access-v1/, 'dashboard must load the Google Street View and updated access assets');
+assert.match(html, /20261215-google-streetview-plus-access-v2/, 'dashboard must load the repaired Google Street View and updated access assets');
 assert.match(html, /20261214-globe-free-tools-inapp-streetview-v2/, 'dashboard must load the current Google Maps Embed configuration version');
 assert.match(app, /function updateWaterloggingStreetView\(\)/, 'area explorer must update the KartaView street imagery viewer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'area explorer must load public KartaView street imagery without an embedded Google API key');
@@ -74,9 +74,17 @@ assert.match(html, /LIMITED ACCESS/, 'the top banner must show Limited Access fo
 assert.match(html, /Student Plus · 5 advanced modules/, 'the top banner must show the five Plus modules');
 assert.ok(config.includes('googleMapsJavaScriptApiKey'), 'browser config must expose the optional Google Maps JavaScript API key slot');
 assert.ok(app.includes('function loadGoogleMapsJavaScriptAPI()'), 'the app must load Google Maps JavaScript API on demand');
-assert.ok(app.includes('new maps.StreetViewService()'), 'the app must query Google Street View panorama coverage');
-assert.ok(app.includes('streetViewControl:true'), 'the Google map must include the native Pegman control');
+assert.ok(app.includes('new StreetViewService()'), 'the app must query Google Street View panorama coverage');
+assert.ok(app.includes('new StreetViewPanorama'), 'the app must render Google Street View in its own panorama container');
+assert.ok(app.includes('id="waterloggingGoogleStreetMap"'), 'the Google map container must exist in the in-app viewer');
+assert.ok(app.includes('id="waterloggingGoogleStreetPanorama"'), 'the separate 360-degree panorama container must exist');
+assert.ok(app.includes('streetViewControl:false'), 'the map must keep Street View in the dedicated adjacent panorama pane');
 assert.ok(app.includes('data-waterlogging-provider="google"'), 'the Street View panel must expose the Google provider');
+assert.ok(app.includes('FREE_DAILY_LIMITS'), 'the Free plan must define visible daily fair-use quotas');
+assert.ok(app.includes("consumeFreeDailyLimit('locationSearches'"), 'Free location searches must be quota-limited');
+assert.ok(app.includes("consumeFreeDailyLimit('historicalQueries'"), 'Free historical archive queries must be quota-limited');
+assert.ok(app.includes("consumeFreeDailyLimit('datasetUploads'"), 'Free data/report uploads must be quota-limited');
+assert.ok(app.includes("consumeFreeDailyLimit('reportExports'"), 'Free report exports must be quota-limited');
 assert.ok(app.includes("new Set(['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Research Projects'])"), 'exactly five advanced modules must be Plus gated');
 assert.match(app, /responseDepth/, 'Research AI must expose selectable response depth');
 assert.match(app, /waterloggingAIDepthAssessment/, 'the flood viewer must provide an AI evidence-first depth assessment action');
