@@ -10,7 +10,7 @@
     const durationHours=Math.round(clamp(options.durationHours??rainfallByHourMm.length,1,24));
     if(rainfallByHourMm.length<durationHours)throw new Error('Not enough hourly rainfall values for the selected simulation duration.');
     const runoffCoefficient=clamp(options.runoffCoefficient??0.65,0,1);
-    const infiltrationCapacityMmPerHour=clamp(options.infiltrationCapacityMmPerHour??5,0,100);
+    const infiltrationCapacityMmPerHour=clamp(options.infiltrationCapacityMmPerHour??0,0,100);
     const drainageCapacityMmPerHour=clamp(options.drainageCapacityMmPerHour??5,0,100);
     const initialWaterDepthMm=clamp(options.initialWaterDepthMm??0,0,5000);
     let waterDepthMm=initialWaterDepthMm,rainfallTotalMm=0,infiltrationTotalMm=0,runoffGeneratedMm=0,drainageRemovedMm=0;
