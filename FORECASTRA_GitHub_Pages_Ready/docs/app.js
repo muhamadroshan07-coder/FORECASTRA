@@ -14,12 +14,17 @@
     notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingCycloneEvent:'michaung', waterloggingFloodDepth:1.5, waterloggingFloodSimulationEnabled:true, waterloggingFloodAnimationFrame:null, waterloggingKartaViewUsingFallback:false, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
-    listening: false, talkMode: false, aiBusy: false, dailyUsage: null,
+    listening: false, talkMode: false, aiBusy: false, dailyUsage: null, responseDepth: 'standard', dailyUsageRequestId: 0,
     supabase: null, authSession: null, authSubscription: null, ownerPreviewAccess:false, ownerPreviewAuthLoading:true, ownerPreviewAuthEmail:null, ownerPreviewAuthStatus:'checking', ownerPreviewAuthError:null, appStarted: false, globalFeedsLoading: false, globalFeedsFetchedAt: null, airQuality: null, airQualityFetchedAt: null, airQualityError: null, airQualityLocationKey: null, airQualityLoading: false, supabaseConversationId: null, researchOwnerToken: null, researchHistoryLoading: false, scienceReadiness: null, scienceReadinessLoading: false, scienceReadinessError: null, alertMetrics: { available:false, complete:false, red:0, orange:0, total:0, pastRain:null, nextRain:null, maxWind:null, antecedent72Rain:null, forecast24MaxRain:null, peakForecastHourly:null, soilMoistureTop:null, soilMoistureSub:null, floodScreeningScore:null, floodScreeningClass:'UNAVAILABLE', rainfall24Score:null, hourlyBurstScore:null },
     settings: { units: 'metric', voice: true, autoSpeak: true, speechVoice: 'auto-female-en-IN', forecastDays: 7, language: 'en' }
   };
   const I18N = {
     ta: {
+      'Sign in with Google':'Google மூலம் உள்நுழைக','Sign out':'வெளியேறு','FREE ACCESS':'இலவச அணுகல்','OWNER ACCESS':'உரிமையாளர் அணுகல்','Student Plus · Limited Preview':'Student Plus · வரையறுக்கப்பட்ட முன்னோட்டம்','ANSWER DEPTH':'பதில் விளக்கத்தின் ஆழம்','Quick':'விரைவு','Standard':'நிலையான','Deep analysis':'ஆழமான பகுப்பாய்வு','AI depth assessment':'AI ஆழ மதிப்பீடு',
+      'Owner access active · no daily Research AI or advanced-graph cap.':'உரிமையாளர் அணுகல் செயல்பாட்டில் உள்ளது · Research AI மற்றும் மேம்பட்ட வரைபடங்களுக்கு தினசரி வரம்பில்லை.',
+      'Free access · 10 Research AI questions/day · 3 advanced graphs/day · resets at midnight IST.':'இலவச அணுகல் · நாளுக்கு 10 Research AI கேள்விகள் · 3 மேம்பட்ட வரைபடங்கள் · இந்திய நேரப்படி நள்ளிரவில் மீட்டமைக்கப்படும்.',
+      'Signed in with Google · click to sign out':'Google மூலம் உள்நுழைந்துள்ளீர்கள் · வெளியேற கிளிக் செய்யவும்',
+      'Sign in with Google to link daily Research AI usage to your account':'தினசரி Research AI பயன்பாட்டை உங்கள் கணக்குடன் இணைக்க Google மூலம் உள்நுழைக',
       'OPERATIONS':'செயல்பாடுகள்','OBSERVATION':'கண்காணிப்பு','ANALYSIS':'பகுப்பாய்வு','RESEARCH':'ஆராய்ச்சி','ADVANCED MONITORING':'மேம்பட்ட கண்காணிப்பு','HAZARD RESEARCH':'பேரிடர் ஆராய்ச்சி','SPATIAL RESEARCH':'இடவியல் ஆராய்ச்சி','MOBILITY & RESPONSE':'போக்குவரத்து மற்றும் பதிலளிப்பு','SYSTEM':'அமைப்பு',
       'Overview':'மேலோட்டம்','Global Intelligence':'உலகளாவிய நுண்ணறிவு','3D Earth':'3D பூமி','Forecast':'முன்னறிவிப்பு','Weather':'வானிலை','Rainfall':'மழைப்பொழிவு','Flood Intelligence':'வெள்ள நுண்ணறிவு','Ocean & Tsunami':'கடல் மற்றும் சுனாமி','Thermal Satellite':'வெப்ப செயற்கைக்கோள்','Cyclone Tracking':'புயல் கண்காணிப்பு','Climate Analytics':'காலநிலை பகுப்பாய்வு','Disaster Monitoring':'பேரிடர் கண்காணிப்பு','Historical Explorer':'வரலாற்று தரவு ஆய்வு','Research AI':'ஆராய்ச்சி AI','Data Laboratory':'தரவு ஆய்வகம்','Reports':'அறிக்கைகள்','Research Projects':'ஆய்வுத் திட்டங்கள்','College Workspace':'கல்லூரி பணியிடம்','Event Intelligence':'நிகழ்வு நுண்ணறிவு','Weather Radar':'வானிலை ரேடார்','Ensemble Forecasting':'பல மாதிரி முன்னறிவிப்பு','Weather Station Network':'வானிலை நிலைய வலைப்பின்னல்','Flood Inundation Mapping':'வெள்ளப் பரவல் வரைபடம்','Waterlogging & Stagnant Water':'நீர்த்தேக்கம் மற்றும் தேங்கிய நீர்','Landslide Susceptibility Screening':'நிலச்சரிவு சாத்தியக்கூறு ஆய்வு','River Intelligence':'நதி நுண்ணறிவு','Multi-Hazard Interaction':'பல பேரிடர் தொடர்புகள்','Forecast Validation Centre':'முன்னறிவிப்பு சரிபார்ப்பு மையம்','Infrastructure Intelligence':'உள்கட்டமைப்பு நுண்ணறிவு','Environmental Digital Twin':'சுற்றுச்சூழல் டிஜிட்டல் இரட்டை','What-If Scenario Lab':'என்ன ஆகும்? சூழ்நிலை ஆய்வகம்','Interactive Timeline':'ஊடாடும் காலவரிசை','Scientific Reports':'அறிவியல் அறிக்கைகள்','Traffic Impact':'போக்குவரத்து பாதிப்பு','Notification':'அறிவிப்புகள்','API Management':'API மேலாண்மை','Settings':'அமைப்புகள்','Show Student Plus':'Student Plus கருவிகளைக் காட்டு','Hide Student Plus':'Student Plus கருவிகளை மறை','Collapse':'சுருக்கு','MADE BY QUANTUM MINDS':'குவாண்டம் மைண்ட்ஸ் உருவாக்கியது',
       'Ask Research AI':'ஆராய்ச்சி AI-யிடம் கேள்','Search location…':'இடத்தைத் தேடு…','Choose language':'மொழியைத் தேர்ந்தெடு','LANGUAGE':'மொழி','Weather overview':'வானிலை மேலோட்டம்','Atmospheric conditions and the seven-day outlook for your selected location.':'தேர்ந்தெடுத்த இடத்தின் வளிமண்டல நிலைகளும் அடுத்த ஏழு நாட்களுக்கான முன்னறிவிப்பும்.',
@@ -32,6 +37,11 @@
       'VARIABLE RELATIONSHIPS':'மாறிகளுக்கிடையிலான தொடர்புகள்','Correlation (r)':'தொடர்பு (r)','Show original sample rows (first 8)':'முதல் 8 அசல் பதிவுகளைக் காட்டு','Chennai Airport: daily weather patterns':'சென்னை விமான நிலையம்: தினசரி வானிலை மாறுபாடுகள்','SEVEN-DAY RAINFALL':'ஏழு நாள் மழைப்பொழிவு','Rainfall by forecast day':'முன்னறிவிப்பு நாள்வாரியான மழை','PRELIMINARY · REVIEW QC':'ஆரம்பநிலை · தரச் சரிபார்ப்பைப் பாருங்கள்','English':'English','Tamil':'தமிழ்','Hindi':'हिन्दी','No valid source values are available for this chart. Missing data is not zero.':'இந்த விளக்கப்படத்திற்கு சரியான மூல மதிப்புகள் இல்லை. விடுபட்ட தரவு பூஜ்யம் அல்ல.'
     },
     hi: {
+      'Sign in with Google':'Google से साइन इन करें','Sign out':'साइन आउट','FREE ACCESS':'मुफ़्त उपयोग','OWNER ACCESS':'मालिक का उपयोग','Student Plus · Limited Preview':'Student Plus · सीमित पूर्वावलोकन','ANSWER DEPTH':'उत्तर का विवरण','Quick':'संक्षिप्त','Standard':'सामान्य','Deep analysis':'गहन विश्लेषण','AI depth assessment':'AI गहराई आकलन',
+      'Owner access active · no daily Research AI or advanced-graph cap.':'मालिक का उपयोग सक्रिय है · Research AI और उन्नत ग्राफ़ पर दैनिक सीमा नहीं है।',
+      'Free access · 10 Research AI questions/day · 3 advanced graphs/day · resets at midnight IST.':'मुफ़्त उपयोग · प्रतिदिन 10 Research AI प्रश्न · 3 उन्नत ग्राफ़ · IST आधी रात को रीसेट।',
+      'Signed in with Google · click to sign out':'Google से साइन इन हैं · साइन आउट करने के लिए क्लिक करें',
+      'Sign in with Google to link daily Research AI usage to your account':'दैनिक Research AI उपयोग को अपने खाते से जोड़ने के लिए Google से साइन इन करें',
       'OPERATIONS':'संचालन','OBSERVATION':'अवलोकन','ANALYSIS':'विश्लेषण','RESEARCH':'अनुसंधान','ADVANCED MONITORING':'उन्नत निगरानी','HAZARD RESEARCH':'आपदा अनुसंधान','SPATIAL RESEARCH':'स्थानिक अनुसंधान','MOBILITY & RESPONSE':'गतिशीलता और प्रतिक्रिया','SYSTEM':'प्रणाली',
       'Overview':'अवलोकन','Global Intelligence':'वैश्विक जानकारी','3D Earth':'3D पृथ्वी','Forecast':'पूर्वानुमान','Weather':'मौसम','Rainfall':'वर्षा','Flood Intelligence':'बाढ़ जानकारी','Ocean & Tsunami':'समुद्र और सुनामी','Thermal Satellite':'तापीय उपग्रह','Cyclone Tracking':'चक्रवात निगरानी','Climate Analytics':'जलवायु विश्लेषण','Disaster Monitoring':'आपदा निगरानी','Historical Explorer':'ऐतिहासिक खोज','Research AI':'अनुसंधान AI','Data Laboratory':'डेटा प्रयोगशाला','Reports':'रिपोर्ट','Research Projects':'शोध प्रोजेक्ट','College Workspace':'कॉलेज वर्कस्पेस','Event Intelligence':'घटना जानकारी','Weather Radar':'मौसम रडार','Ensemble Forecasting':'बहु-मॉडल पूर्वानुमान','Weather Station Network':'मौसम केंद्र नेटवर्क','Flood Inundation Mapping':'बाढ़ विस्तार मानचित्र','Waterlogging & Stagnant Water':'जलभराव और जमा पानी','Landslide Susceptibility Screening':'भूस्खलन संवेदनशीलता जाँच','River Intelligence':'नदी जानकारी','Multi-Hazard Interaction':'बहु-आपदा संबंध','Forecast Validation Centre':'पूर्वानुमान सत्यापन केंद्र','Infrastructure Intelligence':'बुनियादी ढाँचा जानकारी','Environmental Digital Twin':'पर्यावरण डिजिटल ट्विन','What-If Scenario Lab':'क्या हो अगर? प्रयोगशाला','Interactive Timeline':'इंटरैक्टिव समयरेखा','Scientific Reports':'वैज्ञानिक रिपोर्ट','Traffic Impact':'यातायात प्रभाव','Notification':'सूचनाएँ','API Management':'API प्रबंधन','Settings':'सेटिंग्स','Show Student Plus':'Student Plus टूल दिखाएँ','Hide Student Plus':'Student Plus टूल छिपाएँ','Collapse':'समेटें','MADE BY QUANTUM MINDS':'क्वांटम माइंड्स द्वारा निर्मित',
       'Ask Research AI':'Research AI से पूछें','Search location…':'स्थान खोजें…','Choose language':'भाषा चुनें','LANGUAGE':'भाषा','Weather overview':'मौसम का अवलोकन','Atmospheric conditions and the seven-day outlook for your selected location.':'चुने गए स्थान की वायुमंडलीय स्थिति और अगले सात दिनों का पूर्वानुमान।',
@@ -487,6 +497,7 @@
     localStorage.setItem('forecastraSettings', JSON.stringify(state.settings));
     window.speechSynthesis?.cancel();
     applyInterfaceLanguage();
+    updateAccountAccessButton();updateAccessBanner();
     renderPage();
     updateAIUsagePanel();
     statusToast('Language updated.');
@@ -552,6 +563,16 @@
       $('aiUsageReset').textContent=lang==='ta'?'நள்ளிரவு IST-இல் மீட்டமைக்கப்படும்':lang==='hi'?'आधी रात IST पर रीसेट':'Resets daily at midnight IST';
       return;
     }
+    if(usage.owner_access===true){
+      $('aiUsageAiLabel').textContent=lang==='ta'?'ஆராய்ச்சி AI · உரிமையாளர்':'Research AI · Owner';
+      $('aiUsageAiRemaining').textContent=lang==='ta'?'வரம்பில்லை':lang==='hi'?'असीमित':'Unlimited';
+      $('aiUsageGraphLabel').textContent=lang==='ta'?'மேம்பட்ட வரைபடங்கள்':'Advanced graphs';
+      $('aiUsageGraphRemaining').textContent=lang==='ta'?'வரம்பில்லை':lang==='hi'?'असीमित':'Unlimited';
+      $('aiUsageSimpleLabel').textContent=lang==='ta'?'எளிய வரைபடங்கள்':'Simple charts';
+      $('aiUsageSimpleValue').textContent=lang==='ta'?'வரம்பில்லை':lang==='hi'?'असीमित':'Unlimited';
+      $('aiUsageReset').textContent=lang==='ta'?'உரிமையாளர் அணுகல் · தினசரி வரம்பில்லை':'Owner access · no daily quota';
+      return;
+    }
     const ai=usage.research_ai||{},graphs=usage.advanced_graphs||{};
     $('aiUsageAiLabel').textContent=lang==='ta'?'ஆராய்ச்சி AI':'Research AI';
     $('aiUsageAiRemaining').textContent=lang==='ta'?('AI கேள்விகள்: '+ai.remaining+'/'+ai.limit+' மீதம்'):lang==='hi'?('AI प्रश्न: '+ai.remaining+'/'+ai.limit+' शेष'):('AI questions: '+ai.remaining+'/'+ai.limit+' left');
@@ -561,20 +582,30 @@
     $('aiUsageSimpleValue').textContent=lang==='ta'?'வரம்பில்லை':lang==='hi'?'असीमित':'Unlimited';
     const reset=usage.resets_at?new Date(usage.resets_at):null;
     const resetTime=reset&&!Number.isNaN(reset.getTime())?new Intl.DateTimeFormat(languageLocale(),{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).format(reset):'12:00 AM';
-    $('aiUsageReset').textContent=lang==='ta'?resetTime+' IST-இல் மீட்டமைக்கப்படும்':lang==='hi'?resetTime+' IST पर रीसेट होगा':'Resets at '+resetTime+' IST';
+    const remainingMs=reset&&!Number.isNaN(reset.getTime())?Math.max(0,reset.getTime()-Date.now()):0;
+    const hours=Math.floor(remainingMs/3600000),minutes=Math.floor((remainingMs%3600000)/60000);
+    $('aiUsageReset').textContent=lang==='ta'?'இன்னும் '+hours+' மணி '+minutes+' நிமிடங்களில் · '+resetTime+' IST':lang==='hi'?'रीसेट में '+hours+' घंटे '+minutes+' मिनट · '+resetTime+' IST':'Resets in '+hours+'h '+minutes+'m · '+resetTime+' IST';
   }
   async function refreshDailyUsage() {
+    const requestAccessToken=state.authSession?.access_token||null;
+    const requestId=state.dailyUsageRequestId+1;
     try {
       await getJSON('/api/ai-usage',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
     } catch(error) {
       console.warn('Daily usage status unavailable:',error?.message||error);
-      state.dailyUsage=null;
-      updateAIUsagePanel();
+      if(requestAccessToken===(state.authSession?.access_token||null)&&requestId===state.dailyUsageRequestId){
+        state.dailyUsage=null;
+        updateAIUsagePanel();
+      }
     }
   }
   async function getJSON(url, options = {}) {
     if (url === '/api/ai' || url === '/api/ai-usage') {
       if (!state.supabase) throw new Error('Supabase is not configured. Check docs/config.js.');
+      const requestAccessToken=state.authSession?.access_token||null;
+      const usageRequestId=++state.dailyUsageRequestId;
+      const requestStillCurrent=()=>requestAccessToken===(state.authSession?.access_token||null)&&
+        (usageRequestId===null||usageRequestId===state.dailyUsageRequestId);
       const body = options.body ? JSON.parse(options.body) : {};
       if(url === '/api/ai-usage') body.action='usage';
       else body.language = currentLanguage();
@@ -585,7 +616,7 @@
           const response = error.context;
           if (response && typeof response.clone === 'function') payload = await response.clone().json();
         } catch (_) {}
-        if(payload?.usage){state.dailyUsage=payload.usage;updateAIUsagePanel();}
+        if(payload?.usage&&requestStillCurrent()){state.dailyUsage=payload.usage;updateAIUsagePanel();}
         if(payload?.code==='DAILY_LIMIT_REACHED'){
           const limitError=new Error(dailyLimitMessage(payload.reason));
           limitError.code=payload.code;
@@ -594,7 +625,7 @@
         }
         throw new Error(payload?.error || error.message || 'FORECASTRA AI request failed.');
       }
-      if (data?.usage) {
+      if (data?.usage&&requestStillCurrent()) {
         state.dailyUsage=data.usage;
         updateAIUsagePanel();
       }
@@ -798,6 +829,19 @@
     }
   }
 
+  function updateAccountAccessButton() {
+    const button=$('accountAccessButton');if(!button)return;
+    const sessionUser=state.authSession?.user||null;
+    const signedIn=Boolean(sessionUser?.id||state.ownerPreviewAuthEmail);
+    button.textContent=translateValue(signedIn?'Sign out':'Sign in with Google');
+    button.title=signedIn?translateValue('Signed in with Google · click to sign out'):translateValue('Sign in with Google to link daily Research AI usage to your account');
+    button.classList.toggle('is-signed-in',signedIn);
+  }
+  function updateAccessBanner() {
+    const message=$('accessBannerMessage'),badge=$('accessBannerBadge');if(!message)return;
+    if(state.ownerPreviewAccess){message.textContent=translateValue('Owner access active · no daily Research AI or advanced-graph cap.');if(badge)badge.textContent=translateValue('OWNER ACCESS');}
+    else{message.textContent=translateValue('Free access · 10 Research AI questions/day · 3 advanced graphs/day · resets at midnight IST.');if(badge)badge.textContent=translateValue('FREE ACCESS');}
+  }
   async function refreshWorkspacePreviewEntitlement() {
     if(!state.supabase){
       state.ownerPreviewAccess=false;state.ownerPreviewAuthLoading=false;
@@ -835,6 +879,7 @@
       return false;
     } finally {
       state.ownerPreviewAuthLoading=false;
+      updateAccountAccessButton();updateAccessBanner();
     }
   }
   async function initializeWorkspacePreviewAuth() {
@@ -851,6 +896,8 @@
         if(['INITIAL_SESSION','SIGNED_IN','SIGNED_OUT','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){
           setTimeout(async()=>{
             await refreshWorkspacePreviewEntitlement();
+            await refreshDailyUsage();
+            updateAccountAccessButton();updateAccessBanner();
             if(state.appStarted&&(['Research Projects','College Workspace','Plans & Access'].includes(state.page)||STUDENT_PLAN_FEATURE_PAGES.has(state.page)))renderPage();
           },0);
         }
@@ -864,7 +911,7 @@
   }
   async function startOwnerPreviewGoogleSignIn() {
     if(!state.supabase){statusToast('Google sign-in is not configured yet.',true);return;}
-    const returnPage=['Research Projects','College Workspace'].includes(state.page)?state.page:'Research Projects';
+    const returnPage=String(state.page||'Overview');
     const pathParts=window.location.pathname.split('/').filter(Boolean);
     const normalizedPath='/'+pathParts.join('/')+(window.location.pathname.endsWith('/')&&pathParts.length?'/':'');
     try {
@@ -895,7 +942,8 @@
       const {error}=await state.supabase.auth.signOut();
       if(error)throw error;
       state.ownerPreviewAccess=false;state.ownerPreviewAuthEmail=null;state.ownerPreviewAuthStatus='signed_out';
-      statusToast('Signed out. The paid-plan preview remains available.');
+      await refreshDailyUsage();updateAccountAccessButton();updateAccessBanner();
+      statusToast('Signed out. Daily free limits now apply to this browser session.');
       renderPage();
     } catch(error) {
       statusToast('Could not sign out: '+(error?.message||'Unknown error'),true);
@@ -998,6 +1046,8 @@
   }
   async function loadSupabaseResearchHistory() {
     if(!state.supabase||!state.researchOwnerToken||state.researchHistoryLoading)return;
+    const ownerTokenAtStart=state.researchOwnerToken;
+    const chatLengthAtStart=state.chat.length;
     state.researchHistoryLoading=true;
     try {
       const {data:recent,error:sessionError}=await state.supabase.from('research_chat_sessions')
@@ -1011,8 +1061,11 @@
         .eq('owner_token',state.researchOwnerToken)
         .order('created_at',{ascending:true}).limit(100);
       if(error)throw error;
+      if(ownerTokenAtStart!==state.researchOwnerToken)return;
       if(Array.isArray(data)&&data.length){
-        state.chat=data.map(item=>({role:item.role,content:item.content,createdAt:item.created_at}));
+        const fetchedMessages=data.map(item=>({role:item.role,content:item.content,createdAt:item.created_at}));
+        const newerLocalMessages=state.chat.slice(chatLengthAtStart);
+        state.chat=[...fetchedMessages,...newerLocalMessages];
         localStorage.setItem('forecastraResearchChat',JSON.stringify(state.chat.slice(-60)));
         if(state.page==='Research AI')renderChatHistory();
       }
@@ -2251,7 +2304,7 @@ ${weatherInsightsMarkup('overview')}
       '<div class="waterlogging-flood-controls">'+
       '<label class="flood-event-select-label">PAST CYCLONE <select id="waterloggingCycloneEvent"><option value="michaung" '+(selectedEvent==='michaung'?'selected':'')+'>Michaung · Dec 2023</option><option value="nivar" '+(selectedEvent==='nivar'?'selected':'')+'>Nivar · Nov 2020</option><option value="latest" '+(selectedEvent==='latest'?'selected':'')+'>Latest imagery · no event filter</option></select></label>'+
       '<label class="flood-depth-control"><span>RECONSTRUCTED WATER DEPTH <output id="waterloggingFloodDepthValue">1.5 m</output></span><input id="waterloggingFloodDepth" type="range" min="0.1" max="2.5" step="0.1" value="1.5"><small>Adjust from shallow street water to a deep, swimming-level visualisation.</small></label>'+
-      '<button type="button" class="small-btn active" id="toggleWaterloggingFloodSimulation" aria-pressed="true">Flood recreation: ON</button></div>'+
+      '<button type="button" class="small-btn active" id="toggleWaterloggingFloodSimulation" aria-pressed="true">Flood recreation: ON</button><button type="button" class="small-btn" id="waterloggingAIDepthAssessment">AI depth assessment</button></div>'+
       '<div id="waterloggingCycloneEvidence" class="waterlogging-cyclone-evidence" aria-live="polite">Loading historical flood-map evidence for the selected point…</div>'+
       '<div class="karta-view-stage"><div id="waterloggingKartaViewPano" class="karta-view-pano" hidden></div><img id="waterloggingKartaViewPhoto" class="karta-view-photo" alt="KartaView street-level photograph" hidden><div id="waterloggingKartaViewEmpty" class="karta-view-empty">Select 360° Street View to load public street panoramas.</div><div id="waterloggingFloodRefraction" class="waterlogging-flood-refraction" hidden><canvas id="waterloggingFloodCanvas" aria-hidden="true"></canvas></div><div id="waterloggingFloodBadge" class="waterlogging-flood-badge" hidden><strong>SIMULATED FLOOD SCENE</strong><span id="waterloggingFloodBadgeDepth">Illustrative water level · 1.5 m</span></div></div>'+
       '<div class="waterlogging-kartaview-controls"><button type="button" class="small-btn" id="waterloggingKartaPrev" disabled>← Previous</button><span id="waterloggingKartaViewPosition">No photo selected</span><button type="button" class="small-btn" id="waterloggingKartaNext" disabled>Next →</button></div>'+
@@ -2722,6 +2775,20 @@ ${weatherInsightsMarkup('overview')}
       updateWaterloggingCycloneEvidence();updateWaterloggingFloodSimulation();loadKartaViewPhotos(true);
     });
     $('waterloggingFloodDepth')?.addEventListener('input',event=>{state.waterloggingFloodDepth=Number(event.target.value);updateWaterloggingFloodDepthControl();updateWaterloggingFloodSimulation();});
+    $('waterloggingAIDepthAssessment')?.addEventListener('click',async()=>{
+      const event=waterloggingSelectedCycloneEvent();
+      const eventLabel=event?.label||'the selected historical period';
+      const sourceNames=event?.sources?.map(source=>source.label).join('; ')||'available historical records';
+      const question='Assess whether a defensible, location-specific historical flood-water depth can be established for '+state.location.name+' ('+state.location.lat.toFixed(5)+', '+state.location.lon.toFixed(5)+') during '+eventLabel+'. Use the available FORECASTRA evidence and these published references: '+sourceNames+'. Give a numeric observed or modelled depth only if a source actually assigns a measurement or depth band to this locality or point. Never infer an exact street depth from a district total, broad map legend, cyclone track, rainfall total or locality name alone. If evidence is insufficient, say so clearly and explain what data are missing. You may separately suggest an illustrative slider setting for a visual scenario, but never present it as a historical measurement.';
+      state.responseDepth='deep';
+      navigate('Research AI');
+      if($('aiResponseDepth'))$('aiResponseDepth').value='deep';
+      const historyWaitStarted=Date.now();
+      while(state.researchHistoryLoading&&Date.now()-historyWaitStarted<5000){
+        await new Promise(resolve=>setTimeout(resolve,50));
+      }
+      sendAIMessage(question);
+    });
     $('toggleWaterloggingFloodSimulation')?.addEventListener('click',()=>{
       state.waterloggingFloodSimulationEnabled=state.waterloggingFloodSimulationEnabled===false;
       updateWaterloggingFloodSimulation();
@@ -4348,7 +4415,7 @@ ${weatherInsightsMarkup('overview')}
       </div>
       <aside class="research-history-panel" id="researchHistoryPanel" hidden aria-hidden="true"><div class="research-history-panel-head"><div><strong>Research history</strong><p>Your earlier questions and answers are kept here.</p></div><button type="button" class="research-history-close" id="closeResearchHistory" aria-label="Close history">×</button></div><div class="research-history-items" id="researchHistoryItems"></div></aside>
       <div class="chat-stream" id="chatStream"><div class="chat-welcome"><img class="research-welcome-icon" src="./icon.png" alt="FORECASTRA"><h2>What would you like to investigate?</h2><p>Ask about local weather, rainfall, floods or environmental data. Get clear answers from available evidence.</p><div class="suggestions"><button class="suggestion" data-prompt="Explain the current weather at my selected location in simple words.">Explain current weather</button><button class="suggestion" data-prompt="Show me a graph of the next three days of weather at my selected location.">Show a weather graph</button><button class="suggestion" data-prompt="Compare rainfall forecasts with nearby river observations and historical flood evidence for my selected location. Explain the limits of the comparison.">Compare flood evidence</button><button class="suggestion" data-prompt="Explain the rainfall signals relevant to flood screening at this location.">Explain flood indicators</button><button class="suggestion" data-prompt="Analyse the dataset I uploaded and explain its main trends and limitations.">Analyse uploaded data</button></div></div></div>
-      <form class="chat-compose chat-compose-full" id="chatForm"><div class="composer-box"><textarea id="chatInput" rows="1" placeholder="Ask about weather, rain or flood risk…" aria-label="Message FORECASTRA"></textarea><div class="composer-tools"><div class="composer-left"><button type="button" class="tool-btn" id="micButton" title="Dictate your message">🎙 Microphone</button><button type="button" class="tool-btn" id="talkButton" title="Start voice conversation">◉ Talk mode</button><span class="tool-status" id="voiceStatus">Enter to send · Shift + Enter for a new line</span></div><button class="send-btn" id="chatSend" type="submit" aria-label="Send message">↑</button></div></div><div class="composer-disclaimer">AI analysis can be incomplete · Not an official emergency warning</div></form>
+      <form class="chat-compose chat-compose-full" id="chatForm"><div class="composer-box"><textarea id="chatInput" rows="1" placeholder="Ask about weather, rain or flood risk…" aria-label="Message FORECASTRA"></textarea><div class="composer-tools"><div class="composer-left"><button type="button" class="tool-btn" id="micButton" title="Dictate your message">🎙 Microphone</button><button type="button" class="tool-btn" id="talkButton" title="Start voice conversation">◉ Talk mode</button><label class="response-depth-control" for="aiResponseDepth"><span>ANSWER DEPTH</span><select id="aiResponseDepth"><option value="concise">Quick</option><option value="standard" selected>Standard</option><option value="deep">Deep analysis</option></select></label><span class="tool-status" id="voiceStatus">Enter to send · Shift + Enter for a new line</span></div><button class="send-btn" id="chatSend" type="submit" aria-label="Send message">↑</button></div></div><div class="composer-disclaimer">AI analysis can be incomplete · Not an official emergency warning</div></form>
     </section></div>`;
   }
 
@@ -7999,6 +8066,8 @@ ${weatherInsightsMarkup('overview')}
       if(panel){panel.hidden=true;panel.setAttribute('aria-hidden','true');}
       if(button){button.setAttribute('aria-expanded','false');button.classList.remove('active');}
     });
+    const depthSelect=$('aiResponseDepth');
+    if(depthSelect){depthSelect.value=state.responseDepth||'standard';depthSelect.addEventListener('change',()=>{state.responseDepth=['concise','standard','deep'].includes(depthSelect.value)?depthSelect.value:'standard';});}
     $('chatForm')?.addEventListener('submit',event=>{event.preventDefault();sendAIMessage();});
     $('chatInput')?.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAIMessage();}});
     $('chatInput')?.addEventListener('input',event=>{event.target.style.height='auto';event.target.style.height=Math.min(event.target.scrollHeight,140)+'px';});
@@ -9232,7 +9301,7 @@ ${weatherReportHtml(d)}
       const context=await aiContext(question);
       const graphSpec=wantsGraph?buildRequestedResearchGraph(question):null;
       setThinkingStage('Sending your question to the configured AI service…',2);
-      const data=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:aiQuestion,context,history:state.chat.slice(-9,-1).map(item=>({role:item.role,content:item.content.slice(0,2500)})),language:currentLanguage(),requestType:graphSpec?'advanced_graph':'research_ai'})});
+      const data=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:aiQuestion,context,history:state.chat.slice(-9,-1).map(item=>({role:item.role,content:item.content.slice(0,2500)})),language:currentLanguage(),responseDepth:$('aiResponseDepth')?.value||state.responseDepth||'standard',requestType:graphSpec?'advanced_graph':'research_ai'})});
       pending.classList.remove('thinking-bubble');
       state.activeAIProvider=data.provider||'groq';
       state.config.groqConfigured=state.activeAIProvider==='groq';
@@ -9351,6 +9420,7 @@ ${weatherReportHtml(d)}
     $('collapseNav').addEventListener('click',()=>{const collapsed=!document.body.classList.contains('collapsed');document.body.classList.toggle('collapsed',collapsed);localStorage.setItem('forecastraNavCollapsed',String(collapsed));});
     $('simpleNavigationToggle')?.addEventListener('click',()=>applySimpleNavigation(!document.body.classList.contains('simple-navigation')));
     $('themeToggle').addEventListener('click',()=>{document.body.classList.toggle('light');localStorage.setItem('forecastraTheme',document.body.classList.contains('light')?'light':'dark');});
+    $('accountAccessButton')?.addEventListener('click',()=>{if(state.authSession?.user?.id||state.ownerPreviewAuthEmail)signOutOwnerPreview();else startOwnerPreviewGoogleSignIn();});
     $('openSidebar').addEventListener('click',()=>{$('sidebar').classList.add('open');$('mobileScrim').classList.add('show');});
     $('closeSidebar').addEventListener('click',()=>{$('sidebar').classList.remove('open');$('mobileScrim').classList.remove('show');});
     $('mobileScrim').addEventListener('click',()=>{$('sidebar').classList.remove('open');$('mobileScrim').classList.remove('show');});
@@ -9364,7 +9434,7 @@ ${weatherReportHtml(d)}
     document.body.classList.toggle('collapsed',localStorage.getItem('forecastraNavCollapsed')==='true');
     const simpleNavigationSetting=localStorage.getItem('forecastraSimpleNavigationV2');
     applySimpleNavigation(simpleNavigationSetting===null || simpleNavigationSetting!=='false');
-    bindNavigationAndHeader();applyInterfaceLanguage();clockTick();setInterval(clockTick,1000);updateTopLocation();
+    bindNavigationAndHeader();applyInterfaceLanguage();clockTick();setInterval(clockTick,1000);setInterval(refreshDailyUsage,60*1000);updateAccountAccessButton();updateAccessBanner();updateTopLocation();
     if($('topTitle'))$('topTitle').textContent=state.page;
     if($('pageView')&&!$('pageView').children.length)$('pageView').innerHTML='<div class="content-card" style="margin:24px 0;text-align:center;padding:48px 20px"><div class="metric-foot" style="letter-spacing:.14em">LOADING</div><h2 style="margin:10px 0 6px">Fetching live weather for '+escapeHTML(state.location?.name||'your location')+'…</h2><p class="metric-foot">This usually takes a few seconds.</p></div>';
     restoreCycloneCache();restoreHazardCache();
@@ -9374,6 +9444,7 @@ ${weatherReportHtml(d)}
     }
     loadOfficialWarningsForNotifications().catch(error=>console.warn('Initial official-warning check failed:',error));
     setInterval(()=>{loadOfficialWarningsForNotifications().catch(error=>console.warn('Scheduled official-warning check failed:',error));},5*60*1000);
+    await refreshDailyUsage();updateAccountAccessButton();updateAccessBanner();
     await refreshLocationData(false);
   }
 
@@ -9382,7 +9453,7 @@ ${weatherReportHtml(d)}
     await initializeWorkspacePreviewAuth();
     try{
       const returnPage=sessionStorage.getItem('forecastraWorkspaceReturnPage');
-      if(['Research Projects','College Workspace'].includes(returnPage))state.page=returnPage;
+      if(typeof returnPage==='string'&&returnPage)state.page=returnPage;
       sessionStorage.removeItem('forecastraWorkspaceReturnPage');
     }catch{}
     await startWorkspace();
