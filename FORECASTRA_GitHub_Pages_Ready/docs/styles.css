@@ -2682,3 +2682,38 @@ textarea:focus-visible {
 .plans-page .plans-student-card .plans-price{color:var(--cyan)}
 .nav-plan-tag{flex:none}
 @media(max-width:900px){.notifications-layout{grid-template-columns:minmax(0,1fr)}}
+
+/* FORECASTRA native 360° scene viewer — first-party WebGL renderer. */
+.waterlogging-native360-panel{margin:14px 0 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:linear-gradient(145deg,rgba(11,32,48,.96),rgba(5,17,30,.98));}
+.waterlogging-native360-panel[hidden]{display:none!important}
+.waterlogging-native360-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border-bottom:1px solid var(--line);background:rgba(11,28,43,.92)}
+.waterlogging-native360-toolbar>div:first-child{display:flex;flex-direction:column;gap:5px;min-width:160px}
+.waterlogging-native360-toolbar strong{font:700 10px "IBM Plex Mono",monospace;letter-spacing:.08em;color:var(--cyan,#43c6e4)}
+.waterlogging-native360-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.waterlogging-native360-actions .small-btn{white-space:nowrap}
+.waterlogging-native360-actions .small-btn.active{border-color:var(--cyan,#43c6e4);color:var(--cyan,#43c6e4);background:rgba(40,198,230,.1)}
+.waterlogging-native360-stage{position:relative;height:min(68vh,590px);min-height:380px;overflow:hidden;background:radial-gradient(ellipse at 50% 15%,#17394a,#06111f 70%);touch-action:none}
+#waterloggingNative360Canvas{display:block;width:100%;height:100%;min-height:380px;cursor:grab;touch-action:none;outline:none}
+#waterloggingNative360Canvas:active{cursor:grabbing}
+#waterloggingNative360Canvas:focus-visible{outline:2px solid var(--cyan,#43c6e4);outline-offset:-3px}
+.waterlogging-native360-crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;color:rgba(186,239,247,.3);pointer-events:none;text-shadow:0 0 12px rgba(33,196,228,.35)}
+.waterlogging-native360-water-badge{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;gap:4px;max-width:min(280px,calc(100% - 28px));padding:10px 12px;border:1px solid rgba(90,211,230,.32);border-radius:10px;background:rgba(4,18,31,.82);backdrop-filter:blur(10px);pointer-events:none}
+.waterlogging-native360-water-badge strong{font:700 9px "IBM Plex Mono",monospace;letter-spacing:.08em;color:#8be8f2}
+.waterlogging-native360-water-badge span{font-size:19px;font-weight:700;color:#e8fbff;font-variant-numeric:tabular-nums}
+.waterlogging-native360-water-badge small{font-size:10px;line-height:1.45;color:#a8bdcb}
+.waterlogging-native360-hint{position:absolute;left:50%;bottom:13px;transform:translateX(-50%);padding:6px 10px;border:1px solid rgba(126,181,201,.2);border-radius:99px;background:rgba(4,18,31,.72);color:#b5cedc;font:600 9px "IBM Plex Mono",monospace;letter-spacing:.08em;white-space:nowrap;pointer-events:none}
+.waterlogging-native360-status{padding:10px 13px;border-top:1px solid var(--line);color:var(--muted);font-size:11px;line-height:1.55}
+.waterlogging-native360-status.is-error{color:#ffb3a9}
+.waterlogging-native360-note{margin:0;padding:0 13px 13px;color:var(--muted);font-size:10px;line-height:1.65}
+.waterlogging-native360-stage:fullscreen{width:100vw;height:100vh;min-height:100vh;border-radius:0;background:#06111f}
+.waterlogging-native360-stage:fullscreen #waterloggingNative360Canvas{height:100vh;min-height:100vh}
+.waterlogging-native360-stage:fullscreen .waterlogging-native360-hint{bottom:22px}
+@media(max-width:760px){
+  .waterlogging-native360-toolbar{align-items:flex-start;flex-direction:column}
+  .waterlogging-native360-actions{width:100%;justify-content:flex-start}
+  .waterlogging-native360-actions .small-btn{flex:1 1 auto}
+  .waterlogging-native360-stage,#waterloggingNative360Canvas{height:430px;min-height:330px}
+  .waterlogging-native360-water-badge{right:8px;top:8px;padding:8px 10px}
+  .waterlogging-native360-water-badge span{font-size:16px}
+  .waterlogging-native360-hint{font-size:8px;bottom:8px}
+}
