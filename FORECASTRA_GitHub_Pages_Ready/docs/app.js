@@ -2517,15 +2517,15 @@ ${weatherInsightsMarkup('overview')}
       '<button type="button" class="waterlogging-provider-btn active" data-waterlogging-provider="google" aria-pressed="true">Google Street View</button>'+
       '<button type="button" class="waterlogging-provider-btn" data-waterlogging-provider="kartaview" aria-pressed="false">Community 360° (KartaView)</button></div>'+
       '<div id="waterloggingGoogleStreetPanel" class="waterlogging-google-street-panel">'+
-      '<div class="waterlogging-google-workspace"><section class="waterlogging-google-pane"><div class="waterlogging-google-pane-title">MAP · DRAG PEGMAN OR CLICK A ROAD</div><div id="waterloggingGoogleStreetMap" class="waterlogging-google-street-map" role="application" aria-label="Interactive Google Maps Street View map"></div></section><section class="waterlogging-google-pane"><div class="waterlogging-google-pane-title">GOOGLE STREET VIEW · INTERACTIVE 360°</div><div class="waterlogging-google-panorama-stage"><div id="waterloggingGoogleStreetPanorama" class="waterlogging-google-street-panorama" role="application" aria-label="Google 360 degree Street View panorama"></div><iframe id="waterloggingGoogleStreetEmbed" class="waterlogging-google-street-embed" title="Google Street View interactive panorama" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" hidden></iframe><div id="waterloggingGoogleFloodRefraction" class="waterlogging-flood-refraction" hidden><canvas id="waterloggingGoogleFloodCanvas" aria-hidden="true"></canvas><div id="waterloggingGoogleFloodBadge" class="waterlogging-flood-badge" hidden><strong>WATER BALANCE VISUAL</strong><span data-water-depth-label>Modelled water-equivalent depth · 0 mm</span></div></div></div></section></div>'+
+      '<div class="waterlogging-google-workspace"><section class="waterlogging-google-pane"><div class="waterlogging-google-pane-title">MAP · DRAG PEGMAN OR CLICK A ROAD</div><div id="waterloggingGoogleStreetMap" class="waterlogging-google-street-map" role="application" aria-label="Interactive Google Maps Street View map"></div></section><section class="waterlogging-google-pane"><div class="waterlogging-google-pane-title">GOOGLE STREET VIEW · INTERACTIVE 360°</div><div class="waterlogging-google-panorama-stage"><div id="waterloggingGoogleStreetPanorama" class="waterlogging-google-street-panorama" role="application" aria-label="Google 360 degree Street View panorama"></div><iframe id="waterloggingGoogleStreetEmbed" class="waterlogging-google-street-embed" title="Google Street View interactive panorama" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" hidden></iframe><div id="waterloggingGoogleStreetSetup" class="waterlogging-google-street-setup" hidden><span class="api-overline">GOOGLE STREET VIEW</span><strong>Google Street View is not connected inside FORECASTRA yet</strong><p>An embedded 360° viewer needs a browser-restricted Google Maps JavaScript API key or Maps Embed API key. You can still check Google coverage for this exact point using the keyless Google Maps Street View link.</p><a id="waterloggingGoogleStreetOpenLink" class="small-btn" href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=13.0827%2C80.2707" target="_blank" rel="noopener noreferrer">Check this point in Google Street View ↗</a></div><div id="waterloggingGoogleFloodRefraction" class="waterlogging-flood-refraction" hidden><canvas id="waterloggingGoogleFloodCanvas" aria-hidden="true"></canvas><div id="waterloggingGoogleFloodBadge" class="waterlogging-flood-badge" hidden><strong>WATER BALANCE VISUAL</strong><span data-water-depth-label>Modelled water-equivalent depth · 0 mm</span></div></div></div></section></div>'+
       '<div id="waterloggingGoogleStreetStatus" class="waterlogging-google-street-status" role="status" aria-live="polite">Loading Google Street View…</div>'+
       '<p class="waterlogging-google-street-help">Use Pegman on a covered road or click the map. The panorama remains inside FORECASTRA; nearby imagery coverage depends on the selected location and your Google Maps key configuration.</p></div>'+
       '<div id="waterloggingKartaViewPanel" hidden>'+
       '<div class="waterlogging-kartaview-toolbar"><div><strong>COMMUNITY STREET PHOTOS + 360° PANORAMAS</strong><span id="waterloggingKartaViewMeta">Community imagery coverage varies by road.</span></div><div class="waterlogging-kartaview-actions"><label class="karta-radius-label">SEARCH RADIUS <select id="waterloggingKartaRadius" aria-label="Street imagery search radius"><option value="500">500 m</option><option value="1500" selected>1.5 km</option><option value="3000">3 km</option><option value="5000">5 km</option></select></label><button class="small-btn" type="button" id="refreshKartaViewPhotos">↻ Find nearby</button></div></div>'+
       '<div class="karta-view-stage"><div id="waterloggingKartaViewPano" class="karta-view-pano" hidden></div><img id="waterloggingKartaViewPhoto" class="karta-view-photo" alt="KartaView street-level photograph" hidden><div id="waterloggingKartaViewEmpty" class="karta-view-empty">Choose Community 360° to search public captures.</div><div id="waterloggingFloodRefraction" class="waterlogging-flood-refraction" hidden><canvas id="waterloggingFloodCanvas" aria-hidden="true"></canvas></div><div id="waterloggingFloodBadge" class="waterlogging-flood-badge" hidden><strong>WATER BALANCE VISUAL</strong><span data-water-depth-label>Modelled water-equivalent depth · 0 mm</span></div></div>'+
-      '<div class="waterlogging-kartaview-controls"><button type="button" class="small-btn" id="waterloggingKartaPrev" disabled>← Previous</button><span id="waterloggingKartaViewPosition">No photo selected</span><button type="button" class="small-btn" id="waterloggingKartaNext" disabled>Next →</button></div>'+
+      '<div id="waterloggingKartaViewControls" class="waterlogging-kartaview-controls" hidden><button type="button" class="small-btn" id="waterloggingKartaPrev" disabled>← Previous</button><span id="waterloggingKartaViewPosition">No community photos found</span><button type="button" class="small-btn" id="waterloggingKartaNext" disabled>Next →</button></div>'+
       '<div id="waterloggingKartaViewList" class="karta-view-photo-list" aria-label="Available community street photos"></div>'+
-      '<p class="waterlogging-streetview-setup-note">Street imagery: © KartaView contributors · CC BY-SA 4.0. Only true spherical captures are shown as 360° panoramas.</p>'+
+      '<p id="waterloggingKartaViewCredit" class="waterlogging-streetview-setup-note" hidden>Street imagery: © KartaView contributors · CC BY-SA 4.0. Only true spherical captures are shown as 360° panoramas.</p>'+
       '</div></div>'+
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Loading the selected area…</div>'+
       '<p class="waterlogging-depth-note">Street-view imagery is not a live flood sensor. The water overlay uses the calculated water-balance scenario and is labelled as a visual estimate, not measured street depth.</p></section>';
@@ -2721,7 +2721,9 @@ ${weatherInsightsMarkup('overview')}
     if(photo){photo.hidden=true;photo.removeAttribute('src');}
     if(water)water.hidden=true;if(badge)badge.hidden=true;stopWaterloggingFloodAnimation();
     if(empty){empty.hidden=false;empty.textContent=message;empty.classList.toggle('is-error',Boolean(isError));}
-    const meta=$('waterloggingKartaViewPosition');if(meta)meta.textContent='No photo selected';
+    const meta=$('waterloggingKartaViewPosition');if(meta)meta.textContent='No KartaView captures in this search area';
+    const controls=$('waterloggingKartaViewControls'),credit=$('waterloggingKartaViewCredit'),list=$('waterloggingKartaViewList');
+    if(controls)controls.hidden=true;if(credit)credit.hidden=true;if(list)list.innerHTML='';
     const prev=$('waterloggingKartaPrev'),next=$('waterloggingKartaNext');
     if(prev)prev.disabled=true;if(next)next.disabled=true;
   }
@@ -2730,6 +2732,8 @@ ${weatherInsightsMarkup('overview')}
     const nextIndex=Math.max(0,Math.min(photos.length-1,Number(index)||0));
     state.waterloggingKartaViewIndex=nextIndex;
     const item=photos[nextIndex],urls=kartaViewImageCandidates(item),url=urls[0]||'';
+    const controls=$('waterloggingKartaViewControls'),credit=$('waterloggingKartaViewCredit');
+    if(controls)controls.hidden=false;if(credit)credit.hidden=false;
     const pano=$('waterloggingKartaViewPano'),photo=$('waterloggingKartaViewPhoto'),empty=$('waterloggingKartaViewEmpty');
     if(!url){showWaterloggingKartaViewEmpty('This KartaView record has no usable public image path.',true);return;}
     if(state.waterloggingKartaViewViewer){try{state.waterloggingKartaViewViewer.destroy();}catch{}state.waterloggingKartaViewViewer=null;}
@@ -2814,10 +2818,14 @@ ${weatherInsightsMarkup('overview')}
         if(state.waterloggingKartaViewMarkers&&state.waterloggingStreetMap){try{state.waterloggingStreetMap.removeLayer(state.waterloggingKartaViewMarkers);}catch{}}
         state.waterloggingKartaViewMarkers=null;
         const radiusText=radiusMeters>=1000?(radiusMeters/1000)+' km':radiusMeters+' m';
-        if(meta)meta.textContent='No KartaView community photos found within '+radiusText+'. Google Street View remains the primary viewer.';
-        showWaterloggingKartaViewEmpty('No public KartaView street captures were returned within '+radiusText+'. This does not indicate whether Google Street View has coverage; switch to Google Street View to check it separately.');
+        if(meta)meta.textContent='No KartaView community photos found within '+radiusText+'. Switching to Google Street View.';
+        showWaterloggingKartaViewEmpty('No public KartaView captures were found within '+radiusText+'. Opening Google Street View for a separate coverage check…');
         renderWaterloggingKartaViewPhotoList();updateWaterloggingFloodSimulation();
-        waterloggingMapStatus('KartaView has no community captures in this radius. Google Street View is the primary panorama provider.');return;
+        const googleReady=await setWaterloggingStreetProvider('google');
+        waterloggingMapStatus(googleReady
+          ?'KartaView returned no captures within '+radiusText+'. Google Street View is now selected; see its coverage result in the viewer.'
+          :'KartaView returned no captures within '+radiusText+'. Google Street View is selected, but embedded viewing is not configured. Use the Google Maps Street View link in the viewer to check coverage.');
+        return;
       }
       const panoramaCount=photos.filter(is360).length;
       if(meta){
@@ -2846,9 +2854,12 @@ ${weatherInsightsMarkup('overview')}
       if(state.waterloggingKartaViewRequestToken!==requestToken)return;
       state.waterloggingKartaViewRequestKey='';
       const message=error?.message||'KartaView imagery is temporarily unavailable.';
-      if(meta)meta.textContent='The KartaView provider could not complete the search.';
-      showWaterloggingKartaViewEmpty('Street imagery search failed: '+message+' The street map and satellite layer remain available.',true);
-      waterloggingMapStatus('KartaView imagery service error: '+message,true);
+      if(meta)meta.textContent='KartaView search failed. Switching to Google Street View.';
+      showWaterloggingKartaViewEmpty('KartaView could not return imagery for this area. Opening Google Street View as the alternative…',true);
+      const googleReady=await setWaterloggingStreetProvider('google');
+      waterloggingMapStatus(googleReady
+        ?'KartaView search failed. Google Street View is now selected; see its status in the viewer.'
+        :'KartaView search failed. Google Street View is selected, but embedded viewing is not configured. Use the Google Maps Street View link in the viewer.',true);
     }finally{if(state.waterloggingKartaViewRequestToken===requestToken)state.waterloggingKartaViewLoading=false;}
   }
   function waterloggingMapStatus(message,isError=false){
@@ -3108,6 +3119,21 @@ ${weatherInsightsMarkup('overview')}
       return false;
     }
   }
+  function googleStreetViewMapsUrl(){
+    const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
+    const url=new URL('https://www.google.com/maps/@');
+    url.searchParams.set('api','1');
+    url.searchParams.set('map_action','pano');
+    url.searchParams.set('viewpoint',lat+','+lon);
+    url.searchParams.set('heading','0');
+    url.searchParams.set('pitch','0');
+    url.searchParams.set('fov','90');
+    return url.toString();
+  }
+  function updateGoogleStreetViewSetupLink(){
+    const link=$('waterloggingGoogleStreetOpenLink');
+    if(link)link.href=googleStreetViewMapsUrl();
+  }
   async function initGoogleStreetViewMap(searchCurrentPoint=true){
     const node=$('waterloggingGoogleStreetMap');
     const panoramaNode=$('waterloggingGoogleStreetPanorama');
@@ -3116,10 +3142,14 @@ ${weatherInsightsMarkup('overview')}
     const embedKey=String(state.config?.googleMapsEmbedApiKey||'').trim();
     const embedFrame=$('waterloggingGoogleStreetEmbed');
     const googleMapPane=node.closest('.waterlogging-google-pane');
+    const setup=$('waterloggingGoogleStreetSetup');
+    if(setup)setup.hidden=true;
+    updateGoogleStreetViewSetupLink();
     if(!key){
       node.hidden=true;panoramaNode.hidden=true;
       if(embedKey&&embedFrame){
         if(googleMapPane)googleMapPane.hidden=true;
+        if(setup)setup.hidden=true;
         embedFrame.hidden=false;
         const params=new URLSearchParams({key:embedKey,location:Number(state.location.lat)+','+Number(state.location.lon),heading:'0',pitch:'0',fov:'90'});
         const embedUrl='https://www.google.com/maps/embed/v1/streetview?'+params.toString();
@@ -3129,10 +3159,13 @@ ${weatherInsightsMarkup('overview')}
         googleStreetViewStatus('Google Street View is embedded inside FORECASTRA using the Maps Embed API.');
         return true;
       }
-      googleStreetViewStatus('Google Street View is the primary 360° viewer, but no Google Maps key is configured. Add a browser-restricted Maps JavaScript API key or Maps Embed API key in docs/config.js. Community imagery is optional and may have no nearby captures.');
+      if(googleMapPane)googleMapPane.hidden=true;
+      if(setup)setup.hidden=false;
+      googleStreetViewStatus('Embedded Google Street View is not configured in this deployment. Use the Google Maps Street View link in the viewer to check this location.',true);
       return false;
     }
     if(googleMapPane)googleMapPane.hidden=false;
+    if(setup)setup.hidden=true;
     if(embedFrame){embedFrame.hidden=true;embedFrame.src='about:blank';embedFrame.dataset.locationKey='';}
     try{
       const maps=await loadGoogleMapsJavaScriptAPI();
@@ -3169,12 +3202,15 @@ ${weatherInsightsMarkup('overview')}
         state.waterloggingGoogleStreetMap.setCenter(center);
         state.waterloggingGoogleStreetMap.setZoom(16);
       }
-      if(searchCurrentPoint)await findGoogleStreetViewAt(center);
+      let panoramaFound=true;
+      if(searchCurrentPoint)panoramaFound=await findGoogleStreetViewAt(center);
       else googleStreetViewStatus('Google map ready. Drag Pegman onto a blue-covered road or click the map to search for a panorama.');
       window.requestAnimationFrame(()=>{maps.event?.trigger?.(state.waterloggingGoogleStreetMap,'resize');state.waterloggingGoogleStreetMap?.setCenter(center);});
-      return true;
+      return panoramaFound;
     }catch(error){
-      googleStreetViewStatus(error?.message||'Google Maps JavaScript API could not start.',true);
+      updateGoogleStreetViewSetupLink();
+      if(setup)setup.hidden=false;
+      googleStreetViewStatus(error?.message||'Google Maps JavaScript API could not start. Use the Google Maps Street View link to check this point.',true);
       return false;
     }
   }
@@ -3188,8 +3224,8 @@ ${weatherInsightsMarkup('overview')}
     const googlePanel=$('waterloggingGoogleStreetPanel'),kartaPanel=$('waterloggingKartaViewPanel');
     if(googlePanel)googlePanel.hidden=state.waterloggingStreetProvider!=='google';
     if(kartaPanel)kartaPanel.hidden=state.waterloggingStreetProvider!=='kartaview';
-    if(state.waterloggingStreetProvider==='google')initGoogleStreetViewMap(true);
-    else loadKartaViewPhotos(false);
+    if(state.waterloggingStreetProvider==='google')return initGoogleStreetViewMap(true);
+    return loadKartaViewPhotos(false);
   }
   function setWaterloggingMapView(viewName){
     const street=$('waterloggingStreetMap'),panorama=$('waterloggingStreetViewPanel');
