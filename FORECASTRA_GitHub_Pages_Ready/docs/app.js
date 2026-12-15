@@ -3032,7 +3032,6 @@ ${weatherInsightsMarkup('overview')}
   }
 
   async function loadStoredNative360Panorama(){
-    const renderer=native360EnsureRenderer();if(!renderer)return false;
     const key=native360LocationKey(),empty=$('waterloggingNative360Empty');
     if(!key)return false;
     if(state.homeStreetView&&waterloggingDistanceMeters(
@@ -3040,6 +3039,7 @@ ${weatherInsightsMarkup('overview')}
       {lat:state.homeStreetView.lat,lon:state.homeStreetView.lon}
     )<=35)return native360ShowHomeStreetView();
     native360HideHomeStreetView();
+    const renderer=native360EnsureRenderer();if(!renderer)return false;
     if(renderer.mode==='panorama'&&renderer.panoramaLocationKey===key&&renderer.texture){if(empty)empty.hidden=true;return true;}
     if(empty)empty.hidden=false;
     const label=$('waterloggingNative360ModeLabel');
