@@ -23,6 +23,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Validate frontend JavaScript and required assets
         run: |
+          node --check FORECASTRA_GitHub_Pages_Ready/docs/kartaview-utils.js
           node --check FORECASTRA_GitHub_Pages_Ready/docs/app.js
           node scripts/forecastra-integrity-check.mjs
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
@@ -53,7 +54,9 @@ jobs:
           grep -q "forecastraCollegeWorkspaceV1" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "data-page=\"Research Projects\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "data-page=\"College Workspace\"" FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q "20261215-kartaview-360-fix-v2" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261215-kartaview-reviewfix-v4" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "kartaview-utils.js" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          test -f FORECASTRA_GitHub_Pages_Ready/docs/kartaview-utils.js
           grep -q "api.kartaview.org/1.0/list/nearby-photos/" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function isKartaView360" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "apiCode!==600" FORECASTRA_GitHub_Pages_Ready/docs/app.js
