@@ -2777,3 +2777,12 @@ textarea:focus-visible {
   .topbar .top-icon { flex:none; width:30px; }
   .language-switcher { flex:none; }
 }
+
+
+/* Google Street View photographic panorama stage */
+.waterlogging-google-streetview{position:absolute;inset:0;width:100%;height:100%;background:#020811;z-index:1}
+.waterlogging-google-streetview-empty{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;max-width:620px;margin:auto;padding:28px;text-align:center;color:#b7c9d8;font-size:13px;line-height:1.7;background:rgba(2,8,17,.94)}
+.waterlogging-google-streetview-empty[hidden]{display:none!important}
+.waterlogging-native360-water-badge,.waterlogging-native360-hint{z-index:3}
+.waterlogging-native360-stage{touch-action:auto}
+.waterlogging-native360-stage:fullscreen .waterlogging-google-streetview{height:100vh}
