@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import {
+  buildOwnerUsage,
+  getResponseDepthPolicy,
+  selectUsageKeyHash,
+  shouldConsumeDailyQuota
+} from '../FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/policy.js';
 
 const root = new URL('../FORECASTRA_GitHub_Pages_Ready/', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
@@ -167,5 +173,38 @@ assert.ok(intelligenceHub.includes('rowsWithQualityReviewFlags'), 'hub must expo
 assert.ok(intelligenceHub.includes('verifiedActiveOfficialAlertRows'), 'hub must expose verified active CAP alert count');
 assert.ok(app.includes('dataQuality: data.dataQuality'), 'Research AI must receive live data quality metadata');
 assert.ok(app.includes('LIVE DATA QUALITY &amp; FRESHNESS'), 'scientific reports must show live dataset freshness');
+
+
+const quickDepth = getResponseDepthPolicy('concise', 'Explain current rainfall.');
+const standardDepth = getResponseDepthPolicy('standard', 'Explain current rainfall.');
+const deepDepth = getResponseDepthPolicy('deep', 'Explain current rainfall.');
+assert.match(quickDepth.responseDepthGuidance, /QUICK ANSWER/, 'Quick mode must select concise answer guidance');
+assert.equal(quickDepth.responseTokenBudget, 450, 'Quick mode must use the compact answer token budget');
+assert.match(standardDepth.responseDepthGuidance, /STANDARD ANSWER/, 'Standard mode must select standard answer guidance');
+assert.equal(standardDepth.responseTokenBudget, 850, 'Standard mode must use the standard answer token budget');
+assert.match(deepDepth.responseDepthGuidance, /DEEP ANALYSIS/, 'Deep mode must select the deep-analysis guidance');
+assert.equal(deepDepth.responseTokenBudget, 1800, 'Deep mode must receive the larger answer token budget');
+assert.equal(selectUsageKeyHash('same-user-id', 'same-account-hash', 'ip-hash-a'), 'same-account-hash', 'a signed-in account must use its account quota key');
+assert.equal(selectUsageKeyHash('same-user-id', 'same-account-hash', 'ip-hash-b'), 'same-account-hash', 'a signed-in account must share one quota across different network addresses');
+assert.equal(selectUsageKeyHash('', '', 'ip-hash-a'), 'ip-hash-a', 'anonymous daily quotas must use their network hash');
+assert.equal(shouldConsumeDailyQuota(true), false, 'the private allowlisted owner must bypass the daily quota charge');
+assert.equal(shouldConsumeDailyQuota(false), true, 'non-owner accounts must be charged against the daily quota');
+assert.equal(buildOwnerUsage().owner_access, true, 'the owner usage response must be explicitly marked');
+assert.equal(buildOwnerUsage().research_ai.unlimited, true, 'the owner response must expose uncapped daily Research AI');
+assert.match(ai, /sha256\("forecastra-anonymous-ip:" \+ forwarded\)/, 'anonymous daily usage must not use the caller-rotatable browser token');
+assert.doesNotMatch(ai, /safeBrowserToken/, 'the anonymous daily quota must ignore caller-rotatable browser tokens');
+assert.match(ai, /selectUsageKeyHash\(verifiedUser\?\.id, accountUsageKeyHash, anonymousUsageKeyHash\)/, 'the verified user identity must actually select the account bucket');
+assert.match(ai, /if \(!shouldConsumeDailyQuota\(ownerAccess\)\)/, 'the owner bypass must control the daily quota consumption path');
+assert.match(ai, /AbortSignal\.timeout\(4000\)/, 'optional auth lookups must time out and preserve anonymous access');
+assert.match(ai, /chargedUsageDate = typeof dailyUsage\.usage_date === "string"/, 'the quota charge must retain the database-selected usage date');
+assert.match(ai, /p_usage_date: chargedUsageDate/, 'failed AI calls must refund the date actually charged');
+assert.match(app, /requestStillCurrent\(\)/, 'late usage responses must be ignored after an auth-session change');
+assert.match(app, /setInterval\(refreshDailyUsage,60\*1000\)/, 'daily usage counts must refresh from the server periodically');
+assert.match(app, /newerLocalMessages=state\.chat\.slice\(chatLengthAtStart\)/, 'history loading must preserve messages added while it is in flight');
+assert.equal((app.match(/responseDepth: 'standard'/g) || []).length, 1, 'response-depth state must be declared only once');
+assert.match(app, /responseDepth:\$\('aiResponseDepth'\)\?\.value/, 'the selected answer depth must be sent to the AI endpoint');
+assert.match(app, /'விரைவு'/, 'new answer-depth controls must include Tamil translations');
+assert.match(app, /'गहन विश्लेषण'/, 'new answer-depth controls must include Hindi translations');
+assert.match(html, /Student Plus · Limited Preview/, 'the limited Plus preview must be visible in the top access banner');
 
 console.log('FORECASTRA integrity checks passed.');
