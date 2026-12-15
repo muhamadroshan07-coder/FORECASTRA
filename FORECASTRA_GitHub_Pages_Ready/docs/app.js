@@ -2310,8 +2310,13 @@ ${weatherInsightsMarkup('overview')}
       '<div class="intel-toolbar waterlogging-map-toolbar"><span class="waterlogging-toolbar-label">MAP</span><button type="button" class="waterlogging-map-view-btn active" data-waterlogging-view="street">Map</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="satellite">Satellite</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="streetview">360° Street View</button><span class="waterlogging-toolbar-label">REGION</span><button type="button" class="small-btn" data-waterlogging-region="tn">Tamil Nadu</button><button type="button" class="small-btn" data-waterlogging-region="india">India</button><button type="button" class="small-btn active" id="toggleKartaViewCoverage" aria-pressed="true">Imagery coverage: ON</button></div>'+
       '<div id="waterloggingStreetMap" class="intel-map intel-map-tall waterlogging-street-map"></div>'+
       '<div id="waterloggingStreetViewPanel" class="waterlogging-panorama-panel" hidden>'+
-      '<div class="waterlogging-street-provider-tabs" role="group" aria-label="Street imagery provider"><button type="button" class="waterlogging-provider-btn active" data-waterlogging-provider="kartaview" aria-pressed="true">360° community panoramas</button></div>'+
-      '<div id="waterloggingGoogleStreetPanel" class="waterlogging-google-street-panel" hidden></div>'+
+      '<div class="waterlogging-street-provider-tabs" role="group" aria-label="Street imagery provider">'+
+      '<button type="button" class="waterlogging-provider-btn" data-waterlogging-provider="google" aria-pressed="false">Google Street View</button>'+
+      '<button type="button" class="waterlogging-provider-btn active" data-waterlogging-provider="kartaview" aria-pressed="true">360° community panoramas</button></div>'+
+      '<div id="waterloggingGoogleStreetPanel" class="waterlogging-google-street-panel" hidden>'+
+      '<div id="waterloggingGoogleStreetMap" class="waterlogging-google-street-map" role="application" aria-label="Interactive Google Maps Street View map"></div>'+
+      '<div id="waterloggingGoogleStreetStatus" class="waterlogging-google-street-help" role="status" aria-live="polite">Google Street View is available when a restricted Maps JavaScript API key is configured.</div>'+
+      '<p class="waterlogging-google-street-help">Drag Pegman onto a blue-covered road to open a 360° panorama here, or click a point on the map to search nearby imagery. The viewer stays inside FORECASTRA.</p></div>'+
       '<div id="waterloggingKartaViewPanel">'+
       '<div class="waterlogging-kartaview-toolbar"><div><strong>360° STREET SCENE + HISTORICAL FLOOD RECONSTRUCTION</strong><span id="waterloggingKartaViewMeta">Searching for available street panoramas near the selected point.</span></div><div class="waterlogging-kartaview-actions"><label class="karta-radius-label">SEARCH RADIUS <select id="waterloggingKartaRadius" aria-label="Street imagery search radius"><option value="500">500 m</option><option value="1500" selected>1.5 km</option><option value="3000">3 km</option><option value="5000">5 km</option></select></label><button class="small-btn" type="button" id="refreshKartaViewPhotos">↻ Find nearby</button></div></div>'+
       '<div class="waterlogging-flood-controls">'+
@@ -2851,12 +2856,12 @@ ${weatherInsightsMarkup('overview')}
   async function loadGoogleMapsJavaScriptAPI(){
     const key=String(state.config?.googleMapsJavaScriptApiKey||'').trim();
     if(!key)throw new Error('Google Maps JavaScript API key is not configured in docs/config.js.');
-    if(window.google?.maps?.Map&&window.google?.maps?.StreetViewService)return window.google.maps;
     if(!state.googleMapsJsPromise){
       state.googleMapsJsPromise=new Promise((resolve,reject)=>{
+        if(window.google?.maps?.importLibrary){resolve(window.google.maps);return;}
         const existing=document.querySelector('script[data-forecastra-google-maps="true"]');
         if(existing){
-          existing.addEventListener('load',()=>window.google?.maps?.Map?resolve(window.google.maps):reject(new Error('Google Maps JavaScript API did not initialise.')),{once:true});
+          existing.addEventListener('load',()=>window.google?.maps?.importLibrary?resolve(window.google.maps):reject(new Error('Google Maps JavaScript API did not initialise.')),{once:true});
           existing.addEventListener('error',()=>reject(new Error('Google Maps JavaScript API could not be loaded.')),{once:true});
           return;
         }
@@ -2864,16 +2869,19 @@ ${weatherInsightsMarkup('overview')}
         const params=new URLSearchParams({key,v:'weekly',loading:'async'});
         script.src='https://maps.googleapis.com/maps/api/js?'+params.toString();
         script.async=true;script.defer=true;script.dataset.forecastraGoogleMaps='true';
-        script.onload=()=>window.google?.maps?.Map?resolve(window.google.maps):reject(new Error('Google Maps JavaScript API did not initialise.'));
+        script.onload=()=>window.google?.maps?.importLibrary?resolve(window.google.maps):reject(new Error('Google Maps JavaScript API did not initialise.'));
         script.onerror=()=>reject(new Error('Google Maps JavaScript API could not be loaded. Check the key and allowed referrer.'));
         document.head.appendChild(script);
       }).catch(error=>{state.googleMapsJsPromise=null;throw error;});
     }
-    const maps=await state.googleMapsJsPromise;
-    if(typeof maps.importLibrary==='function'){
-      await Promise.all([maps.importLibrary('maps'),maps.importLibrary('streetView')]);
-    }
-    return maps;
+    const googleMaps=await state.googleMapsJsPromise;
+    if(typeof googleMaps?.importLibrary!=='function')throw new Error('Google Maps importLibrary is unavailable. Check that the Maps JavaScript API is enabled.');
+    const [mapsLibrary,streetViewLibrary]=await Promise.all([
+      googleMaps.importLibrary('maps'),
+      googleMaps.importLibrary('streetView')
+    ]);
+    if(!mapsLibrary?.Map||!streetViewLibrary?.StreetViewService)throw new Error('Google Maps Street View libraries did not initialise.');
+    return {Map:mapsLibrary.Map,StreetViewService:streetViewLibrary.StreetViewService,event:googleMaps.event};
   }
   async function findGoogleStreetViewAt(location){
     const service=state.waterloggingGoogleStreetViewService,panorama=state.waterloggingGoogleStreetView;
@@ -2906,7 +2914,7 @@ ${weatherInsightsMarkup('overview')}
     const key=String(state.config?.googleMapsJavaScriptApiKey||'').trim();
     if(!key){
       node.hidden=true;
-      googleStreetViewStatus('Google Street View is ready to connect, but no Maps JavaScript API key is configured. Add googleMapsJavaScriptApiKey in docs/config.js, restricted to the FORECASTRA website and the Maps JavaScript API. KartaView community imagery is available in the other tab.');
+      googleStreetViewStatus('Google Street View needs a Maps JavaScript API key before it can load. The KartaView 360° community viewer remains available in the other tab.');
       return false;
     }
     try{
@@ -2940,7 +2948,7 @@ ${weatherInsightsMarkup('overview')}
       }
       if(searchCurrentPoint)await findGoogleStreetViewAt(center);
       else googleStreetViewStatus('Google map ready. Drag Pegman onto a blue-covered road or click the map to search for a panorama.');
-      window.requestAnimationFrame(()=>maps.event.trigger(state.waterloggingGoogleStreetMap,'resize'));
+      window.requestAnimationFrame(()=>maps.event?.trigger?.(state.waterloggingGoogleStreetMap,'resize'));
       return true;
     }catch(error){
       googleStreetViewStatus(error?.message||'Google Maps JavaScript API could not start.',true);
