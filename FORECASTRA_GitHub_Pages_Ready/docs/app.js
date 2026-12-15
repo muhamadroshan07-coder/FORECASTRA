@@ -12,7 +12,7 @@
     trafficLastResult: null,
     trafficContext:null,trafficHistory:null,trafficContextLoading:false,trafficContextLocationKey:null,trafficContextError:null,trafficHistoryError:null,trafficFetchedAt:null,trafficRouteResult:null,
     trafficIndiaMap:null,trafficIndiaLayers:null,trafficIndiaCityData:[],trafficIndiaCityDataFetchedAt:null,trafficLocationDetails:null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingCycloneEvent:'latest', waterloggingRainMode:'forecast', waterloggingRainDurationHours:4, waterloggingRainIntensityMmHr:0.7, waterloggingRunoffCoefficient:0.65, waterloggingDrainageCapacityMmPerHour:5, waterloggingPondedDepthMm:0, waterloggingWaterModelResult:null, waterloggingActiveFloodOverlay:'', waterloggingFloodSimulationEnabled:true, waterloggingFloodAnimationFrame:null, waterloggingKartaViewUsingFallback:false, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
+    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingCycloneEvent:'latest', waterloggingRainMode:'forecast', waterloggingRainDurationHours:4, waterloggingRainIntensityMmHr:0.7, waterloggingRunoffCoefficient:0.65, waterloggingDrainageCapacityMmPerHour:5, waterloggingPondedDepthMm:0, waterloggingWaterModelResult:null, waterloggingFloodSimulationEnabled:true, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false, dailyUsage: null, responseDepth: 'standard', dailyUsageRequestId: 0, studentPlusAccess:false,
@@ -2434,44 +2434,6 @@ ${weatherInsightsMarkup('overview')}
       '<div class="flood-evidence-places"><strong>Places marked in the source map</strong><span>'+event.locations.map(place=>escapeHTML(place)).join(' · ')+'</span></div>'+
       '<div class="flood-evidence-sources">Sources: '+links+'</div>';
   }
-  function stopWaterloggingFloodAnimation(){
-    if(state.waterloggingFloodAnimationFrame){window.cancelAnimationFrame(state.waterloggingFloodAnimationFrame);state.waterloggingFloodAnimationFrame=null;}
-  }
-  function drawWaterloggingFloodFrame(){
-    const googleOverlay=state.waterloggingActiveFloodOverlay==='google';
-    const water=$(googleOverlay?'waterloggingGoogleFloodRefraction':'waterloggingFloodRefraction');
-    const canvas=$(googleOverlay?'waterloggingGoogleFloodCanvas':'waterloggingFloodCanvas');
-    if(!water||!canvas||water.hidden){stopWaterloggingFloodAnimation();return;}
-    const rect=water.getBoundingClientRect();
-    if(rect.width<2||rect.height<2){state.waterloggingFloodAnimationFrame=window.requestAnimationFrame(drawWaterloggingFloodFrame);return;}
-    const dpr=Math.min(2,window.devicePixelRatio||1);
-    const width=Math.max(1,Math.round(rect.width*dpr)),height=Math.max(1,Math.round(rect.height*dpr));
-    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
-    const ctx=canvas.getContext('2d');if(!ctx)return;
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    const w=rect.width,h=rect.height,t=performance.now()/1000;
-    const depthMm=Math.max(0,Number(state.waterloggingPondedDepthMm)||0);
-    const amplitude=2+Math.min(10,depthMm/80);
-    ctx.clearRect(0,0,w,h);
-    ctx.beginPath();ctx.moveTo(0,Math.max(0,5+Math.sin(t*1.6)*amplitude));
-    for(let x=0;x<=w+8;x+=5)ctx.lineTo(x,5+Math.sin(x*.014+t*1.5)*amplitude+Math.sin(x*.005-t*.9)*amplitude*.65);
-    ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();
-    const fill=ctx.createLinearGradient(0,0,0,h);
-    fill.addColorStop(0,'rgba(102,229,239,.46)');fill.addColorStop(.18,'rgba(18,156,184,.54)');fill.addColorStop(.62,'rgba(4,91,128,.72)');fill.addColorStop(1,'rgba(2,37,69,.88)');
-    ctx.fillStyle=fill;ctx.fill();
-    ctx.lineWidth=1.4;ctx.strokeStyle='rgba(195,250,255,.72)';ctx.beginPath();
-    for(let x=0;x<=w+8;x+=4){const y=5+Math.sin(x*.014+t*1.5)*amplitude+Math.sin(x*.005-t*.9)*amplitude*.65;if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
-    ctx.stroke();
-    for(let i=0;i<10;i++){
-      const x=((i*137+t*(12+i*1.8))%(w+80))-40;
-      const y=18+((i*41+t*(4+i*.25))%(Math.max(24,h-18)));
-      ctx.beginPath();ctx.ellipse(x,y,5+((i*7)%13),(5+((i*7)%13))*.24,Math.sin(t+i)*.08,0,Math.PI*2);
-      ctx.strokeStyle='rgba(180,244,249,'+(0.12+(i%3)*.035)+')';ctx.lineWidth=.8;ctx.stroke();
-    }
-    ctx.fillStyle='rgba(216,251,255,.22)';
-    for(let i=0;i<22;i++){const x=(i*79+t*(5+(i%4)*1.7))%(w+20);const y=12+((i*53+t*(2+(i%5)*.25))%(Math.max(18,h-12)));ctx.fillRect(x,y,2+(i%3),1);}
-    state.waterloggingFloodAnimationFrame=window.requestAnimationFrame(drawWaterloggingFloodFrame);
-  }
   function updateWaterloggingFloodSimulation(){
     updateWaterloggingNative360Depth();
   }
@@ -2680,6 +2642,10 @@ ${weatherInsightsMarkup('overview')}
     gl.bindBuffer(gl.ARRAY_BUFFER,uvs);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.uvs),gl.STATIC_DRAW);
     return {positions,colors,uvs,count:mesh.positions.length/3};
   }
+  function native360ReplaceSceneBuffers(renderer,mesh){
+    if(renderer.sceneBuffers){[renderer.sceneBuffers.positions,renderer.sceneBuffers.colors,renderer.sceneBuffers.uvs].forEach(buffer=>{try{renderer.gl.deleteBuffer(buffer);}catch{}});}
+    renderer.sceneBuffers=native360UploadMesh(renderer.gl,mesh);
+  }
   function native360SetStatus(message,isError=false){
     const node=$('waterloggingNative360Status');
     if(node){node.textContent=message;node.classList.toggle('is-error',Boolean(isError));}
@@ -2806,7 +2772,7 @@ ${weatherInsightsMarkup('overview')}
     if(!Number.isFinite(lat)||!Number.isFinite(lon)){native360SetStatus('Choose a valid map location first.',true);return;}
     const key=lat.toFixed(5)+','+lon.toFixed(5);
     if(!force&&state.waterloggingStreetDataLocationKey===key&&state.waterloggingStreetData){
-      renderer.sceneBuffers=native360UploadMesh(renderer.gl,native360SceneMesh(state.waterloggingStreetData,{lat,lon}));
+      native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon}));
       renderer.sceneKey=key;native360RequestDraw();return;
     }
     const token=(state.waterloggingStreetDataRequestToken||0)+1;state.waterloggingStreetDataRequestToken=token;
@@ -2819,7 +2785,7 @@ ${weatherInsightsMarkup('overview')}
       const roads=ways.filter(item=>item.tags?.highway).map(item=>({id:item.id,tags:item.tags||{},geometry:item.geometry.map(point=>({lat:Number(point.lat),lon:Number(point.lon)}))}));
       const buildings=ways.filter(item=>item.tags?.building||item.tags?.['building:part']).map(item=>({id:item.id,tags:item.tags||{},geometry:item.geometry.map(point=>({lat:Number(point.lat),lon:Number(point.lon)}))}));
       state.waterloggingStreetData={roads,buildings};state.waterloggingStreetDataLocationKey=key;
-      renderer.sceneBuffers=native360UploadMesh(renderer.gl,native360SceneMesh(state.waterloggingStreetData,{lat,lon}));
+      native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon}));
       renderer.sceneKey=key;
       if(state.waterloggingStreetMap)renderWaterloggingStreetMap();
       const pieces=[];
@@ -2834,7 +2800,7 @@ ${weatherInsightsMarkup('overview')}
       if(token!==state.waterloggingStreetDataRequestToken)return;
       native360SetStatus('Could not build the local 3D scene: '+(error?.message||'map geometry is unavailable')+'. You can still load a local 360° panorama.',true);
       if(modeLabel)modeLabel.textContent='LOCAL 3D SCENE · DATA UNAVAILABLE';
-      renderer.sceneBuffers=native360UploadMesh(renderer.gl,native360SceneMesh({roads:[],buildings:[]},{lat,lon}));
+      native360ReplaceSceneBuffers(renderer,native360SceneMesh({roads:[],buildings:[]},{lat,lon}));
       native360RequestDraw();
     }
     updateWaterloggingNative360Depth();
@@ -2981,7 +2947,6 @@ ${weatherInsightsMarkup('overview')}
       if(!state.waterloggingStreetData)buildWaterloggingNativeScene(false);
       return;
     }
-    stopWaterloggingFloodAnimation();
     if(state.waterloggingStreetMap){
       const selected=viewName==='satellite'?state.waterloggingSatelliteLayer:state.waterloggingStreetLayer;
       [state.waterloggingStreetLayer,state.waterloggingSatelliteLayer].filter(Boolean).forEach(layer=>{
