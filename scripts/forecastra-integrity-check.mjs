@@ -281,6 +281,7 @@ assert.match(app, /responseDepth:\$\('aiResponseDepth'\)\?\.value/, 'the selecte
 assert.match(app, /Owner access active · no daily Research AI or advanced-graph cap\./, 'owner access messaging must describe the daily cap accurately');
 assert.match(app, /'விரைவு'/, 'new answer-depth controls must include Tamil translations');
 assert.match(app, /'गहन विश्लेषण'/, 'new answer-depth controls must include Hindi translations');
-assert.match(app, /has_forecastra_student_plus_access/, 'Student Plus access must be verified by Supabase');\nassert.match(intelligenceHub, /has_forecastra_student_plus_access/, 'protected intelligence endpoints must enforce Student Plus server-side');
+assert.match(app, /has_forecastra_student_plus_access/, 'Student Plus access must be verified by Supabase');
+assert.match(intelligenceHub, /has_forecastra_student_plus_access/, 'protected intelligence endpoints must enforce Student Plus server-side');
 
 console.log('FORECASTRA integrity checks passed.');
