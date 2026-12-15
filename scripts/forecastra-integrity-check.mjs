@@ -164,17 +164,17 @@ function assertNavigationTier(page, isPlus) {
   const groupOpening = specialistNav.slice(groupStart, groupEnd + 1);
   assert.equal(groupOpening.includes('advanced-nav-group'), isPlus, page + ' must be in the correct access group');
 }
-for (const page of ['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Research Projects']) {
+for (const page of ['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Research Projects','Infrastructure Intelligence','What-If Scenario Lab','Interactive Timeline','Scientific Reports','College Workspace']) {
   assertNavigationTier(page, true);
 }
-for (const page of ['Thermal Satellite','Weather Station Network','Landslide Susceptibility Screening','Forecast Validation Centre','Infrastructure Intelligence','What-If Scenario Lab','Interactive Timeline','Scientific Reports']) {
+for (const page of ['Thermal Satellite','Weather Station Network','Landslide Susceptibility Screening','Forecast Validation Centre']) {
   assertNavigationTier(page, false);
 }
 assert.match(html, /STUDENT PLUS · SPATIAL RESEARCH/, 'the spatial Plus group must contain only advanced spatial research');
 assert.match(css, /\.student-plan-tools/, 'Student Plan feature cards must have responsive styling');
 assert.match(app, /function studentPlanToolsMarkup\(\)/, 'Student Plan must render the advanced tool launcher');
 assert.match(app, /STUDENT_PLAN_FEATURE_PAGES/, 'advanced tool routes must be tracked as Student Plan features');
-assert.match(app, /const restrictedStudentFeature=!state\.ownerPreviewAccess&&STUDENT_PLAN_FEATURE_PAGES\.has\(state\.page\)/, 'Student Plus routes must render a locked access screen for free users');
+assert.match(app, /const restrictedStudentFeature=!state\.studentPlusAccess&&STUDENT_PLAN_FEATURE_PAGES\.has\(state\.page\)/, 'Student Plus routes must render a locked access screen for free users');
 assert.match(app, /function studentPlanFeatureGatePage\(page\)/, 'locked Student Plus routes must explain the plan and access state');
 assert.match(app, /official warning links and phone notifications/, 'essential public safety information must stay in the Free tier');
 assert.match(app, /Basic Data Laboratory:/, 'basic data exploration must remain in the Free tier');
@@ -211,11 +211,12 @@ for (const title of ['Multi-Hazard Analysis','Forecast Validation','Infrastructu
 assert.match(app, /saved only in this browser on this device/, 'student workspace must disclose local-only storage');
 assert.match(app, /not yet a live multi-user portal or shared cloud workspace/, 'college prototype must disclose that it is not cloud collaboration');
 assert.match(app, /function refreshWorkspacePreviewEntitlement\(\)/, 'workspace access must be checked with Supabase before rendering');
-assert.match(app, /state\.supabase\.rpc\('has_forecastra_owner_preview'\)/, 'workspace access must use the server-side preview allowlist check');
+assert.match(app, /state\.supabase\.rpc\('has_forecastra_owner_preview'\)/, 'owner preview must still use the server-side allowlist check');
+assert.match(app, /state\.supabase\.rpc\('has_forecastra_student_plus_access'\)/, 'Student Plus access must use the server-side entitlement check');
 assert.match(app, /auth\.signInWithOAuth/, 'owner preview must support Google sign-in');
 assert.match(app, /provider:'google'/, 'owner preview sign-in must use Google');
-assert.match(app, /if\(!state\.ownerPreviewAccess\)return workspaceAccessGatePage\('student'\)/, 'student workspace must be gated without owner preview entitlement');
-assert.match(app, /if\(!state\.ownerPreviewAccess\)return workspaceAccessGatePage\('college'\)/, 'college workspace must be gated without owner preview entitlement');
+assert.match(app, /if\(!state\.studentPlusAccess\)return workspaceAccessGatePage\('student'\)/, 'student workspace must be gated without owner preview entitlement');
+assert.match(app, /if\(!state\.studentPlusAccess\)return workspaceAccessGatePage\('college'\)/, 'college workspace must be gated without owner preview entitlement');
 assert.match(app, /ownerPreviewStatusPanel\(\)/, 'Plans page must show current owner-preview status');
 assert.doesNotMatch(app, /muhamadroshan07@gmail\.com/i, 'the approved email must not be hard-coded into the public app bundle');
 assert.match(ownerPreviewMigration, /alter table app_private\.forecastra_workspace_preview_allowlist enable row level security/i, 'owner allowlist must have row-level security');
