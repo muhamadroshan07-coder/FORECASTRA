@@ -2883,7 +2883,7 @@ ${weatherInsightsMarkup('overview')}
   async function loadGoogleMapsJavaScriptAPI(){
     const key=String(state.config?.googleMapsJavaScriptApiKey||'').trim();
     if(!key)throw new Error('Google Maps JavaScript API key is not configured in docs/config.js.');
-    if(window.google?.maps?.importLibrary&&window.google?.maps?.Map&&window.google?.maps?.StreetViewService)return window.google.maps;
+    if(window.google?.maps?.importLibrary)return window.google.maps;
     if(!state.googleMapsJsPromise){
       state.googleMapsJsPromise=new Promise((resolve,reject)=>{
         const existing=document.querySelector('script[data-forecastra-google-maps="true"]');
@@ -2898,9 +2898,9 @@ ${weatherInsightsMarkup('overview')}
         script.src='https://maps.googleapis.com/maps/api/js?'+params.toString();
         script.async=true;script.defer=true;script.dataset.forecastraGoogleMaps='true';
         script.onload=()=>window.google?.maps?.importLibrary?resolve(window.google.maps):reject(new Error('Google Maps JavaScript API did not initialise.'));
-        script.onerror=()=>reject(new Error('Google Maps JavaScript API could not be loaded. Check the key and allowed referrer.'));
+        script.onerror=()=>{script.remove();reject(new Error('Google Maps JavaScript API could not be loaded. Check the key and allowed referrer.'));};
         document.head.appendChild(script);
-      }).catch(error=>{state.googleMapsJsPromise=null;throw error;});
+      }).catch(error=>{state.googleMapsJsPromise=null;const failedScript=document.querySelector('script[data-forecastra-google-maps="true"]');if(failedScript&&!window.google?.maps?.importLibrary)failedScript.remove();throw error;});
     }
     const maps=await state.googleMapsJsPromise;
     if(typeof maps.importLibrary!=='function')throw new Error('This Google Maps JavaScript API build does not support importLibrary.');
