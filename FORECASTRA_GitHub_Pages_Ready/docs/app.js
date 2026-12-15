@@ -2462,6 +2462,32 @@ ${weatherInsightsMarkup('overview')}
       '<p class="chennai-3d-archive-note">These are stereoscopic left/right photo pairs, not 360° street panoramas or current street-condition evidence. Images are loaded from Wikimedia Commons; every card links to its source and licence. CC BY-SA images retain their share-alike terms.</p>'+
       '</section>';
   }
+  function porurAreaPhotoArchiveMarkup(){
+    const selectedLat=Number(state.location?.lat),selectedLon=Number(state.location?.lon);
+    if(!Number.isFinite(selectedLat)||!Number.isFinite(selectedLon))return '';
+    const porurReference={lat:13.036181,lon:80.150935};
+    if(waterloggingDistanceMeters({lat:selectedLat,lon:selectedLon},porurReference)>6500)return '';
+    const photos=[
+      {title:'Porur Bypass Metro Station',place:'Mount-Poonamallee Road · near Porur Lake',date:'23 June 2026',image:'https://upload.wikimedia.org/wikipedia/commons/b/b6/Porur_Bypass_Metro_station.jpg',credit:'TamizhanEditor',license:'CC BY-SA 4.0',source:'https://commons.wikimedia.org/wiki/File:Porur_Bypass_Metro_station.jpg'},
+      {title:'Porur Lake & Flyover',place:'Porur Lake',date:'27 December 2009',image:'https://upload.wikimedia.org/wikipedia/commons/b/be/Porur_Lake_and_flyover.jpg',credit:'Ravichandar84',license:'CC BY 3.0',source:'https://commons.wikimedia.org/wiki/File:Porur_Lake_and_flyover.jpg'},
+      {title:'Porur Flyover',place:'Porur Junction',date:'5 January 2018',image:'https://upload.wikimedia.org/wikipedia/commons/0/0b/Porur_Flyover.jpg',credit:'Samrocknroll94',license:'CC BY-SA 4.0',source:'https://commons.wikimedia.org/wiki/File:Porur_Flyover.jpg'}
+    ];
+    return '<section class="content-card porur-area-photo-archive" aria-labelledby="porurAreaPhotoTitle">'+
+      '<div class="porur-area-photo-head"><div><span class="api-overline">NEARBY PUBLIC PHOTO REFERENCES</span><h2 id="porurAreaPhotoTitle">Porur &amp; Nearby Area Photos</h2><p>Publicly licensed photographs from the surrounding Porur area. The first image is from the Porur Bypass Metro station near Porur Lake.</p></div><span class="status-pill">2D PHOTOS</span></div>'+
+      '<div class="porur-area-photo-grid">'+photos.map(photo=>
+        '<article class="porur-area-photo-card">'+
+          '<a class="porur-area-photo-image" href="'+escapeHTML(photo.image)+'" target="_blank" rel="noopener noreferrer" aria-label="Open original '+escapeHTML(photo.title)+'">'+
+            '<img src="'+escapeHTML(photo.image)+'" alt="'+escapeHTML(photo.title)+'" loading="lazy" decoding="async">'+
+          '</a>'+
+          '<div class="porur-area-photo-copy"><strong>'+escapeHTML(photo.title)+'</strong><span>'+escapeHTML(photo.place)+'</span><small>Photo date: '+escapeHTML(photo.date)+'</small>'+
+          '<div class="porur-area-photo-credit">Photo: '+escapeHTML(photo.credit)+' · '+escapeHTML(photo.license)+'</div>'+
+          '<a class="chennai-3d-source" href="'+escapeHTML(photo.source)+'" target="_blank" rel="noopener noreferrer">Source &amp; licence details ↗</a></div>'+
+        '</article>'
+      ).join('')+'</div>'+
+      '<p class="porur-area-photo-note">These are still photographs, not 360° panoramas, and they do not show your exact street or current conditions. The archive appears only when the selected map point is within 6.5 km of the Porur reference area. Photos are credited to their creators under the linked Creative Commons licences; no image pixels are modified by FORECASTRA.</p>'+
+      '</section>';
+  }
+
   function waterloggingPage(){
     const lat=Number(state.location.lat),lon=Number(state.location.lon),coords=lat.toFixed(5)+','+lon.toFixed(5);
     return pageHeading('Explore Your Area','Add a captured 360° street photo and estimate how rainfall can build up surface water over time.','<button class="small-btn" id="useWaterloggingMyLocation">◎ &nbsp;Use my location</button><button class="small-btn" id="refreshWaterloggingStreetMap">↻ &nbsp;Refresh area</button>')+
@@ -2480,7 +2506,7 @@ ${weatherInsightsMarkup('overview')}
       '</section>'+
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Native 360° viewer ready. Add a photo for the selected coordinates.</div>'+
       '</section>'+
-      chennai3DArchiveMarkup();
+      porurAreaPhotoArchiveMarkup()+chennai3DArchiveMarkup();
   }
     function setWaterloggingMapRegion(region){
     const map=state.waterloggingStreetMap;
