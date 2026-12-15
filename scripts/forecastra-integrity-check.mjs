@@ -126,6 +126,13 @@ assert.match(app, /AI_REQUEST_MAX_BYTES = 40_000/, 'the browser must stay safely
 assert.doesNotMatch(app, /waterloggingAIDepthAssessment|id="waterloggingAIDepthAssessment"/, 'the area page must not render an AI depth-assessment action or click handler');
 assert.match(app, /function waterloggingRainfallModelMarkup\(\)/, 'the area page must show rainfall scenario controls');
 assert.match(app, /function runWaterloggingRainfallModel\(\)/, 'rainfall scenarios must calculate water rise directly');
+assert.match(app, /id="waterloggingAIResult"/, 'the waterlogging page must render an AI water-depth interpretation panel');
+assert.match(app, /function runWaterloggingAIAnalysis\(/, 'the AI water-depth panel must call Research AI with the calculated model facts');
+assert.match(app, /function updateWaterloggingAIDepthPanel\(/, 'the water-depth panel must compute drainage sensitivity from the deterministic model');
+assert.match(app, /id="waterloggingInitialDepth"/, 'the water-balance scenario must allow existing surface water at the start');
+assert.match(app, /selectedFinalWaterEquivalentDepthMm/, 'AI water-depth context must use the calculated numeric depth without replacing it');
+assert.match(app, /dataLimits:/, 'AI water-depth context must disclose missing local hydraulic evidence');
+
 assert.match(app, /state\.weather\?\.hourly/, 'the simulator must use the selected location hourly forecast');
 assert.match(app, /waterloggingPondedDepthMm/, 'the calculated standing-water depth must drive the panorama overlay');
 assert.match(app, /id="waterloggingNative360WaterBadge"/, 'the calculated water depth must be visible beside the local panorama');
@@ -145,6 +152,10 @@ assert.equal(intenseRain.rainfallTotalMm,700,'175 mm/hour for four hours must to
 assert.equal(intenseRain.runoffGeneratedMm,630,'high-runoff surface must apply its runoff coefficient');
 assert.equal(intenseRain.drainageRemovedMm,20,'four hourly drainage steps must be applied');
 assert.equal(intenseRain.finalWaterDepthMm,610,'the model must return the remaining water-equivalent depth');
+const startingPond = simulateWater({rainfallByHourMm:[0,0],durationHours:2,runoffCoefficient:0.65,infiltrationCapacityMmPerHour:5,drainageCapacityMmPerHour:1,initialWaterDepthMm:8});
+assert.equal(startingPond.initialWaterDepthMm,8,'the scenario must preserve the user-provided starting water depth');
+assert.equal(startingPond.finalWaterDepthMm,6,'hourly drainage must reduce pre-existing water depth transparently');
+
 assert.match(ai, /userClient\.auth\.getUser\(bearerToken\)/, 'the AI service must verify optional signed-in account identities');
 assert.match(ai, /has_forecastra_owner_preview/, 'the AI service must verify owner access through the private Google allowlist');
 assert.match(ai, /forecastra-account:/, 'signed-in users must receive account-based daily quota buckets');
