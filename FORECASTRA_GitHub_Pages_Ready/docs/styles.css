@@ -2797,3 +2797,7 @@ textarea:focus-visible {
 .waterlogging-native360-source a:hover{text-decoration:underline;}
 .waterlogging-native360-empty-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;}
 @media(max-width:680px){.waterlogging-native360-empty-actions{width:100%;flex-direction:column;}.waterlogging-native360-empty-actions button{width:100%;max-width:280px;}}
+
+/* Saved personal Home Street View — exact embed is stored in this browser, never in the public source. */
+#waterloggingNative360GoogleFrame{position:absolute;inset:0;z-index:2;width:100%;height:100%;border:0;background:#06111f}
+#waterloggingNative360GoogleFrame[hidden],#waterloggingNative360Canvas[hidden]{display:none!important}
