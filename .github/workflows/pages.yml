@@ -31,7 +31,11 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
-          grep -q "20261215-native-local-360-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261215-chennai-3d-archive-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "function chennai3DArchiveMarkup" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "CHK01-Kapaleeshwarar-temple-East-gopuram-1_3D.jpg" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "Phoenix_MarketCity_Chennai_Art_2016_small.jpg" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "CC BY-SA 4.0" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'id="waterloggingNative360Canvas"' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function native360OpenPanoramaDB" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "indexedDB.open('forecastra-local-360',1)" FORECASTRA_GitHub_Pages_Ready/docs/app.js
