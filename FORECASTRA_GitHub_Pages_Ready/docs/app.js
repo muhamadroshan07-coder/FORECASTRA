@@ -2913,11 +2913,11 @@ ${weatherInsightsMarkup('overview')}
     googleStreetViewStatus('Checking Google Street View coverage near the selected point…');
     try{
       const requestedLocation=typeof location.toJSON==='function'?location.toJSON():location;
-      const response=await service.getPanorama({location:requestedLocation,radius:100});
+      const response=await service.getPanorama({location:requestedLocation,radius:50});
       const data=response?.data,status=String(response?.status||'');
       if(status!=='OK'||!data?.location?.pano){
         panorama.setVisible(false);
-        googleStreetViewStatus('No Google Street View panorama was found within 100 metres. Try another road or use the community 360° imagery tab.');
+        googleStreetViewStatus('No Google Street View panorama was found within 50 metres. Try another road or use the community 360° imagery tab.');
         return false;
       }
       panorama.setPano(data.location.pano);
@@ -2959,7 +2959,7 @@ ${weatherInsightsMarkup('overview')}
           center,zoom:16,mapTypeId:'roadmap',
           mapTypeControl:true,
           mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','hybrid','terrain']},
-          streetViewControl:false,
+          streetViewControl:true,
           fullscreenControl:true,
           zoomControl:true,
           clickableIcons:false,
@@ -2971,6 +2971,7 @@ ${weatherInsightsMarkup('overview')}
           linksControl:true,panControl:true,zoomControl:true,
           motionTracking:false,motionTrackingControl:false
         });
+        map.setStreetView(panorama);
         state.waterloggingGoogleStreetMap=map;
         state.waterloggingGoogleStreetView=panorama;
         state.waterloggingGoogleStreetViewService=new StreetViewService();
