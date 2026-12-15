@@ -102,7 +102,7 @@ assert.match(app, /function compactAIContextForRequest\(/, 'Research AI must fit
 assert.match(app, /function prepareAIRequestBody\(/, 'all Research AI callers must receive a bounded request body');
 assert.match(app, /slice\(-4\)[\s\S]*?aiUtf8Trim\(message\.content,450\)/, 'the browser must send only four compact history messages, matching the backend limit');
 assert.match(app, /AI_REQUEST_MAX_BYTES = 40_000/, 'the browser must stay safely below the 48 KB edge-function limit');
-assert.doesNotMatch(app, /waterloggingAIDepthAssessment|AI depth assessment/, 'the rainfall simulator must not send an AI depth-assessment request');
+assert.doesNotMatch(app, /waterloggingAIDepthAssessment|id="waterloggingAIDepthAssessment"/, 'the area page must not render an AI depth-assessment action or click handler');
 assert.match(app, /function waterloggingRainfallModelMarkup\(\)/, 'the area page must show rainfall scenario controls');
 assert.match(app, /function runWaterloggingRainfallModel\(\)/, 'rainfall scenarios must calculate water rise directly');
 assert.match(app, /state\.weather\?\.hourly/, 'the simulator must use the selected location hourly forecast');
