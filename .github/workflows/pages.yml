@@ -24,6 +24,7 @@ jobs:
       - name: Validate frontend JavaScript and required assets
         run: |
           node --check FORECASTRA_GitHub_Pages_Ready/docs/kartaview-utils.js
+          node --check FORECASTRA_GitHub_Pages_Ready/docs/water-depth-utils.js
           node --check FORECASTRA_GitHub_Pages_Ready/docs/app.js
           node scripts/forecastra-integrity-check.mjs
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
@@ -57,6 +58,8 @@ jobs:
           grep -q "20261215-kartaview-reviewfix-v4" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "kartaview-utils.js" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           test -f FORECASTRA_GitHub_Pages_Ready/docs/kartaview-utils.js
+          test -f FORECASTRA_GitHub_Pages_Ready/docs/water-depth-utils.js
+          ! grep -Eq "googleMapsJavaScriptApiKey|googleMapsEmbedApiKey|maps.googleapis.com/maps/api/js" FORECASTRA_GitHub_Pages_Ready/docs/app.js FORECASTRA_GitHub_Pages_Ready/docs/config.js
           grep -q "api.kartaview.org/1.0/list/nearby-photos/" FORECASTRA_GitHub_Pages_Ready/docs/kartaview-utils.js
           grep -q "function isKartaView360" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "apiCode!==600" FORECASTRA_GitHub_Pages_Ready/docs/kartaview-utils.js
