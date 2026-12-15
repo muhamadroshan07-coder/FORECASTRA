@@ -351,7 +351,7 @@ Deno.serve(async (req: Request) => {
       (action === "status" && feature === "scientific_reports");
     if (requiresStudentPlus) {
       const authorization = req.headers.get("Authorization") || "";
-      const bearer = authorization.match(/^Bearer\\s+(.+)$/i)?.[1] || "";
+      const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
       const url = Deno.env.get("SUPABASE_URL");
       const publishableKey = publishableKeys[0];
       if (!bearer || !url || !publishableKey) {
