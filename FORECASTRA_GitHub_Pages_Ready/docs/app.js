@@ -7484,9 +7484,9 @@ ${weatherInsightsMarkup('overview')}
     const restrictedStudentFeature=!state.studentPlusAccess&&STUDENT_PLAN_FEATURE_PAGES.has(state.page);
     if (state.thermalMap) { state.thermalMap.remove(); state.thermalMap = null; state.thermalOverlay = null; state.thermalBaseLayer = null; state.thermalStreetLayer = null; state.thermalLocationMarker = null; state.thermalLayerControl = null; state.thermalAuxiliaryLayers = {}; state.vegetationOverlay = null; state.thermalRequestToken = (state.thermalRequestToken || 0) + 1; }
     if(state.trafficIndiaMap){try{state.trafficIndiaMap.remove();}catch(_){}state.trafficIndiaMap=null;state.trafficIndiaLayers=null;}
-    if(state.waterloggingKartaViewViewer){try{state.waterloggingKartaViewViewer.destroy();}catch{}state.waterloggingKartaViewViewer=null;}
-    destroyGoogleStreetViewWorkspace();
-    (state.intelMaps || []).forEach(map => { try { map.remove(); } catch (_) {} }); state.intelMaps=[]; state.waterloggingStreetMap=null;state.waterloggingStreetLayer=null;state.waterloggingSatelliteLayer=null;state.waterloggingRoadLayer=null;state.waterloggingBuildingLayer=null;state.waterloggingStreetMarker=null;state.waterloggingStreetData=null;state.waterloggingKartaViewMarkers=null;state.waterloggingGoogleTileset=null;state.waterlogging3DEntities=[];state.disasterMap=null;state.disasterMarkerLayer=null;state.disasterVisibleRecords=[];state.radarOverlay=null;
+    destroyWaterloggingNative360();
+    state.waterloggingStreetDataRequestToken=(state.waterloggingStreetDataRequestToken||0)+1;
+    (state.intelMaps || []).forEach(map => { try { map.remove(); } catch (_) {} }); state.intelMaps=[]; state.waterloggingStreetMap=null;state.waterloggingStreetLayer=null;state.waterloggingSatelliteLayer=null;state.waterloggingRoadLayer=null;state.waterloggingBuildingLayer=null;state.waterloggingStreetMarker=null;state.waterloggingStreetData=null;state.waterloggingStreetDataLocationKey=null;state.waterloggingGoogleTileset=null;state.waterlogging3DEntities=[];state.disasterMap=null;state.disasterMarkerLayer=null;state.disasterVisibleRecords=[];state.radarOverlay=null;
     destroyCharts(); destroyGlobe();
     const view = $('pageView');
     const templates = {
