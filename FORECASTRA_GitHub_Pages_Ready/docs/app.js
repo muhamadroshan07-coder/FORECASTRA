@@ -11,7 +11,7 @@
     trafficLastResult: null,
     trafficContext:null,trafficHistory:null,trafficContextLoading:false,trafficContextLocationKey:null,trafficContextError:null,trafficHistoryError:null,trafficFetchedAt:null,trafficRouteResult:null,
     trafficIndiaMap:null,trafficIndiaLayers:null,trafficIndiaCityData:[],trafficIndiaCityDataFetchedAt:null,trafficLocationDetails:null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingStreetProvider:'google', waterloggingCycloneEvent:'michaung', waterloggingFloodDepth:1.5, waterloggingFloodSimulationEnabled:true, waterloggingFloodAnimationFrame:null, waterloggingKartaViewUsingFallback:false, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
+    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingStreetProvider:'kartaview', waterloggingCycloneEvent:'michaung', waterloggingFloodDepth:1.5, waterloggingFloodSimulationEnabled:false, waterloggingFloodAnimationFrame:null, waterloggingKartaViewUsingFallback:false, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false, dailyUsage: null, responseDepth: 'standard', dailyUsageRequestId: 0,
@@ -2310,7 +2310,7 @@ ${weatherInsightsMarkup('overview')}
       '<div class="intel-toolbar waterlogging-map-toolbar"><span class="waterlogging-toolbar-label">MAP</span><button type="button" class="waterlogging-map-view-btn active" data-waterlogging-view="street">Map</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="satellite">Satellite</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="streetview">360° Street View</button><span class="waterlogging-toolbar-label">REGION</span><button type="button" class="small-btn" data-waterlogging-region="tn">Tamil Nadu</button><button type="button" class="small-btn" data-waterlogging-region="india">India</button><button type="button" class="small-btn active" id="toggleKartaViewCoverage" aria-pressed="true">Imagery coverage: ON</button></div>'+
       '<div id="waterloggingStreetMap" class="intel-map intel-map-tall waterlogging-street-map"></div>'+
       '<div id="waterloggingStreetViewPanel" class="waterlogging-panorama-panel" hidden>'+
-      '<div class="waterlogging-street-provider-tabs" role="group" aria-label="Street imagery provider"><button type="button" class="waterlogging-provider-btn active" data-waterlogging-provider="google">Google Street View</button><button type="button" class="waterlogging-provider-btn" data-waterlogging-provider="kartaview">KartaView community photos</button></div>'+
+      '<div class="waterlogging-street-provider-tabs" role="group" aria-label="Street imagery provider"><button type="button" class="waterlogging-provider-btn" data-waterlogging-provider="google">Google Street View</button><button type="button" class="waterlogging-provider-btn active" data-waterlogging-provider="kartaview">KartaView community photos</button></div>'+
       '<div id="waterloggingGoogleStreetPanel" class="waterlogging-google-street-panel">'+
       '<div id="waterloggingGoogleStreetStatus" class="info-strip" role="status" aria-live="polite">Google Street View will load here when a Maps JavaScript API key is configured.</div>'+
       '<div id="waterloggingGoogleStreetMap" class="waterlogging-google-street-map" hidden aria-label="Google map with Street View Pegman control"></div>'+
@@ -2320,7 +2320,7 @@ ${weatherInsightsMarkup('overview')}
       '<div class="waterlogging-flood-controls">'+
       '<label class="flood-event-select-label">PAST CYCLONE <select id="waterloggingCycloneEvent"><option value="michaung" '+(selectedEvent==='michaung'?'selected':'')+'>Michaung · Dec 2023</option><option value="nivar" '+(selectedEvent==='nivar'?'selected':'')+'>Nivar · Nov 2020</option><option value="latest" '+(selectedEvent==='latest'?'selected':'')+'>Latest imagery · no event filter</option></select></label>'+
       '<label class="flood-depth-control"><span>RECONSTRUCTED WATER DEPTH <output id="waterloggingFloodDepthValue">1.5 m</output></span><input id="waterloggingFloodDepth" type="range" min="0.1" max="2.5" step="0.1" value="1.5"><small>Adjust from shallow street water to a deep, swimming-level visualisation.</small></label>'+
-      '<button type="button" class="small-btn active" id="toggleWaterloggingFloodSimulation" aria-pressed="true">Flood recreation: ON</button><button type="button" class="small-btn" id="waterloggingAIDepthAssessment">AI depth assessment</button></div>'+
+      '<button type="button" class="small-btn" id="toggleWaterloggingFloodSimulation" aria-pressed="false">Flood recreation: OFF</button><button type="button" class="small-btn" id="waterloggingAIDepthAssessment">AI depth assessment</button></div>'+
       '<div id="waterloggingCycloneEvidence" class="waterlogging-cyclone-evidence" aria-live="polite">Loading historical flood-map evidence for the selected point…</div>'+
       '<div class="karta-view-stage"><div id="waterloggingKartaViewPano" class="karta-view-pano" hidden></div><img id="waterloggingKartaViewPhoto" class="karta-view-photo" alt="KartaView street-level photograph" hidden><div id="waterloggingKartaViewEmpty" class="karta-view-empty">Select 360° Street View to load public street panoramas.</div><div id="waterloggingFloodRefraction" class="waterlogging-flood-refraction" hidden><canvas id="waterloggingFloodCanvas" aria-hidden="true"></canvas></div><div id="waterloggingFloodBadge" class="waterlogging-flood-badge" hidden><strong>SIMULATED FLOOD SCENE</strong><span id="waterloggingFloodBadgeDepth">Illustrative water level · 1.5 m</span></div></div>'+
       '<div class="waterlogging-kartaview-controls"><button type="button" class="small-btn" id="waterloggingKartaPrev" disabled>← Previous</button><span id="waterloggingKartaViewPosition">No photo selected</span><button type="button" class="small-btn" id="waterloggingKartaNext" disabled>Next →</button></div>'+
@@ -2951,7 +2951,7 @@ ${weatherInsightsMarkup('overview')}
     }
   }
   function setWaterloggingStreetProvider(provider){
-    state.waterloggingStreetProvider=provider==='kartaview'?'kartaview':'google';
+    state.waterloggingStreetProvider=provider==='google'?'google':'kartaview';
     document.querySelectorAll('[data-waterlogging-provider]').forEach(button=>{
       const active=button.dataset.waterloggingProvider===state.waterloggingStreetProvider;
       button.classList.toggle('active',active);
@@ -2969,7 +2969,7 @@ ${weatherInsightsMarkup('overview')}
     if(viewName==='streetview'){
       if(street)street.hidden=true;if(panorama)panorama.hidden=false;
       if(state.waterloggingStreetMap)state.waterloggingStreetMap.invalidateSize();
-      setWaterloggingStreetProvider(state.waterloggingStreetProvider||'google');
+      setWaterloggingStreetProvider(state.waterloggingStreetProvider||'kartaview');
       return;
     }
     if(panorama)panorama.hidden=true;if(street)street.hidden=false;
