@@ -605,6 +605,95 @@
       }
     }
   }
+  const AI_REQUEST_MAX_BYTES = 40_000;
+  const AI_CONTEXT_MAX_BYTES = 18_000;
+  const aiUtf8Length = value => new TextEncoder().encode(String(value ?? '')).length;
+  function aiUtf8Trim(value,maxBytes) {
+    const text=String(value ?? '');
+    let result='',used=0;
+    for(const character of text) {
+      const bytes=aiUtf8Length(character);
+      if(used+bytes>maxBytes)break;
+      result+=character;used+=bytes;
+    }
+    return result;
+  }
+  function compactAIContextValue(value,key='',depth=0,strict=false) {
+    if(value===null||value===undefined||typeof value==='number'||typeof value==='boolean')return value;
+    if(typeof value==='string') {
+      const longText=/description|message|instruction|excerpt|limitation|note|error|reason|headline|title/i.test(key);
+      const limit=strict?(longText?150:110):(longText?340:240);
+      return aiUtf8Trim(value,limit);
+    }
+    if(depth>=8)return '[nested detail omitted to keep the AI request compact]';
+    if(Array.isArray(value)) {
+      let limit=strict?3:6;
+      if(/officialAlerts/i.test(key))limit=strict?2:4;
+      else if(/sampleRows/i.test(key))limit=strict?1:3;
+      else if(/track|forecastTrack|observedTrack/i.test(key))limit=strict?2:4;
+      else if(/daily|hourly|records|events|examples|sources|models/i.test(key))limit=strict?4:8;
+      return value.slice(0,limit).map(item=>compactAIContextValue(item,key+'Item',depth+1,strict));
+    }
+    if(typeof value==='object') {
+      const result={};
+      const entries=Object.entries(value);
+      const maxKeys=strict?14:32;
+      for(const [childKey,childValue] of entries) {
+        if(result && Object.keys(result).length>=maxKeys)break;
+        // The backend already contains the full scientific-safety prompt.
+        // Do not resend duplicate guidelines or full CAP source message bodies.
+        if(childKey==='researchAssistantGuidelines'||childKey==='original_message'||
+           childKey==='original_description'||childKey==='original_instruction')continue;
+        result[childKey]=compactAIContextValue(childValue,childKey,depth+1,strict);
+      }
+      return result;
+    }
+    return String(value);
+  }
+  function compactAIContextForRequest(context,strict=false) {
+    if(context===null||context===undefined)return {};
+    if(typeof context==='string')return aiUtf8Trim(context,AI_CONTEXT_MAX_BYTES);
+    let compact=compactAIContextValue(context,'context',0,strict);
+    if(aiUtf8Length(JSON.stringify(compact))<=AI_CONTEXT_MAX_BYTES)return compact;
+    compact=compactAIContextValue(context,'context',0,true);
+    if(aiUtf8Length(JSON.stringify(compact))<=AI_CONTEXT_MAX_BYTES)return compact;
+    // Last-resort priority pass: preserve location, current conditions, graph
+    // values and source evidence before optional uploaded-file examples.
+    const priorities=['location','selectedLocation','responseLanguage','retrievedAt','timezone',
+      'geographicCoverage','weatherRetrievedAt','weatherRefreshError','current','researchGraphData',
+      'daily','elevationM','screeningIndicators','interconnectedModuleEvidence',
+      'databaseContext','dataCatalog','uploadedWeatherDocument','uploadedDataset'];
+    const source=context&&typeof context==='object'?context:{};
+    const minimal={};
+    for(const key of priorities) {
+      if(!(key in source))continue;
+      const candidate=compactAIContextValue(source[key],key,0,true);
+      const next={...minimal,[key]:candidate};
+      if(aiUtf8Length(JSON.stringify(next))<=AI_CONTEXT_MAX_BYTES)minimal[key]=candidate;
+    }
+    return minimal;
+  }
+  function prepareAIRequestBody(sourceBody={}) {
+    const body={...sourceBody};
+    body.question=aiUtf8Trim(body.question,10_000);
+    body.context=compactAIContextForRequest(body.context);
+    body.history=Array.isArray(body.history)
+      ? body.history.slice(-4)
+        .filter(message=>message&&['user','assistant'].includes(message.role))
+        .map(message=>({role:message.role,content:aiUtf8Trim(message.content,450)}))
+      : [];
+    let bytes=aiUtf8Length(JSON.stringify(body));
+    if(bytes>AI_REQUEST_MAX_BYTES) {
+      body.context=compactAIContextForRequest(sourceBody.context,true);
+      body.history=body.history.slice(-2).map(message=>({role:message.role,content:aiUtf8Trim(message.content,240)}));
+      bytes=aiUtf8Length(JSON.stringify(body));
+    }
+    if(bytes>AI_REQUEST_MAX_BYTES) {
+      throw new Error('This Research AI request is still too large after automatic context reduction. Shorten the question or start a new chat.');
+    }
+    return body;
+  }
+
   async function getJSON(url, options = {}) {
     if (url === '/api/ai' || url === '/api/ai-usage') {
       if (!state.supabase) throw new Error('Supabase is not configured. Check docs/config.js.');
@@ -612,9 +701,12 @@
       const usageRequestId=++state.dailyUsageRequestId;
       const requestStillCurrent=()=>requestAccessToken===(state.authSession?.access_token||null)&&
         (usageRequestId===null||usageRequestId===state.dailyUsageRequestId);
-      const body = options.body ? JSON.parse(options.body) : {};
+      let body = options.body ? JSON.parse(options.body) : {};
       if(url === '/api/ai-usage') body.action='usage';
-      else body.language = currentLanguage();
+      else {
+        body.language = currentLanguage();
+        body = prepareAIRequestBody(body);
+      }
       const { data, error } = await state.supabase.functions.invoke('forecastra-ai', { body });
       if (error) {
         let payload=null;

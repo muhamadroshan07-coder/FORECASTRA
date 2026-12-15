@@ -57,8 +57,14 @@ Deno.serve(async (req: Request) => {
 
   let body: Record<string, unknown>;
   try {
+    const declaredLength = Number(req.headers.get("content-length") || 0);
+    if (Number.isFinite(declaredLength) && declaredLength > 48_000) {
+      return json({ error: "The AI request exceeds the 48 KB limit. The FORECASTRA client should reduce its context and retry.", code: "REQUEST_TOO_LARGE" }, 413);
+    }
     const raw = await req.text();
-    if (new TextEncoder().encode(raw).length > 48_000) return json({ error: "Request is too large." }, 413);
+    if (new TextEncoder().encode(raw).length > 48_000) {
+      return json({ error: "The AI request exceeds the 48 KB limit. Reduce the question or attached context and retry.", code: "REQUEST_TOO_LARGE" }, 413);
+    }
     body = JSON.parse(raw);
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("Expected a JSON object.");
   } catch {

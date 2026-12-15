@@ -51,7 +51,8 @@ assert.match(app, /nearbyRiverEvidence/, 'river evidence must be retrievable for
 assert.match(app, /nearbyInfrastructureEvidence/, 'infrastructure evidence must be retrievable for relevant questions');
 assert.match(app, /visualCrossingHistory/, 'historical Visual Crossing evidence must be requestable by Research AI');
 assert.match(ai, /consume_forecastra_ai_limit/, 'public AI endpoint must retain durable rate limiting');
-assert.match(ai, /Request is too large/, 'public AI endpoint must reject oversized request bodies');
+assert.match(ai, /REQUEST_TOO_LARGE/, 'public AI endpoint must return a clear structured oversized-request error');
+assert.match(ai, /declaredLength > 48_000/, 'public AI endpoint must reject oversized declared bodies before buffering');
 assert.match(weatherSources, /WEATHERAPI_KEY/, 'WeatherAPI cross-check must remain server-side');
 assert.match(weatherSources, /OPENWEATHER_API_KEY/, 'OpenWeather cross-check must remain server-side');
 assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key must remain server-side');
@@ -93,6 +94,11 @@ assert.ok(app.includes("consumeFreeDailyLimit('reportExports'"), 'report exports
 assert.ok(app.includes('data-waterlogging-provider="google"'), 'the Street View panel must expose the Google provider');
 assert.ok(app.includes("new Set(['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Research Projects'])"), 'exactly five advanced modules must be Plus gated');
 assert.match(app, /responseDepth/, 'Research AI must expose selectable response depth');
+assert.match(app, /function compactAIContextValue\(/, 'Research AI must compact loaded environmental context before transport');
+assert.match(app, /function compactAIContextForRequest\(/, 'Research AI must fit environmental context within a UTF-8 byte budget');
+assert.match(app, /function prepareAIRequestBody\(/, 'all Research AI callers must receive a bounded request body');
+assert.match(app, /slice\(-4\)[\s\S]*?aiUtf8Trim\(message\.content,450\)/, 'the browser must send only four compact history messages, matching the backend limit');
+assert.match(app, /AI_REQUEST_MAX_BYTES = 40_000/, 'the browser must stay safely below the 48 KB edge-function limit');
 assert.match(app, /waterloggingAIDepthAssessment/, 'the flood viewer must provide an AI evidence-first depth assessment action');
 assert.match(ai, /userClient\.auth\.getUser\(bearerToken\)/, 'the AI service must verify optional signed-in account identities');
 assert.match(ai, /has_forecastra_owner_preview/, 'the AI service must verify owner access through the private Google allowlist');
