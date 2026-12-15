@@ -29,11 +29,16 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
-          grep -q "20261216-google-streetview-plus-access-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261215-google-streetview-plus-access-v2" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "googleMapsJavaScriptApiKey" FORECASTRA_GitHub_Pages_Ready/docs/config.js
           grep -q "function loadGoogleMapsJavaScriptAPI" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "new maps.StreetViewService" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "streetViewControl:true" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "new StreetViewService" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "new StreetViewPanorama" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'id="waterloggingGoogleStreetMap"' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'id="waterloggingGoogleStreetPanorama"' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'data-waterlogging-provider="google"' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "FREE_DAILY_LIMITS" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "15 location searches/day" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "LIMITED ACCESS" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "Student Plus · 5 advanced modules" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "function isKartaView360" FORECASTRA_GitHub_Pages_Ready/docs/app.js
