@@ -2439,74 +2439,26 @@ ${weatherInsightsMarkup('overview')}
   function updateWaterloggingFloodSimulation(){
     updateWaterloggingNative360Depth();
   }
-  function chennai3DArchiveMarkup(){
-    const photos=[
-      {title:'East Gopuram · Exterior',place:'Kapaleeshwarar Temple · Mylapore',date:'24 October 2026',image:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/CHK01-Kapaleeshwarar-temple-East-gopuram-1_3D.jpg/1200px-CHK01-Kapaleeshwarar-temple-East-gopuram-1_3D.jpg',original:'https://upload.wikimedia.org/wikipedia/commons/1/1e/CHK01-Kapaleeshwarar-temple-East-gopuram-1_3D.jpg',source:'https://commons.wikimedia.org/wiki/File:CHK01-Kapaleeshwarar-temple-East-gopuram-1_3D.jpg',license:'CC BY 4.0'},
-      {title:'Main Gopuram & Subramania Shrine',place:'Kapaleeshwarar Temple · Mylapore',date:'24 October 2026',image:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/CHK02-Kapaleeshwarar-temple-Subramaniar-sannidhi-and-East-gopuram_3D.jpg/1200px-CHK02-Kapaleeshwarar-temple-Subramaniar-sannidhi-and-East-gopuram_3D.jpg',original:'https://upload.wikimedia.org/wikipedia/commons/1/16/CHK02-Kapaleeshwarar-temple-Subramaniar-sannidhi-and-East-gopuram_3D.jpg',source:'https://commons.wikimedia.org/wiki/File:CHK02-Kapaleeshwarar-temple-Subramaniar-sannidhi-and-East-gopuram_3D.jpg',license:'CC BY 4.0'},
-      {title:'West Gopuram · Inner Courtyard',place:'Kapaleeshwarar Temple · Mylapore',date:'24 October 2026',image:'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/CHK03-Kapaleeshwarar-temple-West-gopuram_3D.jpg/1200px-CHK03-Kapaleeshwarar-temple-West-gopuram_3D.jpg',original:'https://upload.wikimedia.org/wikipedia/commons/4/4c/CHK03-Kapaleeshwarar-temple-West-gopuram_3D.jpg',source:'https://commons.wikimedia.org/wiki/File:CHK03-Kapaleeshwarar-temple-West-gopuram_3D.jpg',license:'CC BY 4.0'},
-      {title:'Gopurams & Moon · Evening View',place:'Kapaleeshwarar Temple · Mylapore',date:'9 February 2017',image:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Kapaleeswarar_Temple_Gopurams_3D_view2East_20170209_small.jpg/1200px-Kapaleeswarar_Temple_Gopurams_3D_view2East_20170209_small.jpg',original:'https://upload.wikimedia.org/wikipedia/commons/e/e5/Kapaleeswarar_Temple_Gopurams_3D_view2East_20170209_small.jpg',source:'https://commons.wikimedia.org/wiki/File:Kapaleeswarar_Temple_Gopurams_3D_view2East_20170209_small.jpg',license:'CC BY-SA 4.0'},
-      {title:'Sculpture Artwork · Phoenix MarketCity',place:'Phoenix MarketCity · Velachery',date:'30 November 2016',image:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Phoenix_MarketCity_Chennai_Art_2016_small.jpg/1200px-Phoenix_MarketCity_Chennai_Art_2016_small.jpg',original:'https://upload.wikimedia.org/wikipedia/commons/b/bf/Phoenix_MarketCity_Chennai_Art_2016_small.jpg',source:'https://commons.wikimedia.org/wiki/File:Phoenix_MarketCity_Chennai_Art_2016_small.jpg',license:'CC BY-SA 4.0'}
-    ];
-    return '<section class="content-card chennai-3d-archive" aria-labelledby="chennai3DArchiveTitle">'+
-      '<div class="chennai-3d-archive-head"><div><span class="api-overline">CURATED CITY COLLECTION · 05 PHOTOS</span><h2 id="chennai3DArchiveTitle">Chennai 3D Photo Archive</h2><p>Real side-by-side stereoscopic photographs of Chennai landmarks, credited to their photographers.</p></div><span class="status-pill">STEREO PAIRS</span></div>'+
-      '<div class="chennai-3d-grid">'+photos.map(photo=>
-        '<article class="chennai-3d-card">'+
-          '<a class="chennai-3d-image-link" href="'+escapeHTML(photo.original)+'" target="_blank" rel="noopener noreferrer" aria-label="Open full-resolution '+escapeHTML(photo.title)+'">'+
-            '<img src="'+escapeHTML(photo.image)+'" alt="Side-by-side left-eye and right-eye stereoscopic photograph: '+escapeHTML(photo.title)+'" loading="lazy" decoding="async">'+
-          '</a>'+
-          '<div class="chennai-3d-card-copy"><strong>'+escapeHTML(photo.title)+'</strong><span>'+escapeHTML(photo.place)+'</span><small>Photo date: '+escapeHTML(photo.date)+'</small>'+
-          '<div class="chennai-3d-credit">Photo: VasuVR · '+escapeHTML(photo.license)+'</div>'+
-          '<a class="chennai-3d-source" href="'+escapeHTML(photo.source)+'" target="_blank" rel="noopener noreferrer">Source &amp; licence details ↗</a></div>'+
-        '</article>'
-      ).join('')+'</div>'+
-      '<p class="chennai-3d-archive-note">These are stereoscopic left/right photo pairs, not 360° street panoramas or current street-condition evidence. Images are loaded from Wikimedia Commons; every card links to its source and licence. CC BY-SA images retain their share-alike terms.</p>'+
-      '</section>';
-  }
-  function porurAreaPhotoArchiveMarkup(){
-    const selectedLat=Number(state.location?.lat),selectedLon=Number(state.location?.lon);
-    if(!Number.isFinite(selectedLat)||!Number.isFinite(selectedLon))return '';
-    const porurReference={lat:13.036181,lon:80.150935};
-    if(waterloggingDistanceMeters({lat:selectedLat,lon:selectedLon},porurReference)>6500)return '';
-    const photos=[
-      {title:'Porur Bypass Metro Station',place:'Mount-Poonamallee Road · near Porur Lake',date:'23 June 2026',image:'https://upload.wikimedia.org/wikipedia/commons/b/b6/Porur_Bypass_Metro_station.jpg',credit:'TamizhanEditor',license:'CC BY-SA 4.0',source:'https://commons.wikimedia.org/wiki/File:Porur_Bypass_Metro_station.jpg'},
-      {title:'Porur Lake & Flyover',place:'Porur Lake',date:'27 December 2009',image:'https://upload.wikimedia.org/wikipedia/commons/b/be/Porur_Lake_and_flyover.jpg',credit:'Ravichandar84',license:'CC BY 3.0',source:'https://commons.wikimedia.org/wiki/File:Porur_Lake_and_flyover.jpg'},
-      {title:'Porur Flyover',place:'Porur Junction',date:'5 January 2018',image:'https://upload.wikimedia.org/wikipedia/commons/0/0b/Porur_Flyover.jpg',credit:'Samrocknroll94',license:'CC BY-SA 4.0',source:'https://commons.wikimedia.org/wiki/File:Porur_Flyover.jpg'}
-    ];
-    return '<section class="content-card porur-area-photo-archive" aria-labelledby="porurAreaPhotoTitle">'+
-      '<div class="porur-area-photo-head"><div><span class="api-overline">NEARBY PUBLIC PHOTO REFERENCES</span><h2 id="porurAreaPhotoTitle">Porur &amp; Nearby Area Photos</h2><p>Publicly licensed photographs from the surrounding Porur area. The first image is from the Porur Bypass Metro station near Porur Lake.</p></div><span class="status-pill">2D PHOTOS</span></div>'+
-      '<div class="porur-area-photo-grid">'+photos.map(photo=>
-        '<article class="porur-area-photo-card">'+
-          '<a class="porur-area-photo-image" href="'+escapeHTML(photo.image)+'" target="_blank" rel="noopener noreferrer" aria-label="Open original '+escapeHTML(photo.title)+'">'+
-            '<img src="'+escapeHTML(photo.image)+'" alt="'+escapeHTML(photo.title)+'" loading="lazy" decoding="async">'+
-          '</a>'+
-          '<div class="porur-area-photo-copy"><strong>'+escapeHTML(photo.title)+'</strong><span>'+escapeHTML(photo.place)+'</span><small>Photo date: '+escapeHTML(photo.date)+'</small>'+
-          '<div class="porur-area-photo-credit">Photo: '+escapeHTML(photo.credit)+' · '+escapeHTML(photo.license)+'</div>'+
-          '<a class="chennai-3d-source" href="'+escapeHTML(photo.source)+'" target="_blank" rel="noopener noreferrer">Source &amp; licence details ↗</a></div>'+
-        '</article>'
-      ).join('')+'</div>'+
-      '<p class="porur-area-photo-note">These are still photographs, not 360° panoramas, and they do not show your exact street or current conditions. The archive appears only when the selected map point is within 6.5 km of the Porur reference area. Photos are credited to their creators under the linked Creative Commons licences; no image pixels are modified by FORECASTRA.</p>'+
-      '</section>';
-  }
-
   function waterloggingPage(){
     const lat=Number(state.location.lat),lon=Number(state.location.lon),coords=lat.toFixed(5)+','+lon.toFixed(5);
     return pageHeading('Explore Your Area','Add a captured 360° street photo and estimate how rainfall can build up surface water over time.','<button class="small-btn" id="useWaterloggingMyLocation">◎ &nbsp;Use my location</button><button class="small-btn" id="refreshWaterloggingStreetMap">↻ &nbsp;Refresh area</button>')+
       '<section class="content-card waterlogging-lens-card" style="margin-top:12px">'+
-      '<div class="waterlogging-lens-heading"><div><span class="api-overline">CURRENT AREA</span><h2 id="waterloggingSelectedArea">'+escapeHTML(state.location.name)+'</h2><p>Native photo viewer · no Google Street View key or imagery service.</p></div><span class="status-pill">'+escapeHTML(coords)+'</span></div>'+
-      '<div class="intel-toolbar waterlogging-map-toolbar"><span class="waterlogging-toolbar-label">VIEW</span><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="street">Map</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="satellite">Satellite</button><button type="button" class="waterlogging-map-view-btn active" data-waterlogging-view="360">360° Photo</button><span class="waterlogging-toolbar-label">REGION</span><button type="button" class="small-btn" data-waterlogging-region="tn">Tamil Nadu</button><button type="button" class="small-btn" data-waterlogging-region="india">India</button></div>'+
+      '<div class="waterlogging-lens-heading"><div><span class="api-overline">CURRENT AREA</span><h2 id="waterloggingSelectedArea">'+escapeHTML(state.location.name)+'</h2><p>Street-level panorama search · only verified 360° captures are displayed.</p></div><span class="status-pill">'+escapeHTML(coords)+'</span></div>'+
+      '<div class="intel-toolbar waterlogging-map-toolbar"><span class="waterlogging-toolbar-label">VIEW</span><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="street">Map</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="satellite">Satellite</button><button type="button" class="waterlogging-map-view-btn active" data-waterlogging-view="360">360° Street View</button><span class="waterlogging-toolbar-label">REGION</span><button type="button" class="small-btn" data-waterlogging-region="tn">Tamil Nadu</button><button type="button" class="small-btn" data-waterlogging-region="india">India</button></div>'+
       '<div id="waterloggingStreetMap" class="intel-map intel-map-tall waterlogging-street-map" hidden></div>'+
       waterloggingRainfallModelMarkup()+
       '<section id="waterloggingNative360Panel" class="waterlogging-native360-panel">'+
-      '<div class="waterlogging-native360-toolbar"><div><span class="api-overline">FORECASTRA · NATIVE WEBGL</span><strong id="waterloggingNative360ModeLabel">NO LOCAL 360° PHOTO</strong></div>'+
-      '<div class="waterlogging-native360-actions"><button type="button" class="small-btn" id="waterloggingNative360Upload">＋ Add 360° photo</button><button type="button" class="small-btn" id="waterloggingNative360Reset">Reset view</button><button type="button" class="small-btn" id="waterloggingNative360Auto">Auto rotate</button><button type="button" class="small-btn" id="waterloggingNative360Fullscreen">Fullscreen</button><button type="button" class="small-btn" id="waterloggingNative360Remove">Remove photo</button></div></div>'+
+      '<div class="waterlogging-native360-toolbar"><div><span class="api-overline">FORECASTRA · REAL STREET 360°</span><strong id="waterloggingNative360ModeLabel">SEARCHING FOR PUBLIC 360° CAPTURES</strong></div>'+
+      '<div class="waterlogging-native360-actions"><button type="button" class="small-btn" id="waterloggingNative360FindOnline">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360GoogleMaps">Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360Upload">Add 360° photo</button><button type="button" class="small-btn" id="waterloggingNative360Reset">Reset view</button><button type="button" class="small-btn" id="waterloggingNative360Auto">Auto rotate</button><button type="button" class="small-btn" id="waterloggingNative360Fullscreen">Fullscreen</button><button type="button" class="small-btn" id="waterloggingNative360Remove">Remove photo</button></div></div>'+
       '<input id="waterloggingNative360File" type="file" accept="image/jpeg,image/png,image/webp" hidden>'+
-      '<div id="waterloggingNative360Stage" class="waterlogging-native360-stage"><canvas id="waterloggingNative360Canvas" aria-label="Native interactive 360-degree panorama" tabindex="0"></canvas><div id="waterloggingNative360Empty" class="waterlogging-native360-empty"><strong>No 360° photo saved for this location</strong><span>Add a real 2:1 equirectangular panorama captured with a 360° camera. FORECASTRA will save it in this browser for this selected point.</span><button type="button" class="primary-btn" id="waterloggingNative360EmptyUpload">＋ Choose panorama</button></div><div class="waterlogging-native360-water-badge" id="waterloggingNative360WaterBadge"><strong>ESTIMATED SURFACE WATER</strong><span data-native-water-depth>—</span><small data-native-water-label>Calculated water-equivalent depth · model estimate, not a street measurement</small></div><div class="waterlogging-native360-hint">DRAG TO LOOK AROUND · SCROLL TO ZOOM</div></div>'+
-      '<div id="waterloggingNative360Status" class="waterlogging-native360-status" role="status" aria-live="polite">No 360° photo is saved for this location. Choose a captured panorama to begin.</div>'+
-      '<p class="waterlogging-native360-note">The viewer and renderer run inside FORECASTRA. Photos are saved only in this browser and are not uploaded to a third-party imagery service. Use a full-sphere equirectangular image (normally 2:1); a normal phone panorama may not cover the sky and ground. No street image is generated when none has been captured.</p>'+
+      '<div id="waterloggingNative360Stage" class="waterlogging-native360-stage"><canvas id="waterloggingNative360Canvas" aria-label="Native interactive 360-degree street panorama" tabindex="0"></canvas><div id="waterloggingNative360Empty" class="waterlogging-native360-empty"><strong>No verified 360° street panorama loaded</strong><span>FORECASTRA searches public KartaView captures and accepts only genuine 360° spherical imagery. Ordinary photos and synthetic 3D reconstructions are never substituted. Open Google Maps 360° to check its street-view coverage, or add a real 2:1 equirectangular capture.</span><div class="waterlogging-native360-empty-actions"><button type="button" class="primary-btn" id="waterloggingNative360EmptyFind">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyGoogle">Open Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyUpload">Choose panorama</button></div></div><div class="waterlogging-native360-water-badge" id="waterloggingNative360WaterBadge"><strong>ESTIMATED SURFACE WATER</strong><span data-native-water-depth>—</span><small data-native-water-label>Calculated water-equivalent depth · model estimate, not a street measurement</small></div><div class="waterlogging-native360-hint">DRAG TO LOOK AROUND · SCROLL TO ZOOM</div></div>'+
+      '<div id="waterloggingNative360Source" class="waterlogging-native360-source" hidden></div>'+
+      '<div id="waterloggingNative360Status" class="waterlogging-native360-status" role="status" aria-live="polite">Searching public street-imagery providers for an actual 360° capture.</div>'+
+      '<p class="waterlogging-native360-note">A public panorama is displayed only when its metadata identifies a full 360° spherical image and the downloaded file is a valid equirectangular panorama. If no public capture exists near this point, FORECASTRA says so instead of showing ordinary photos.</p>'+
       '</section>'+
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Native 360° viewer ready. Add a photo for the selected coordinates.</div>'+
       '</section>'+
-      porurAreaPhotoArchiveMarkup()+chennai3DArchiveMarkup();
+      '</section>';
   }
     function setWaterloggingMapRegion(region){
     const map=state.waterloggingStreetMap;
@@ -2877,6 +2829,124 @@ ${weatherInsightsMarkup('overview')}
     if(!/^image\/(jpeg|png|webp)$/i.test(file.type||'')){native360SetStatus('Choose a JPG, PNG or WebP 360° panorama.',true);return false;}
     return renderNative360PanoramaBlob(file,file.name,true);
   }
+  function kartaViewPhotoRows(payload){
+    const candidates=[payload?.result?.data,payload?.result?.data?.photos,payload?.result?.photos,payload?.data,payload?.photos];
+    for(const candidate of candidates){
+      if(Array.isArray(candidate))return candidate;
+      if(candidate&&Array.isArray(candidate.data))return candidate.data;
+      if(candidate&&Array.isArray(candidate.photos))return candidate.photos;
+    }
+    return [];
+  }
+  function kartaViewIsFullSphere(photo){
+    const fov=Number(photo?.fieldOfView??photo?.data?.fieldOfView);
+    const projection=String(photo?.projection??photo?.data?.projection??'').trim().toUpperCase();
+    return Number.isFinite(fov)&&fov>=359.5&&['SPHERE','SPHERICAL','EQUIRECTANGULAR'].includes(projection);
+  }
+  async function fetchKartaView360Photos(lat,lon,requestToken){
+    const latStep=450/111320,lonStep=450/(111320*Math.max(.2,Math.cos(lat*Math.PI/180)));
+    const points=[
+      {lat,lon},
+      {lat:lat+latStep,lon},
+      {lat:lat-latStep,lon},
+      {lat,lon:lon+lonStep},
+      {lat,lon:lon-lonStep}
+    ];
+    const failures=[];
+    const batches=await Promise.all(points.map(async point=>{
+      const params=new URLSearchParams({
+        lat:point.lat.toFixed(6),lng:point.lon.toFixed(6),zoomLevel:'18',
+        join:'sequence',searchFieldOfView:'360',radius:'500'
+      });
+      try{
+        const response=await fetch('https://api.kartaview.org/2.0/photo/?'+params.toString(),{
+          headers:{Accept:'application/json'},signal:AbortSignal.timeout(12000),cache:'no-store'
+        });
+        if(!response.ok)throw new Error('KartaView returned HTTP '+response.status+'.');
+        const payload=await response.json();
+        if(requestToken!==state.waterloggingKarta360RequestToken)return [];
+        return kartaViewPhotoRows(payload);
+      }catch(error){failures.push(error);return [];}
+    }));
+    if(requestToken!==state.waterloggingKarta360RequestToken)return {photos:[],failures,cancelled:true};
+    const unique=new Map();
+    batches.flat().forEach(photo=>{
+      if(!kartaViewIsFullSphere(photo))return;
+      const photoLat=Number(photo?.lat??photo?.data?.lat),photoLon=Number(photo?.lng??photo?.data?.lng);
+      const fileUrl=photo?.fileurlProc||photo?.fileurl||photo?.data?.fileurlProc||photo?.data?.fileurl;
+      if(!Number.isFinite(photoLat)||!Number.isFinite(photoLon)||!fileUrl)return;
+      const distance=waterloggingDistanceMeters({lat,lon},{lat:photoLat,lon:photoLon});
+      if(distance>1000)return;
+      const id=String(photo?.id??photo?.photoId??photo?.data?.id??fileUrl);
+      const previous=unique.get(id);
+      if(!previous||distance<previous.distance)unique.set(id,{photo,photoLat,photoLon,fileUrl,distance,id});
+    });
+    return {photos:Array.from(unique.values()).sort((a,b)=>a.distance-b.distance),failures,cancelled:false};
+  }
+  async function loadKartaView360Panorama(expectedKey=native360LocationKey()){
+    const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
+    if(!expectedKey||!Number.isFinite(lat)||!Number.isFinite(lon))return false;
+    const token=(state.waterloggingKarta360RequestToken||0)+1;
+    state.waterloggingKarta360RequestToken=token;
+    const label=$('waterloggingNative360ModeLabel'),empty=$('waterloggingNative360Empty'),sourceNode=$('waterloggingNative360Source');
+    if(label)label.textContent='SEARCHING KARTAVIEW 360°…';
+    if(empty)empty.hidden=true;
+    if(sourceNode){sourceNode.hidden=true;sourceNode.textContent='';}
+    native360SetStatus('Searching KartaView around '+state.location.name+' · filtering for full 360° spherical imagery only…');
+    const result=await fetchKartaView360Photos(lat,lon,token);
+    if(result.cancelled||token!==state.waterloggingKarta360RequestToken||native360LocationKey()!==expectedKey)return false;
+    if(!result.photos.length){
+      if(label)label.textContent=result.failures.length===5?'PUBLIC 360° SEARCH UNAVAILABLE':'NO PUBLIC 360° CAPTURE FOUND';
+      const hadUsableResponse=result.failures.length<5;
+      if(empty)empty.hidden=false;
+      native360SetStatus(hadUsableResponse
+        ?'No KartaView full 360° spherical panorama was found within approximately 1 km of this selected point. Standard photos are deliberately ignored. Use Google Maps 360° to check its separate Street View coverage.'
+        :'KartaView could not be reached from this browser right now. Try again or use Google Maps 360° as the external street-view option.',!hadUsableResponse);
+      return false;
+    }
+    for(const candidate of result.photos.slice(0,4)){
+      if(token!==state.waterloggingKarta360RequestToken||native360LocationKey()!==expectedKey)return false;
+      try{
+        const response=await fetch(candidate.fileUrl,{mode:'cors',signal:AbortSignal.timeout(15000),cache:'no-store'});
+        if(!response.ok)throw new Error('Panorama image returned HTTP '+response.status+'.');
+        const blob=await response.blob();
+        const loaded=await renderNative360PanoramaBlob(blob,'kartaview-360-'+candidate.id+'.jpg',false);
+        if(!loaded)continue;
+        const renderer=state.waterloggingNative360;
+        if(renderer){
+          renderer.panoramaSource='KartaView';
+          renderer.panoramaPhotoId=candidate.id;
+          const heading=Number(candidate.photo?.heading??candidate.photo?.data?.heading);
+          renderer.yaw=Number.isFinite(heading)?heading*Math.PI/180:0;
+          native360RequestDraw();
+        }
+        const distance=Math.round(candidate.distance);
+        if(label)label.textContent='KARTAVIEW 360° · '+distance+' M AWAY';
+        if(empty)empty.hidden=true;
+        if(sourceNode){
+          sourceNode.innerHTML='Source: <a href="https://kartaview.org/" target="_blank" rel="noopener noreferrer">KartaView street imagery</a> · '+distance+' m from selected point · full 360° spherical capture.';
+          sourceNode.hidden=false;
+        }
+        native360SetStatus('Real KartaView 360° panorama loaded · '+distance+' m from the selected map point. Drag to look around; this is the contributor capture, not a generated scene.');
+        return true;
+      }catch(error){console.warn('KartaView 360 candidate could not be loaded:',error);}
+    }
+    if(label)label.textContent='NO USABLE PUBLIC 360° IMAGE';
+    if(empty)empty.hidden=false;
+    native360SetStatus('KartaView returned spherical-image records, but their files could not be loaded as valid 2:1 full-sphere panoramas. No ordinary photo was substituted.',true);
+    return false;
+  }
+  function openGoogleMaps360ForSelectedLocation(){
+    const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
+    if(!Number.isFinite(lat)||!Number.isFinite(lon)){native360SetStatus('Select a map location before opening Street View.',true);return;}
+    const url=new URL('https://www.google.com/maps/@');
+    url.searchParams.set('api','1');
+    url.searchParams.set('map_action','pano');
+    url.searchParams.set('viewpoint',lat.toFixed(6)+','+lon.toFixed(6));
+    window.open(url.toString(),'_blank','noopener,noreferrer');
+    native360SetStatus('Opening Google Maps Street View at the selected point. It will show the nearest available panorama, if coverage exists. This link does not require a Google API key.');
+  }
+
   async function loadStoredNative360Panorama(){
     const renderer=native360EnsureRenderer();if(!renderer)return false;
     const key=native360LocationKey(),empty=$('waterloggingNative360Empty');
@@ -2889,8 +2959,10 @@ ${weatherInsightsMarkup('overview')}
       const saved=await native360GetPanorama(key);
       if(native360LocationKey()!==key)return false;
       if(!saved?.blob){
-        if(label)label.textContent='NO LOCAL 360° PHOTO';
-        native360SetStatus('No 360° photo is saved for '+state.location.name+'. Add a real 2:1 equirectangular image to view this location.');
+        const onlineLoaded=await loadKartaView360Panorama(key);
+        if(onlineLoaded)return true;
+        if(native360LocationKey()!==key)return false;
+        if(label&&label.textContent==='CHECKING LOCAL 360° PHOTOS…')label.textContent='NO VERIFIED 360° STREET VIEW';
         return false;
       }
       const loaded=await renderNative360PanoramaBlob(saved.blob,saved.fileName,false);
@@ -3074,12 +3146,12 @@ ${weatherInsightsMarkup('overview')}
     }
     if(state.waterloggingStreetMarker)state.waterloggingStreetMap.removeLayer(state.waterloggingStreetMarker);
     state.waterloggingStreetMarker=L.circleMarker([lat,lon],{radius:7,color:'#ffffff',weight:2,fillColor:'#22d3ee',fillOpacity:1})
-      .addTo(state.waterloggingStreetMap).bindPopup('Selected FORECASTRA location · Google Street View checks nearby photographic coverage.');
+      .addTo(state.waterloggingStreetMap).bindPopup('Selected FORECASTRA location · public 360° imagery coverage search.');
     window.requestAnimationFrame(()=>state.waterloggingStreetMap?.invalidateSize());
     native360EnsureRenderer();
     await loadStoredNative360Panorama();
     updateWaterloggingNative360Depth();
-    waterloggingMapStatus('Map ready for '+state.location.name+'. Add a real 360° photo to view this street from camera level.');
+    waterloggingMapStatus('Map ready for '+state.location.name+'. Searching public sources for a genuine 360° street capture.');
   }
   function bindWaterloggingStreetLensEvents(){
     native360EnsureRenderer();
@@ -3087,6 +3159,10 @@ ${weatherInsightsMarkup('overview')}
     document.querySelectorAll('[data-waterlogging-region]').forEach(button=>button.addEventListener('click',()=>setWaterloggingMapRegion(button.dataset.waterloggingRegion)));
     $('refreshWaterloggingStreetMap')?.addEventListener('click',()=>loadWaterloggingStreetLens(true));
     const fileInput=$('waterloggingNative360File');
+    $('waterloggingNative360FindOnline')?.addEventListener('click',()=>loadKartaView360Panorama());
+    $('waterloggingNative360EmptyFind')?.addEventListener('click',()=>loadKartaView360Panorama());
+    $('waterloggingNative360GoogleMaps')?.addEventListener('click',openGoogleMaps360ForSelectedLocation);
+    $('waterloggingNative360EmptyGoogle')?.addEventListener('click',openGoogleMaps360ForSelectedLocation);
     $('waterloggingNative360Upload')?.addEventListener('click',()=>fileInput?.click());
     $('waterloggingNative360EmptyUpload')?.addEventListener('click',()=>fileInput?.click());
     fileInput?.addEventListener('change',event=>{
@@ -3132,7 +3208,6 @@ ${weatherInsightsMarkup('overview')}
     $('waterloggingRunoffSurface')?.addEventListener('change',()=>runWaterloggingRainfallModel());
     $('waterloggingInfiltrationCapacity')?.addEventListener('change',()=>runWaterloggingRainfallModel());
     $('waterloggingDrainageCapacity')?.addEventListener('change',()=>runWaterloggingRainfallModel());
-    loadStoredNative360Panorama();
     runWaterloggingRainfallModel();
     updateWaterloggingNative360Depth();
   }
