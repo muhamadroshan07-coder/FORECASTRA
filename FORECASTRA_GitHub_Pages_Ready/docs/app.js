@@ -21,7 +21,7 @@
   const I18N = {
     ta: {
       'Sign in with Google':'Google மூலம் உள்நுழைக','Sign out':'வெளியேறு','FREE ACCESS':'இலவச அணுகல்','OWNER ACCESS':'உரிமையாளர் அணுகல்','Student Plus · Limited Preview':'Student Plus · வரையறுக்கப்பட்ட முன்னோட்டம்','ANSWER DEPTH':'பதில் விளக்கத்தின் ஆழம்','Quick':'விரைவு','Standard':'நிலையான','Deep analysis':'ஆழமான பகுப்பாய்வு','AI depth assessment':'AI ஆழ மதிப்பீடு',
-      'Owner access active · Research AI and advanced graphs are unlimited.':'உரிமையாளர் அணுகல் செயல்பாட்டில் உள்ளது · Research AI மற்றும் மேம்பட்ட வரைபடங்களுக்கு தினசரி வரம்பில்லை.',
+      'Owner access active · no daily Research AI or advanced-graph cap.':'உரிமையாளர் அணுகல் செயல்பாட்டில் உள்ளது · Research AI மற்றும் மேம்பட்ட வரைபடங்களுக்கு தினசரி வரம்பில்லை.',
       'Free access · 10 Research AI questions/day · 3 advanced graphs/day · resets at midnight IST.':'இலவச அணுகல் · நாளுக்கு 10 Research AI கேள்விகள் · 3 மேம்பட்ட வரைபடங்கள் · இந்திய நேரப்படி நள்ளிரவில் மீட்டமைக்கப்படும்.',
       'Signed in with Google · click to sign out':'Google மூலம் உள்நுழைந்துள்ளீர்கள் · வெளியேற கிளிக் செய்யவும்',
       'Sign in with Google to link daily Research AI usage to your account':'தினசரி Research AI பயன்பாட்டை உங்கள் கணக்குடன் இணைக்க Google மூலம் உள்நுழைக',
@@ -38,7 +38,7 @@
     },
     hi: {
       'Sign in with Google':'Google से साइन इन करें','Sign out':'साइन आउट','FREE ACCESS':'मुफ़्त उपयोग','OWNER ACCESS':'मालिक का उपयोग','Student Plus · Limited Preview':'Student Plus · सीमित पूर्वावलोकन','ANSWER DEPTH':'उत्तर का विवरण','Quick':'संक्षिप्त','Standard':'सामान्य','Deep analysis':'गहन विश्लेषण','AI depth assessment':'AI गहराई आकलन',
-      'Owner access active · Research AI and advanced graphs are unlimited.':'मालिक का उपयोग सक्रिय है · Research AI और उन्नत ग्राफ़ पर दैनिक सीमा नहीं है।',
+      'Owner access active · no daily Research AI or advanced-graph cap.':'मालिक का उपयोग सक्रिय है · Research AI और उन्नत ग्राफ़ पर दैनिक सीमा नहीं है।',
       'Free access · 10 Research AI questions/day · 3 advanced graphs/day · resets at midnight IST.':'मुफ़्त उपयोग · प्रतिदिन 10 Research AI प्रश्न · 3 उन्नत ग्राफ़ · IST आधी रात को रीसेट।',
       'Signed in with Google · click to sign out':'Google से साइन इन हैं · साइन आउट करने के लिए क्लिक करें',
       'Sign in with Google to link daily Research AI usage to your account':'दैनिक Research AI उपयोग को अपने खाते से जोड़ने के लिए Google से साइन इन करें',
@@ -603,7 +603,7 @@
     if (url === '/api/ai' || url === '/api/ai-usage') {
       if (!state.supabase) throw new Error('Supabase is not configured. Check docs/config.js.');
       const requestAccessToken=state.authSession?.access_token||null;
-      const usageRequestId=url==='/api/ai-usage'?++state.dailyUsageRequestId:null;
+      const usageRequestId=++state.dailyUsageRequestId;
       const requestStillCurrent=()=>requestAccessToken===(state.authSession?.access_token||null)&&
         (usageRequestId===null||usageRequestId===state.dailyUsageRequestId);
       const body = options.body ? JSON.parse(options.body) : {};
@@ -839,7 +839,7 @@
   }
   function updateAccessBanner() {
     const message=$('accessBannerMessage'),badge=$('accessBannerBadge');if(!message)return;
-    if(state.ownerPreviewAccess){message.textContent=translateValue('Owner access active · Research AI and advanced graphs are unlimited.');if(badge)badge.textContent=translateValue('OWNER ACCESS');}
+    if(state.ownerPreviewAccess){message.textContent=translateValue('Owner access active · no daily Research AI or advanced-graph cap.');if(badge)badge.textContent=translateValue('OWNER ACCESS');}
     else{message.textContent=translateValue('Free access · 10 Research AI questions/day · 3 advanced graphs/day · resets at midnight IST.');if(badge)badge.textContent=translateValue('FREE ACCESS');}
   }
   async function refreshWorkspacePreviewEntitlement() {
