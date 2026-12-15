@@ -3,7 +3,9 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const KartaView = window.ForecastraKartaView;
+  const WaterDepth = window.ForecastraWaterDepth;
   if(!KartaView)throw new Error('KartaView utility module failed to load.');
+  if(!WaterDepth)throw new Error('Water-depth utility module failed to load.');
   const STUDENT_PLAN_FEATURE_PAGES = new Set(['Thermal Satellite','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports']);
   const state = {
     page: 'Overview',
@@ -2156,11 +2158,24 @@ ${weatherInsightsMarkup('overview')}
 
   function updateWaterloggingFloodDepthControl(){
     const input=$('waterloggingFloodDepth'),output=$('waterloggingFloodDepthValue');
-    const depth=Math.max(.1,Math.min(2.5,Number(state.waterloggingFloodDepth)||1.5));
+    const depth=WaterDepth.clampDepth(state.waterloggingFloodDepth);
+    state.waterloggingFloodDepth=depth;
+    const band=WaterDepth.depthBand(depth);
     if(input&&Number(input.value)!==depth)input.value=String(depth);
-    if(output)output.textContent=depth.toFixed(1)+' m';
-    const badge=$('waterloggingFloodBadgeDepth');if(badge)badge.textContent='Illustrative water level · '+depth.toFixed(1)+' m';
+    if(output)output.textContent=band.display;
+    const badge=$('waterloggingFloodBadgeDepth'),badgeLevel=$('waterloggingFloodBadgeLevel');
+    if(badge)badge.textContent=depth.toFixed(1)+' m · '+band.reference;
+    if(badgeLevel)badgeLevel.textContent=band.label.toUpperCase()+' LEVEL';
+    const presets=$('waterloggingDepthPresets');
+    if(presets){
+      presets.querySelectorAll('[data-water-depth]').forEach(button=>{
+        const active=Math.abs(Number(button.dataset.waterDepth)-depth)<0.001;
+        button.classList.toggle('active',active);
+        button.setAttribute('aria-pressed',String(active));
+      });
+    }
   }
+
   async function updateWaterloggingCycloneEvidence(){
     const panel=$('waterloggingCycloneEvidence');if(!panel)return;
     const requestToken=(state.waterloggingCycloneEvidenceRequestToken||0)+1;
@@ -2206,28 +2221,65 @@ ${weatherInsightsMarkup('overview')}
     const ctx=canvas.getContext('2d');if(!ctx)return;
     ctx.setTransform(dpr,0,0,dpr,0,0);
     const w=rect.width,h=rect.height,t=performance.now()/1000;
-    const depth=Math.max(.1,Math.min(2.5,Number(state.waterloggingFloodDepth)||1.5));
-    const amplitude=3+depth*2.2;
+    const depth=WaterDepth.clampDepth(state.waterloggingFloodDepth);
+    const band=WaterDepth.depthBand(depth);
+    const amplitude=2.2+depth*1.65;
+    const surfaceY=x=>5+Math.sin(x*.012+t*1.35)*amplitude+Math.sin(x*.004-t*.82)*amplitude*.55;
     ctx.clearRect(0,0,w,h);
-    ctx.beginPath();ctx.moveTo(0,Math.max(0,5+Math.sin(t*1.6)*amplitude));
-    for(let x=0;x<=w+8;x+=5)ctx.lineTo(x,5+Math.sin(x*.014+t*1.5)*amplitude+Math.sin(x*.005-t*.9)*amplitude*.65);
+
+    // Translucent water body with a soft horizon edge; it is an illustrative overlay,
+    // not a geometry-aware simulation of the actual street surface.
+    ctx.beginPath();ctx.moveTo(0,surfaceY(0));
+    for(let x=0;x<=w+8;x+=4)ctx.lineTo(x,surfaceY(x));
     ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();
     const fill=ctx.createLinearGradient(0,0,0,h);
-    fill.addColorStop(0,'rgba(102,229,239,.46)');fill.addColorStop(.18,'rgba(18,156,184,.54)');fill.addColorStop(.62,'rgba(4,91,128,.72)');fill.addColorStop(1,'rgba(2,37,69,.88)');
+    fill.addColorStop(0,'rgba(132,235,244,.25)');
+    fill.addColorStop(.12,'rgba(28,174,198,.35)');
+    fill.addColorStop(.42,'rgba(9,111,151,.48)');
+    fill.addColorStop(1,'rgba(3,34,63,.66)');
     ctx.fillStyle=fill;ctx.fill();
-    ctx.lineWidth=1.4;ctx.strokeStyle='rgba(195,250,255,.72)';ctx.beginPath();
-    for(let x=0;x<=w+8;x+=4){const y=5+Math.sin(x*.014+t*1.5)*amplitude+Math.sin(x*.005-t*.9)*amplitude*.65;if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
-    ctx.stroke();
-    for(let i=0;i<10;i++){
-      const x=((i*137+t*(12+i*1.8))%(w+80))-40;
-      const y=18+((i*41+t*(4+i*.25))%(Math.max(24,h-18)));
-      ctx.beginPath();ctx.ellipse(x,y,5+((i*7)%13),(5+((i*7)%13))*.24,Math.sin(t+i)*.08,0,Math.PI*2);
-      ctx.strokeStyle='rgba(180,244,249,'+(0.12+(i%3)*.035)+')';ctx.lineWidth=.8;ctx.stroke();
+
+    // Soft refracted light and long reflection bands.
+    ctx.save();ctx.globalCompositeOperation='screen';
+    for(let i=0;i<9;i++){
+      const drift=(t*(10+i*2.8)+i*137)%(w+180)-90;
+      const y=h*(.18+((i*37)%70)/100);
+      const span=28+(i%4)*24;
+      ctx.beginPath();
+      ctx.moveTo(drift-span,y);
+      ctx.bezierCurveTo(drift-span*.35,y-2.5,drift+span*.25,y+2.5,drift+span,y);
+      ctx.strokeStyle='rgba(195,249,250,'+(0.06+(i%3)*.025)+')';
+      ctx.lineWidth=1+(i%2)*.45;ctx.stroke();
     }
-    ctx.fillStyle='rgba(216,251,255,.22)';
-    for(let i=0;i<22;i++){const x=(i*79+t*(5+(i%4)*1.7))%(w+20);const y=12+((i*53+t*(2+(i%5)*.25))%(Math.max(18,h-12)));ctx.fillRect(x,y,2+(i%3),1);}
+    for(let i=0;i<18;i++){
+      const x=(i*83+t*(8+(i%4)*2.2))%(w+30)-15;
+      const y=Math.max(8,Math.min(h-6,surfaceY(x)+10+((i*29)%Math.max(12,h*.72))));
+      const radius=4+(i%5)*2;
+      ctx.beginPath();ctx.ellipse(x,y,radius*1.8,radius*.38,Math.sin(t+i)*.12,0,Math.PI*2);
+      ctx.strokeStyle='rgba(173,238,244,'+(0.07+(i%4)*.025)+')';ctx.lineWidth=.8;ctx.stroke();
+    }
+    ctx.restore();
+
+    // A brighter, continuously moving surface line makes the water edge visible in the panorama.
+    ctx.beginPath();
+    for(let x=0;x<=w+8;x+=3){const y=surfaceY(x);if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+    ctx.lineWidth=1.5;ctx.strokeStyle='rgba(218,253,255,.68)';ctx.stroke();
+    ctx.beginPath();
+    for(let x=0;x<=w+8;x+=7){const y=surfaceY(x)+2.2+Math.sin(x*.021+t*2.1)*1.1;if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+    ctx.lineWidth=.7;ctx.strokeStyle='rgba(107,226,237,.3)';ctx.stroke();
+
+    // Fine highlights and small foam flecks stay subtle so the underlying source image remains visible.
+    ctx.fillStyle='rgba(225,253,255,.16)';
+    for(let i=0;i<25;i++){
+      const x=(i*79+t*(4+(i%4)*1.1))%(w+18)-9;
+      const y=Math.max(8,Math.min(h-3,surfaceY(x)+7+((i*31+t*(1.4+(i%3)*.3))%(Math.max(10,h-12)))));
+      ctx.fillRect(x,y,1.5+(i%3),.7+(i%2)*.4);
+    }
+    ctx.globalCompositeOperation='source-over';
+    water.dataset.depthLevel=band.key;
     state.waterloggingFloodAnimationFrame=window.requestAnimationFrame(drawWaterloggingFloodFrame);
   }
+
   function updateWaterloggingFloodSimulation(){
     const water=$('waterloggingFloodRefraction'),badge=$('waterloggingFloodBadge'),pano=$('waterloggingKartaViewPano');
     const item=(state.waterloggingKartaViewPhotos||[])[state.waterloggingKartaViewIndex||0];
@@ -2245,7 +2297,8 @@ ${weatherInsightsMarkup('overview')}
       return;
     }
     const depth=Math.max(.1,Math.min(2.5,Number(state.waterloggingFloodDepth)||1.5));
-    water.style.height=(10+(depth/2.5)*55).toFixed(1)+'%';
+    water.style.height=WaterDepth.waterlinePercent(depth).toFixed(1)+'%';
+    water.dataset.depthLevel=WaterDepth.depthBand(depth).key;
     water.hidden=false;if(badge)badge.hidden=false;
     updateWaterloggingFloodDepthControl();
     if(toggle){toggle.textContent='Flood recreation: ON';toggle.disabled=false;toggle.setAttribute('aria-pressed','true');toggle.classList.add('active');}
@@ -2255,19 +2308,20 @@ ${weatherInsightsMarkup('overview')}
     const lat=Number(state.location.lat),lon=Number(state.location.lon),coords=lat.toFixed(5)+','+lon.toFixed(5);
     const selectedEvent=state.waterloggingCycloneEvent||'michaung';
     const selectedRadius=KartaView.clampRadius(state.waterloggingKartaRadiusMeters||1500);state.waterloggingKartaRadiusMeters=selectedRadius;
-    return pageHeading('Explore Your Area','Explore streets in 360° and recreate past cyclone waterlogging with an adjustable visual water layer.','<button class="small-btn" id="useWaterloggingMyLocation">◎ &nbsp;Use my location</button><button class="small-btn" id="refreshWaterloggingStreetMap">↻ &nbsp;Refresh area</button>')+
+    return pageHeading('Explore Your Area','Explore community-captured 360° street panoramas inside FORECASTRA, with an adjustable and clearly labelled flood-depth simulation.','<button class="small-btn" id="useWaterloggingMyLocation">◎ &nbsp;Use my location</button><button class="small-btn" id="refreshWaterloggingStreetMap">↻ &nbsp;Refresh area</button>')+
       '<section class="content-card waterlogging-lens-card" style="margin-top:12px">'+
-      '<div class="waterlogging-lens-heading"><div><span class="api-overline">CURRENT AREA</span><h2 id="waterloggingSelectedArea">'+escapeHTML(state.location.name)+'</h2><p>Select a place on the map, then open Street View to inspect the scene.</p></div><span class="status-pill">'+escapeHTML(coords)+'</span></div>'+
-      '<div class="intel-toolbar waterlogging-map-toolbar"><span class="waterlogging-toolbar-label">MAP</span><button type="button" class="waterlogging-map-view-btn active" data-waterlogging-view="street">Map</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="satellite">Satellite</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="streetview">360° Street View</button><span class="waterlogging-toolbar-label">REGION</span><button type="button" class="small-btn" data-waterlogging-region="tn">Tamil Nadu</button><button type="button" class="small-btn" data-waterlogging-region="india">India</button><button type="button" class="small-btn active" id="toggleKartaViewCoverage" aria-pressed="true">Imagery coverage: ON</button></div>'+
+      '<div class="waterlogging-lens-heading"><div><span class="api-overline">CURRENT AREA</span><h2 id="waterloggingSelectedArea">'+escapeHTML(state.location.name)+'</h2><p>Select a place on the map, then open a community panorama to inspect the scene.</p></div><span class="status-pill">'+escapeHTML(coords)+'</span></div>'+
+      '<div class="intel-toolbar waterlogging-map-toolbar"><span class="waterlogging-toolbar-label">MAP</span><button type="button" class="waterlogging-map-view-btn active" data-waterlogging-view="street">Map</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="satellite">Satellite</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="streetview">360° Panorama</button><span class="waterlogging-toolbar-label">REGION</span><button type="button" class="small-btn" data-waterlogging-region="tn">Tamil Nadu</button><button type="button" class="small-btn" data-waterlogging-region="india">India</button><button type="button" class="small-btn active" id="toggleKartaViewCoverage" aria-pressed="true">Imagery coverage: ON</button></div>'+
       '<div id="waterloggingStreetMap" class="intel-map intel-map-tall waterlogging-street-map"></div>'+
-      '<div id="waterloggingStreetViewPanel" class="waterlogging-panorama-panel" hidden>'+
-      '<div class="waterlogging-kartaview-toolbar"><div><strong>360° STREET SCENE + HISTORICAL FLOOD RECONSTRUCTION</strong><span id="waterloggingKartaViewMeta">Searching for available street panoramas near the selected point.</span></div><div class="waterlogging-kartaview-actions"><label class="karta-radius-label">SEARCH RADIUS <select id="waterloggingKartaRadius" aria-label="Street imagery search radius"><option value="500" '+(selectedRadius===500?'selected':'')+'>500 m</option><option value="1500" '+(selectedRadius===1500?'selected':'')+'>1.5 km</option><option value="3000" '+(selectedRadius===3000?'selected':'')+'>3 km</option><option value="5000" '+(selectedRadius===5000?'selected':'')+'>5 km</option></select></label><button class="small-btn" type="button" id="refreshKartaViewPhotos">↻ Find nearby</button></div></div>'+
+      '<div id="waterloggingStreetViewPanel" class="waterlogging-panorama-panel" hidden>
+      '<div class="info-strip waterlogging-viewer-note">In-app 360° panorama viewer · community-contributed KartaView imagery · no Google Maps API, Google account, or external map redirect.</div>'+'+
+      '<div class="waterlogging-kartaview-toolbar"><div><strong>FORECASTRA 360° STREET EXPLORER + FLOOD SIMULATOR</strong><span id="waterloggingKartaViewMeta">Searching for community-captured panoramas near the selected point.</span></div><div class="waterlogging-kartaview-actions"><label class="karta-radius-label">SEARCH RADIUS <select id="waterloggingKartaRadius" aria-label="Street imagery search radius"><option value="500" '+(selectedRadius===500?'selected':'')+'>500 m</option><option value="1500" '+(selectedRadius===1500?'selected':'')+'>1.5 km</option><option value="3000" '+(selectedRadius===3000?'selected':'')+'>3 km</option><option value="5000" '+(selectedRadius===5000?'selected':'')+'>5 km</option></select></label><button class="small-btn" type="button" id="refreshKartaViewPhotos">↻ Find nearby</button></div></div>'+
       '<div class="waterlogging-flood-controls">'+
       '<label class="flood-event-select-label">PAST CYCLONE <select id="waterloggingCycloneEvent"><option value="michaung" '+(selectedEvent==='michaung'?'selected':'')+'>Michaung · Dec 2023</option><option value="nivar" '+(selectedEvent==='nivar'?'selected':'')+'>Nivar · Nov 2020</option><option value="latest" '+(selectedEvent==='latest'?'selected':'')+'>Latest imagery · no event filter</option></select></label>'+
-      '<label class="flood-depth-control"><span>RECONSTRUCTED WATER DEPTH <output id="waterloggingFloodDepthValue">1.5 m</output></span><input id="waterloggingFloodDepth" type="range" min="0.1" max="2.5" step="0.1" value="1.5"><small>Adjust from shallow street water to a deep, swimming-level visualisation.</small></label>'+
+      '<div class="flood-depth-control"><label for="waterloggingFloodDepth"><span>SIMULATED WATER DEPTH <output id="waterloggingFloodDepthValue">1.5 m · Chest level</output></span></label><input id="waterloggingFloodDepth" type="range" min="0.1" max="2.5" step="0.1" value="1.5"><div class="waterlogging-depth-presets" id="waterloggingDepthPresets" role="group" aria-label="Choose a water depth reference"><button type="button" class="depth-preset" data-water-depth="0.2" aria-pressed="false">Ankle</button><button type="button" class="depth-preset" data-water-depth="0.4" aria-pressed="false">Shin</button><button type="button" class="depth-preset" data-water-depth="0.6" aria-pressed="false">Knee</button><button type="button" class="depth-preset" data-water-depth="0.9" aria-pressed="false">Thigh</button><button type="button" class="depth-preset" data-water-depth="1.2" aria-pressed="false">Waist</button><button type="button" class="depth-preset active" data-water-depth="1.5" aria-pressed="true">Chest</button></div><small>Approximate body-height references only. Actual water depth varies by person and ground level; never walk or drive through floodwater.</small></div>'+
       '<button type="button" class="small-btn active" id="toggleWaterloggingFloodSimulation" aria-pressed="true">Flood recreation: ON</button></div>'+
       '<div id="waterloggingCycloneEvidence" class="waterlogging-cyclone-evidence" aria-live="polite">Loading historical flood-map evidence for the selected point…</div>'+
-      '<div class="karta-view-stage"><div id="waterloggingKartaViewPano" class="karta-view-pano" hidden></div><img id="waterloggingKartaViewPhoto" class="karta-view-photo" alt="KartaView street-level photograph" hidden><div id="waterloggingKartaViewEmpty" class="karta-view-empty">Select 360° Street View to load public street panoramas.</div><div id="waterloggingFloodRefraction" class="waterlogging-flood-refraction" hidden><canvas id="waterloggingFloodCanvas" aria-hidden="true"></canvas></div><div id="waterloggingFloodBadge" class="waterlogging-flood-badge" hidden><strong>SIMULATED FLOOD SCENE</strong><span id="waterloggingFloodBadgeDepth">Illustrative water level · 1.5 m</span></div></div>'+
+      '<div class="karta-view-stage"><div id="waterloggingKartaViewPano" class="karta-view-pano" hidden></div><img id="waterloggingKartaViewPhoto" class="karta-view-photo" alt="KartaView street-level photograph" hidden><div id="waterloggingKartaViewEmpty" class="karta-view-empty">Choose 360° Panorama to browse public community street imagery.</div><div id="waterloggingFloodRefraction" class="waterlogging-flood-refraction" hidden><canvas id="waterloggingFloodCanvas" aria-hidden="true"></canvas></div><div id="waterloggingFloodBadge" class="waterlogging-flood-badge" hidden><strong>SIMULATED FLOOD SCENE</strong><span id="waterloggingFloodBadgeLevel">CHEST LEVEL</span><span id="waterloggingFloodBadgeDepth">1.5 m · Chest-level reference</span></div></div>'+
       '<div class="waterlogging-kartaview-controls"><button type="button" class="small-btn" id="waterloggingKartaPrev" disabled>← Previous</button><span id="waterloggingKartaViewPosition">No photo selected</span><button type="button" class="small-btn" id="waterloggingKartaNext" disabled>Next →</button></div>'+
       '<div id="waterloggingKartaViewList" class="karta-view-photo-list" aria-label="Available street-level photos"></div>'+
       '<p class="waterlogging-streetview-setup-note">Base imagery: © KartaView contributors · CC BY-SA 4.0. Only spherical / 360° captures can be used for this reconstruction. The animated water is a visual effect over the selected panorama; it is not a recovered historical photograph, a measured water surface, or a street-level flood-depth observation.</p></div>'+
@@ -2325,7 +2379,7 @@ ${weatherInsightsMarkup('overview')}
     if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
     const area=$('waterloggingSelectedArea');if(area)area.textContent=state.location.name;
     const meta=$('waterloggingKartaViewMeta');
-    if(meta)meta.textContent='Selected area: '+state.location.name+' · no Google API key required.';
+    if(meta)meta.textContent='Selected area: '+state.location.name+' · in-app 360° viewer · no Google Maps API or account connection.';
     const panel=$('waterloggingStreetViewPanel');
     const requestKey=waterloggingKartaViewCacheKey(lat,lon);
     if(panel&&!panel.hidden&&!KartaView.isCacheFresh(state.waterloggingKartaViewResultKey,requestKey,state.waterloggingKartaViewResultAt)&&(!state.waterloggingKartaViewLoading||state.waterloggingKartaViewPendingKey!==requestKey))loadKartaViewPhotos(true);
@@ -2790,7 +2844,8 @@ ${weatherInsightsMarkup('overview')}
       state.waterloggingCycloneEvent=event.target.value;state.waterloggingFloodSimulationEnabled=true;state.waterloggingKartaViewRequestKey='';
       updateWaterloggingCycloneEvidence();updateWaterloggingFloodSimulation();loadKartaViewPhotos(true);
     });
-    $('waterloggingFloodDepth')?.addEventListener('input',event=>{state.waterloggingFloodDepth=Number(event.target.value);updateWaterloggingFloodDepthControl();updateWaterloggingFloodSimulation();});
+    $('waterloggingFloodDepth')?.addEventListener('input',event=>{state.waterloggingFloodDepth=WaterDepth.clampDepth(event.target.value);updateWaterloggingFloodDepthControl();updateWaterloggingFloodSimulation();});
+    $('waterloggingDepthPresets')?.addEventListener('click',event=>{const button=event.target.closest('[data-water-depth]');if(!button)return;state.waterloggingFloodDepth=WaterDepth.clampDepth(button.dataset.waterDepth);updateWaterloggingFloodDepthControl();updateWaterloggingFloodSimulation();});
     $('toggleWaterloggingFloodSimulation')?.addEventListener('click',()=>{
       state.waterloggingFloodSimulationEnabled=state.waterloggingFloodSimulationEnabled===false;
       updateWaterloggingFloodSimulation();
