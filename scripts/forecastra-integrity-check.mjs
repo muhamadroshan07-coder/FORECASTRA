@@ -93,6 +93,11 @@ assert.match(app, /function kartaViewIsFullSphere\(/, 'the viewer must verify sp
 assert.match(app, /\['SPHERE','SPHERICAL','EQUIRECTANGULAR'\]/, 'only spherical or equirectangular imagery may be opened');
 assert.match(app, /api\.kartaview\.org\/2\.0\/photo\//, 'the viewer must use the documented public KartaView imagery API');
 assert.match(app, /function openGoogleMaps360ForSelectedLocation\(/, 'the viewer must provide a no-key Google Maps Street View fallback');
+assert.match(app, /FORECASTRA_SHARED_MAPS_PIN_URL = 'https:\/\/maps\.app\.goo\.gl\/nFdXwUc6nVoEg1nEA'/, 'the 360 viewer must retain the user-supplied Google Maps pin URL');
+assert.match(app, /name: 'Porur · Ward 150, Valasaravakkam, Chennai, Tamil Nadu, India', lat: 13\.03848, lon: 80\.15038/, 'the default area explorer location must use the user-provided Porur-area coordinates');
+assert.match(app, /id="waterloggingNative360SharedPin"/, 'the 360 viewer must expose the supplied Google Maps pin shortcut');
+assert.match(app, /function openSharedGoogleMapsPin\(/, 'the supplied map pin shortcut must open the exact user-provided Maps link');
+
 assert.match(app, /map_action/, 'the no-key fallback must open the Maps URLs panorama action');
 assert.match(app, /id="waterloggingNative360GoogleMaps"/, 'the area viewer must expose an external 360-degree street-view action');
 assert.match(app, /id="waterloggingNative360FindOnline"/, 'the area viewer must expose a public 360-degree coverage search');
