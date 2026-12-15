@@ -2871,80 +2871,6 @@ ${weatherInsightsMarkup('overview')}
       (summary?'<div class="waterlogging-low-road-list">'+summary+'</div>':'<p>No road segments could be assigned a relative terrain band from the returned samples.</p>')+
       '<p>These are not confirmed waterlogging locations. The elevation grid is about 90 m, so it cannot resolve a road camber, kerb, drain inlet or underpass.</p>';
   }
-  function renderWaterlogging3DFeatures(forceFallback=false){
-    const viewer=state.viewer,data=state.waterloggingStreetData,C=window.Cesium;
-    if(!viewer||!data||!C)return;
-    (state.waterlogging3DEntities||[]).forEach(entity=>{try{viewer.entities.remove(entity);}catch(_){}});
-    state.waterlogging3DEntities=[];
-    (data.roads||[]).slice(0,220).forEach(road=>{
-      const coords=(road.geometry||[]).flatMap(point=>[Number(point.lon),Number(point.lat)]).filter(Number.isFinite);
-      if(coords.length<4)return;
-      const style=waterloggingTerrainStyle(road.terrainBand);
-      const entity=viewer.entities.add({polyline:{
-        positions:C.Cartesian3.fromDegreesArray(coords),
-        width:road.terrainBand==='low'?5:3,
-        material:C.Color.fromCssColorString(style.color).withAlpha(.95),
-        clampToGround:true
-      }});
-      state.waterlogging3DEntities.push(entity);
-    });
-    if(forceFallback||!state.config.googlePhotorealistic3DTilesKey){
-      (data.buildings||[]).slice(0,220).forEach(building=>{
-        const geometry=building.geometry||[];
-        if(geometry.length<4)return;
-        const coords=geometry.flatMap(point=>[Number(point.lon),Number(point.lat)]);
-        if(coords.length<8||coords.some(value=>!Number.isFinite(value)))return;
-        const tags=building.tags||{};
-        const taggedHeight=Number.parseFloat(String(tags.height||'').replace(/[^d.]/g,''));
-        const levels=Number.parseFloat(tags['building:levels']||'');
-        const height=Number.isFinite(taggedHeight)&&taggedHeight>2&&taggedHeight<180
-          ?taggedHeight:Number.isFinite(levels)&&levels>0&&levels<50?levels*3:8;
-        const entity=viewer.entities.add({polygon:{
-          hierarchy:C.Cartesian3.fromDegreesArray(coords),
-          height:0,
-          extrudedHeight:height,
-          material:C.Color.fromCssColorString('#59758e').withAlpha(.46),
-          outline:true,
-          outlineColor:C.Color.fromCssColorString('#9ebbd1').withAlpha(.72)
-        }});
-        state.waterlogging3DEntities.push(entity);
-      });
-    }
-  }
-  async function activateWaterlogging3D(){
-    const node=$('waterlogging3DMap');
-    if(!node)return;
-    if(!state.viewer)createGlobe('waterlogging3DMap',true);
-    const viewer=state.viewer,C=window.Cesium;
-    if(!viewer||!C){waterloggingMapStatus('3D scene unavailable; use the street or satellite map instead.',true);return;}
-    viewer.camera.flyTo({
-      destination:C.Cartesian3.fromDegrees(state.location.lon,state.location.lat,1250),
-      orientation:{heading:C.Math.toRadians(0),pitch:C.Math.toRadians(-48),roll:0},
-      duration:1.3
-    });
-    renderWaterlogging3DFeatures();
-    const key=state.config.googlePhotorealistic3DTilesKey;
-    if(key&&!state.waterloggingGoogleTileset){
-      try{
-        const tileset=await C.Cesium3DTileset.fromUrl(
-          'https://tile.googleapis.com/v1/3dtiles/root.json?key='+encodeURIComponent(key),
-          {showCreditsOnScreen:true}
-        );
-        if(state.viewer!==viewer||viewer.isDestroyed())return;
-        state.waterloggingGoogleTileset=tileset;
-        viewer.scene.primitives.add(tileset);
-        renderWaterlogging3DFeatures();
-        waterloggingMapStatus('Google Photorealistic 3D Tiles requested. Coverage depends on the selected city; Google attribution is displayed in the scene.');
-      }catch(error){
-        renderWaterlogging3DFeatures(true);
-        waterloggingMapStatus('Google 3D imagery could not load for this location/key. The scene is using satellite imagery and schematic OpenStreetMap building extrusions instead. '+(error?.message||''),true);
-      }
-    }else if(key){
-      waterloggingMapStatus('3D city view active with the configured Google photorealistic tiles and mapped road overlay.');
-    }else{
-      waterloggingMapStatus('3D city view active: satellite imagery with schematic OpenStreetMap building extrusions. Google photorealistic imagery is optional and is not configured.');
-    }
-  }
   function setWaterloggingMapView(viewName){
     const street=$('waterloggingStreetMap'),panel=$('waterloggingNative360Panel'),is360=viewName==='360';
     document.querySelectorAll('[data-waterlogging-view]').forEach(button=>button.classList.toggle('active',button.dataset.waterloggingView===viewName));
@@ -7460,7 +7386,7 @@ ${weatherInsightsMarkup('overview')}
     if(state.trafficIndiaMap){try{state.trafficIndiaMap.remove();}catch(_){}state.trafficIndiaMap=null;state.trafficIndiaLayers=null;}
     destroyWaterloggingNative360();
     state.waterloggingStreetDataRequestToken=(state.waterloggingStreetDataRequestToken||0)+1;
-    (state.intelMaps || []).forEach(map => { try { map.remove(); } catch (_) {} }); state.intelMaps=[]; state.waterloggingStreetMap=null;state.waterloggingStreetLayer=null;state.waterloggingSatelliteLayer=null;state.waterloggingRoadLayer=null;state.waterloggingBuildingLayer=null;state.waterloggingStreetMarker=null;state.waterloggingStreetData=null;state.waterloggingStreetDataLocationKey=null;state.waterloggingGoogleTileset=null;state.waterlogging3DEntities=[];state.disasterMap=null;state.disasterMarkerLayer=null;state.disasterVisibleRecords=[];state.radarOverlay=null;
+    (state.intelMaps || []).forEach(map => { try { map.remove(); } catch (_) {} }); state.intelMaps=[]; state.waterloggingStreetMap=null;state.waterloggingStreetLayer=null;state.waterloggingSatelliteLayer=null;state.waterloggingRoadLayer=null;state.waterloggingBuildingLayer=null;state.waterloggingStreetMarker=null;state.waterloggingStreetData=null;state.waterloggingStreetDataLocationKey=null;state.waterlogging3DEntities=[];state.disasterMap=null;state.disasterMarkerLayer=null;state.disasterVisibleRecords=[];state.radarOverlay=null;
     destroyCharts(); destroyGlobe();
     const view = $('pageView');
     const templates = {
