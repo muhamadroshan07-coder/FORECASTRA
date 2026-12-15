@@ -361,7 +361,7 @@ Deno.serve(async (req: Request) => {
         auth: { persistSession: false, autoRefreshToken: false },
         global: { headers: { Authorization: "Bearer " + bearer } },
       });
-      const { data: userData, error: userError } = await userClient.auth.getUser();
+      const { data: userData, error: userError } = await userClient.auth.getUser(bearer);
       if (userError || !userData?.user) {
         return json({ error: "The signed-in account could not be verified.", code: "STUDENT_PLUS_REQUIRED" }, 403);
       }
