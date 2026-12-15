@@ -11,6 +11,8 @@ window.FORECASTRA_CONFIG = {
   supabaseAnonKey: 'sb_publishable_k3mVA3lVU_vyFjKQjOmQqQ_3faHzlot',
   // Use a Cesium ion token restricted to your GitHub Pages domain and read-only permissions.
   cesiumToken: '',
+  // Mapillary READ client access token. MapillaryJS uses this in the browser; it is visible to site visitors.
+  mapillaryAccessToken: 'MLY|40763222886658963|4cbd49680369d01e6d40f41a588f7777',
   // Optional Google Maps Platform Map Tiles API key. This is visible in the browser:
   // restrict it to the FORECASTRA GitHub Pages referrer and the Map Tiles API only.
   // Photorealistic 3D Tiles requires Google billing and may incur usage charges.
