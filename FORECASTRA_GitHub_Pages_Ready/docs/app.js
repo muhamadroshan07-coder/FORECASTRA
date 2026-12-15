@@ -2676,6 +2676,8 @@ ${weatherInsightsMarkup('overview')}
   function native360RequestDraw(){
     const renderer=state.waterloggingNative360;if(!renderer)return;
     if(renderer.frame)cancelAnimationFrame(renderer.frame);
+    renderer.frame=0;
+    if(renderer.autoRotate){renderer.frame=requestAnimationFrame(native360Animate);return;}
     renderer.frame=requestAnimationFrame(()=>{if(state.waterloggingNative360===renderer){renderer.frame=0;native360Draw();}});
   }
   function native360Animate(){
@@ -2777,7 +2779,10 @@ ${weatherInsightsMarkup('overview')}
     const key=lat.toFixed(5)+','+lon.toFixed(5);
     if(!force&&state.waterloggingStreetDataLocationKey===key&&state.waterloggingStreetData){
       native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon}));
-      renderer.sceneKey=key;native360RequestDraw();return;
+      renderer.sceneKey=key;
+      const label=$('waterloggingNative360ModeLabel');if(label)label.textContent='NATIVE 3D RECONSTRUCTION · '+(state.waterloggingStreetData.roads?.length||0)+' ROADS · '+(state.waterloggingStreetData.buildings?.length||0)+' BUILDINGS';
+      native360SetStatus('Local 360° scene loaded for '+state.location.name+'. Drag to rotate; scroll to zoom.');
+      native360RequestDraw();return;
     }
     const token=(state.waterloggingStreetDataRequestToken||0)+1;state.waterloggingStreetDataRequestToken=token;
     native360SetStatus('Building your native 360° scene from nearby mapped roads and building footprints…');
