@@ -11,7 +11,7 @@
     trafficLastResult: null,
     trafficContext:null,trafficHistory:null,trafficContextLoading:false,trafficContextLocationKey:null,trafficContextError:null,trafficHistoryError:null,trafficFetchedAt:null,trafficRouteResult:null,
     trafficIndiaMap:null,trafficIndiaLayers:null,trafficIndiaCityData:[],trafficIndiaCityDataFetchedAt:null,trafficLocationDetails:null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingCycloneEvent:'michaung', waterloggingFloodDepth:1.5, waterloggingFloodSimulationEnabled:true, waterloggingFloodAnimationFrame:null, waterloggingKartaViewUsingFallback:false, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
+    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingCycloneEvent:'michaung', waterloggingFloodDepth:1.5, waterloggingFloodSimulationEnabled:true, waterloggingFloodAnimationFrame:null, waterloggingKartaViewUsingFallback:false, waterloggingKartaRadiusMeters:1500, waterloggingKartaViewResultKey:null, waterloggingKartaViewResultAt:null, waterloggingKartaViewPendingKey:null, waterloggingKartaViewSelectionToken:0, waterloggingKartaViewEmptyMessage:null, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false, dailyUsage: null,
@@ -2141,12 +2141,17 @@ ${weatherInsightsMarkup('overview')}
   });
   function waterloggingSelectedCycloneEvent(){return WATERLOGGING_CYCLONE_EVENTS[state.waterloggingCycloneEvent]||null;}
   function waterloggingKartaRadiusMeters(){
-    const selected=Number($('waterloggingKartaRadius')?.value||state.waterloggingKartaRadiusMeters||1500);
-    return Math.max(100,Math.min(5000,Number.isFinite(selected)?selected:1500));
+    const selected=$('waterloggingKartaRadius')?.value??state.waterloggingKartaRadiusMeters??1500;
+    const radius=KartaView.clampRadius(selected);
+    state.waterloggingKartaRadiusMeters=radius;
+    const control=$('waterloggingKartaRadius');
+    if(control&&String(control.value)!==String(radius))control.value=String(radius);
+    return radius;
   }
   function waterloggingKartaViewCacheKey(lat,lon){
     return lat.toFixed(5)+','+lon.toFixed(5)+'|'+(state.waterloggingCycloneEvent||'latest')+'|r='+waterloggingKartaRadiusMeters();
   }
+
   function updateWaterloggingFloodDepthControl(){
     const input=$('waterloggingFloodDepth'),output=$('waterloggingFloodDepthValue');
     const depth=Math.max(.1,Math.min(2.5,Number(state.waterloggingFloodDepth)||1.5));
@@ -2224,7 +2229,7 @@ ${weatherInsightsMarkup('overview')}
   function updateWaterloggingFloodSimulation(){
     const water=$('waterloggingFloodRefraction'),badge=$('waterloggingFloodBadge'),pano=$('waterloggingKartaViewPano');
     const item=(state.waterloggingKartaViewPhotos||[])[state.waterloggingKartaViewIndex||0];
-    const is360=Boolean(item&&(item.projection==='SPHERE'||item.fieldOfView>=350));
+    const is360=Boolean(item&&KartaView.isFull360(item));
     const enabled=state.waterloggingFloodSimulationEnabled!==false&&is360&&pano&&!pano.hidden;
     if(!water){stopWaterloggingFloodAnimation();return;}
     const toggle=$('toggleWaterloggingFloodSimulation');
@@ -2247,13 +2252,14 @@ ${weatherInsightsMarkup('overview')}
   function waterloggingPage(){
     const lat=Number(state.location.lat),lon=Number(state.location.lon),coords=lat.toFixed(5)+','+lon.toFixed(5);
     const selectedEvent=state.waterloggingCycloneEvent||'michaung';
+    const selectedRadius=KartaView.clampRadius(state.waterloggingKartaRadiusMeters||1500);state.waterloggingKartaRadiusMeters=selectedRadius;
     return pageHeading('Explore Your Area','Explore streets in 360° and recreate past cyclone waterlogging with an adjustable visual water layer.','<button class="small-btn" id="useWaterloggingMyLocation">◎ &nbsp;Use my location</button><button class="small-btn" id="refreshWaterloggingStreetMap">↻ &nbsp;Refresh area</button>')+
       '<section class="content-card waterlogging-lens-card" style="margin-top:12px">'+
       '<div class="waterlogging-lens-heading"><div><span class="api-overline">CURRENT AREA</span><h2 id="waterloggingSelectedArea">'+escapeHTML(state.location.name)+'</h2><p>Select a place on the map, then open Street View to inspect the scene.</p></div><span class="status-pill">'+escapeHTML(coords)+'</span></div>'+
       '<div class="intel-toolbar waterlogging-map-toolbar"><span class="waterlogging-toolbar-label">MAP</span><button type="button" class="waterlogging-map-view-btn active" data-waterlogging-view="street">Map</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="satellite">Satellite</button><button type="button" class="waterlogging-map-view-btn" data-waterlogging-view="streetview">360° Street View</button><span class="waterlogging-toolbar-label">REGION</span><button type="button" class="small-btn" data-waterlogging-region="tn">Tamil Nadu</button><button type="button" class="small-btn" data-waterlogging-region="india">India</button><button type="button" class="small-btn active" id="toggleKartaViewCoverage" aria-pressed="true">Imagery coverage: ON</button></div>'+
       '<div id="waterloggingStreetMap" class="intel-map intel-map-tall waterlogging-street-map"></div>'+
       '<div id="waterloggingStreetViewPanel" class="waterlogging-panorama-panel" hidden>'+
-      '<div class="waterlogging-kartaview-toolbar"><div><strong>360° STREET SCENE + HISTORICAL FLOOD RECONSTRUCTION</strong><span id="waterloggingKartaViewMeta">Searching for available street panoramas near the selected point.</span></div><div class="waterlogging-kartaview-actions"><label class="karta-radius-label">SEARCH RADIUS <select id="waterloggingKartaRadius" aria-label="Street imagery search radius"><option value="500">500 m</option><option value="1500" selected>1.5 km</option><option value="3000">3 km</option><option value="5000">5 km</option></select></label><button class="small-btn" type="button" id="refreshKartaViewPhotos">↻ Find nearby</button></div></div>'+
+      '<div class="waterlogging-kartaview-toolbar"><div><strong>360° STREET SCENE + HISTORICAL FLOOD RECONSTRUCTION</strong><span id="waterloggingKartaViewMeta">Searching for available street panoramas near the selected point.</span></div><div class="waterlogging-kartaview-actions"><label class="karta-radius-label">SEARCH RADIUS <select id="waterloggingKartaRadius" aria-label="Street imagery search radius"><option value="500" '+(selectedRadius===500?'selected':'')+'>500 m</option><option value="1500" '+(selectedRadius===1500?'selected':'')+'>1.5 km</option><option value="3000" '+(selectedRadius===3000?'selected':'')+'>3 km</option><option value="5000" '+(selectedRadius===5000?'selected':'')+'>5 km</option></select></label><button class="small-btn" type="button" id="refreshKartaViewPhotos">↻ Find nearby</button></div></div>'+
       '<div class="waterlogging-flood-controls">'+
       '<label class="flood-event-select-label">PAST CYCLONE <select id="waterloggingCycloneEvent"><option value="michaung" '+(selectedEvent==='michaung'?'selected':'')+'>Michaung · Dec 2023</option><option value="nivar" '+(selectedEvent==='nivar'?'selected':'')+'>Nivar · Nov 2020</option><option value="latest" '+(selectedEvent==='latest'?'selected':'')+'>Latest imagery · no event filter</option></select></label>'+
       '<label class="flood-depth-control"><span>RECONSTRUCTED WATER DEPTH <output id="waterloggingFloodDepthValue">1.5 m</output></span><input id="waterloggingFloodDepth" type="range" min="0.1" max="2.5" step="0.1" value="1.5"><small>Adjust from shallow street water to a deep, swimming-level visualisation.</small></label>'+
@@ -2266,134 +2272,19 @@ ${weatherInsightsMarkup('overview')}
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Loading the selected area…</div>'+
       '<p class="waterlogging-depth-note">A source-map locality match shows that an area was marked as affected. It does not establish the depth at this exact street or property.</p></section>';
   }
-  function trimKartaPath(value){
-    let path=String(value||'');
-    while(path.startsWith('/'))path=path.slice(1);
-    return path;
-  }
-  function kartaStoragePath(storage,filePath){
-    const bucket=String(storage||'').trim();
-    const relative=trimKartaPath(filePath).split('[[sizeprefix]]').join('wrapped_proc');
-    return bucket&&relative?'https://api.kartaview.org/'+bucket+'/files/photo/'+relative:'';
-  }
-  function normalizeKartaViewPhotos(payload){
-    let rows=payload?.result?.data??payload?.data??payload?.results??payload?.photos??payload?.osv?.photos??payload?.osv?.photo??[];
-    if(!Array.isArray(rows))rows=rows?.photos??rows?.items??rows?.photo??rows?.data??(rows&&typeof rows==='object'?[rows]:[]);
-    return rows.map(item=>item?.data??item?.photo??item).filter(item=>item&&typeof item==='object')
-      .map(item=>{
-        const storage=String(item.storage??item.storageName??'').trim();
-        const filePath=String(item.filepathProc??item.filepath_proc??item.filepath??'').trim();
-        const rawImageUrl=String(item.fileurlProc??item.fileurl_proc??item.fileurl??item.imageUrl??item.image_url??item.url??'').trim();
-        const imageUrl=rawImageUrl||(filePath&&storage?kartaStoragePath(storage,filePath):'');
-        return {
-          ...item,photoId:String(item.id??item.photoId??item.photo_id??''),
-          lat:Number(item.lat??item.latitude??item.matchLat),
-          lon:Number(item.lng??item.lon??item.longitude??item.matchLng),
-          sequenceId:String(item.sequenceId??item.sequence_id??item.sequence?.id??''),
-          sequenceIndex:Number(item.sequenceIndex??item.sequence_index??-1),
-          heading:Number(item.heading??item.direction??0),
-          projectionYaw:Number(item.projectionYaw??item.projection_yaw??item.heading??0),
-          fieldOfView:Number(item.fieldOfView??item.field_of_view??item.fov??0),
-          projection:String(item.projection??'').toUpperCase(),
-          shotDate:String(item.shotDate??item.shot_date??item.dateTaken??item.date_taken??item.captureDate??item.capture_date??''),
-          dateAdded:String(item.dateAdded??item.date_added??''),
-          storage,filePath,imageUrl
-        };
-      })
-      .filter(photo=>Number.isFinite(photo.lat)&&Number.isFinite(photo.lon)&&photo.imageUrl)
-      .filter(photo=>String(photo.visibility||'').toLowerCase()!=='private'&&String(photo.status||'').toLowerCase()!=='deleted');
-  }
-  function isKartaView360(photo){
-    const projection=String(photo?.projection||'').toUpperCase();
-    const fov=Number(photo?.fieldOfView);
-    return projection==='SPHERE'&&(!Number.isFinite(fov)||fov===0||fov>=350);
-  }
-  function kartaViewImageCandidates(photo){
-    const candidates=[];
-    const add=value=>{const text=String(value||'').trim();if(text&&!candidates.includes(text))candidates.push(text);};
-    const values=[photo?.imageUrl,photo?.fileurlProc,photo?.fileurl_proc,photo?.fileurl,photo?.fileUrl];
-    for(const value of values){
-      const raw=String(value||'').trim();if(!raw)continue;
-      const isHttp=raw.startsWith('https://')||raw.startsWith('http://');
-      if(!isHttp){
-        const relative=trimKartaPath(raw);
-        const first=relative.split('/')[0]||'';
-        const storageDigits=first.startsWith('storage')?first.slice(7):'';
-        const storageValid=storageDigits.length>0&&Number.isInteger(Number(storageDigits));
-        if(storageValid&&relative.indexOf('/files/photo/')>0){
-          add('https://api.kartaview.org/'+relative);
-        }else if(relative.startsWith('files/photo/')&&photo?.storage){
-          add(kartaStoragePath(photo.storage,relative.slice('files/photo/'.length)));
-        }
-        continue;
-      }
-      try{
-        const url=new URL(raw);
-        const host=url.hostname.toLowerCase();
-        const parts=host.split('.');
-        const storageLabel=parts[0]||'';
-        const storageDigits=storageLabel.startsWith('storage')?storageLabel.slice(7):'';
-        const isStorageHost=parts.length===3&&parts[1]==='openstreetcam'&&parts[2]==='org'&&storageDigits.length>0&&Number.isInteger(Number(storageDigits));
-        if(isStorageHost){
-          const pathname=trimKartaPath(url.pathname);
-          add('https://api.kartaview.org/'+storageLabel+'/'+pathname);
-          add('https://api.openstreetcam.org/'+storageLabel+'/'+pathname);
-          add('https://'+host+'/'+pathname+url.search);
-          continue;
-        }
-        if(host==='api.openstreetcam.org'){
-          add('https://api.kartaview.org'+url.pathname+url.search);
-          add('https://api.openstreetcam.org'+url.pathname+url.search);
-          continue;
-        }
-        if(host==='api.kartaview.org'){
-          add('https://api.kartaview.org'+url.pathname+url.search);
-          continue;
-        }
-        if(url.protocol==='https:')add(url.href);
-        else if(url.protocol==='http:')add('https://'+url.host+url.pathname+url.search);
-      }catch(error){console.warn('Ignored an invalid KartaView photo URL:',error);}
-    }
-    if(photo?.filePath&&photo?.storage)add(kartaStoragePath(photo.storage,photo.filePath));
-    return candidates;
-  }
-  function safeKartaViewImageUrl(value,photo=null){return kartaViewImageCandidates(photo||{imageUrl:value})[0]||'';}
+  function trimKartaPath(value){return KartaView.trimPath(value);}
+  function kartaStoragePath(storage,filePath){return KartaView.storagePath(storage,filePath);}
+  function normalizeKartaViewPhotos(payload){return KartaView.normalizePhotos(payload);}
+  function isKartaView360(photo){return KartaView.isFull360(photo);}
+  function kartaViewImageCandidates(photo){return KartaView.imageCandidates(photo);}
+  function safeKartaViewImageUrl(value,photo=null){return KartaView.imageCandidates(photo||{imageUrl:value})[0]||'';}
   async function fetchKartaViewNearbyPhotos(lat,lon,radiusMeters){
-    const timeout=18000,form=new URLSearchParams({lat:String(lat),lng:String(lon),radius:String(radiusMeters)});
-    let v1Empty=false,v1Error=null;
-    try{
-      const response=await fetch('https://api.kartaview.org/1.0/list/nearby-photos/',{
-        method:'POST',mode:'cors',credentials:'omit',
-        headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','Accept':'application/json'},
-        body:form.toString(),signal:AbortSignal.timeout(timeout)
-      });
-      if(!response.ok)throw new Error('KartaView nearby-photo API v1 returned HTTP '+response.status+'.');
-      const payload=await response.json(),apiCode=Number(payload?.status?.apiCode);
-      if(apiCode!==600)throw new Error('KartaView v1 API status '+(Number.isFinite(apiCode)?apiCode:'missing')+': '+String(payload?.status?.apiMessage||'The provider did not confirm a successful response.'));
-      const rows=normalizeKartaViewPhotos(payload);
-      if(rows.length)return {rows,source:'KartaView public nearby-photo API'};
-      v1Empty=true;
-    }catch(error){v1Error=error;}
-    try{
-      const params=new URLSearchParams({
-        lat:String(lat),lng:String(lon),zoomLevel:String(Math.min(19,Math.max(15,state.waterloggingStreetMap?.getZoom?.()||18))),
-        join:'sequence',orderBy:'id',orderDirection:'desc',radius:String(Math.min(500,radiusMeters))
-      });
-      const response=await fetch('https://api.kartaview.org/2.0/photo/?'+params.toString(),{
-        method:'GET',mode:'cors',credentials:'omit',headers:{'Accept':'application/json'},signal:AbortSignal.timeout(timeout)
-      });
-      if(!response.ok)throw new Error('KartaView photo API v2 returned HTTP '+response.status+'.');
-      const payload=await response.json(),apiCode=Number(payload?.status?.apiCode);
-      if(apiCode!==600)throw new Error('KartaView v2 API status '+(Number.isFinite(apiCode)?apiCode:'missing')+': '+String(payload?.status?.apiMessage||'The provider did not confirm a successful response.'));
-      const rows=normalizeKartaViewPhotos(payload);
-      if(rows.length)return {rows,source:'KartaView public photo API'};
-      if(v1Empty)return {rows:[],source:'KartaView public nearby-photo API'};
-      throw new Error('Both public KartaView searches returned no usable photo records.');
-    }catch(v2Error){
-      if(v1Empty)return {rows:[],source:'KartaView public nearby-photo API'};
-      throw new Error([v1Error?.message,v2Error?.message].filter(Boolean).join(' · ')||'KartaView public imagery services are unavailable.');
-    }
+    return KartaView.fetchNearbyPhotos({
+      fetchImpl:fetch,lat,lon,radiusMeters,
+      zoomLevel:state.waterloggingStreetMap?.getZoom?.()||18
+    });
   }
+
   function kartaViewDistanceKm(a,b){
     const rad=value=>value*Math.PI/180;
     const dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);
@@ -2435,7 +2326,7 @@ ${weatherInsightsMarkup('overview')}
     if(meta)meta.textContent='Selected area: '+state.location.name+' · no Google API key required.';
     const panel=$('waterloggingStreetViewPanel');
     const requestKey=waterloggingKartaViewCacheKey(lat,lon);
-    if(panel&&!panel.hidden&&state.waterloggingKartaViewRequestKey!==requestKey)loadKartaViewPhotos(true);
+    if(panel&&!panel.hidden&&!KartaView.isCacheFresh(state.waterloggingKartaViewResultKey,requestKey,state.waterloggingKartaViewResultAt)&&(!state.waterloggingKartaViewLoading||state.waterloggingKartaViewPendingKey!==requestKey))loadKartaViewPhotos(true);
   }
   function renderWaterloggingKartaViewPhotoList(){
     const list=$('waterloggingKartaViewList');
@@ -2465,128 +2356,191 @@ ${weatherInsightsMarkup('overview')}
     const photos=state.waterloggingKartaViewPhotos||[];if(!photos.length)return;
     const nextIndex=Math.max(0,Math.min(photos.length-1,Number(index)||0));
     state.waterloggingKartaViewIndex=nextIndex;
-    const item=photos[nextIndex],urls=kartaViewImageCandidates(item),url=urls[0]||'';
+    const item=photos[nextIndex],urls=KartaView.imageCandidates(item);
     const pano=$('waterloggingKartaViewPano'),photo=$('waterloggingKartaViewPhoto'),empty=$('waterloggingKartaViewEmpty');
-    if(!url){showWaterloggingKartaViewEmpty('This KartaView record has no usable public image path.',true);return;}
+    if(!urls.length){showWaterloggingKartaViewEmpty('This KartaView record has no usable public image path.',true);return;}
+    const selectionToken=(state.waterloggingKartaViewSelectionToken||0)+1;
+    state.waterloggingKartaViewSelectionToken=selectionToken;
+    const isCurrent=()=>state.waterloggingKartaViewSelectionToken===selectionToken&&state.waterloggingKartaViewIndex===nextIndex&&(state.waterloggingKartaViewPhotos||[])[nextIndex]===item;
     if(state.waterloggingKartaViewViewer){try{state.waterloggingKartaViewViewer.destroy();}catch{}state.waterloggingKartaViewViewer=null;}
+    if(pano){pano.hidden=true;pano.innerHTML='';}
+    if(photo){photo.hidden=true;photo.onerror=null;photo.removeAttribute('src');}
     if(empty){empty.hidden=true;empty.classList.remove('is-error');}
-    const is360=isKartaView360(item),position=$('waterloggingKartaViewPosition');
+    const is360=KartaView.isFull360(item),position=$('waterloggingKartaViewPosition');
     const date=item.shotDate?item.shotDate.slice(0,10):(item.dateAdded?item.dateAdded.slice(0,10):'Capture date not supplied');
     if(position)position.textContent=(nextIndex+1)+' / '+photos.length+' · '+(is360?'Interactive 360° panorama':'Standard street photograph')+' · '+date;
     const prev=$('waterloggingKartaPrev'),next=$('waterloggingKartaNext');
     if(prev)prev.disabled=nextIndex<=0;if(next)next.disabled=nextIndex>=photos.length-1;
-    const showFlatFallback=()=>{
+    const showFlatFallback=(startIndex=0)=>{
+      if(!isCurrent())return;
       if(pano){pano.hidden=true;pano.innerHTML='';}
       if(!photo)return;
-      let fallbackIndex=0;
-      photo.onerror=()=>{
-        const fallback=urls[++fallbackIndex];
-        if(fallback)photo.src=fallback;
-        else showWaterloggingKartaViewEmpty('The KartaView image could not be delivered from its available image hosts.',true);
+      let candidateIndex=Math.max(0,startIndex);
+      const tryImage=()=>{
+        if(!isCurrent())return;
+        if(candidateIndex>=urls.length){
+          showWaterloggingKartaViewEmpty('The KartaView image could not be delivered from its approved image hosts.',true);
+          return;
+        }
+        const expectedUrl=urls[candidateIndex++];
+        photo.onerror=()=>{
+          if(!isCurrent()||photo.getAttribute('src')!==expectedUrl)return;
+          tryImage();
+        };
+        photo.src=expectedUrl;
+        photo.alt=is360?'KartaView spherical 360-degree source image':'KartaView street-level photograph';
+        photo.hidden=false;
       };
-      photo.src=url;photo.alt=is360?'KartaView spherical 360-degree source image':'KartaView street-level photograph';photo.hidden=false;
+      tryImage();
     };
     if(is360&&window.pannellum?.viewer&&pano){
-      if(photo)photo.hidden=true;pano.hidden=false;
-      try{
-        const viewer=window.pannellum.viewer('waterloggingKartaViewPano',{
-          type:'equirectangular',panorama:url,autoLoad:true,autoRotate:false,
-          showZoomCtrl:true,showFullscreenCtrl:true,mouseZoom:true,keyboardZoom:true,
-          draggable:true,compass:true,yaw:Number.isFinite(item.projectionYaw)?item.projectionYaw:(Number.isFinite(item.heading)?item.heading:0),
-          pitch:0,hfov:100
-        });
-        state.waterloggingKartaViewViewer=viewer;
-        viewer.on?.('error',()=>{
-          if(state.waterloggingKartaViewViewer!==viewer)return;
-          try{viewer.destroy();}catch{}state.waterloggingKartaViewViewer=null;
-          showFlatFallback();
-          if(position)position.textContent=(nextIndex+1)+' / '+photos.length+' · spherical source (flat fallback) · '+date;
-        });
-      }catch(error){
-        console.warn('KartaView panorama renderer could not open this frame:',error);
-        showFlatFallback();
-        if(position)position.textContent=(nextIndex+1)+' / '+photos.length+' · spherical source (flat fallback) · '+date;
-      }
+      if(photo)photo.hidden=true;
+      pano.hidden=false;
+      const openPanorama=(candidateIndex)=>{
+        if(!isCurrent())return;
+        if(candidateIndex>=urls.length){
+          showFlatFallback(0);
+          if(position)position.textContent=(nextIndex+1)+' / '+photos.length+' · spherical source (flat image fallback) · '+date;
+          return;
+        }
+        try{
+          const viewer=window.pannellum.viewer('waterloggingKartaViewPano',{
+            type:'equirectangular',panorama:urls[candidateIndex],autoLoad:true,autoRotate:false,
+            showZoomCtrl:true,showFullscreenCtrl:true,mouseZoom:true,keyboardZoom:true,
+            draggable:true,compass:true,yaw:KartaView.viewerOptions(item).yaw,
+            pitch:0,hfov:100
+          });
+          state.waterloggingKartaViewViewer=viewer;
+          viewer.on?.('error',()=>{
+            if(!isCurrent()||state.waterloggingKartaViewViewer!==viewer)return;
+            try{viewer.destroy();}catch{}
+            state.waterloggingKartaViewViewer=null;
+            openPanorama(candidateIndex+1);
+          });
+        }catch(error){
+          console.warn('KartaView panorama candidate failed:',error);
+          openPanorama(candidateIndex+1);
+        }
+      };
+      openPanorama(0);
     }else{
-      showFlatFallback();
+      showFlatFallback(0);
       if(is360&&position)position.textContent=(nextIndex+1)+' / '+photos.length+' · 360° capture (panorama renderer unavailable) · '+date;
     }
     renderWaterloggingKartaViewPhotoList();updateWaterloggingFloodSimulation();
   }
+
   async function loadKartaViewPhotos(force=false){
     const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
     if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
     const event=waterloggingSelectedCycloneEvent(),radiusMeters=waterloggingKartaRadiusMeters();
     const requestKey=waterloggingKartaViewCacheKey(lat,lon);
-    if(!force&&state.waterloggingKartaViewRequestKey===requestKey&&Array.isArray(state.waterloggingKartaViewPhotos)&&state.waterloggingKartaViewPhotos.length){
-      renderWaterloggingKartaViewPhotoList();selectWaterloggingKartaViewPhoto(state.waterloggingKartaViewIndex||0);return;
+    const cachedRows=state.waterloggingKartaViewPhotos;
+    const hasFreshCache=KartaView.isCacheFresh(state.waterloggingKartaViewResultKey,requestKey,state.waterloggingKartaViewResultAt)&&Array.isArray(cachedRows);
+    if(!force&&hasFreshCache){
+      renderWaterloggingKartaViewPhotoList();
+      if(cachedRows.length)selectWaterloggingKartaViewPhoto(state.waterloggingKartaViewIndex||0);
+      else showWaterloggingKartaViewEmpty(state.waterloggingKartaViewEmptyMessage||'KartaView search completed successfully; no public photos were returned within this radius.');
+      return;
     }
+    if(state.waterloggingKartaViewLoading&&state.waterloggingKartaViewPendingKey===requestKey)return;
     const requestToken=(state.waterloggingKartaViewRequestToken||0)+1;
-    state.waterloggingKartaViewRequestToken=requestToken;state.waterloggingKartaViewLoading=true;
-    state.waterloggingKartaViewRequestKey=requestKey;state.waterloggingKartaViewUsingFallback=false;
+    state.waterloggingKartaViewRequestToken=requestToken;
+    state.waterloggingKartaViewLoading=true;
+    state.waterloggingKartaViewPendingKey=requestKey;
+    state.waterloggingKartaViewRequestKey=requestKey;
+    state.waterloggingKartaViewResultKey=null;
+    state.waterloggingKartaViewResultAt=null;
+    state.waterloggingKartaViewPhotos=[];
+    state.waterloggingKartaViewIndex=0;
+    state.waterloggingKartaViewEmptyMessage=null;
+    state.waterloggingKartaViewUsingFallback=false;
+    if(state.waterloggingKartaViewViewer){try{state.waterloggingKartaViewViewer.destroy();}catch{}state.waterloggingKartaViewViewer=null;}
+    if(state.waterloggingKartaViewMarkers&&state.waterloggingStreetMap){try{state.waterloggingStreetMap.removeLayer(state.waterloggingKartaViewMarkers);}catch{}}
+    state.waterloggingKartaViewMarkers=null;
+    renderWaterloggingKartaViewPhotoList();
+    const radiusText=radiusMeters>=1000?(radiusMeters/1000)+' km':radiusMeters+' m';
     const meta=$('waterloggingKartaViewMeta');
-    if(meta)meta.textContent='Searching public KartaView imagery within '+(radiusMeters>=1000?(radiusMeters/1000)+' km':radiusMeters+' m')+'…';
+    if(meta)meta.textContent='Searching public KartaView imagery within '+radiusText+'…';
     showWaterloggingKartaViewEmpty('Searching for real street photos and spherical panoramas near '+state.location.name+'…');
     try{
       const result=await fetchKartaViewNearbyPhotos(lat,lon,radiusMeters);
       if(state.waterloggingKartaViewRequestToken!==requestToken)return;
-      let rows=result.rows;
-      const is360=photo=>isKartaView360(photo);
+      let rows=Array.isArray(result.rows)?result.rows:[];
       if(event){
-        const datedRows=rows.filter(photo=>{
+        const eventRows=rows.filter(photo=>{
           const captureDate=String(photo.shotDate||'').slice(0,10);
           return captureDate&&captureDate>=event.dateFrom&&captureDate<=event.dateTo;
         });
-        if(datedRows.some(is360))rows=datedRows;
+        if(eventRows.some(KartaView.isFull360))rows=eventRows;
         else state.waterloggingKartaViewUsingFallback=true;
       }
       const unique=new Map();
-      rows.forEach(photo=>{const key=photo.photoId||photo.imageUrl;if(!unique.has(key))unique.set(key,photo);});
+      rows.forEach(photo=>{
+        const key=photo.photoId||photo.imageUrl;
+        if(!unique.has(key))unique.set(key,photo);
+      });
       const photos=Array.from(unique.values()).sort((a,b)=>
-        (Number(is360(b))-Number(is360(a)))||(kartaViewDistanceKm(state.location,a)-kartaViewDistanceKm(state.location,b))
+        (Number(KartaView.isFull360(b))-Number(KartaView.isFull360(a)))||
+        (kartaViewDistanceKm(state.location,a)-kartaViewDistanceKm(state.location,b))
       );
-      state.waterloggingKartaViewPhotos=photos;state.waterloggingKartaViewIndex=0;state.waterloggingKartaViewSource=result.source;
+      state.waterloggingKartaViewPhotos=photos;
+      state.waterloggingKartaViewIndex=0;
+      state.waterloggingKartaViewSource=result.source;
+      state.waterloggingKartaViewResultKey=requestKey;
+      state.waterloggingKartaViewResultAt=Date.now();
       if(!photos.length){
-        if(state.waterloggingKartaViewMarkers&&state.waterloggingStreetMap){try{state.waterloggingStreetMap.removeLayer(state.waterloggingKartaViewMarkers);}catch{}}
         state.waterloggingKartaViewMarkers=null;
-        const radiusText=radiusMeters>=1000?(radiusMeters/1000)+' km':radiusMeters+' m';
+        state.waterloggingKartaViewEmptyMessage='KartaView responded successfully but returned no contributed street photos within '+radiusText+' of this point. Try a larger radius or another covered road.';
         if(meta)meta.textContent='KartaView search completed successfully · '+radiusText+' radius · no public photos returned.';
-        showWaterloggingKartaViewEmpty('KartaView responded successfully but has no contributed street photos within '+radiusText+' of this point. Try a larger radius or another covered road.');
+        showWaterloggingKartaViewEmpty(state.waterloggingKartaViewEmptyMessage);
         renderWaterloggingKartaViewPhotoList();updateWaterloggingFloodSimulation();
-        waterloggingMapStatus('No KartaView photos are recorded within the selected search radius. The map and satellite imagery are unaffected.');return;
+        waterloggingMapStatus('No KartaView photos are recorded within the selected search radius. The map and satellite imagery are unaffected.');
+        return;
       }
-      const panoramaCount=photos.filter(is360).length;
+      const panoramaCount=photos.filter(KartaView.isFull360).length;
       if(meta){
         const eventNote=event&&state.waterloggingKartaViewUsingFallback
-          ?' No matching event-date spherical image was found; current imagery is shown instead.'
-          :event?' Historical event-date spherical imagery matched the selected window.'
-          :' Real capture dates are shown per photo.';
-        meta.textContent=photos.length+' public street photo(s) · '+panoramaCount+' true spherical 360° panorama(s) · '+(radiusMeters>=1000?(radiusMeters/1000)+' km':radiusMeters+' m')+' search radius.'+eventNote;
+          ?' No event-window 360° capture was found; nearby imagery is displayed and is not verified as cyclone-era. Check each photo date.'
+          :event?' Event-window spherical imagery matched the selected date range.':' Real capture dates are shown per photo.';
+        meta.textContent=photos.length+' public street photo(s) · '+panoramaCount+' verified full-sphere 360° panorama(s) · '+radiusText+' search radius.'+eventNote;
       }
       if(state.waterloggingStreetMap&&window.L){
-        if(state.waterloggingKartaViewMarkers){try{state.waterloggingStreetMap.removeLayer(state.waterloggingKartaViewMarkers);}catch{}}
         const group=L.layerGroup();
         photos.slice(0,150).forEach((item,index)=>{
-          const marker=L.circleMarker([item.lat,item.lon],{radius:is360(item)?7:5,color:'#e9fbff',weight:1.5,fillColor:is360(item)?'#b779ff':'#16b8df',fillOpacity:.92});
-          marker.bindPopup((is360(item)?'Spherical 360° panorama':'Street photo')+' · '+(item.shotDate?escapeHTML(item.shotDate.slice(0,10)):'capture date unavailable'));
-          marker.on('click',()=>{setWaterloggingMapView('streetview');selectWaterloggingKartaViewPhoto(index);});marker.addTo(group);
+          const spherical=KartaView.isFull360(item);
+          const marker=L.circleMarker([item.lat,item.lon],{radius:spherical?7:5,color:'#e9fbff',weight:1.5,fillColor:spherical?'#b779ff':'#16b8df',fillOpacity:.92});
+          marker.bindPopup((spherical?'Spherical 360° panorama':'Street photo')+' · '+(item.shotDate?escapeHTML(item.shotDate.slice(0,10)):'capture date unavailable'));
+          marker.on('click',()=>{setWaterloggingMapView('streetview');selectWaterloggingKartaViewPhoto(index);});
+          marker.addTo(group);
         });
-        group.addTo(state.waterloggingStreetMap);state.waterloggingKartaViewMarkers=group;
+        group.addTo(state.waterloggingStreetMap);
+        state.waterloggingKartaViewMarkers=group;
       }
       renderWaterloggingKartaViewPhotoList();selectWaterloggingKartaViewPhoto(0);
-      if(panoramaCount===0)waterloggingMapStatus('Found '+photos.length+' ordinary street photo(s), but no true spherical 360° capture in this radius. Increase the radius or click another covered road.');
-      else if(state.waterloggingKartaViewUsingFallback)waterloggingMapStatus('Showing available current KartaView imagery. It is not a photograph from the selected historical cyclone.');
-      else if(event)waterloggingMapStatus('Historical event-date panorama matches are displayed. The water animation is a labelled visual reconstruction, not original flood footage.');
-      else waterloggingMapStatus('Found '+panoramaCount+' spherical 360° panorama(s). Purple coverage lines identify mapped imagery roads.');
+      if(panoramaCount===0)waterloggingMapStatus('Found '+photos.length+' ordinary street photo(s), but no verified full-sphere 360° capture in this radius. Increase the radius or click another covered road.');
+      else if(state.waterloggingKartaViewUsingFallback)waterloggingMapStatus('Nearby imagery is shown because no event-date spherical capture was found. It is not evidence from the selected historical cyclone.');
+      else if(event)waterloggingMapStatus('Historical event-date spherical imagery is displayed. The water animation is a labelled visual reconstruction, not original flood footage.');
+      else waterloggingMapStatus('Found '+panoramaCount+' verified full-sphere 360° panorama(s). Purple coverage lines identify mapped imagery roads.');
     }catch(error){
       if(state.waterloggingKartaViewRequestToken!==requestToken)return;
-      state.waterloggingKartaViewRequestKey='';
+      state.waterloggingKartaViewResultKey=null;
+      state.waterloggingKartaViewResultAt=null;
+      state.waterloggingKartaViewPhotos=[];
+      state.waterloggingKartaViewEmptyMessage=null;
+      renderWaterloggingKartaViewPhotoList();
       const message=error?.message||'KartaView imagery is temporarily unavailable.';
       if(meta)meta.textContent='The KartaView provider could not complete the search.';
       showWaterloggingKartaViewEmpty('Street imagery search failed: '+message+' The street map and satellite layer remain available.',true);
       waterloggingMapStatus('KartaView imagery service error: '+message,true);
-    }finally{if(state.waterloggingKartaViewRequestToken===requestToken)state.waterloggingKartaViewLoading=false;}
+    }finally{
+      if(state.waterloggingKartaViewRequestToken===requestToken){
+        state.waterloggingKartaViewLoading=false;
+        state.waterloggingKartaViewPendingKey=null;
+      }
+    }
   }
+
   function waterloggingMapStatus(message,isError=false){
     const node=$('waterloggingMapStatus');
     if(node){node.textContent=message;node.classList.toggle('is-error',Boolean(isError));}
@@ -2840,7 +2794,7 @@ ${weatherInsightsMarkup('overview')}
       updateWaterloggingFloodSimulation();
     });
     $('refreshKartaViewPhotos')?.addEventListener('click',()=>loadKartaViewPhotos(true));
-    $('waterloggingKartaRadius')?.addEventListener('change',()=>loadKartaViewPhotos(true));
+    $('waterloggingKartaRadius')?.addEventListener('change',event=>{state.waterloggingKartaRadiusMeters=KartaView.clampRadius(event.target.value);event.target.value=String(state.waterloggingKartaRadiusMeters);loadKartaViewPhotos(true);});
     $('waterloggingKartaPrev')?.addEventListener('click',()=>selectWaterloggingKartaViewPhoto((state.waterloggingKartaViewIndex||0)-1));
     $('waterloggingKartaNext')?.addEventListener('click',()=>selectWaterloggingKartaViewPhoto((state.waterloggingKartaViewIndex||0)+1));
     $('waterloggingKartaViewList')?.addEventListener('click',event=>{
