@@ -8,7 +8,7 @@
     page: 'Overview',
     location: {name:'Chennai, Tamil Nadu, India',lat:13.0827,lon:80.2707},
     config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, weatherCacheUsed: false, weatherSources: null, weatherSourcesFetchedAt: null, weatherSourcesError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
-    viewer: null, waterloggingNative360:null, waterloggingPanoramaDbPromise:null, waterloggingStreetData:null, waterloggingStreetDataLocationKey:null, waterloggingStreetDataRequestToken:0, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
+    viewer: null, waterloggingNative360:null, waterloggingMapillaryViewer:null, waterloggingMapillaryScriptPromise:null, waterloggingMapillaryRequestToken:0, waterloggingPanoramaDbPromise:null, waterloggingStreetData:null, waterloggingStreetDataLocationKey:null, waterloggingStreetDataRequestToken:0, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
     trafficLastResult: null,
     trafficContext:null,trafficHistory:null,trafficContextLoading:false,trafficContextLocationKey:null,trafficContextError:null,trafficHistoryError:null,trafficFetchedAt:null,trafficRouteResult:null,
     trafficIndiaMap:null,trafficIndiaLayers:null,trafficIndiaCityData:[],trafficIndiaCityDataFetchedAt:null,trafficLocationDetails:null,
@@ -2552,7 +2552,7 @@ ${weatherInsightsMarkup('overview')}
       '<div class="waterlogging-native360-toolbar"><div><span class="api-overline">FORECASTRA · REAL STREET 360°</span><strong id="waterloggingNative360ModeLabel">SEARCHING FOR PUBLIC 360° CAPTURES</strong></div>'+
       '<div class="waterlogging-native360-actions"><button type="button" class="small-btn" id="waterloggingNative360FindOnline">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360GoogleMaps">Open coverage map</button><button type="button" class="small-btn" id="waterloggingNative360Upload">Add 360° photo</button><button type="button" class="small-btn" id="waterloggingNative360Reset">Reset view</button><button type="button" class="small-btn" id="waterloggingNative360Auto">Auto rotate</button><button type="button" class="small-btn" id="waterloggingNative360Fullscreen">Fullscreen</button><button type="button" class="small-btn" id="waterloggingNative360Remove">Remove photo</button></div></div>'+
       '<input id="waterloggingNative360File" type="file" accept="image/jpeg,image/png,image/webp" hidden>'+
-      '<div id="waterloggingNative360Stage" class="waterlogging-native360-stage"><canvas id="waterloggingNative360Canvas" aria-label="Native interactive 360-degree street panorama" tabindex="0"></canvas><div id="waterloggingNative360Empty" class="waterlogging-native360-empty"><strong>No verified 360° street panorama loaded</strong><span>FORECASTRA searches public KartaView captures and accepts only genuine 360° spherical imagery. Ordinary photos and synthetic 3D reconstructions are never substituted. Open Google Maps 360° to check its street-view coverage, or add a real 2:1 equirectangular capture.</span><div class="waterlogging-native360-empty-actions"><button type="button" class="primary-btn" id="waterloggingNative360EmptyFind">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyGoogle">Open Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyUpload">Choose panorama</button></div></div><div class="waterlogging-native360-water-badge" id="waterloggingNative360WaterBadge"><strong>ESTIMATED SURFACE WATER</strong><span data-native-water-depth>—</span><small data-native-water-label>Calculated water-equivalent depth · model estimate, not a street measurement</small></div><div class="waterlogging-native360-hint">DRAG TO LOOK AROUND · SCROLL TO ZOOM</div></div>'+
+      '<div id="waterloggingNative360Stage" class="waterlogging-native360-stage"><canvas id="waterloggingNative360Canvas" aria-label="Native interactive 360-degree street panorama" tabindex="0"></canvas><div id="waterloggingMapillaryViewer" class="waterlogging-mapillary-viewer" hidden aria-label="Mapillary interactive street panorama"></div><div id="waterloggingNative360Empty" class="waterlogging-native360-empty"><strong>No verified 360° street panorama loaded</strong><span>FORECASTRA searches Mapillary and KartaView public captures and accepts only verified 360° panoramas. Ordinary photos and synthetic 3D reconstructions are never substituted. Open Google Maps 360° to check its street-view coverage, or add a real 2:1 equirectangular capture.</span><div class="waterlogging-native360-empty-actions"><button type="button" class="primary-btn" id="waterloggingNative360EmptyFind">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyGoogle">Open Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyUpload">Choose panorama</button></div></div><div class="waterlogging-native360-water-badge" id="waterloggingNative360WaterBadge"><strong>ESTIMATED SURFACE WATER</strong><span data-native-water-depth>—</span><small data-native-water-label>Calculated water-equivalent depth · model estimate, not a street measurement</small></div><div class="waterlogging-native360-hint">DRAG TO LOOK AROUND · SCROLL TO ZOOM</div></div>'+
       '<div id="waterloggingNative360Source" class="waterlogging-native360-source" hidden></div>'+
       '<div id="waterloggingNative360Status" class="waterlogging-native360-status" role="status" aria-live="polite">Searching public street-imagery providers for an actual 360° capture.</div>'+
       '<p class="waterlogging-native360-note">A public panorama is displayed only when its metadata identifies a full 360° spherical image and the downloaded file is a valid equirectangular panorama. If no public capture exists near this point, FORECASTRA says so instead of showing ordinary photos.</p>'+
@@ -2876,6 +2876,7 @@ ${weatherInsightsMarkup('overview')}
     });
   }
   async function renderNative360PanoramaBlob(blob,fileName,saveToBrowser=false){
+    destroyWaterloggingMapillaryViewer();
     const renderer=native360EnsureRenderer();if(!renderer)return false;
     if(!blob||Number(blob.size)>60*1024*1024){native360SetStatus('Choose a panorama smaller than 60 MB.',true);return false;}
     const locationKeyAtStart=native360LocationKey(),locationNameAtStart=state.location.name;
@@ -2929,6 +2930,149 @@ ${weatherInsightsMarkup('overview')}
     if(!file)return false;
     if(!/^image\/(jpeg|png|webp)$/i.test(file.type||'')){native360SetStatus('Choose a JPG, PNG or WebP 360° panorama.',true);return false;}
     return renderNative360PanoramaBlob(file,file.name,true);
+  }
+
+  function destroyWaterloggingMapillaryViewer(){
+    const viewer=state.waterloggingMapillaryViewer;
+    if(viewer){try{viewer.remove();}catch(error){console.warn('Mapillary viewer cleanup:',error);}}
+    state.waterloggingMapillaryViewer=null;
+    const node=$('waterloggingMapillaryViewer');
+    if(node){node.hidden=true;node.replaceChildren();}
+    const canvas=$('waterloggingNative360Canvas');
+    if(canvas)canvas.hidden=false;
+  }
+  function waterloggingMapillaryToken(){
+    const token=String(state.config?.mapillaryAccessToken||window.FORECASTRA_CONFIG?.mapillaryAccessToken||'').trim();
+    return token.startsWith('MLY|')?token:'';
+  }
+  async function loadWaterloggingMapillaryLibrary(){
+    if(window.mapillary?.Viewer)return window.mapillary;
+    if(state.waterloggingMapillaryScriptPromise)return state.waterloggingMapillaryScriptPromise;
+    state.waterloggingMapillaryScriptPromise=new Promise((resolve,reject)=>{
+      if(!$('forecastraMapillaryCss')){
+        const css=document.createElement('link');
+        css.id='forecastraMapillaryCss';
+        css.rel='stylesheet';
+        css.href='https://unpkg.com/mapillary-js@4.1.2/dist/mapillary.css';
+        document.head.appendChild(css);
+      }
+      const existing=document.querySelector('script[data-forecastra-mapillary]');
+      const script=existing||document.createElement('script');
+      const finish=()=>{
+        if(window.mapillary?.Viewer)resolve(window.mapillary);
+        else reject(new Error('MapillaryJS loaded without exposing its Viewer API.'));
+      };
+      script.addEventListener('load',finish,{once:true});
+      script.addEventListener('error',()=>reject(new Error('MapillaryJS could not be downloaded. Check your connection.')),{once:true});
+      if(!existing){
+        script.src='https://unpkg.com/mapillary-js@4.1.2/dist/mapillary.js';
+        script.async=true;
+        script.dataset.forecastraMapillary='true';
+        document.head.appendChild(script);
+      }
+    }).catch(error=>{
+      state.waterloggingMapillaryScriptPromise=null;
+      throw error;
+    });
+    return state.waterloggingMapillaryScriptPromise;
+  }
+  function waterloggingMapillaryDistance(image,lat,lon){
+    const coordinates=image?.computed_geometry?.coordinates||image?.geometry?.coordinates;
+    if(!Array.isArray(coordinates)||coordinates.length<2)return null;
+    const imageLon=Number(coordinates[0]),imageLat=Number(coordinates[1]);
+    if(!Number.isFinite(imageLat)||!Number.isFinite(imageLon))return null;
+    return waterloggingDistanceMeters({lat,lon},{lat:imageLat,lon:imageLon});
+  }
+  async function fetchMapillary360Photos(lat,lon,requestToken){
+    const token=waterloggingMapillaryToken();
+    if(!token)throw new Error('A Mapillary READ client token is not configured in FORECASTRA.');
+    const params=new URLSearchParams({
+      fields:'id,is_pano,computed_geometry,captured_at,compass_angle,sequence',
+      lat:lat.toFixed(6),lng:lon.toFixed(6),radius:'50',limit:'100'
+    });
+    const response=await fetch('https://graph.mapillary.com/images?'+params.toString(),{
+      headers:{Accept:'application/json',Authorization:'OAuth '+token},
+      signal:AbortSignal.timeout(15000),cache:'no-store'
+    });
+    if(!response.ok)throw new Error('Mapillary image search returned HTTP '+response.status+'.');
+    const payload=await response.json();
+    if(requestToken!==state.waterloggingMapillaryRequestToken)return [];
+    return (Array.isArray(payload?.data)?payload.data:[])
+      .filter(image=>image?.id&&(image.is_pano===true||image.is_pano==='true'))
+      .map(image=>({image,id:String(image.id),distance:waterloggingMapillaryDistance(image,lat,lon)}))
+      .sort((a,b)=>(a.distance??Infinity)-(b.distance??Infinity));
+  }
+  async function loadMapillary360Panorama(expectedKey=native360LocationKey()){
+    const lat=Number(state.location?.lat),lon=Number(state.location?.lon),token=waterloggingMapillaryToken();
+    if(!expectedKey||!Number.isFinite(lat)||!Number.isFinite(lon)||!token)return false;
+    const requestToken=(state.waterloggingMapillaryRequestToken||0)+1;
+    state.waterloggingMapillaryRequestToken=requestToken;
+    const label=$('waterloggingNative360ModeLabel'),empty=$('waterloggingNative360Empty'),sourceNode=$('waterloggingNative360Source');
+    if(label)label.textContent='SEARCHING MAPILLARY 360°…';
+    if(empty)empty.hidden=true;
+    if(sourceNode){sourceNode.hidden=true;sourceNode.textContent='';}
+    native360SetStatus('Searching Mapillary for contributor-captured 360° panoramas within 50 m of '+state.location.name+'…');
+    try{
+      const [library,candidates]=await Promise.all([
+        loadWaterloggingMapillaryLibrary(),
+        fetchMapillary360Photos(lat,lon,requestToken)
+      ]);
+      if(requestToken!==state.waterloggingMapillaryRequestToken||native360LocationKey()!==expectedKey)return false;
+      if(!candidates.length){
+        native360SetStatus('Mapillary returned no verified 360° panorama within 50 m. Checking the KartaView public imagery source next.');
+        if(label)label.textContent='NO MAPILLARY 360° CAPTURE · CHECKING KARTAVIEW';
+        return false;
+      }
+      const container=$('waterloggingMapillaryViewer'),canvas=$('waterloggingNative360Canvas');
+      if(!container)throw new Error('The Mapillary viewer container is missing.');
+      destroyWaterloggingMapillaryViewer();
+      container.hidden=false;
+      if(canvas)canvas.hidden=true;
+      for(const candidate of candidates.slice(0,8)){
+        if(requestToken!==state.waterloggingMapillaryRequestToken||native360LocationKey()!==expectedKey)return false;
+        let viewer=null;
+        try{
+          viewer=new library.Viewer({accessToken:token,container,imageId:null,trackResize:true});
+          state.waterloggingMapillaryViewer=viewer;
+          await viewer.moveTo(candidate.id);
+          if(requestToken!==state.waterloggingMapillaryRequestToken||native360LocationKey()!==expectedKey){
+            if(state.waterloggingMapillaryViewer===viewer)destroyWaterloggingMapillaryViewer();
+            return false;
+          }
+          if(empty)empty.hidden=true;
+          const distance=Number.isFinite(candidate.distance)?Math.round(candidate.distance):null;
+          if(label)label.textContent='MAPILLARY VERIFIED 360°'+(distance!==null?' · '+distance+' M AWAY':'');
+          if(sourceNode){
+            const url='https://www.mapillary.com/app/?pKey='+encodeURIComponent(candidate.id);
+            sourceNode.innerHTML='Source: <a href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">Mapillary street imagery</a> · verified panoramic capture'+(distance!==null?' · '+distance+' m from selected point':'')+'.';
+            sourceNode.hidden=false;
+          }
+          native360SetStatus('Mapillary 360° panorama loaded. Drag to look around and use the viewer navigation to explore connected captures. Imagery availability depends on public contributor coverage.');
+          return true;
+        }catch(error){
+          if(viewer){try{viewer.remove();}catch{}}
+          if(state.waterloggingMapillaryViewer===viewer)state.waterloggingMapillaryViewer=null;
+          console.warn('Mapillary panorama candidate failed:',candidate.id,error);
+        }
+      }
+      if(container)container.hidden=true;
+      if(canvas)canvas.hidden=false;
+      if(empty)empty.hidden=false;
+      if(label)label.textContent='MAPILLARY PANORAMAS COULD NOT BE LOADED · CHECKING KARTAVIEW';
+      native360SetStatus('Mapillary returned 360° image records, but MapillaryJS could not load them. Checking KartaView next.');
+      return false;
+    }catch(error){
+      destroyWaterloggingMapillaryViewer();
+      if(label)label.textContent='MAPILLARY UNAVAILABLE · CHECKING KARTAVIEW';
+      native360SetStatus('Mapillary search could not complete: '+(error?.message||error)+'. Checking KartaView next.');
+      return false;
+    }
+  }
+  async function loadPublic360Panorama(expectedKey=native360LocationKey()){
+    const loaded=await loadMapillary360Panorama(expectedKey);
+    if(loaded)return true;
+    if(native360LocationKey()!==expectedKey)return false;
+    return loadKartaView360Panorama(expectedKey);
   }
   function kartaViewPhotoRows(payload){
     const candidates=[payload?.result?.data,payload?.result?.data?.photos,payload?.result?.photos,payload?.data,payload?.photos];
@@ -2985,6 +3129,7 @@ ${weatherInsightsMarkup('overview')}
     return {photos:Array.from(unique.values()).sort((a,b)=>a.distance-b.distance),failures,cancelled:false};
   }
   async function loadKartaView360Panorama(expectedKey=native360LocationKey()){
+    destroyWaterloggingMapillaryViewer();
     const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
     if(!expectedKey||!Number.isFinite(lat)||!Number.isFinite(lon))return false;
     const token=(state.waterloggingKarta360RequestToken||0)+1;
@@ -3060,7 +3205,7 @@ ${weatherInsightsMarkup('overview')}
       const saved=await native360GetPanorama(key);
       if(native360LocationKey()!==key)return false;
       if(!saved?.blob){
-        const onlineLoaded=await loadKartaView360Panorama(key);
+        const onlineLoaded=await loadPublic360Panorama(key);
         if(onlineLoaded)return true;
         if(native360LocationKey()!==key)return false;
         if(label&&label.textContent==='CHECKING LOCAL 360° PHOTOS…')label.textContent='NO VERIFIED 360° STREET VIEW';
@@ -3099,6 +3244,7 @@ ${weatherInsightsMarkup('overview')}
     if(sub)sub.textContent='Calculated water-equivalent depth · model estimate, not a street measurement';
   }
   async function buildWaterloggingNativeScene(force=false){
+    destroyWaterloggingMapillaryViewer();
     const canvas=$('waterloggingNative360Canvas');if(!canvas)return;
     const renderer=native360EnsureRenderer();if(!renderer)return;
     if(renderer.mode==='panorama'){
@@ -3147,6 +3293,7 @@ ${weatherInsightsMarkup('overview')}
     updateWaterloggingNative360Depth();
   }
   function destroyWaterloggingNative360(){
+    destroyWaterloggingMapillaryViewer();
     const renderer=state.waterloggingNative360;if(!renderer)return;
     if(renderer.frame)cancelAnimationFrame(renderer.frame);
     renderer.resizeObserver?.disconnect();
@@ -3260,8 +3407,8 @@ ${weatherInsightsMarkup('overview')}
     document.querySelectorAll('[data-waterlogging-region]').forEach(button=>button.addEventListener('click',()=>setWaterloggingMapRegion(button.dataset.waterloggingRegion)));
     $('refreshWaterloggingStreetMap')?.addEventListener('click',()=>loadWaterloggingStreetLens(true));
     const fileInput=$('waterloggingNative360File');
-    $('waterloggingNative360FindOnline')?.addEventListener('click',()=>loadKartaView360Panorama());
-    $('waterloggingNative360EmptyFind')?.addEventListener('click',()=>loadKartaView360Panorama());
+    $('waterloggingNative360FindOnline')?.addEventListener('click',()=>loadPublic360Panorama());
+    $('waterloggingNative360EmptyFind')?.addEventListener('click',()=>loadPublic360Panorama());
     $('waterloggingNative360GoogleMaps')?.addEventListener('click',openGoogleMaps360ForSelectedLocation);
     $('waterloggingNative360EmptyGoogle')?.addEventListener('click',openGoogleMaps360ForSelectedLocation);
     $('waterloggingNative360Upload')?.addEventListener('click',()=>fileInput?.click());
