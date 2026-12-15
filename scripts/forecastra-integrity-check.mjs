@@ -95,6 +95,10 @@ assert.match(app, /api\.kartaview\.org\/2\.0\/photo\//, 'the viewer must use the
 assert.match(app, /function openGoogleMaps360ForSelectedLocation\(/, 'the viewer must provide a no-key Google Maps Street View fallback');
 assert.match(app, /FORECASTRA_HOME_STREETVIEW_KEY = 'forecastra-home-streetview-v1'/, 'the home panorama must be stored in browser-local storage');
 assert.match(app, /function forecastraParseHomeStreetViewEmbed\(/, 'the app must validate and parse a supplied Google Maps 360° embed');
+assert.ok(app.includes(String.raw`pb.match(/!1d(-?\\d+(?:\\.\\d+)?)!2d(-?\\d+(?:\\.\\d+)?)/)`), 'the Home importer must correctly parse Google Maps panorama coordinates');
+assert.match(app, /id="waterloggingNative360Home"/, 'the area viewer must expose its saved Home Street View shortcut');
+assert.match(app, /function native360HideHomeStreetView\(/, 'changing map points must restore the native panorama view');
+
 assert.match(app, /query\.get\('setHome360'\)/, 'the app must support a private one-click Home activation link');
 assert.match(app, /window\.localStorage\.setItem\(FORECASTRA_HOME_STREETVIEW_KEY/, 'the imported Home Street View must persist in this browser');
 assert.match(app, /id="waterloggingNative360GoogleFrame"/, 'the native viewer must provide a Google Street View iframe surface');
