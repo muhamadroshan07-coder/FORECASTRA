@@ -176,7 +176,7 @@ assert.match(app, /service\.getPanorama\(request\)/, 'the selected location must
 assert.match(app, /function updateWaterloggingNative360Depth\(/, 'rainfall calculations must update the native scene depth badge');
 assert.match(app, /data-waterlogging-region="tn"/, 'area explorer must provide a Tamil Nadu map preset');
 assert.match(app, /data-waterlogging-region="india"/, 'area explorer must provide an India map preset');
-assert.match(app, /googleMaps\.importLibrary\('streetView'\)/, 'the app must load Google Street View through the Maps JavaScript API');
+assert.match(app, /maps\.importLibrary\('streetView'\)/, 'the app must load Google Street View through the Maps JavaScript API');
 assert.match(css, /\.waterlogging-native360-stage/, 'the native 360 rendering surface must be styled');
 const studentToolsStart = app.indexOf('function studentPlanToolsMarkup()');
 const studentToolsEnd = app.indexOf('function researchProjectsPage()', studentToolsStart);
