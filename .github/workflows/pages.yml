@@ -31,7 +31,7 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
-          grep -q "20261215-rainfall-water-balance-streetview-v3" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261215-rainfall-google-streetview-fallback-v4" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "googleMapsJavaScriptApiKey" FORECASTRA_GitHub_Pages_Ready/docs/config.js
           grep -q "function loadGoogleMapsJavaScriptAPI" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "new maps.StreetViewService" FORECASTRA_GitHub_Pages_Ready/docs/app.js
@@ -44,6 +44,9 @@ jobs:
           grep -q "LIMITED ACCESS" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "Student Plus · 5 advanced modules" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "function isKartaView360" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'waterloggingGoogleStreetSetup' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'map_action.*pano' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'await setWaterloggingStreetProvider('"'"'google'"'"')' FORECASTRA_GitHub_Pages_Ready/docs/app.js
 
 
   deploy:
