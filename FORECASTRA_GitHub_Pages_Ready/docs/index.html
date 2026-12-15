@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.147/Build/Cesium/Widgets/widgets.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-  <link rel="stylesheet" href="./styles.css?v=20261215-rainfall-google-streetview-fallback-v4">
+  <link rel="stylesheet" href="./styles.css?v=20261215-student-plus-notifications-v2">
   <style>
     .weather-insight-panel{margin:14px 0;padding:16px}
     .weather-insight-panel h2{font-size:1.05rem;margin:0 0 8px}
@@ -38,7 +38,7 @@
   <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js" defer></script>
   <script src="./config.js?v=20261214-globe-free-tools-inapp-streetview-v2"></script>
   <script src="./waterlogging-model.js?v=20261215-water-balance-v1" defer></script>
-  <script src="./app.js?v=20261215-rainfall-google-streetview-fallback-v4" defer></script>
+  <script src="./app.js?v=20261215-student-plus-notifications-v2" defer></script>
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -90,15 +90,15 @@
           <button class="nav-item" data-page="Weather Station Network"><span class="nav-symbol">⌖</span><span>Weather Stations</span></button>
           <button class="nav-item" data-page="Landslide Susceptibility Screening"><span class="nav-symbol">△</span><span>Landslide Screening</span></button>
           <button class="nav-item" data-page="Forecast Validation Centre"><span class="nav-symbol">✓</span><span>Forecast Validation</span></button>
-          <button class="nav-item" data-page="Infrastructure Intelligence"><span class="nav-symbol">⌖</span><span>Infrastructure Intelligence</span></button>
-          <button class="nav-item" data-page="What-If Scenario Lab"><span class="nav-symbol">⟁</span><span>What-If Scenarios</span></button>
-          <button class="nav-item" data-page="Interactive Timeline"><span class="nav-symbol">◷</span><span>Interactive Timeline</span></button>
-          <button class="nav-item" data-page="Scientific Reports"><span class="nav-symbol">▤</span><span>Scientific Reports</span></button>
-          <button class="nav-item" data-page="College Workspace"><span class="nav-symbol">▦</span><span>College Workspace</span></button>
         </div>
         <div class="nav-group advanced-nav-group">
           <div class="nav-heading">STUDENT PLUS · ADVANCED MONITORING</div>
           <button class="nav-item" data-page="Ensemble Forecasting"><span class="nav-symbol">⌁</span><span>Ensemble Forecasting</span></button>
+          <button class="nav-item" data-page="Infrastructure Intelligence" data-plan-tier="student-plus"><span class="nav-symbol">⌖</span><span>Infrastructure Intelligence</span></button>
+          <button class="nav-item" data-page="What-If Scenario Lab" data-plan-tier="student-plus"><span class="nav-symbol">⟁</span><span>What-If Scenarios</span></button>
+          <button class="nav-item" data-page="Interactive Timeline" data-plan-tier="student-plus"><span class="nav-symbol">◷</span><span>Interactive Timeline</span></button>
+          <button class="nav-item" data-page="Scientific Reports" data-plan-tier="student-plus"><span class="nav-symbol">▤</span><span>Scientific Reports</span></button>
+          <button class="nav-item" data-page="College Workspace" data-plan-tier="student-plus"><span class="nav-symbol">▦</span><span>College Workspace</span></button>
         </div>
         <div class="nav-group advanced-nav-group">
           <div class="nav-heading">STUDENT PLUS · HAZARD RESEARCH</div>
@@ -117,7 +117,6 @@
         </div>
       </nav>
       <div class="sidebar-footer">
-        <button class="collapse-btn simple-navigation-toggle" id="simpleNavigationToggle" type="button" aria-pressed="true"><span>◎</span><span>Show Student Plus</span></button>
         <button class="collapse-btn" id="collapseNav"><span>‹</span><span class="collapse-label">Collapse</span></button>
       </div>
     </aside>
@@ -141,7 +140,6 @@
     </header>
 
     <main class="main-content" id="mainContent">
-      <div class="access-banner" id="accessBanner" role="status"><span class="access-banner-badge" id="accessBannerBadge">LIMITED ACCESS</span><span class="access-banner-message" id="accessBannerMessage">Limited access · 10 AI questions/day · 3 AI graphs/day · 15 location searches/day · 5 archive queries/day · 3 uploads/day · 3 report exports/day.</span><span class="access-banner-plus">Student Plus · 5 advanced modules</span><button type="button" class="access-banner-plans" data-go="Plans &amp; Access">Plans</button></div>
       <div id="pageView" aria-live="polite"></div>
       <footer class="main-footer"><span>FORECASTRA · ENVIRONMENTAL INTELLIGENCE</span></footer>
     </main>

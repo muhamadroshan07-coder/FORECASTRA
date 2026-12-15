@@ -344,6 +344,37 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action || "status");
+    const feature = String(body?.feature || "");
+    const requiresStudentPlus =
+      action === "infrastructure" ||
+      action === "feature_access" ||
+      (action === "status" && feature === "scientific_reports");
+    if (requiresStudentPlus) {
+      const authorization = req.headers.get("Authorization") || "";
+      const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
+      const url = Deno.env.get("SUPABASE_URL");
+      const publishableKey = publishableKeys[0];
+      if (!bearer || !url || !publishableKey) {
+        return json({ error: "Student Plus access requires a verified signed-in account.", code: "STUDENT_PLUS_REQUIRED" }, 403);
+      }
+      const userClient = createClient(url, publishableKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: { headers: { Authorization: "Bearer " + bearer } },
+      });
+      const { data: userData, error: userError } = await userClient.auth.getUser(bearer);
+      if (userError || !userData?.user) {
+        return json({ error: "The signed-in account could not be verified.", code: "STUDENT_PLUS_REQUIRED" }, 403);
+      }
+      const { data: plusAccess, error: plusError } = await userClient.rpc("has_forecastra_student_plus_access");
+      if (plusError) {
+        console.error("Student Plus entitlement check failed:", plusError.message);
+        return json({ error: "Student Plus access could not be verified. Please retry later.", code: "ENTITLEMENT_CHECK_FAILED" }, 503);
+      }
+      if (plusAccess !== true) {
+        return json({ error: "This module is included in Student Plus. Check Plans & Access for details.", code: "STUDENT_PLUS_REQUIRED" }, 403);
+      }
+      if (action === "feature_access") return json({ allowed: true, tier: "student_plus" });
+    }
     const db = await getDb();
     const clientIp = req.headers.get("cf-connecting-ip") ||
       req.headers.get("x-real-ip") ||
