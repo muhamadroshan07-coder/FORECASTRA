@@ -2490,7 +2490,7 @@ ${weatherInsightsMarkup('overview')}
       waterloggingRainfallModelMarkup()+
       '<section id="waterloggingNative360Panel" class="waterlogging-native360-panel">'+
       '<div class="waterlogging-native360-toolbar"><div><span class="api-overline">FORECASTRA · REAL STREET 360°</span><strong id="waterloggingNative360ModeLabel">SEARCHING FOR PUBLIC 360° CAPTURES</strong></div>'+
-      '<div class="waterlogging-native360-actions"><button type="button" class="small-btn" id="waterloggingNative360FindOnline">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360GoogleMaps">Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360Porur">Porur 360° capture</button><button type="button" class="small-btn" id="waterloggingNative360Home">Home 360°</button><button type="button" class="small-btn" id="waterloggingNative360Upload">Add 360° photo</button><button type="button" class="small-btn" id="waterloggingNative360Reset">Reset view</button><button type="button" class="small-btn" id="waterloggingNative360Auto">Auto rotate</button><button type="button" class="small-btn" id="waterloggingNative360Fullscreen">Fullscreen</button><button type="button" class="small-btn" id="waterloggingNative360Remove">Remove photo</button></div></div>'+
+      '<div class="waterlogging-native360-actions"><button type="button" class="small-btn" id="waterloggingNative360FindOnline">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360GoogleMaps">Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360Home">Home 360°</button><button type="button" class="small-btn" id="waterloggingNative360Upload">Add 360° photo</button><button type="button" class="small-btn" id="waterloggingNative360Reset">Reset view</button><button type="button" class="small-btn" id="waterloggingNative360Auto">Auto rotate</button><button type="button" class="small-btn" id="waterloggingNative360Fullscreen">Fullscreen</button><button type="button" class="small-btn" id="waterloggingNative360Remove">Remove photo</button></div></div>'+
       '<input id="waterloggingNative360File" type="file" accept="image/jpeg,image/png,image/webp" hidden>'+
       '<div id="waterloggingNative360Stage" class="waterlogging-native360-stage"><canvas id="waterloggingNative360Canvas" aria-label="Native interactive 360-degree street panorama" tabindex="0"></canvas><iframe id="waterloggingNative360GoogleFrame" title="Saved Home Google Maps 360° Street View" allowfullscreen="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" hidden></iframe><div id="waterloggingNative360Empty" class="waterlogging-native360-empty"><strong>No verified 360° street panorama loaded</strong><span>FORECASTRA searches public KartaView captures and accepts only genuine 360° spherical imagery. Ordinary photos and synthetic 3D reconstructions are never substituted. Open Google Maps 360° to check its street-view coverage, or add a real 2:1 equirectangular capture.</span><div class="waterlogging-native360-empty-actions"><button type="button" class="primary-btn" id="waterloggingNative360EmptyFind">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyGoogle">Open Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyUpload">Choose panorama</button></div></div><div class="waterlogging-native360-water-badge" id="waterloggingNative360WaterBadge"><strong>ESTIMATED SURFACE WATER</strong><span data-native-water-depth>—</span><small data-native-water-label>Calculated water-equivalent depth · model estimate, not a street measurement</small></div><div class="waterlogging-native360-hint">DRAG TO LOOK AROUND · SCROLL TO ZOOM</div></div>'+
       '<div id="waterloggingNative360Source" class="waterlogging-native360-source" hidden></div>'+
@@ -3000,26 +3000,6 @@ ${weatherInsightsMarkup('overview')}
     if(hint)hint.hidden=false;
     if(empty)empty.hidden=false;
   }
-  const FORECASTRA_PORUR_360_EMBED='https://www.google.com/maps/embed?pb=!4v1797352474486!6m8!1m7!1s9w_ALFNZdJH7Wl9tjwXoRQ!2m2!1d13.03852276631962!2d80.15020902198489!3f103.53639828575766!4f-18.99380997799014!5f0.7820865974627469';
-  const FORECASTRA_PORUR_360_POINT={lat:13.03852276631962,lon:80.15020902198489};
-  function openPorur360Panorama(){
-    const frame=$('waterloggingNative360GoogleFrame');
-    if(!frame){native360SetStatus('The Street View frame is not available.',true);return false;}
-    if(frame.dataset.porurSrc!==FORECASTRA_PORUR_360_EMBED){
-      frame.src=FORECASTRA_PORUR_360_EMBED;
-      frame.dataset.porurSrc=FORECASTRA_PORUR_360_EMBED;
-    }
-    frame.hidden=false;
-    const canvas=$('waterloggingNative360Canvas');if(canvas)canvas.hidden=true;
-    const empty=$('waterloggingNative360Empty');if(empty)empty.hidden=true;
-    const badge=$('waterloggingNative360WaterBadge');if(badge)badge.hidden=true;
-    const hint=document.querySelector('.waterlogging-native360-hint');if(hint)hint.hidden=true;
-    const label=$('waterloggingNative360ModeLabel');if(label)label.textContent='PORUR · REAL GOOGLE STREET VIEW 360°';
-    const source=$('waterloggingNative360Source');
-    if(source){source.textContent='Google Maps Street View · contributor panorama at 13.038523, 80.150209 · approximately 20 m from the supplied reference coordinate.';source.hidden=false;}
-    native360SetStatus('Opening the supplied real Google Street View panorama near Porur / Valasaravakkam. Use the embedded controls to look around and move along the road.');
-    return true;
-  }
   function native360ShowHomeStreetView(){
     const home=state.homeStreetView,frame=$('waterloggingNative360GoogleFrame');
     if(!home||!frame)return false;
@@ -3058,10 +3038,6 @@ ${weatherInsightsMarkup('overview')}
       {lat:Number(state.location.lat),lon:Number(state.location.lon)},
       {lat:state.homeStreetView.lat,lon:state.homeStreetView.lon}
     )<=35)return native360ShowHomeStreetView();
-    if(waterloggingDistanceMeters(
-      {lat:Number(state.location.lat),lon:Number(state.location.lon)},
-      FORECASTRA_PORUR_360_POINT
-    )<=100)return openPorur360Panorama();
     native360HideHomeStreetView();
     const renderer=native360EnsureRenderer();if(!renderer)return false;
     if(renderer.mode==='panorama'&&renderer.panoramaLocationKey===key&&renderer.texture){if(empty)empty.hidden=true;return true;}
@@ -3276,7 +3252,6 @@ ${weatherInsightsMarkup('overview')}
     $('waterloggingNative360EmptyFind')?.addEventListener('click',()=>loadKartaView360Panorama());
     $('waterloggingNative360GoogleMaps')?.addEventListener('click',openGoogleMaps360ForSelectedLocation);
     $('waterloggingNative360EmptyGoogle')?.addEventListener('click',openGoogleMaps360ForSelectedLocation);
-    $('waterloggingNative360Porur')?.addEventListener('click',openPorur360Panorama);
     $('waterloggingNative360Home')?.addEventListener('click',openSavedHomeStreetView);
     $('waterloggingNative360Upload')?.addEventListener('click',()=>fileInput?.click());
     $('waterloggingNative360EmptyUpload')?.addEventListener('click',()=>fileInput?.click());
