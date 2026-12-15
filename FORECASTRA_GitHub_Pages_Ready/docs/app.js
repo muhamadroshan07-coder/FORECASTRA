@@ -3471,11 +3471,11 @@ ${weatherInsightsMarkup('overview')}
     const todayIndex = currentDailyIndex(daily);
     const todayTotal = todayIndex >= 0 ? (daily?.rain_sum?.[todayIndex] ?? daily?.precipitation_sum?.[todayIndex] ?? null) : null;
     const todayChance = todayIndex >= 0 ? daily?.precipitation_probability_max?.[todayIndex] : null;
-    return pageHeading('Rainfall','Hourly precipitation and daily forecast totals for the selected location')
+    return pageHeading('Rainfall','Rain-only hourly accumulations and daily totals for the selected location')
       + weatherInsightsMarkup('rainfall')
       + '<div class="metric-grid">' + metric('CURRENT-HOUR RAIN',num(currentOrDash('rain')),'mm','Model estimate · current interval, not a gauge reading') + metric('TODAY RAIN TOTAL',num(todayTotal),'mm','Daily rain-only forecast for local today') + metric('NEXT 72 HOURS',num(state.alertMetrics.nextRain),'mm','Forecast accumulation from now') + metric('RAIN CHANCE',num(todayChance,0),'%','Maximum daily forecast probability') + '</div>'
       + '<div class="two-col">' + panel('HOURLY RAINFALL','preceding-hour total · mm · recent 12 hours and next 48 hours','<div class="chart-box"><canvas id="rainHourChart"></canvas></div>') + panel('DAILY RAINFALL','rain-only total · mm/day · today and next six days','<div class="chart-box"><canvas id="rainDayChart"></canvas></div>') + '</div>'
-      + '<div class="info-strip" style="margin-top:13px">Precipitation estimates are forecast-grid values, not a local rain-gauge reading. Rainfall can vary substantially over short distances.</div>';
+      + '<div class="info-strip" style="margin-top:13px">Rainfall values are forecast-grid estimates, not local rain-gauge readings. Hourly bars show the preceding-hour total; daily bars show the full local-day total. Rainfall can vary substantially over short distances.</div>';
   }
   function floodPage() {
     const a=state.alertMetrics;
@@ -7984,7 +7984,7 @@ ${weatherInsightsMarkup('overview')}
       });
       chart('overviewRain7Chart','bar',futureLabels,[{
         label:tr('Daily rainfall (mm)'),
-        data:futureIndices.map(i=>valueAt('precipitation_sum',i)),
+        data:futureIndices.map(i=>valueAt('rain_sum',i) ?? valueAt('precipitation_sum',i)),
         backgroundColor:'rgba(53,169,213,.62)',borderColor:'#35a9d5',borderWidth:1,borderRadius:5
       }],{scales:{y:{beginAtZero:true,title:{display:true,text:tr('Daily rainfall (mm)')}}}});
     }
@@ -8040,7 +8040,7 @@ ${weatherInsightsMarkup('overview')}
         backgroundColor:'rgba(40,189,224,.62)',
         borderColor:'#28bde0',
         borderWidth:1
-      }],{scales:{y:{beginAtZero:true,title:{display:true,text:'Precipitation (mm)'}}}});
+      }],{scales:{y:{beginAtZero:true,title:{display:true,text:'Rainfall (mm)'}}}});
       chart('rainDayChart','bar',futureLabels,[{
         label:'Daily rain-only total (mm)',
         data:futureIndices.map(i=>valueAt('rain_sum',i) ?? valueAt('precipitation_sum',i)), 
@@ -9473,7 +9473,8 @@ ${weatherReportHtml(d)}
     const sourceForecast='Open-Meteo forecast grid · '+selectedLocation+' · retrieved '+retrievedAt+' · modelled forecast values, not ground-station measurements';
     const variableRules=[
       {id:'probability',pattern:/\b(rain chance|chance of rain|rain probability|precipitation probability|probability)\b/,daily:'precipitation_probability_max',hourly:'precipitation_probability',label:'Precipitation probability',unit:'%',kind:'line',color:'#70d6b1'},
-      {id:'rain',pattern:/\b(rain|rainfall|precipitation|precip)\b/,daily:'rain_sum',hourly:'rain',label:'Rainfall',unit:'mm',kind:'bar',color:'#35a9d5'},
+      {id:'rain',pattern:/\b(rain|rainfall)\b/,daily:'rain_sum',hourly:'rain',label:'Rainfall',unit:'mm',kind:'bar',color:'#35a9d5'},
+      {id:'precipitation',pattern:/\b(precipitation|precip)\b/,daily:'precipitation_sum',hourly:'precipitation',label:'Total precipitation',unit:'mm',kind:'bar',color:'#35a9d5'},
       {id:'temperature',pattern:/\b(temperature|temp|hot|cold)\b/,daily:'temperature_2m_max',hourly:'temperature_2m',label:'Temperature',unit:'°C',kind:'line',color:'#35c8e5'},
       {id:'wind',pattern:/\b(wind|gust)\b/,daily:'wind_speed_10m_max',hourly:'wind_speed_10m',label:'Wind speed',unit:'km/h',kind:'line',color:'#e5a13b'},
       {id:'humidity',pattern:/\b(humidity|moisture in air)\b/,daily:'relative_humidity_2m_mean',hourly:'relative_humidity_2m',label:'Relative humidity',unit:'%',kind:'line',color:'#70d6b1'},
