@@ -68,7 +68,7 @@ jobs:
           grep -q 'data-waterlogging-region="tn"' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'data-waterlogging-region="india"' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "toggleKartaViewCoverage" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "20261214-globe-free-tools-inapp-streetview-v2" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "20261215-independent-360-depth-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "function updateWaterloggingStreetView" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "async function loadKartaViewPhotos" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           ! grep -q "googleMapsEmbedApiKey" FORECASTRA_GitHub_Pages_Ready/docs/app.js
