@@ -31,15 +31,14 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/config.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
-          grep -q "20261215-native-360-v2" FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q "function native360MakeProgram" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "function native360BuildSphere" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "async function buildWaterloggingNativeScene" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "function native360SceneMesh" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "function loadNative360Panorama" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q 'id="waterloggingNative360Canvas"' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "20261215-google-streetview-v1" FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "async function loadGoogleStreetView" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "new StreetViewPanorama(host,panoramaOptions)" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "service.getPanorama(request)" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "googleMapsJavaScriptApiKey" FORECASTRA_GitHub_Pages_Ready/docs/config.js
+          grep -q "No Google Street View photo was found within 100 metres." FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          ! grep -q 'id="waterloggingNative360Canvas"' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           ! grep -q "api.kartaview.org" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          ! grep -q "maps.StreetViewService" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "FREE_DAILY_LIMITS" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "locationSearches:15" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           ! grep -q 'id="accessBanner"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
