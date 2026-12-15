@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const STUDENT_PLAN_FEATURE_PAGES = new Set(['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Research Projects']);
+  const STUDENT_PLAN_FEATURE_PAGES = new Set(['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Research Projects','Infrastructure Intelligence','What-If Scenario Lab','Interactive Timeline','Scientific Reports','College Workspace']);
   const FREE_DAILY_LIMITS = Object.freeze({locationSearches:15,historicalQueries:5,datasetUploads:3,reportExports:3});
   const state = {
     page: 'Overview',
@@ -15,7 +15,7 @@
     notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingStreetProvider:'google', waterloggingCycloneEvent:'latest', waterloggingRainMode:'forecast', waterloggingRainDurationHours:4, waterloggingRainIntensityMmHr:0.7, waterloggingRunoffCoefficient:0.65, waterloggingDrainageCapacityMmPerHour:5, waterloggingPondedDepthMm:0, waterloggingWaterModelResult:null, waterloggingActiveFloodOverlay:'', waterloggingFloodSimulationEnabled:true, waterloggingFloodAnimationFrame:null, waterloggingKartaViewUsingFallback:false, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
-    listening: false, talkMode: false, aiBusy: false, dailyUsage: null, responseDepth: 'standard', dailyUsageRequestId: 0,
+    listening: false, talkMode: false, aiBusy: false, dailyUsage: null, responseDepth: 'standard', dailyUsageRequestId: 0, studentPlusAccess:false,
     freeUsageDay:null, freeUsageCounts:{},
     supabase: null, authSession: null, authSubscription: null, ownerPreviewAccess:false, ownerPreviewAuthLoading:true, ownerPreviewAuthEmail:null, ownerPreviewAuthStatus:'checking', ownerPreviewAuthError:null, appStarted: false, globalFeedsLoading: false, globalFeedsFetchedAt: null, airQuality: null, airQualityFetchedAt: null, airQualityError: null, airQualityLocationKey: null, airQualityLoading: false, supabaseConversationId: null, researchOwnerToken: null, researchHistoryLoading: false, scienceReadiness: null, scienceReadinessLoading: false, scienceReadinessError: null, alertMetrics: { available:false, complete:false, red:0, orange:0, total:0, pastRain:null, nextRain:null, maxWind:null, antecedent72Rain:null, forecast24MaxRain:null, peakForecastHourly:null, soilMoistureTop:null, soilMoistureSub:null, floodScreeningScore:null, floodScreeningClass:'UNAVAILABLE', rainfall24Score:null, hourlyBurstScore:null },
     settings: { units: 'metric', voice: true, autoSpeak: true, speechVoice: 'auto-female-en-IN', forecastDays: 7, language: 'en' }
@@ -963,7 +963,7 @@
   }
   async function refreshWorkspacePreviewEntitlement() {
     if(!state.supabase){
-      state.ownerPreviewAccess=false;state.ownerPreviewAuthLoading=false;
+      state.ownerPreviewAccess=false;state.studentPlusAccess=false;state.ownerPreviewAuthLoading=false;
       state.ownerPreviewAuthStatus='unavailable';state.ownerPreviewAuthEmail=null;
       state.ownerPreviewAuthError='The sign-in service is not configured.';
       return false;
@@ -975,7 +975,7 @@
       const session=sessionData?.session||null;
       state.authSession=session;
       if(!session?.access_token){
-        state.ownerPreviewAccess=false;state.ownerPreviewAuthEmail=null;state.ownerPreviewAuthStatus='signed_out';
+        state.ownerPreviewAccess=false;state.studentPlusAccess=false;state.ownerPreviewAuthEmail=null;state.ownerPreviewAuthStatus='signed_out';
         return false;
       }
       const {data:userData,error:userError}=await state.supabase.auth.getUser();
@@ -989,8 +989,11 @@
       const {data:allowed,error:entitlementError}=await state.supabase.rpc('has_forecastra_owner_preview');
       if(entitlementError)throw entitlementError;
       state.ownerPreviewAccess=allowed===true;
-      state.ownerPreviewAuthStatus=state.ownerPreviewAccess?'owner':'paid_required';
-      return state.ownerPreviewAccess;
+      const {data:plusAllowed,error:plusError}=await state.supabase.rpc('has_forecastra_student_plus_access');
+      if(plusError)throw plusError;
+      state.studentPlusAccess=plusAllowed===true;
+      state.ownerPreviewAuthStatus=state.ownerPreviewAccess?'owner':state.studentPlusAccess?'student_plus':'paid_required';
+      return state.studentPlusAccess;
     } catch(error) {
       state.ownerPreviewAccess=false;
       state.ownerPreviewAuthStatus='error';
@@ -1060,7 +1063,7 @@
     try {
       const {error}=await state.supabase.auth.signOut();
       if(error)throw error;
-      state.ownerPreviewAccess=false;state.ownerPreviewAuthEmail=null;state.ownerPreviewAuthStatus='signed_out';
+      state.ownerPreviewAccess=false;state.studentPlusAccess=false;state.ownerPreviewAuthEmail=null;state.ownerPreviewAuthStatus='signed_out';
       await refreshDailyUsage();updateAccountAccessButton();updateAccessBanner();
       statusToast('Signed out. Daily free limits now apply to this browser session.');
       renderPage();
@@ -1074,8 +1077,8 @@
   }
   function ownerPreviewStatusPanel() {
     let detail='',action='';
-    if(state.ownerPreviewAccess){
-      detail='<strong>Owner preview is active.</strong><p>Both Student Plus and College Workspace are free for this verified Google account.</p>';
+    if(state.studentPlusAccess){
+      detail=state.ownerPreviewAccess?'<strong>Owner preview is active.</strong><p>Student Plus and College Workspace are enabled for this verified Google account.</p>':'<strong>Student Plus access is active.</strong><p>Your verified account has access to the advanced Student Plus modules.</p>';
       action='<span class="owner-preview-approved">OWNER PREVIEW ACTIVE</span><button class="secondary-btn" type="button" id="ownerPreviewGoogleSignOut">Sign out</button>';
     } else if(state.ownerPreviewAuthLoading){
       detail='<strong>Checking account access…</strong><p>The workspace opens only after Supabase verifies the Google account.</p>';
@@ -5404,9 +5407,9 @@ ${weatherInsightsMarkup('overview')}
         title:'Plans & Access', subtitle:'Keep essential public weather and safety information open. Add deeper research capability for students and institutions.',
         preview:'PREVIEW ONLY', previewText:'Core public monitoring stays free with fair-use limits. Exactly five advanced modules are reserved for Student Plus; all other monitoring and research pages remain available in Free. Owner-preview access is limited to one approved Google account. Paid checkout is not enabled.',
         current:'CURRENTLY ACTIVE', freeTitle:'Free Public Access', freePrice:'₹0 · always free', freeDesc:'The public FORECASTRA workspace remains open without login or signup.',
-        freeFeatures:['Weather forecasts, rainfall and location-based weather insights','Global Intelligence and the interactive 3D Earth globe','Climate Analytics, Historical Explorer and Event Intelligence','Weather Radar, Weather Station Network, Thermal Satellite and River Intelligence','Flood Intelligence, Landslide Screening, Infrastructure Intelligence, Traffic Impact and waterlogging guidance','Ocean & Tsunami, Disaster Monitoring, official warning links and phone notifications','Forecast Validation, What-If Scenario Lab, Interactive Timeline and Scientific Reports remain available in Free','Research AI: 10 questions/day and 3 AI-generated advanced graphs/day; resets at midnight IST','Free daily limits: 15 location searches, 5 historical archive queries, 3 dataset/report uploads and 3 report exports','Basic Data Laboratory: simple charts; standard reports are limited to 3 exports/day'],
-        studentTag:'INDIVIDUAL STUDENTS', studentTitle:'Student Plus', studentPrice:'₹499 / year · proposed', studentDesc:'Five advanced modules for model comparison, flood mapping, multi-hazard research, digital-twin analysis and a dedicated student workspace.',
-        studentFeatures:['Ensemble Forecasting · advanced multi-model comparison','Flood Inundation Mapping · specialist flood-spread analysis','Multi-Hazard Interaction · combined hazard research','Environmental Digital Twin · advanced spatial context workspace','Student Research Workspace · save projects, methods, evidence and findings'],
+        freeFeatures:['Weather forecasts, rainfall and location-based weather insights','Global Intelligence and the interactive 3D Earth globe','Climate Analytics, Historical Explorer and Event Intelligence','Weather Radar, Weather Station Network, Thermal Satellite and River Intelligence','Flood Intelligence, Landslide Screening, Traffic Impact and waterlogging guidance','Ocean & Tsunami, Disaster Monitoring, official warning links and phone notifications','Forecast Validation Centre and standard reports','Research AI: 10 questions/day and 3 AI-generated advanced graphs/day; resets at midnight IST','Free daily limits: 15 location searches, 5 historical archive queries, 3 dataset/report uploads and 3 report exports','Basic Data Laboratory: simple charts; standard reports are limited to 3 exports/day'],
+        studentTag:'INDIVIDUAL STUDENTS', studentTitle:'Student Plus', studentPrice:'₹499 / year · proposed', studentDesc:'Ten specialist modules for infrastructure intelligence, scenario modelling, interactive evidence timelines, scientific reporting, flood mapping and advanced environmental research.',
+        studentFeatures:['Infrastructure Intelligence · mapped roads, bridges, waterways and drainage context','What-If Scenarios · adjustable rainfall and catchment scenario modelling','Interactive Timeline · explore stored environmental evidence through time','Scientific Reports · source-aware research reports with data-quality notes','College Workspace · organise academic projects and submissions','Ensemble Forecasting · advanced multi-model comparison','Flood Inundation Mapping · specialist flood-spread analysis','Multi-Hazard Interaction · combined hazard research','Environmental Digital Twin · advanced spatial context workspace','Student Research Workspace · save projects, methods, evidence and findings'],
         studentAction:'Copy Student Plus enquiry', studentOpen:'Open Student Research Workspace',
         collegeTag:'SCHOOLS & COLLEGES', collegeTitle:'College / Department', collegePrice:'₹15,000–₹25,000 / year · proposed', collegeDesc:'A working department prototype to organise projects and review imported student submissions.',
         collegeFeatures:['Includes all Student Plus specialist monitoring and research modules','Set an institution, department and academic term profile on this device','Create department research projects with teams, target dates and research questions','Import student project JSON exports as submissions for teacher review','Track project status from Submitted and Reviewing to Approved or Revision requested','Record teacher feedback and export individual project files','Export a department workspace backup for manual transfer between devices'],
@@ -5422,8 +5425,8 @@ ${weatherInsightsMarkup('overview')}
         preview:'முன்னோட்டம் மட்டும்', previewText:'அத்தியாவசிய பொது கண்காணிப்பு இலவசமாக கிடைக்கும்; நியாயமான தினசரி வரம்புகள் பொருந்தும். ஐந்து மிக மேம்பட்ட தொகுதிகள் மட்டுமே Student Plus-க்கு ஒதுக்கப்பட்டுள்ளன. மற்ற கண்காணிப்பு மற்றும் ஆய்வுப் பக்கங்கள் Free-இல் கிடைக்கும். கட்டண வசதி இன்னும் தொடங்கப்படவில்லை.',
         current:'தற்போது கிடைக்கிறது', freeTitle:'பொது இலவச அணுகல்', freePrice:'₹0 · எப்போதும் இலவசம்', freeDesc:'FORECASTRA பொதுத் தளத்தை உள்நுழைவு அல்லது பதிவு இல்லாமல் பயன்படுத்தலாம்.',
         freeFeatures:['வானிலை முன்னறிவிப்பு, மழைப்பொழிவு மற்றும் இட அடிப்படையிலான வானிலை நுண்ணறிவு','உலகளாவிய நுண்ணறிவு மற்றும் ஊடாடும் 3D பூமி உருண்டை','காலநிலை பகுப்பாய்வு, வரலாற்று ஆய்வு மற்றும் நிகழ்வு நுண்ணறிவு','வானிலை ரேடார், வானிலை நிலைய வலைப்பின்னல், வெப்ப செயற்கைக்கோள் மற்றும் நதி நுண்ணறிவு','வெள்ள நுண்ணறிவு, நிலச்சரிவு ஆய்வு, உள்கட்டமைப்பு நுண்ணறிவு, போக்குவரத்து மற்றும் நீர்த்தேக்க வழிகாட்டுதல்','கடல் மற்றும் சுனாமி, பேரிடர் கண்காணிப்பு, அதிகாரப்பூர்வ எச்சரிக்கைகள் மற்றும் தொலைபேசி அறிவிப்புகள்','Forecast Validation, What-If ஆய்வகம், ஊடாடும் காலவரிசை மற்றும் Scientific Reports ஆகியவை Free-இல் கிடைக்கும்','Research AI: நாளுக்கு 10 கேள்விகள் மற்றும் 3 AI மேம்பட்ட வரைபடங்கள்; நள்ளிரவு IST-இல் மீட்டமைக்கப்படும்','Free தினசரி வரம்புகள்: 15 இடத் தேடல்கள், 5 வரலாற்றுத் தரவுத் தேடல்கள், 3 தரவு/அறிக்கை பதிவேற்றங்கள், 3 அறிக்கை ஏற்றுமதிகள்','Data Laboratory-யில் எளிய வரைபடங்கள்; அறிக்கை ஏற்றுமதி நாளுக்கு 3 முறை மட்டுமே'],
-        studentTag:'தனிப்பட்ட மாணவர்கள்', studentTitle:'Student Plus', studentPrice:'₹499 / ஆண்டு · முன்மொழிவு', studentDesc:'முன்னறிவிப்பு ஒப்பீடு, வெள்ள வரைபடம், பல பேரிடர் ஆய்வு, டிஜிட்டல் இரட்டை மற்றும் மாணவர் ஆய்வுப் பணியிடத்திற்கான ஐந்து மேம்பட்ட தொகுதிகள்.',
-        studentFeatures:['Ensemble Forecasting · பல மாதிரி முன்னறிவிப்பு ஒப்பீடு','Flood Inundation Mapping · மேம்பட்ட வெள்ளப் பரவல் பகுப்பாய்வு','Multi-Hazard Interaction · பல பேரிடர் தொடர்பு ஆய்வு','Environmental Digital Twin · மேம்பட்ட இடவியல் பணியிடம்','Student Research Workspace · திட்டங்கள், முறைகள், ஆதாரங்கள் மற்றும் முடிவுகளைச் சேமித்தல்'],
+        studentTag:'தனிப்பட்ட மாணவர்கள்', studentTitle:'Student Plus', studentPrice:'₹499 / ஆண்டு · முன்மொழிவு', studentDesc:'உள்கட்டமைப்பு நுண்ணறிவு, மழைச் சூழல் கணிப்புகள், காலவரிசை, அறிவியல் அறிக்கைகள் மற்றும் மேம்பட்ட சுற்றுச்சூழல் ஆய்வுக்கான பத்து சிறப்பு தொகுதிகள்.',
+        studentFeatures:['Infrastructure Intelligence · சாலைகள், பாலங்கள், நீர்வழிகள் மற்றும் வடிகால் சூழல்','What-If Scenarios · மழை மற்றும் நீர்ப்பிடிப்பு சூழல் மாதிரிகள்','Interactive Timeline · காலப்போக்கில் சுற்றுச்சூழல் ஆதாரங்களை ஆராய்தல்','Scientific Reports · தரவு தரக் குறிப்புகளுடன் அறிவியல் அறிக்கைகள்','College Workspace · கல்வித் திட்டங்கள் மற்றும் சமர்ப்பிப்புகளை ஒழுங்குபடுத்துதல்','Ensemble Forecasting · பல மாதிரி முன்னறிவிப்பு ஒப்பீடு','Flood Inundation Mapping · மேம்பட்ட வெள்ளப் பரவல் பகுப்பாய்வு','Multi-Hazard Interaction · பல பேரிடர் தொடர்பு ஆய்வு','Environmental Digital Twin · மேம்பட்ட இடவியல் பணியிடம்','Student Research Workspace · திட்டங்கள், முறைகள், ஆதாரங்கள் மற்றும் முடிவுகளைச் சேமித்தல்'],
         studentAction:'Student Plus விசாரணை உரையை நகலெடு', studentOpen:'மாணவர் ஆய்வுப் பணியிடத்தைத் திற',
         collegeTag:'பள்ளிகள் மற்றும் கல்லூரிகள்', collegeTitle:'கல்லூரி / துறைத் திட்டம்', collegePrice:'₹15,000–₹25,000 / ஆண்டு · முன்மொழிவு', collegeDesc:'திட்டங்களை ஒழுங்குபடுத்தவும் மாணவர் சமர்ப்பிப்புகளை மதிப்பாய்வு செய்யவும் உதவும் துறைப் பணியிட முன்னோட்டம்.',
         collegeFeatures:['Student Plus-இன் அனைத்து சிறப்பு கண்காணிப்பு மற்றும் ஆய்வுக் கருவிகளும் அடங்கும்','இந்த சாதனத்தில் நிறுவனம், துறை மற்றும் கல்வியாண்டு விவரங்களை அமைத்தல்','குழு, இலக்கு தேதி மற்றும் ஆய்வுக் கேள்வியுடன் துறைத் திட்டங்களை உருவாக்குதல்','மாணவர் JSON திட்டங்களை சமர்ப்பிப்புகளாக இறக்குமதி செய்தல்','சமர்ப்பிக்கப்பட்டது, மதிப்பாய்வு மற்றும் ஒப்புதல் போன்ற நிலைகளை கண்காணித்தல்','ஆசிரியர் கருத்துகளைச் சேர்த்து தனிப்பட்ட திட்டக் கோப்புகளை ஏற்றுமதி செய்தல்','சாதனங்களுக்கு இடையில் கைமுறையாக மாற்ற துறை காப்புப்பிரதியை ஏற்றுமதி செய்தல்'],
@@ -5439,8 +5442,8 @@ ${weatherInsightsMarkup('overview')}
         preview:'केवल पूर्वावलोकन', previewText:'आवश्यक सार्वजनिक निगरानी मुफ़्त रहेगी और दैनिक उचित उपयोग सीमाएँ लागू होंगी। केवल पाँच सबसे उन्नत मॉड्यूल Student Plus में रखे गए हैं; अन्य निगरानी और शोध पृष्ठ Free में उपलब्ध रहेंगे। भुगतान सुविधा अभी शुरू नहीं हुई है।',
         current:'अभी उपलब्ध', freeTitle:'निःशुल्क सार्वजनिक पहुँच', freePrice:'₹0 · हमेशा निःशुल्क', freeDesc:'FORECASTRA का सार्वजनिक कार्यक्षेत्र बिना लॉगिन या साइनअप के खुला रहेगा।',
         freeFeatures:['मौसम पूर्वानुमान, वर्षा और स्थान-आधारित मौसम जानकारी','Global Intelligence और इंटरैक्टिव 3D Earth ग्लोब','Climate Analytics, Historical Explorer और Event Intelligence','Weather Radar, Weather Station Network, Thermal Satellite और River Intelligence','Flood Intelligence, Landslide Screening, Infrastructure Intelligence, Traffic Impact और जलभराव मार्गदर्शन','Ocean & Tsunami, Disaster Monitoring, आधिकारिक चेतावनी लिंक और फोन सूचनाएँ','Forecast Validation, What-If Scenario Lab, Interactive Timeline और Scientific Reports Free में उपलब्ध','Research AI: प्रतिदिन 10 प्रश्न और 3 AI-जनित उन्नत ग्राफ़; IST आधी रात को रीसेट','Free दैनिक सीमाएँ: 15 स्थान खोज, 5 ऐतिहासिक आर्काइव प्रश्न, 3 डेटा/रिपोर्ट अपलोड और 3 रिपोर्ट एक्सपोर्ट','Data Laboratory में सरल चार्ट; रिपोर्ट एक्सपोर्ट प्रतिदिन 3 तक सीमित'],
-        studentTag:'व्यक्तिगत विद्यार्थी', studentTitle:'Student Plus', studentPrice:'₹499 / वर्ष · प्रस्तावित', studentDesc:'मॉडल तुलना, बाढ़ मानचित्रण, बहु-आपदा शोध, डिजिटल-ट्विन विश्लेषण और विद्यार्थी वर्कस्पेस के लिए पाँच उन्नत मॉड्यूल।',
-        studentFeatures:['Ensemble Forecasting · उन्नत बहु-मॉडल तुलना','Flood Inundation Mapping · विशेषज्ञ बाढ़-फैलाव विश्लेषण','Multi-Hazard Interaction · संयुक्त आपदा अनुसंधान','Environmental Digital Twin · उन्नत स्थानिक कार्यक्षेत्र','Student Research Workspace · प्रोजेक्ट, विधियाँ, साक्ष्य और निष्कर्ष सहेजें'],
+        studentTag:'व्यक्तिगत विद्यार्थी', studentTitle:'Student Plus', studentPrice:'₹499 / वर्ष · प्रस्तावित', studentDesc:'इन्फ्रास्ट्रक्चर इंटेलिजेंस, वर्षा परिदृश्य, इंटरैक्टिव टाइमलाइन, वैज्ञानिक रिपोर्ट और उन्नत पर्यावरणीय शोध के लिए दस विशेषज्ञ मॉड्यूल।',
+        studentFeatures:['Infrastructure Intelligence · सड़क, पुल, जलमार्ग और ड्रेनेज संदर्भ','What-If Scenarios · वर्षा और जलग्रहण परिदृश्य मॉडलिंग','Interactive Timeline · समय के साथ पर्यावरणीय साक्ष्य देखें','Scientific Reports · डेटा गुणवत्ता नोट्स सहित स्रोत-आधारित रिपोर्ट','College Workspace · शैक्षणिक परियोजनाएँ और प्रस्तुतियाँ व्यवस्थित करें','Ensemble Forecasting · उन्नत बहु-मॉडल तुलना','Flood Inundation Mapping · विशेषज्ञ बाढ़-फैलाव विश्लेषण','Multi-Hazard Interaction · संयुक्त आपदा अनुसंधान','Environmental Digital Twin · उन्नत स्थानिक कार्यक्षेत्र','Student Research Workspace · प्रोजेक्ट, विधियाँ, साक्ष्य और निष्कर्ष सहेजें'],
         studentAction:'Student Plus पूछताछ संदेश कॉपी करें', studentOpen:'Student Research Workspace खोलें',
         collegeTag:'स्कूल और कॉलेज', collegeTitle:'कॉलेज / विभाग', collegePrice:'₹15,000–₹25,000 / वर्ष · प्रस्तावित', collegeDesc:'विभागीय प्रोजेक्ट व्यवस्थित करने और आयातित विद्यार्थी प्रोजेक्ट की समीक्षा करने का कार्यशील प्रोटोटाइप।',
         collegeFeatures:['Student Plus के सभी विशेषज्ञ निगरानी और शोध मॉड्यूल शामिल हैं','इस डिवाइस पर संस्थान, विभाग और शैक्षणिक अवधि की जानकारी सेट करें','टीम, लक्ष्य तिथि और शोध प्रश्न के साथ विभागीय प्रोजेक्ट बनाएँ','विद्यार्थियों के JSON प्रोजेक्ट आयात करके समीक्षा करें','जमा, समीक्षा, स्वीकृत और संशोधन आवश्यक जैसी स्थिति ट्रैक करें','शिक्षक प्रतिक्रिया जोड़ें और प्रोजेक्ट निर्यात करें','डिवाइसों के बीच मैन्युअल ट्रांसफर के लिए विभागीय बैकअप निर्यात करें'],
@@ -7275,7 +7278,7 @@ ${weatherInsightsMarkup('overview')}
     if(!status||!metrics)return;
     status.textContent='Reading current dataset and validation counts…';
     try{
-      const payload=await callIntelligenceHub('status');
+      const payload=await callIntelligenceHub('status',{feature:'scientific_reports'});
       const summary=payload.summary||{};
       state.intelHubData=payload;
       state.intelHubFetchedAt=payload.checkedAt;
@@ -7614,8 +7617,8 @@ ${weatherInsightsMarkup('overview')}
   }
 
   async function loadTimelineData(){
-    const status=$('intelTimelineStatus');if(!status)return;status.textContent='Loading stored NASA POWER daily rows…';
-    try{const rows=await loadMonthlyWeatherRows(),temp=monthlyAggregate(rows,'temperature_mean_c','mean'),rain=monthlyAggregate(rows,'precipitation_mm_day','sum');
+    const status=$('intelTimelineStatus');if(!status)return;status.textContent='Verifying Student Plus access…';
+    try{const {data:allowed,error:accessError}=await state.supabase.rpc('has_forecastra_student_plus_access');if(accessError||allowed!==true)throw new Error('Student Plus access is required for the Interactive Timeline.');status.textContent='Loading stored NASA POWER daily rows…';const rows=await loadMonthlyWeatherRows(),temp=monthlyAggregate(rows,'temperature_mean_c','mean'),rain=monthlyAggregate(rows,'precipitation_mm_day','sum');
       if(temp.labels.length)chart('timelineTempChart','line',temp.labels,[{label:'Monthly mean temperature (°C)',data:temp.values,borderWidth:2,pointRadius:0,tension:.15}],{scales:{y:{title:{display:true,text:'°C'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:8}}}});
       if(rain.labels.length)chart('timelineRainChart','bar',rain.labels,[{label:'Monthly precipitation total (mm)',data:rain.values,borderWidth:1}],{scales:{y:{beginAtZero:true,title:{display:true,text:'mm/month'},ticks:{color:'#90a4b8'}},x:{ticks:{color:'#90a4b8',maxTicksLimit:8}}}});
       status.textContent=rows.length+' stored daily records grouped into '+temp.labels.length+' monthly temperature means and '+rain.labels.length+' precipitation totals · '+(rows[0]?.observation_date||'')+' to '+(rows[rows.length-1]?.observation_date||'')+'.';
@@ -7697,7 +7700,7 @@ ${weatherInsightsMarkup('overview')}
     calculateRainScenario();
   }
   function renderPage() {
-    const restrictedStudentFeature=!state.ownerPreviewAccess&&STUDENT_PLAN_FEATURE_PAGES.has(state.page);
+    const restrictedStudentFeature=!state.studentPlusAccess&&STUDENT_PLAN_FEATURE_PAGES.has(state.page);
     if (state.thermalMap) { state.thermalMap.remove(); state.thermalMap = null; state.thermalOverlay = null; state.thermalBaseLayer = null; state.thermalStreetLayer = null; state.thermalLocationMarker = null; state.thermalLayerControl = null; state.thermalAuxiliaryLayers = {}; state.vegetationOverlay = null; state.thermalRequestToken = (state.thermalRequestToken || 0) + 1; }
     if(state.trafficIndiaMap){try{state.trafficIndiaMap.remove();}catch(_){}state.trafficIndiaMap=null;state.trafficIndiaLayers=null;}
     if(state.waterloggingKartaViewViewer){try{state.waterloggingKartaViewViewer.destroy();}catch{}state.waterloggingKartaViewViewer=null;}
@@ -8307,7 +8310,7 @@ ${weatherInsightsMarkup('overview')}
     return getComputedStyle(document.body).getPropertyValue('--line').trim() || '#20354b';
   }
   function bindPageEvents() {
-    if(!state.ownerPreviewAccess&&STUDENT_PLAN_FEATURE_PAGES.has(state.page)){
+    if(!state.studentPlusAccess&&STUDENT_PLAN_FEATURE_PAGES.has(state.page)){
       document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.go)));
       document.querySelectorAll('[data-plan-copy]').forEach(button=>button.addEventListener('click',()=>copyPlanRequest(button.dataset.planCopy)));
       $('ownerPreviewGoogleSignIn')?.addEventListener('click',startOwnerPreviewGoogleSignIn);
