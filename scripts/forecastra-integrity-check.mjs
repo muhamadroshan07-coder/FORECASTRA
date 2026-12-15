@@ -92,6 +92,8 @@ assert.match(app, /function fetchMapillary360Photos\(/, 'the viewer must query M
 assert.match(app, /image\.is_pano===true\|\|image\.is_pano==='true'/, 'Mapillary results must be filtered to panoramic captures only');
 assert.match(app, /function loadMapillary360Panorama\(/, 'the viewer must render Mapillary panoramas through MapillaryJS');
 assert.match(app, /new library\.Viewer\(\{accessToken:token,container,imageId:null,trackResize:true\}\)/, 'MapillaryJS must receive the client token and selected image ID navigation');
+assert.match(app, /bboxParams=new URLSearchParams\(/, 'Mapillary must retry using a bounded area query when its radius result has no panorama');
+assert.match(app, /is_pano:'true'/, 'the Mapillary area retry must filter for panorama captures at the API');
 assert.match(app, /async function loadPublic360Panorama\(/, 'public 360 search must try Mapillary and then fall back to KartaView');
 assert.match(app, /function fetchKartaView360Photos\(/, 'the viewer must search public street imagery for 360-degree captures');
 assert.match(app, /searchFieldOfView:'360'/, 'the public imagery request must ask for 360-degree captures');
@@ -99,12 +101,16 @@ assert.match(app, /function kartaViewIsFullSphere\(/, 'the viewer must verify sp
 assert.match(app, /\['SPHERE','SPHERICAL','EQUIRECTANGULAR'\]/, 'only spherical or equirectangular imagery may be opened');
 assert.match(app, /api\.kartaview\.org\/2\.0\/photo\//, 'the viewer must use the documented public KartaView imagery API');
 assert.match(app, /function openGoogleMaps360ForSelectedLocation\(/, 'the viewer must provide a no-key Google Maps Street View fallback');
-assert.doesNotMatch(app, /waterloggingNative360GoogleFrame|importPrivateStreetViewLink|forecastraParseHomeStreetViewEmbed|FORECASTRA_HOME_STREETVIEW_KEY/, 'the native panorama viewer must not embed or import Google Street View iframes');
-assert.doesNotMatch(app, /id="waterloggingNative360Home"|id="waterloggingNative360Import"/, 'the viewer must not advertise iframe-based Home Street View controls');
+assert.match(app, /forecastra-home-location-v1/, 'the Home location must be saved privately in browser storage');
+assert.match(app, /function initializePrivateHomeFromUrl\(/, 'a one-time activation link must initialize private Home data');
+assert.match(app, /function loadPrivateHomeStreetView\(/, 'a saved Home 360 panorama must be restored in the area viewer');
+assert.match(app, /waterloggingHomeStreetViewFrame/, 'the viewer must provide the private Home panorama frame');
 assert.match(app, /async function loadKartaView360Panorama\(/, 'public spherical captures must load into the native viewer');
 assert.match(app, /async function renderNative360PanoramaBlob\(/, 'the native viewer must texture actual panorama image files on its sphere');
 assert.doesNotMatch(app, /9w_ALFNZdJH7Wl9tjwXoRQ|13\.03852276631962|80\.15020902198489/, 'the private Home panorama ID and exact coordinates must not be committed to public source');
 assert.match(app, /location: \{name:'Chennai, Tamil Nadu, India',lat:13\.0827,lon:80\.2707\}/, 'the public default must remain city-level without a hardcoded Home panorama');
+assert.doesNotMatch(app, /9w_ALFNZdJH7Wl9tjwXoRQ|13\\.03852276631962|80\\.15020902198489/, 'private Home panorama IDs and exact coordinates must not be committed to app.js');
+assert.match(app, /state\.location=\{name:privateHome\.name,lat:privateHome\.lat,lon:privateHome\.lon\}/, 'the saved Home point must become the initial selected area when present');
 
 assert.match(app, /map_action/, 'the no-key fallback must open the Maps URLs panorama action');
 assert.match(app, /id="waterloggingNative360GoogleMaps"/, 'the area viewer must expose an external 360-degree street-view action');
