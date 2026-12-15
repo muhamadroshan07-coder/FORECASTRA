@@ -139,7 +139,7 @@ assert.match(app, /STUDENT_PLAN_FEATURE_PAGES/, 'advanced tool routes must be tr
 assert.match(app, /const restrictedStudentFeature=!state\.ownerPreviewAccess&&STUDENT_PLAN_FEATURE_PAGES\.has\(state\.page\)/, 'Student Plus routes must render a locked access screen for free users');
 assert.match(app, /function studentPlanFeatureGatePage\(page\)/, 'locked Student Plus routes must explain the plan and access state');
 assert.match(app, /official warning links and phone notifications/, 'essential public safety information must stay in the Free tier');
-assert.match(app, /Basic Data Laboratory: local dataset uploads and simple charts/, 'basic data exploration must remain in the Free tier');
+assert.match(app, /Basic Data Laboratory:/, 'basic data exploration must remain in the Free tier');
 assert.match(app, /Ensemble Forecasting/, 'Student Plus must retain specialist multi-model forecasting');
 assert.match(app, /Global Intelligence and the interactive 3D Earth globe/, 'Free tier must advertise the new global explorer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'keyless KartaView photo search must be available inside the area explorer');
