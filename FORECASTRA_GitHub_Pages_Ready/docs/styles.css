@@ -2717,3 +2717,63 @@ textarea:focus-visible {
   .waterlogging-native360-water-badge span{font-size:16px}
   .waterlogging-native360-hint{font-size:8px;bottom:8px}
 }
+
+/* Header cleanup: stable columns prevent the page title and actions from colliding. */
+@media (min-width: 1181px) {
+  .topbar {
+    display: grid;
+    grid-template-columns: minmax(118px,1fr) auto auto auto minmax(185px,220px) auto 32px 32px 32px auto;
+    align-items: center;
+    gap: 10px;
+    padding-inline: 20px;
+    overflow: hidden;
+  }
+  .top-title-wrap { min-width: 0; flex: none; align-items: center; }
+  .top-title { display:block; flex:none; font-size:15px; line-height:1.2; white-space:nowrap; }
+  .top-kicker,.top-spacer { display:none !important; }
+  .top-ai-cta,.access-account-btn,.coordinate-pill,.location-search,.utc-block,.top-icon,.language-switcher { min-width:0; justify-self:stretch; }
+  .top-ai-cta { min-height:36px; padding:8px 12px; white-space:nowrap; }
+  .access-account-btn { min-height:36px; padding:7px 10px; white-space:nowrap; }
+  .coordinate-pill { min-height:36px; justify-content:center; padding:7px 9px; font-size:10px; overflow:hidden; }
+  #topCoordinates { overflow:hidden; text-overflow:ellipsis; }
+  .location-search { width:100%; min-width:0; height:36px; }
+  .utc-block { padding-inline:10px; text-align:center; }
+  .utc-clock { font-size:12px; }
+  .utc-date { font-size:8px; letter-spacing:.7px; }
+  .top-icon { width:32px; height:34px; display:grid; place-items:center; padding:4px; }
+  .language-switcher { justify-self:end; }
+}
+@media (min-width: 781px) and (max-width: 1180px) {
+  .topbar {
+    display:grid;
+    grid-template-columns:minmax(100px,1fr) auto auto minmax(150px,200px) auto 30px 30px 30px auto;
+    align-items:center;
+    gap:8px;
+    padding-inline:12px;
+    overflow:hidden;
+  }
+  .top-title-wrap { min-width:0; }
+  .top-title { font-size:14px; white-space:nowrap; }
+  .top-kicker,.top-spacer,.coordinate-pill { display:none !important; }
+  .top-ai-cta { padding:7px 9px; white-space:nowrap; }
+  .access-account-btn { padding:7px 8px; white-space:nowrap; }
+  .location-search { width:100%; min-width:0; }
+  .utc-block { padding-inline:8px; }
+  .utc-date { display:none; }
+  .top-icon { width:30px; display:grid; place-items:center; }
+}
+@media (max-width: 780px) {
+  .topbar {
+    display:flex;
+    gap:7px;
+    padding-inline:10px;
+    overflow:hidden;
+  }
+  .top-title-wrap { flex:1 1 auto; min-width:0; }
+  .top-title { overflow:hidden; text-overflow:ellipsis; }
+  .top-kicker,.top-spacer,.top-ai-cta,.access-account-btn,.coordinate-pill,.utc-block,
+  #themeToggle,[data-go="Settings"] { display:none !important; }
+  .location-search { flex:0 1 42vw; width:42vw; min-width:105px; height:34px; }
+  .topbar .top-icon { flex:none; width:30px; }
+  .language-switcher { flex:none; }
+}
