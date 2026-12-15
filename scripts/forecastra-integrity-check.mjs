@@ -199,11 +199,14 @@ assert.match(ai, /if \(!shouldConsumeDailyQuota\(ownerAccess\)\)/, 'the owner by
 assert.match(ai, /AbortSignal\.timeout\(4000\)/, 'optional auth lookups must time out and preserve anonymous access');
 assert.match(ai, /chargedUsageDate = typeof dailyUsage\.usage_date === "string"/, 'the quota charge must retain the database-selected usage date');
 assert.match(ai, /p_usage_date: chargedUsageDate/, 'failed AI calls must refund the date actually charged');
+assert.match(quotaRefundMigration, /'usage_date',v_today/, 'the daily consumption RPC must return its authoritative usage date');
+assert.match(quotaRefundMigration, /p_usage_date date/, 'the refund RPC must require the original usage date');
 assert.match(app, /requestStillCurrent\(\)/, 'late usage responses must be ignored after an auth-session change');
 assert.match(app, /setInterval\(refreshDailyUsage,60\*1000\)/, 'daily usage counts must refresh from the server periodically');
 assert.match(app, /newerLocalMessages=state\.chat\.slice\(chatLengthAtStart\)/, 'history loading must preserve messages added while it is in flight');
 assert.equal((app.match(/responseDepth: 'standard'/g) || []).length, 1, 'response-depth state must be declared only once');
 assert.match(app, /responseDepth:\$\('aiResponseDepth'\)\?\.value/, 'the selected answer depth must be sent to the AI endpoint');
+assert.match(app, /Owner access active · no daily Research AI or advanced-graph cap\./, 'owner access messaging must describe the daily cap accurately');
 assert.match(app, /'விரைவு'/, 'new answer-depth controls must include Tamil translations');
 assert.match(app, /'गहन विश्लेषण'/, 'new answer-depth controls must include Hindi translations');
 assert.match(html, /Student Plus · Limited Preview/, 'the limited Plus preview must be visible in the top access banner');
