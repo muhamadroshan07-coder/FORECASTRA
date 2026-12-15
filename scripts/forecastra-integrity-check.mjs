@@ -13,6 +13,7 @@ const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const html = read('docs/index.html');
 const app = read('docs/app.js');
 const css = read('docs/styles.css');
+const config = read('docs/config.js');
 const ai = read('supabase/functions/forecastra-ai/index.ts');
 const weatherSources = read('supabase/functions/forecastra-weather-sources/index.ts');
 const visualCrossing = read('supabase/functions/forecastra-visual-crossing/index.ts');
@@ -57,17 +58,26 @@ assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key mus
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
 assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
-assert.match(html, /20261215-kartaview-360-fix-v3/, 'dashboard must load the corrected anonymous KartaView 360 viewer assets');
+assert.match(html, /20261216-google-streetview-plus-access-v1/, 'dashboard must load the Google Street View and updated access assets');
 assert.match(html, /20261214-globe-free-tools-inapp-streetview-v2/, 'dashboard must load the current Google Maps Embed configuration version');
-assert.match(app, /function updateWaterloggingStreetView\(\)/, 'area explorer must update the keyless KartaView street imagery viewer');
+assert.match(app, /function updateWaterloggingStreetView\(\)/, 'area explorer must update the KartaView street imagery viewer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'area explorer must load public KartaView street imagery without an embedded Google API key');
 assert.match(app, /WATERLOGGING_CYCLONE_EVENTS/, 'area explorer must include source-backed historical cyclone map profiles');
 assert.match(app, /dateFrom/, 'historical KartaView searches must request the selected event date window');
 assert.match(app, /function updateWaterloggingFloodSimulation\(\)/, '360-degree viewer must provide the adjustable reconstructed flood-water layer');
 assert.match(app, /SIMULATED FLOOD SCENE/, 'the reconstructed water layer must be labelled as simulated');
 assert.match(css, /\.waterlogging-flood-refraction/, 'the 360-degree flood-water overlay must be styled');
+assert.match(css, /\.waterlogging-google-street-map/, 'the Google Street View map must have a visible container');
+assert.match(css, /\.waterlogging-street-provider-tabs/, 'street imagery provider buttons must be styled');
 assert.match(html, /accountAccessButton/, 'the top bar must expose Google sign in and sign out');
-assert.match(html, /Student Plus · Limited Preview/, 'the top banner must identify Plus as a limited preview');
+assert.match(html, /LIMITED ACCESS/, 'the top banner must show Limited Access for Free users');
+assert.match(html, /Student Plus · 5 advanced modules/, 'the top banner must show the five Plus modules');
+assert.ok(config.includes('googleMapsJavaScriptApiKey'), 'browser config must expose the optional Google Maps JavaScript API key slot');
+assert.ok(app.includes('function loadGoogleMapsJavaScriptAPI()'), 'the app must load Google Maps JavaScript API on demand');
+assert.ok(app.includes('new maps.StreetViewService()'), 'the app must query Google Street View panorama coverage');
+assert.ok(app.includes('streetViewControl:true'), 'the Google map must include the native Pegman control');
+assert.ok(app.includes('data-waterlogging-provider="google"'), 'the Street View panel must expose the Google provider');
+assert.ok(app.includes("new Set(['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Research Projects'])"), 'exactly five advanced modules must be Plus gated');
 assert.match(app, /responseDepth/, 'Research AI must expose selectable response depth');
 assert.match(app, /waterloggingAIDepthAssessment/, 'the flood viewer must provide an AI evidence-first depth assessment action');
 assert.match(ai, /userClient\.auth\.getUser\(bearerToken\)/, 'the AI service must verify optional signed-in account identities');
@@ -100,20 +110,28 @@ assert.match(app, /function bindCollegeWorkspaceEvents\(\)/, 'College workspace 
 assert.match(html, /data-page="Research Projects"/, 'student research workspace must be reachable');
 assert.match(html, /data-page="College Workspace"/, 'college workspace must be reachable');
 const specialistNav = html.slice(html.indexOf('<nav class="nav-scroll"'), html.indexOf('</nav>') + 6);
-for (const page of ['Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports']) {
+function assertNavigationTier(page, isPlus) {
   const pageIndex = specialistNav.indexOf('data-page="' + page + '"');
-  const plusGroupIndex = specialistNav.lastIndexOf('class="nav-group advanced-nav-group"', pageIndex);
-  const publicGroupIndex = specialistNav.lastIndexOf('class="nav-group"', pageIndex);
-  assert.ok(pageIndex >= 0 && plusGroupIndex > publicGroupIndex, page + ' must remain inside the collapsed Student Plus navigation');
+  assert.ok(pageIndex >= 0, 'navigation is missing ' + page);
+  const groupStart = specialistNav.lastIndexOf('<div class="nav-group', pageIndex);
+  const groupEnd = specialistNav.indexOf('>', groupStart);
+  const groupOpening = specialistNav.slice(groupStart, groupEnd + 1);
+  assert.equal(groupOpening.includes('advanced-nav-group'), isPlus, page + ' must be in the correct access group');
 }
-assert.doesNotMatch(html, /SPATIAL RESEARCH/, 'the empty spatial navigation group must be removed');
+for (const page of ['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Research Projects']) {
+  assertNavigationTier(page, true);
+}
+for (const page of ['Thermal Satellite','Weather Station Network','Landslide Susceptibility Screening','Forecast Validation Centre','Infrastructure Intelligence','What-If Scenario Lab','Interactive Timeline','Scientific Reports']) {
+  assertNavigationTier(page, false);
+}
+assert.match(html, /STUDENT PLUS · SPATIAL RESEARCH/, 'the spatial Plus group must contain only advanced spatial research');
 assert.match(css, /\.student-plan-tools/, 'Student Plan feature cards must have responsive styling');
 assert.match(app, /function studentPlanToolsMarkup\(\)/, 'Student Plan must render the advanced tool launcher');
 assert.match(app, /STUDENT_PLAN_FEATURE_PAGES/, 'advanced tool routes must be tracked as Student Plan features');
 assert.match(app, /const restrictedStudentFeature=!state\.ownerPreviewAccess&&STUDENT_PLAN_FEATURE_PAGES\.has\(state\.page\)/, 'Student Plus routes must render a locked access screen for free users');
 assert.match(app, /function studentPlanFeatureGatePage\(page\)/, 'locked Student Plus routes must explain the plan and access state');
-assert.match(app, /Official warning links, phone notifications and essential safety information/, 'essential public safety information must stay in the Free tier');
-assert.match(app, /Basic Data Laboratory access: local dataset uploads and simple charts/, 'basic data exploration must remain in the Free tier');
+assert.match(app, /official warning links and phone notifications/, 'essential public safety information must stay in the Free tier');
+assert.match(app, /Basic Data Laboratory: local dataset uploads and simple charts/, 'basic data exploration must remain in the Free tier');
 assert.match(app, /Ensemble Forecasting/, 'Student Plus must retain specialist multi-model forecasting');
 assert.match(app, /Global Intelligence and the interactive 3D Earth globe/, 'Free tier must advertise the new global explorer');
 assert.match(app, /async function loadKartaViewPhotos\(force=false\)/, 'keyless KartaView photo search must be available inside the area explorer');
@@ -216,6 +234,6 @@ assert.match(app, /responseDepth:\$\('aiResponseDepth'\)\?\.value/, 'the selecte
 assert.match(app, /Owner access active · no daily Research AI or advanced-graph cap\./, 'owner access messaging must describe the daily cap accurately');
 assert.match(app, /'விரைவு'/, 'new answer-depth controls must include Tamil translations');
 assert.match(app, /'गहन विश्लेषण'/, 'new answer-depth controls must include Hindi translations');
-assert.match(html, /Student Plus · Limited Preview/, 'the limited Plus preview must be visible in the top access banner');
+assert.match(html, /Student Plus · 5 advanced modules/, 'the five Plus modules must be visible in the top access banner');
 
 console.log('FORECASTRA integrity checks passed.');
