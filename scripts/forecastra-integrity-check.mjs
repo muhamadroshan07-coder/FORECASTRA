@@ -76,6 +76,11 @@ assert.match(app, /waterloggingNative360Fullscreen/, 'the local panorama viewer 
 assert.doesNotMatch(app, /loadGoogleMapsJavaScript|loadGoogleStreetView|StreetViewPanorama|googleMapsJavaScriptApiKey/, 'the 360 photo viewer must not depend on Google Maps or Street View');
 assert.match(css, /\.waterlogging-native360-empty/, 'the empty state must explain that a local photo is needed');
 assert.doesNotMatch(html, /pannellum/, 'the 360 renderer must not load a third-party panorama viewer library');
+assert.match(app, /function chennai3DArchiveMarkup\(/, 'Waterlogging must include the curated Chennai stereoscopic photo archive');
+assert.match(app, /CHK01-Kapaleeshwarar-temple-East-gopuram-1_3D\.jpg/, 'the Chennai archive must include the documented Kapaleeshwarar east gopuram stereogram');
+assert.match(app, /Phoenix_MarketCity_Chennai_Art_2016_small\.jpg/, 'the Chennai archive must include the documented Phoenix MarketCity stereo image');
+assert.match(app, /CC BY-SA 4\.0/, 'the archive must preserve share-alike photo licence information');
+assert.match(css, /\.chennai-3d-grid/, 'the Chennai stereoscopic archive must have responsive gallery styling');
 assert.match(html, /accountAccessButton/, 'the top bar must expose Google sign in and sign out');
 assert.doesNotMatch(html, /id="accessBanner"|LIMITED ACCESS|Student Plus · 5 advanced modules/, 'the persistent access upsell banner must remain removed');
 assert.match(app, /function native360Perspective\(/, 'the native camera must use a perspective projection');
