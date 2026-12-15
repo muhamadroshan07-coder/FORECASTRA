@@ -93,17 +93,12 @@ assert.match(app, /function kartaViewIsFullSphere\(/, 'the viewer must verify sp
 assert.match(app, /\['SPHERE','SPHERICAL','EQUIRECTANGULAR'\]/, 'only spherical or equirectangular imagery may be opened');
 assert.match(app, /api\.kartaview\.org\/2\.0\/photo\//, 'the viewer must use the documented public KartaView imagery API');
 assert.match(app, /function openGoogleMaps360ForSelectedLocation\(/, 'the viewer must provide a no-key Google Maps Street View fallback');
-assert.match(app, /FORECASTRA_HOME_STREETVIEW_KEY = 'forecastra-home-streetview-v1'/, 'the home panorama must be stored in browser-local storage');
-assert.match(app, /function forecastraParseHomeStreetViewEmbed\(/, 'the app must validate and parse a supplied Google Maps 360° embed');
 assert.doesNotMatch(app, /waterloggingNative360GoogleFrame|importPrivateStreetViewLink|forecastraParseHomeStreetViewEmbed|FORECASTRA_HOME_STREETVIEW_KEY/, 'the native panorama viewer must not embed or import Google Street View iframes');
 assert.doesNotMatch(app, /id="waterloggingNative360Home"|id="waterloggingNative360Import"/, 'the viewer must not advertise iframe-based Home Street View controls');
 assert.match(app, /async function loadKartaView360Panorama\(/, 'public spherical captures must load into the native viewer');
 assert.match(app, /async function renderNative360PanoramaBlob\(/, 'the native viewer must texture actual panorama image files on its sphere');
-assert.match(app, /id="waterloggingNative360GoogleFrame"/, 'the native viewer must provide a Google Street View iframe surface');
-assert.match(app, /function native360ShowHomeStreetView\(/, 'the viewer must open the saved Home panorama inside FORECASTRA');
-assert.match(app, /function openSavedHomeStreetView\(/, 'the 360 viewer must provide a Home shortcut');
 assert.doesNotMatch(app, /9w_ALFNZdJH7Wl9tjwXoRQ|13\.03852276631962|80\.15020902198489/, 'the private Home panorama ID and exact coordinates must not be committed to public source');
-assert.match(app, /location: homeStreetViewBootstrap[\s\S]*?lat:13\.0827,lon:80\.2707/, 'the public default must remain city-level unless a private Home pin is saved');
+assert.match(app, /location: \{name:'Chennai, Tamil Nadu, India',lat:13\.0827,lon:80\.2707\}/, 'the public default must remain city-level without a hardcoded Home panorama');
 
 assert.match(app, /map_action/, 'the no-key fallback must open the Maps URLs panorama action');
 assert.match(app, /id="waterloggingNative360GoogleMaps"/, 'the area viewer must expose an external 360-degree street-view action');
