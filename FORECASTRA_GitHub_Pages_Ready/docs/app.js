@@ -2517,7 +2517,7 @@ ${weatherInsightsMarkup('overview')}
       '<button type="button" class="waterlogging-provider-btn active" data-waterlogging-provider="google" aria-pressed="true">Google Street View</button>'+
       '<button type="button" class="waterlogging-provider-btn" data-waterlogging-provider="kartaview" aria-pressed="false">Community 360° (KartaView)</button></div>'+
       '<div id="waterloggingGoogleStreetPanel" class="waterlogging-google-street-panel">'+
-      '<div class="waterlogging-google-workspace"><section class="waterlogging-google-pane"><div class="waterlogging-google-pane-title">MAP · DRAG PEGMAN OR CLICK A ROAD</div><div id="waterloggingGoogleStreetMap" class="waterlogging-google-street-map" role="application" aria-label="Interactive Google Maps Street View map"></div></section><section class="waterlogging-google-pane"><div class="waterlogging-google-pane-title">GOOGLE STREET VIEW · INTERACTIVE 360°</div><div class="waterlogging-google-panorama-stage"><div id="waterloggingGoogleStreetPanorama" class="waterlogging-google-street-panorama" role="application" aria-label="Google 360 degree Street View panorama"></div><iframe id="waterloggingGoogleStreetEmbed" class="waterlogging-google-street-embed" title="Google Street View interactive panorama" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" hidden></iframe><div id="waterloggingGoogleStreetSetup" class="waterlogging-google-street-setup" hidden><span class="api-overline">GOOGLE STREET VIEW</span><strong>Google Street View is not connected inside FORECASTRA yet</strong><p>An embedded 360° viewer needs a browser-restricted Google Maps JavaScript API key or Maps Embed API key. You can still check Google coverage for this exact point using the keyless Google Maps Street View link.</p><a id="waterloggingGoogleStreetOpenLink" class="small-btn" href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=13.0827%2C80.2707" target="_blank" rel="noopener noreferrer">Check this point in Google Street View ↗</a></div><div id="waterloggingGoogleFloodRefraction" class="waterlogging-flood-refraction" hidden><canvas id="waterloggingGoogleFloodCanvas" aria-hidden="true"></canvas><div id="waterloggingGoogleFloodBadge" class="waterlogging-flood-badge" hidden><strong>WATER BALANCE VISUAL</strong><span data-water-depth-label>Modelled water-equivalent depth · 0 mm</span></div></div></div></section></div>'+
+      '<div class="waterlogging-google-workspace"><section class="waterlogging-google-pane"><div class="waterlogging-google-pane-title">MAP · DRAG PEGMAN OR CLICK A ROAD</div><div id="waterloggingGoogleStreetMap" class="waterlogging-google-street-map" role="application" aria-label="Interactive Google Maps Street View map"></div></section><section class="waterlogging-google-pane"><div class="waterlogging-google-pane-title">GOOGLE STREET VIEW · INTERACTIVE 360°</div><div class="waterlogging-google-panorama-stage"><div id="waterloggingGoogleStreetPanorama" class="waterlogging-google-street-panorama" role="application" aria-label="Google 360 degree Street View panorama"></div><iframe id="waterloggingGoogleStreetEmbed" class="waterlogging-google-street-embed" title="Google Street View interactive panorama" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" hidden></iframe><div id="waterloggingGoogleStreetSetup" class="waterlogging-google-street-setup" hidden><span class="api-overline">GOOGLE STREET VIEW</span><strong>Google Street View is not connected inside FORECASTRA yet</strong><p>The embedded 360° viewer needs a browser-restricted Google Maps JavaScript API key or Maps Embed API key. Neither key is configured in this deployment, so FORECASTRA cannot check Google coverage or display a panorama here yet.</p><p class="metric-foot">Configure the key in docs/config.js to enable the in-app Google Street View map and panorama. This panel stays inside FORECASTRA.</p></div><div id="waterloggingGoogleFloodRefraction" class="waterlogging-flood-refraction" hidden><canvas id="waterloggingGoogleFloodCanvas" aria-hidden="true"></canvas><div id="waterloggingGoogleFloodBadge" class="waterlogging-flood-badge" hidden><strong>WATER BALANCE VISUAL</strong><span data-water-depth-label>Modelled water-equivalent depth · 0 mm</span></div></div></div></section></div>'+
       '<div id="waterloggingGoogleStreetStatus" class="waterlogging-google-street-status" role="status" aria-live="polite">Loading Google Street View…</div>'+
       '<p class="waterlogging-google-street-help">Use Pegman on a covered road or click the map. The panorama remains inside FORECASTRA; nearby imagery coverage depends on the selected location and your Google Maps key configuration.</p></div>'+
       '<div id="waterloggingKartaViewPanel" hidden>'+
@@ -2824,7 +2824,7 @@ ${weatherInsightsMarkup('overview')}
         const googleReady=await setWaterloggingStreetProvider('google');
         waterloggingMapStatus(googleReady
           ?'KartaView returned no captures within '+radiusText+'. Google Street View is now selected; see its coverage result in the viewer.'
-          :'KartaView returned no captures within '+radiusText+'. Google Street View is selected, but embedded viewing is not configured. Use the Google Maps Street View link in the viewer to check coverage.');
+          :'KartaView returned no captures within '+radiusText+'. Google Street View is selected, but its in-app API key is not configured.');
         return;
       }
       const panoramaCount=photos.filter(is360).length;
@@ -2859,7 +2859,7 @@ ${weatherInsightsMarkup('overview')}
       const googleReady=await setWaterloggingStreetProvider('google');
       waterloggingMapStatus(googleReady
         ?'KartaView search failed. Google Street View is now selected; see its status in the viewer.'
-        :'KartaView search failed. Google Street View is selected, but embedded viewing is not configured. Use the Google Maps Street View link in the viewer.',true);
+        :'KartaView search failed. Google Street View is selected, but its in-app API key is not configured.',true);
     }finally{if(state.waterloggingKartaViewRequestToken===requestToken)state.waterloggingKartaViewLoading=false;}
   }
   function waterloggingMapStatus(message,isError=false){
@@ -3119,21 +3119,6 @@ ${weatherInsightsMarkup('overview')}
       return false;
     }
   }
-  function googleStreetViewMapsUrl(){
-    const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
-    const url=new URL('https://www.google.com/maps/@');
-    url.searchParams.set('api','1');
-    url.searchParams.set('map_action','pano');
-    url.searchParams.set('viewpoint',lat+','+lon);
-    url.searchParams.set('heading','0');
-    url.searchParams.set('pitch','0');
-    url.searchParams.set('fov','90');
-    return url.toString();
-  }
-  function updateGoogleStreetViewSetupLink(){
-    const link=$('waterloggingGoogleStreetOpenLink');
-    if(link)link.href=googleStreetViewMapsUrl();
-  }
   async function initGoogleStreetViewMap(searchCurrentPoint=true){
     const node=$('waterloggingGoogleStreetMap');
     const panoramaNode=$('waterloggingGoogleStreetPanorama');
@@ -3144,7 +3129,6 @@ ${weatherInsightsMarkup('overview')}
     const googleMapPane=node.closest('.waterlogging-google-pane');
     const setup=$('waterloggingGoogleStreetSetup');
     if(setup)setup.hidden=true;
-    updateGoogleStreetViewSetupLink();
     if(!key){
       node.hidden=true;panoramaNode.hidden=true;
       if(embedKey&&embedFrame){
@@ -3161,7 +3145,7 @@ ${weatherInsightsMarkup('overview')}
       }
       if(googleMapPane)googleMapPane.hidden=true;
       if(setup)setup.hidden=false;
-      googleStreetViewStatus('Embedded Google Street View is not configured in this deployment. Use the Google Maps Street View link in the viewer to check this location.',true);
+      googleStreetViewStatus('Google Street View cannot be checked inside FORECASTRA until a Maps JavaScript API key or Maps Embed API key is configured.',true);
       return false;
     }
     if(googleMapPane)googleMapPane.hidden=false;
@@ -3208,9 +3192,8 @@ ${weatherInsightsMarkup('overview')}
       window.requestAnimationFrame(()=>{maps.event?.trigger?.(state.waterloggingGoogleStreetMap,'resize');state.waterloggingGoogleStreetMap?.setCenter(center);});
       return panoramaFound;
     }catch(error){
-      updateGoogleStreetViewSetupLink();
-      if(setup)setup.hidden=false;
-      googleStreetViewStatus(error?.message||'Google Maps JavaScript API could not start. Use the Google Maps Street View link to check this point.',true);
+        if(setup)setup.hidden=false;
+      googleStreetViewStatus(error?.message||'Google Maps JavaScript API could not start. Check the API key, enabled APIs, billing and allowed site referrer.',true);
       return false;
     }
   }
