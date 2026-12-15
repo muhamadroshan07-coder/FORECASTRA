@@ -32,7 +32,9 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
           grep -q "function fetchKartaView360Photos" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "searchFieldOfView:'360'" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "fieldOfView:'360'" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "projection:'SPHERE'" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "waterlogging360CaptureSelect" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function kartaViewIsFullSphere" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function openGoogleMaps360ForSelectedLocation" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "map_action" FORECASTRA_GitHub_Pages_Ready/docs/app.js
