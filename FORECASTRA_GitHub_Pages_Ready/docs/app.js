@@ -3120,7 +3120,7 @@ ${weatherInsightsMarkup('overview')}
     if(label)label.textContent='SEARCHING MAPILLARY 360°…';
     if(empty)empty.hidden=true;
     if(sourceNode){sourceNode.hidden=true;sourceNode.textContent='';}
-    native360SetStatus('Searching Mapillary for contributor-captured 360° panoramas within 50 m of '+state.location.name+'…');
+    native360SetStatus('Searching Mapillary for contributor-captured 360° panoramas within 1 km of '+state.location.name+'…');
     try{
       const [library,candidates]=await Promise.all([
         loadWaterloggingMapillaryLibrary(),
@@ -3128,7 +3128,7 @@ ${weatherInsightsMarkup('overview')}
       ]);
       if(requestToken!==state.waterloggingMapillaryRequestToken||native360LocationKey()!==expectedKey)return false;
       if(!candidates.length){
-        native360SetStatus('Mapillary returned no verified 360° panorama within 50 m. Checking the KartaView public imagery source next.');
+        native360SetStatus('Mapillary returned no verified 360° panorama within the selected 1 km area. Checking the KartaView public imagery source next.');
         if(label)label.textContent='NO MAPILLARY 360° CAPTURE · CHECKING KARTAVIEW';
         return false;
       }
