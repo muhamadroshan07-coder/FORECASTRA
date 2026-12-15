@@ -2490,7 +2490,7 @@ ${weatherInsightsMarkup('overview')}
       waterloggingRainfallModelMarkup()+
       '<section id="waterloggingNative360Panel" class="waterlogging-native360-panel">'+
       '<div class="waterlogging-native360-toolbar"><div><span class="api-overline">FORECASTRA · REAL STREET 360°</span><strong id="waterloggingNative360ModeLabel">SEARCHING FOR PUBLIC 360° CAPTURES</strong></div>'+
-      '<div class="waterlogging-native360-actions"><button type="button" class="small-btn" id="waterloggingNative360FindOnline">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360GoogleMaps">Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360Home">Home 360°</button><button type="button" class="small-btn" id="waterloggingNative360Upload">Add 360° photo</button><button type="button" class="small-btn" id="waterloggingNative360Reset">Reset view</button><button type="button" class="small-btn" id="waterloggingNative360Auto">Auto rotate</button><button type="button" class="small-btn" id="waterloggingNative360Fullscreen">Fullscreen</button><button type="button" class="small-btn" id="waterloggingNative360Remove">Remove photo</button></div></div>'+
+      '<div class="waterlogging-native360-actions"><button type="button" class="small-btn" id="waterloggingNative360FindOnline">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360GoogleMaps">Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360Home">Home 360°</button><button type="button" class="small-btn" id="waterloggingNative360Import">Import private 360° link</button><button type="button" class="small-btn" id="waterloggingNative360Upload">Add 360° photo</button><button type="button" class="small-btn" id="waterloggingNative360Reset">Reset view</button><button type="button" class="small-btn" id="waterloggingNative360Auto">Auto rotate</button><button type="button" class="small-btn" id="waterloggingNative360Fullscreen">Fullscreen</button><button type="button" class="small-btn" id="waterloggingNative360Remove">Remove photo</button></div></div>'+
       '<input id="waterloggingNative360File" type="file" accept="image/jpeg,image/png,image/webp" hidden>'+
       '<div id="waterloggingNative360Stage" class="waterlogging-native360-stage"><canvas id="waterloggingNative360Canvas" aria-label="Native interactive 360-degree street panorama" tabindex="0"></canvas><iframe id="waterloggingNative360GoogleFrame" title="Saved Home Google Maps 360° Street View" allowfullscreen="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" hidden></iframe><div id="waterloggingNative360Empty" class="waterlogging-native360-empty"><strong>No verified 360° street panorama loaded</strong><span>FORECASTRA searches public KartaView captures and accepts only genuine 360° spherical imagery. Ordinary photos and synthetic 3D reconstructions are never substituted. Open Google Maps 360° to check its street-view coverage, or add a real 2:1 equirectangular capture.</span><div class="waterlogging-native360-empty-actions"><button type="button" class="primary-btn" id="waterloggingNative360EmptyFind">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyGoogle">Open Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyUpload">Choose panorama</button></div></div><div class="waterlogging-native360-water-badge" id="waterloggingNative360WaterBadge"><strong>ESTIMATED SURFACE WATER</strong><span data-native-water-depth>—</span><small data-native-water-label>Calculated water-equivalent depth · model estimate, not a street measurement</small></div><div class="waterlogging-native360-hint">DRAG TO LOOK AROUND · SCROLL TO ZOOM</div></div>'+
       '<div id="waterloggingNative360Source" class="waterlogging-native360-source" hidden></div>'+
@@ -3000,6 +3000,22 @@ ${weatherInsightsMarkup('overview')}
     if(hint)hint.hidden=false;
     if(empty)empty.hidden=false;
   }
+  function importPrivateStreetViewLink(){
+    const source=window.prompt('Paste your Google Maps Street View EMBED URL (the full maps/embed?pb=... link). It will be stored only in this browser, not in FORECASTRA public source.');
+    if(!source)return false;
+    const parsed=forecastraParseHomeStreetViewEmbed(source.trim());
+    if(!parsed){native360SetStatus('Invalid Street View embed URL. Copy the complete Google Maps maps/embed?pb=... link.',true);return false;}
+    try{
+      parsed.name='Home · Private Street View';
+      window.localStorage.setItem(FORECASTRA_HOME_STREETVIEW_KEY,JSON.stringify(parsed));
+      state.homeStreetView=parsed;
+      openSavedHomeStreetView();
+      return true;
+    }catch(error){
+      native360SetStatus('Could not save the private Street View link in this browser: '+(error?.message||error),true);
+      return false;
+    }
+  }
   function native360ShowHomeStreetView(){
     const home=state.homeStreetView,frame=$('waterloggingNative360GoogleFrame');
     if(!home||!frame)return false;
@@ -3253,6 +3269,7 @@ ${weatherInsightsMarkup('overview')}
     $('waterloggingNative360GoogleMaps')?.addEventListener('click',openGoogleMaps360ForSelectedLocation);
     $('waterloggingNative360EmptyGoogle')?.addEventListener('click',openGoogleMaps360ForSelectedLocation);
     $('waterloggingNative360Home')?.addEventListener('click',openSavedHomeStreetView);
+    $('waterloggingNative360Import')?.addEventListener('click',importPrivateStreetViewLink);
     $('waterloggingNative360Upload')?.addEventListener('click',()=>fileInput?.click());
     $('waterloggingNative360EmptyUpload')?.addEventListener('click',()=>fileInput?.click());
     fileInput?.addEventListener('change',event=>{
