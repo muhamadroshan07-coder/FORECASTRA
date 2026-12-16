@@ -8,7 +8,7 @@
     page: 'Overview',
     location: {name:'Chennai, Tamil Nadu, India',lat:13.0827,lon:80.2707},
     config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, weatherCacheUsed: false, weatherSources: null, weatherSourcesFetchedAt: null, weatherSourcesError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
-    viewer: null, waterloggingNative360:null, waterloggingMapillaryViewer:null, waterloggingMapillaryScriptPromise:null, waterloggingMapillaryRequestToken:0, waterloggingKarta360RequestToken:0, waterloggingKarta360Candidates:[], waterloggingPanoramaDbPromise:null, waterloggingStreetData:null, waterloggingStreetDataLocationKey:null, waterloggingStreetDataRequestToken:0, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
+    viewer: null, waterloggingNative360:null, waterloggingMapillaryViewer:null, waterloggingMapillaryScriptPromise:null, waterloggingMapillaryRequestToken:0, waterloggingMapillaryCandidates:[], waterloggingKarta360RequestToken:0, waterloggingKarta360Candidates:[], waterloggingPanoramaxCandidates:[], waterloggingCaptureInventoryRequestToken:0, waterloggingPanoramaDbPromise:null, waterloggingStreetData:null, waterloggingStreetDataLocationKey:null, waterloggingStreetDataRequestToken:0, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
     trafficLastResult: null,
     trafficContext:null,trafficHistory:null,trafficContextLoading:false,trafficContextLocationKey:null,trafficContextError:null,trafficHistoryError:null,trafficFetchedAt:null,trafficRouteResult:null,
     trafficIndiaMap:null,trafficIndiaLayers:null,trafficIndiaCityData:[],trafficIndiaCityDataFetchedAt:null,trafficLocationDetails:null,
@@ -2631,12 +2631,19 @@ ${weatherInsightsMarkup('overview')}
       '<div class="waterlogging-native360-actions"><button type="button" class="small-btn" id="waterloggingNative360FindOnline">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360GoogleMaps">Open coverage map</button><button type="button" class="small-btn" id="waterloggingNative360Upload">Add 360° photo</button><button type="button" class="small-btn" id="waterloggingNative360Reset">Reset view</button><button type="button" class="small-btn" id="waterloggingNative360Auto">Auto rotate</button><button type="button" class="small-btn" id="waterloggingNative360Fullscreen">Fullscreen</button><button type="button" class="small-btn" id="waterloggingNative360Remove">Remove photo</button></div></div>'+
       '<div class="waterlogging-360-capture-picker"><label for="waterlogging360CaptureSelect">AVAILABLE VERIFIED 360° CAPTURES</label><select id="waterlogging360CaptureSelect" hidden aria-label="Choose a verified 360 degree panorama"></select></div>'+
       '<input id="waterloggingNative360File" type="file" accept="image/jpeg,image/png,image/webp" hidden>'+
-      '<div id="waterloggingNative360Stage" class="waterlogging-native360-stage"><canvas id="waterloggingNative360Canvas" aria-label="Native interactive 360-degree street panorama" tabindex="0"></canvas><div id="waterloggingMapillaryViewer" class="waterlogging-mapillary-viewer" hidden aria-label="Mapillary interactive street panorama"></div><iframe id="waterloggingHomeStreetViewFrame" class="waterlogging-home-streetview-frame" title="Saved Home Google Maps Street View 360-degree panorama" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" hidden></iframe><div id="waterloggingNative360Empty" class="waterlogging-native360-empty"><strong>No verified 360° street panorama loaded</strong><span>FORECASTRA searches Mapillary and KartaView public captures and accepts only verified 360° panoramas. Ordinary photos and synthetic 3D reconstructions are never substituted. Open Google Maps 360° to check its street-view coverage, or add a real 2:1 equirectangular capture.</span><div class="waterlogging-native360-empty-actions"><button type="button" class="primary-btn" id="waterloggingNative360EmptyFind">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyGoogle">Open Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyUpload">Choose panorama</button></div></div><div class="waterlogging-native360-water-badge" id="waterloggingNative360WaterBadge"><strong>ESTIMATED SURFACE WATER</strong><span data-native-water-depth>—</span><small data-native-water-label>Calculated water-equivalent depth · model estimate, not a street measurement</small></div><div class="waterlogging-native360-hint">DRAG TO LOOK AROUND · SCROLL TO ZOOM</div></div>'+
+      '<div id="waterloggingNative360Stage" class="waterlogging-native360-stage"><canvas id="waterloggingNative360Canvas" aria-label="Native interactive 360-degree street panorama" tabindex="0"></canvas><div id="waterloggingMapillaryViewer" class="waterlogging-mapillary-viewer" hidden aria-label="Mapillary interactive street panorama"></div><div id="waterloggingPanoramaxCaptureFrameWrap" class="waterlogging-panoramax-capture-frame-wrap" hidden><iframe id="waterloggingPanoramaxCaptureFrame" title="Panoramax verified 360 degree street panorama" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><iframe id="waterloggingHomeStreetViewFrame" class="waterlogging-home-streetview-frame" title="Saved Home Google Maps Street View 360-degree panorama" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" hidden></iframe><div id="waterloggingNative360Empty" class="waterlogging-native360-empty"><strong>No verified 360° street panorama loaded</strong><span>FORECASTRA searches Mapillary, KartaView and Panoramax public catalogues and displays only verified full-sphere 360° captures. Ordinary photos and synthetic 3D reconstructions are never substituted. Open Google Maps 360° to check its street-view coverage, or add a real 2:1 equirectangular capture.</span><div class="waterlogging-native360-empty-actions"><button type="button" class="primary-btn" id="waterloggingNative360EmptyFind">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyGoogle">Open Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyUpload">Choose panorama</button></div></div><div class="waterlogging-native360-water-badge" id="waterloggingNative360WaterBadge"><strong>ESTIMATED SURFACE WATER</strong><span data-native-water-depth>—</span><small data-native-water-label>Calculated water-equivalent depth · model estimate, not a street measurement</small></div><div class="waterlogging-native360-hint">DRAG TO LOOK AROUND · SCROLL TO ZOOM</div></div>'+
       '<div id="waterloggingNative360Source" class="waterlogging-native360-source" hidden></div>'+
       '<div id="waterloggingNative360Status" class="waterlogging-native360-status" role="status" aria-live="polite">Searching public street-imagery providers for an actual 360° capture.</div>'+
       '<p class="waterlogging-native360-note">360° coverage is contributor-dependent across India. FORECASTRA searches public Mapillary and KartaView captures around the selected location and displays only verified full-sphere panoramas; ordinary photos and synthetic scenes are never presented as real street view. If no capture is available nearby, no panorama is shown. Street imagery is visual context only: it does not measure current waterlogging, stagnant-water depth, road passability or live conditions.</p>'+
       '</section>'+
-      '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Native 360° viewer ready. Add a photo for the selected coordinates.</div>'+
+      '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Native 360° viewer ready. Search public captures for the selected coordinates.</div>'+
+      '<section class="waterlogging-capture-explorer content-card" aria-label="360 degree capture explorer">'+
+      '<div class="waterlogging-capture-explorer-head"><div><span class="api-overline">PUBLIC STREET IMAGERY CATALOGUE</span><h3>360° Capture Explorer</h3><p>Search verified captures within 5 km, or browse the nationwide Panoramax 360° map.</p></div><div class="waterlogging-capture-explorer-actions"><button type="button" class="small-btn" id="waterloggingCaptureSearch">↻ &nbsp;Search this area</button><button type="button" class="primary-btn" id="waterloggingCaptureIndia">India-wide 360° map</button></div></div>'+
+      '<div id="waterloggingCaptureInventoryStatus" class="waterlogging-capture-inventory-status" role="status" aria-live="polite">Ready to search Mapillary, KartaView and Panoramax around '+escapeHTML(state.location.name)+'.</div>'+
+      '<div id="waterloggingCaptureProviderStats" class="waterlogging-capture-provider-stats"></div>'+
+      '<div id="waterloggingCaptureInventoryList" class="waterlogging-capture-inventory-list"><p class="metric-foot">Run a search to list verified panoramas and their distances from this location.</p></div>'+
+      '<div id="waterloggingIndiaCoveragePanel" class="waterlogging-india-coverage-panel" hidden><div class="waterlogging-india-coverage-heading"><div><strong>INDIA · PANORAMAX FEDERATED 360° CATALOGUE</strong><p>Only equirectangular 360° imagery is shown. Pan and zoom across India to select available captures.</p></div><button type="button" class="small-btn" id="waterloggingCloseIndiaCoverage">Close map</button></div><iframe id="waterloggingIndiaPanoramaxFrame" title="Panoramax India-wide 360 degree capture map" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="waterlogging-provider-links"><a id="waterloggingMapillaryIndiaLink" target="_blank" rel="noopener noreferrer">Mapillary · India 360° map</a><a href="https://kartaview.org/" target="_blank" rel="noopener noreferrer">KartaView · capture map</a><a id="waterloggingGoogleIndiaLink" target="_blank" rel="noopener noreferrer">Google Street View · selected area</a><a id="waterloggingAppleIndiaLink" target="_blank" rel="noopener noreferrer">Apple Maps · selected area</a></div><p class="waterlogging-india-coverage-note">Each provider has its own coverage. Panoramax uses its public federated catalogue; Mapillary and KartaView open their live maps. A missing capture means no matching public imagery was returned for that place.</p></div>'+
+      '</section>'+
       '</section>'+
       '</section>';
   }
@@ -3018,6 +3025,8 @@ ${weatherInsightsMarkup('overview')}
     state.waterloggingMapillaryViewer=null;
     const node=$('waterloggingMapillaryViewer');
     if(node){node.hidden=true;node.replaceChildren();}
+    const panoramaxWrap=$('waterloggingPanoramaxCaptureFrameWrap');
+    if(panoramaxWrap)panoramaxWrap.hidden=true;
     const canvas=$('waterloggingNative360Canvas');
     if(canvas)canvas.hidden=false;
   }
@@ -3090,8 +3099,8 @@ ${weatherInsightsMarkup('overview')}
     // Mapillary's /images bbox search is limited to small boxes. Search nine
     // overlapping tiles instead of sending an invalid lat/lng/radius+bbox mix.
     // The grid covers roughly 5 km around any selected point in India.
-    const latStep=.018,latHalf=.0045,cosLat=Math.max(.2,Math.cos(lat*Math.PI/180));
-    const lonStep=latStep/cosLat,lonHalf=latHalf/cosLat;
+    const latStep=.045,latHalf=.0225;
+    const lonStep=.045,lonHalf=.0225;
     const offsets=[-1,0,1],boxes=[];
     offsets.forEach(north=>offsets.forEach(east=>{
       const centerLat=lat+north*latStep,centerLon=lon+east*lonStep;
@@ -3132,7 +3141,7 @@ ${weatherInsightsMarkup('overview')}
       ]);
       if(requestToken!==state.waterloggingMapillaryRequestToken||native360LocationKey()!==expectedKey)return false;
       if(!candidates.length){
-        native360SetStatus('Mapillary returned no verified 360° panorama within the selected 1 km area. Checking the KartaView public imagery source next.');
+        native360SetStatus('Mapillary returned no verified 360° panorama within the selected 5 km area. Checking the KartaView public imagery source next.');
         if(label)label.textContent='NO MAPILLARY 360° CAPTURE · CHECKING KARTAVIEW';
         return false;
       }
@@ -3203,7 +3212,7 @@ ${weatherInsightsMarkup('overview')}
     return Number.isFinite(fov)&&fov>=359.5&&['SPHERE','SPHERICAL','EQUIRECTANGULAR'].includes(projection);
   }
   async function fetchKartaView360Photos(lat,lon,requestToken){
-    const offsets=[-1800,0,1800],cosLat=Math.max(.2,Math.cos(lat*Math.PI/180)),points=[];
+    const offsets=[-2500,0,2500],cosLat=Math.max(.2,Math.cos(lat*Math.PI/180)),points=[];
     offsets.forEach(north=>offsets.forEach(east=>points.push({
       lat:lat+north/111320,lon:lon+east/(111320*cosLat)
     })));
@@ -3211,7 +3220,7 @@ ${weatherInsightsMarkup('overview')}
     const batches=await Promise.all(points.map(async point=>{
       const params=new URLSearchParams({
         lat:point.lat.toFixed(6),lng:point.lon.toFixed(6),zoomLevel:'18',
-        radius:'1000',itemsPerPage:'100',fieldOfView:'360',projection:'SPHERE',join:'sequence'
+        radius:'2500',itemsPerPage:'100',fieldOfView:'360',projection:'SPHERE',join:'sequence'
       });
       try{
         const response=await fetch('https://api.kartaview.org/2.0/photo/?'+params.toString(),{
@@ -3531,11 +3540,191 @@ ${weatherInsightsMarkup('overview')}
     updateWaterloggingNative360Depth();
     waterloggingMapStatus('Map ready for '+state.location.name+'. Searching public sources for a genuine 360° street capture.');
   }
+  async function fetchPanoramax360Photos(lat,lon,requestToken){
+    const params=new URLSearchParams({
+      place_position:lon.toFixed(6)+','+lat.toFixed(6),
+      place_distance:'0-5000',
+      filter:'field_of_view = 360',
+      sortby:'-ts',
+      limit:'100'
+    });
+    let nextUrl='https://api.panoramax.xyz/api/search?'+params.toString();
+    const unique=new Map();
+    for(let page=0;page<5&&nextUrl;page++){
+      const response=await fetch(nextUrl,{
+        headers:{Accept:'application/geo+json, application/json'},
+        signal:AbortSignal.timeout(18000),cache:'no-store',credentials:'omit'
+      });
+      if(!response.ok)throw new Error('Panoramax catalogue returned HTTP '+response.status+'.');
+      const payload=await response.json();
+      if(requestToken!==state.waterloggingCaptureInventoryRequestToken)return [];
+      const features=Array.isArray(payload?.features)?payload.features
+        :Array.isArray(payload?.items)?payload.items
+        :Array.isArray(payload?.data)?payload.data:[];
+      features.forEach(feature=>{
+        const id=String(feature?.id||'');
+        const coordinates=feature?.geometry?.coordinates;
+        const itemLat=Number(coordinates?.[1]),itemLon=Number(coordinates?.[0]);
+        if(!id||!Number.isFinite(itemLat)||!Number.isFinite(itemLon))return;
+        const properties=feature?.properties||{};
+        const fov=Number(properties.field_of_view??properties['field_of_view']??properties['geovisio:field_of_view']);
+        if(Number.isFinite(fov)&&fov<359.5)return;
+        const distance=waterloggingDistanceMeters({lat,lon},{lat:itemLat,lon:itemLon});
+        if(distance>5000)return;
+        unique.set(id,{id,feature,properties,lat:itemLat,lon:itemLon,distance});
+      });
+      const next=Array.isArray(payload?.links)?payload.links.find(link=>link?.rel==='next')?.href:null;
+      if(!next){nextUrl=null;break;}
+      const candidateUrl=new URL(next,nextUrl);
+      if(candidateUrl.protocol!=='https:'||candidateUrl.hostname!=='api.panoramax.xyz')break;
+      nextUrl=candidateUrl.toString();
+    }
+    return Array.from(unique.values()).sort((a,b)=>a.distance-b.distance);
+  }
+  function waterloggingCaptureDate(value,isUnixMilliseconds=false){
+    if(value===null||value===undefined||value==='')return 'Capture date unavailable';
+    const date=typeof value==='number'?new Date(isUnixMilliseconds?value:value*1000):new Date(value);
+    return Number.isNaN(date.getTime())?'Capture date unavailable':date.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
+  }
+  function renderWaterloggingCaptureInventory(sources){
+    const status=$('waterloggingCaptureInventoryStatus'),stats=$('waterloggingCaptureProviderStats'),list=$('waterloggingCaptureInventoryList');
+    if(!status||!stats||!list)return;
+    const counts=[
+      {name:'Mapillary',count:sources.mapillary.length},
+      {name:'KartaView',count:sources.kartaview.length},
+      {name:'Panoramax',count:sources.panoramax.length}
+    ];
+    const total=counts.reduce((sum,item)=>sum+item.count,0);
+    stats.innerHTML=counts.map(item=>'<div class="waterlogging-capture-stat"><span>'+escapeHTML(item.name)+'</span><strong>'+item.count+'</strong><small>verified 360° records returned</small></div>').join('')+
+      '<div class="waterlogging-capture-stat waterlogging-capture-stat-total"><span>Combined</span><strong>'+total+'</strong><small>records across provider catalogues</small></div>';
+    const failures=sources.failures||[];
+    status.textContent=total
+      ? total+' verified 360° capture record(s) returned within 5 km of '+state.location.name+'. A capture may appear on more than one provider.'
+      : 'No verified public 360° captures were returned within 5 km of '+state.location.name+'. Use the India-wide map to browse other regions.';
+    if(failures.length)status.textContent+=' Some provider searches were unavailable: '+failures.join(' · ');
+    const rows=[];
+    sources.mapillary.forEach((candidate,index)=>{
+      const image=candidate.image||{};
+      rows.push({provider:'Mapillary',index,distance:candidate.distance,date:waterloggingCaptureDate(image.captured_at,true),title:'Mapillary panoramic capture',detail:'Contributor image · '+(candidate.id||'')});
+    });
+    sources.kartaview.forEach((candidate,index)=>{
+      const photo=candidate.photo||{};
+      rows.push({provider:'KartaView',index,distance:candidate.distance,date:waterloggingCaptureDate(photo.shotDate||photo.dateAdded),title:'KartaView spherical capture',detail:'Community panorama · '+(candidate.id||'')});
+    });
+    sources.panoramax.forEach((candidate,index)=>{
+      rows.push({provider:'Panoramax',index,distance:candidate.distance,date:waterloggingCaptureDate(candidate.properties?.datetime||candidate.properties?.datetimetz),title:'Panoramax equirectangular capture',detail:'Federated public panorama · '+candidate.id});
+    });
+    rows.sort((a,b)=>(a.distance??Infinity)-(b.distance??Infinity));
+    const shown=rows.slice(0,150);
+    list.innerHTML=shown.length?shown.map(row=>
+      '<article class="waterlogging-capture-row"><div class="waterlogging-capture-row-main"><strong>'+escapeHTML(row.provider)+' · '+escapeHTML(row.title)+'</strong><span>'+escapeHTML(row.date)+' · '+(Number.isFinite(row.distance)?Math.round(row.distance)+' m away':'distance unavailable')+'</span><small>'+escapeHTML(row.detail)+'</small></div><button type="button" class="small-btn" data-open-waterlogging-capture="'+escapeHTML(row.provider)+'" data-capture-index="'+row.index+'">Open 360°</button></article>'
+    ).join(''):'<div class="waterlogging-capture-empty">No verified full-sphere public capture was returned by the providers that responded. Ordinary street photos are deliberately excluded.</div>';
+    if(rows.length>shown.length)list.insertAdjacentHTML('beforeend','<p class="metric-foot">Showing the nearest '+shown.length+' of '+rows.length+' returned capture records.</p>');
+  }
+  async function searchWaterlogging360CaptureInventory(){
+    const status=$('waterloggingCaptureInventoryStatus'),list=$('waterloggingCaptureInventoryList');
+    const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
+    if(!Number.isFinite(lat)||!Number.isFinite(lon)){if(status)status.textContent='Select a valid location before searching 360° captures.';return;}
+    const requestToken=(state.waterloggingCaptureInventoryRequestToken||0)+1;
+    state.waterloggingCaptureInventoryRequestToken=requestToken;
+    const mapillaryToken=(state.waterloggingMapillaryRequestToken||0)+1;
+    const kartaToken=(state.waterloggingKarta360RequestToken||0)+1;
+    state.waterloggingMapillaryRequestToken=mapillaryToken;
+    state.waterloggingKarta360RequestToken=kartaToken;
+    if(status)status.textContent='Searching Mapillary, KartaView and the Panoramax federated catalogue within 5 km of '+state.location.name+'…';
+    if(list)list.innerHTML='<div class="waterlogging-capture-empty">Checking three public 360° imagery catalogues…</div>';
+    const tasks=await Promise.allSettled([
+      fetchMapillary360Photos(lat,lon,mapillaryToken),
+      fetchKartaView360Photos(lat,lon,kartaToken),
+      fetchPanoramax360Photos(lat,lon,requestToken)
+    ]);
+    if(requestToken!==state.waterloggingCaptureInventoryRequestToken)return;
+    const mapillary=tasks[0].status==='fulfilled'?tasks[0].value:[];
+    const kartaResult=tasks[1].status==='fulfilled'?tasks[1].value:{photos:[]};
+    const kartaview=Array.isArray(kartaResult)?kartaResult:(kartaResult?.photos||[]);
+    const panoramax=tasks[2].status==='fulfilled'?tasks[2].value:[];
+    state.waterloggingMapillaryCandidates=mapillary;
+    state.waterloggingKarta360Candidates=kartaview;
+    state.waterloggingPanoramaxCandidates=panoramax;
+    const failures=[];
+    if(tasks[0].status==='rejected')failures.push('Mapillary: '+(tasks[0].reason?.message||'unavailable'));
+    if(tasks[1].status==='rejected')failures.push('KartaView: '+(tasks[1].reason?.message||'unavailable'));
+    if(tasks[2].status==='rejected')failures.push('Panoramax: '+(tasks[2].reason?.message||'unavailable'));
+    renderWaterloggingCaptureInventory({mapillary,kartaview,panoramax,failures});
+  }
+  async function openMapillaryCaptureFromInventory(index){
+    const candidate=state.waterloggingMapillaryCandidates?.[index],token=waterloggingMapillaryToken();
+    if(!candidate||!token)return;
+    const library=await loadWaterloggingMapillaryLibrary();
+    destroyWaterloggingMapillaryViewer();
+    const container=$('waterloggingMapillaryViewer'),canvas=$('waterloggingNative360Canvas');
+    if(!container)throw new Error('Mapillary viewer container is missing.');
+    container.hidden=false;if(canvas)canvas.hidden=true;
+    const viewer=new library.Viewer({accessToken:token,container,imageId:null,trackResize:true});
+    state.waterloggingMapillaryViewer=viewer;
+    await viewer.moveTo(candidate.id);
+    const empty=$('waterloggingNative360Empty');if(empty)empty.hidden=true;
+    const label=$('waterloggingNative360ModeLabel');
+    if(label)label.textContent='MAPILLARY VERIFIED 360° · '+Math.round(candidate.distance)+' M AWAY';
+    native360SetStatus('Opened the selected Mapillary full 360° capture. Drag to look around.');
+  }
+  async function openKartaViewCaptureFromInventory(index){
+    const candidate=state.waterloggingKarta360Candidates?.[index];
+    if(!candidate)return;
+    const token=(state.waterloggingKarta360RequestToken||0)+1;
+    state.waterloggingKarta360RequestToken=token;
+    await displayKartaView360Candidate(candidate,index,native360LocationKey(),token);
+  }
+  function openPanoramaxCaptureFromInventory(index){
+    const candidate=state.waterloggingPanoramaxCandidates?.[index];
+    if(!candidate?.id)return;
+    destroyWaterloggingMapillaryViewer();
+    clearPrivateHomeStreetView();
+    const frame=$('waterloggingPanoramaxCaptureFrame'),wrap=$('waterloggingPanoramaxCaptureFrameWrap'),canvas=$('waterloggingNative360Canvas');
+    if(!frame||!wrap)return;
+    frame.src='https://api.panoramax.xyz/?pic='+encodeURIComponent(candidate.id)+'&focus=pic';
+    wrap.hidden=false;if(canvas)canvas.hidden=true;
+    const empty=$('waterloggingNative360Empty');if(empty)empty.hidden=true;
+    const label=$('waterloggingNative360ModeLabel');if(label)label.textContent='PANORAMAX VERIFIED 360°';
+    const source=$('waterloggingNative360Source');
+    if(source){source.innerHTML='Source: <a href="https://api.panoramax.xyz/?pic='+encodeURIComponent(candidate.id)+'&focus=pic" target="_blank" rel="noopener noreferrer">Panoramax federated catalogue</a> · '+Math.round(candidate.distance)+' m from selected point.';source.hidden=false;}
+    native360SetStatus('Opened the selected Panoramax full 360° panorama. Drag inside the viewer to look around.');
+  }
+  function openWaterloggingIndiaCoverage(){
+    const panel=$('waterloggingIndiaCoveragePanel'),frame=$('waterloggingIndiaPanoramaxFrame');
+    if(!panel||!frame)return;
+    const mapUrl='https://api.panoramax.xyz/?map=5/22.9734/78.6569&pic_type=equirectangular&focus=map';
+    frame.src=mapUrl;panel.hidden=false;
+    const mapillary=$('waterloggingMapillaryIndiaLink');
+    if(mapillary)mapillary.href='https://www.mapillary.com/app/?lat=22.9734&lng=78.6569&z=5&panos=true';
+    const google=$('waterloggingGoogleIndiaLink');
+    if(google)google.href='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+encodeURIComponent(Number(state.location.lat).toFixed(6)+','+Number(state.location.lon).toFixed(6));
+    const apple=$('waterloggingAppleIndiaLink');
+    if(apple)apple.href='https://maps.apple.com/?ll='+Number(state.location.lat).toFixed(6)+','+Number(state.location.lon).toFixed(6)+'&z=17';
+    native360SetStatus('Panoramax India-wide catalogue opened with the equirectangular 360° imagery filter. Pan and zoom to inspect available capture locations.');
+    panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }
+  function closeWaterloggingIndiaCoverage(){
+    const panel=$('waterloggingIndiaCoveragePanel'),frame=$('waterloggingIndiaPanoramaxFrame');
+    if(panel)panel.hidden=true;
+    if(frame)frame.removeAttribute('src');
+  }
   function bindWaterloggingStreetLensEvents(){
     native360EnsureRenderer();
     document.querySelectorAll('[data-waterlogging-view]').forEach(button=>button.addEventListener('click',()=>setWaterloggingMapView(button.dataset.waterloggingView)));
     document.querySelectorAll('[data-waterlogging-region]').forEach(button=>button.addEventListener('click',()=>setWaterloggingMapRegion(button.dataset.waterloggingRegion)));
     $('refreshWaterloggingStreetMap')?.addEventListener('click',()=>loadWaterloggingStreetLens(true));
+    $('waterloggingCaptureSearch')?.addEventListener('click',()=>searchWaterlogging360CaptureInventory());
+    $('waterloggingCaptureIndia')?.addEventListener('click',openWaterloggingIndiaCoverage);
+    $('waterloggingCloseIndiaCoverage')?.addEventListener('click',closeWaterloggingIndiaCoverage);
+    $('waterloggingCaptureInventoryList')?.addEventListener('click',event=>{
+      const button=event.target.closest('[data-open-waterlogging-capture]');
+      if(!button)return;
+      const provider=button.dataset.openWaterloggingCapture,index=Number(button.dataset.captureIndex);
+      if(provider==='Mapillary')openMapillaryCaptureFromInventory(index).catch(error=>native360SetStatus('Mapillary panorama could not be opened: '+(error?.message||error),true));
+      else if(provider==='KartaView')openKartaViewCaptureFromInventory(index).catch(error=>native360SetStatus('KartaView panorama could not be opened: '+(error?.message||error),true));
+      else if(provider==='Panoramax')openPanoramaxCaptureFromInventory(index);
+    });
     const fileInput=$('waterloggingNative360File');
     $('waterloggingNative360FindOnline')?.addEventListener('click',()=>loadPublic360Panorama());
     $('waterlogging360CaptureSelect')?.addEventListener('change',event=>{
@@ -3552,6 +3741,7 @@ ${weatherInsightsMarkup('overview')}
     });
     $('waterloggingNative360EmptyFind')?.addEventListener('click',()=>loadPublic360Panorama());
     $('waterloggingNative360GoogleMaps')?.addEventListener('click',openGoogleMaps360ForSelectedLocation);
+    if($('waterloggingCaptureInventoryList'))searchWaterlogging360CaptureInventory();
     $('waterloggingNative360EmptyGoogle')?.addEventListener('click',openGoogleMaps360ForSelectedLocation);
     $('waterloggingNative360Upload')?.addEventListener('click',()=>fileInput?.click());
     $('waterloggingNative360EmptyUpload')?.addEventListener('click',()=>fileInput?.click());
