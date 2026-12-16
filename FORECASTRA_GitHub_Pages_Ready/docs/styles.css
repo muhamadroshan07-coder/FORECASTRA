@@ -2837,3 +2837,32 @@ textarea:focus-visible {
 .waterlogging-360-capture-picker label{font:600 9px "IBM Plex Mono",monospace;letter-spacing:.08em;color:var(--muted)}
 .waterlogging-360-capture-picker select{min-width:240px;max-width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:#0b1d2c;color:var(--text);font:500 11px "DM Sans",sans-serif}
 .waterlogging-360-capture-picker select[hidden]{display:none!important}
+
+
+/* India-wide Panoramax 360° atlas and multi-provider nearby capture inventory. */
+.waterlogging-atlas-card{margin-top:14px;overflow:hidden}
+.waterlogging-atlas-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:16px 18px 10px}
+.waterlogging-atlas-heading h3{margin:4px 0 5px;color:var(--text);font-size:16px}
+.waterlogging-atlas-heading p{max-width:760px;margin:0;color:var(--muted);font-size:11px;line-height:1.55}
+.waterlogging-atlas-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(5,18,30,.66)}
+.waterlogging-atlas-toolbar a{text-decoration:none;display:inline-flex;align-items:center}
+.waterlogging-atlas-toolbar .active{border-color:rgba(69,207,229,.6);color:#9ceaf5;background:rgba(35,151,180,.13)}
+.waterlogging-panoramax-atlas{display:block;width:100%;height:540px;min-height:380px;border:0;background:#071321}
+.waterlogging-atlas-footnote{padding:10px 14px;color:var(--muted);font-size:10px;line-height:1.55;border-top:1px solid var(--line)}
+.waterlogging-360-inventory{padding:12px 14px 14px;border-top:1px solid var(--line)}
+.waterlogging-360-inventory-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.waterlogging-360-inventory-head strong{font-size:12px;color:var(--text)}
+.waterlogging-360-inventory-head span{font-size:10px;line-height:1.5;color:var(--muted)}
+.waterlogging-360-inventory-counts{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+.waterlogging-360-count-chip{padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:rgba(6,23,36,.78);font:500 9px "IBM Plex Mono",monospace;color:#b7d4e2}
+.waterlogging-360-inventory-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.waterlogging-360-capture-row{display:flex;align-items:center;justify-content:space-between;gap:9px;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(5,18,30,.58)}
+.waterlogging-360-capture-row>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.waterlogging-360-capture-row strong{font-size:10px;color:var(--text)}
+.waterlogging-360-capture-row span,.waterlogging-360-capture-row small{font-size:9px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+.waterlogging-360-capture-row button{flex:none;font-size:9px}
+@media(max-width:720px){
+  .waterlogging-panoramax-atlas{height:440px;min-height:340px}
+  .waterlogging-360-inventory-list{grid-template-columns:1fr}
+  .waterlogging-atlas-heading{align-items:flex-start}
+}

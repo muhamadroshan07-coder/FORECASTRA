@@ -12,6 +12,7 @@ const root = new URL('../FORECASTRA_GitHub_Pages_Ready/', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
 
 const html = read('docs/index.html');
+const atlas = read('docs/360-atlas.html');
 const app = read('docs/app.js');
 const css = read('docs/styles.css');
 const waterModelSource = read('docs/waterlogging-model.js');
@@ -108,6 +109,16 @@ assert.match(app, /function initializePrivateHomeFromUrl\(/, 'a one-time activat
 assert.match(app, /function loadPrivateHomeStreetView\(/, 'a saved Home 360 panorama must be restored in the area viewer');
 assert.match(app, /waterloggingHomeStreetViewFrame/, 'the viewer must provide the private Home panorama frame');
 assert.match(app, /async function loadKartaView360Panorama\(/, 'public spherical captures must load into the native viewer');
+assert.match(atlas, /<pnx-viewer/, 'the public India atlas must embed the Panoramax viewer');
+assert.match(atlas, /https:\/\/api\.panoramax\.xyz\/api/, 'the atlas must use the public Panoramax federated API');
+assert.match(atlas, /@panoramax\/web-viewer@5\.2\.0/, 'the atlas must load the documented Panoramax web viewer bundle');
+assert.match(atlas, /pic_type:'equirectangular'/, 'the atlas must filter the map to genuine 360-degree equirectangular imagery');
+assert.match(app, /async function fetchPanoramax360Photos\(/, 'the selected-area inventory must query Panoramax public 360 captures');
+assert.match(app, /field_of_view = 360/, 'Panoramax inventory requests must filter full 360-degree captures');
+assert.match(app, /async function scanWaterlogging360Inventory\(/, 'Waterlogging must expose a combined provider inventory scan');
+assert.match(app, /waterloggingPanoramaxAtlas/, 'Waterlogging must embed the India-wide 360 coverage atlas');
+assert.match(app, /data-waterlogging-atlas-view="india"/, 'Waterlogging must provide an India-wide atlas control');
+assert.match(app, /waterlogging360InventoryList/, 'Waterlogging must list nearby captures returned by the connected providers');
 assert.match(app, /async function renderNative360PanoramaBlob\(/, 'the native viewer must texture actual panorama image files on its sphere');
 assert.doesNotMatch(app, /9w_ALFNZdJH7Wl9tjwXoRQ|13\.03852276631962|80\.15020902198489/, 'the private Home panorama ID and exact coordinates must not be committed to public source');
 assert.match(app, /location: \{name:'Chennai, Tamil Nadu, India',lat:13\.0827,lon:80\.2707\}/, 'the public default must remain city-level without a hardcoded Home panorama');
