@@ -2646,6 +2646,41 @@ textarea:focus-visible {
 @media(max-width:620px){.waterlogging-rain-model{padding:13px}.waterlogging-rain-model-heading{flex-direction:column}.waterlogging-rain-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.waterlogging-rain-controls{grid-template-columns:minmax(0,1fr)}.waterlogging-rain-mode{grid-column:auto}.waterlogging-google-panorama-stage,.waterlogging-google-panorama-stage .waterlogging-google-street-panorama,.waterlogging-google-panorama-stage .waterlogging-google-street-embed{min-height:280px}}
 
 
+/* Friendly rainfall scenario controls and progressive disclosure */
+.waterlogging-rain-steps{display:flex;flex-wrap:wrap;gap:8px;margin:-3px 0 14px}
+.waterlogging-rain-steps span{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:11px}
+.waterlogging-rain-steps b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(40,198,230,.13);color:var(--cyan);font-size:10px}
+.waterlogging-rain-controls-simple{grid-template-columns:minmax(240px,1.1fr) minmax(180px,.6fr) minmax(290px,1.4fr);align-items:start}
+.waterlogging-rain-duration-label{max-width:260px}
+.waterlogging-rain-intensity-wrap{min-width:0;padding:11px 12px;border:1px solid rgba(40,198,230,.25);border-radius:10px;background:rgba(13,44,61,.42)}
+.waterlogging-rain-intensity-wrap[hidden]{display:none!important}
+.waterlogging-rain-intensity-wrap>label{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px;color:var(--text);font-size:11px;font-weight:700}
+.waterlogging-rain-input-row{display:grid;grid-template-columns:minmax(80px,1fr) 105px;gap:10px;align-items:center}
+.waterlogging-rain-input-row input[type=range]{width:100%;accent-color:var(--cyan)}
+.waterlogging-rain-input-row input[type=number]{min-height:40px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font:inherit;font-size:14px}
+.waterlogging-rain-presets{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:9px}
+.waterlogging-rain-presets>span{width:100%;color:var(--muted);font-size:10px}
+.waterlogging-rain-presets button{padding:6px 9px;border:1px solid var(--line);border-radius:18px;background:var(--panel2);color:var(--text);font-size:10px}
+.waterlogging-rain-presets button.active,.waterlogging-rain-presets button:hover{border-color:var(--cyan);background:rgba(40,198,230,.13);color:#a9f0f9}
+.waterlogging-rain-examples-note{display:block;margin-top:8px;color:var(--muted);font-size:10px;line-height:1.45}
+.waterlogging-rain-advanced,.waterlogging-ai-depth-compare,.waterlogging-rain-explanation{margin-top:12px;border:1px solid var(--line);border-radius:9px;background:rgba(5,17,29,.35)}
+.waterlogging-rain-advanced>summary,.waterlogging-ai-depth-compare>summary,.waterlogging-rain-explanation>summary{padding:10px 12px;color:#a9c4d7;font-size:11px;font-weight:700;cursor:pointer;list-style-position:inside}
+.waterlogging-rain-advanced[open]>summary,.waterlogging-ai-depth-compare[open]>summary,.waterlogging-rain-explanation[open]>summary{border-bottom:1px solid var(--line)}
+.waterlogging-rain-advanced-grid{grid-template-columns:repeat(4,minmax(0,1fr));padding:12px}
+.waterlogging-rain-advanced-grid>label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:10px;font-weight:650}
+.waterlogging-rain-advanced-grid select,.waterlogging-rain-advanced-grid input{width:100%;min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font:inherit;font-size:12px}
+.waterlogging-rain-metrics{grid-template-columns:repeat(5,minmax(0,1fr))}
+.waterlogging-rain-metrics>div{min-width:0}
+.waterlogging-rain-metrics span{letter-spacing:.035em}
+.waterlogging-rain-metrics small{font-size:10px}
+.waterlogging-ai-depth-compare .waterlogging-ai-depth-scenarios{padding:10px 12px;margin:0}
+.waterlogging-rain-explanation p{padding:0 12px 12px;margin:0;color:var(--muted);font-size:11px;line-height:1.65}
+.waterlogging-rain-model-status{border-left-width:3px}
+.waterlogging-rain-model-status:empty{display:none}
+.waterlogging-rain-model button:focus-visible,.waterlogging-rain-model input:focus-visible,.waterlogging-rain-model select:focus-visible,.waterlogging-rain-model summary:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+@media(max-width:1050px){.waterlogging-rain-controls-simple{grid-template-columns:1fr 1fr}.waterlogging-rain-intensity-wrap{grid-column:1/-1}.waterlogging-rain-advanced-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.waterlogging-rain-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.waterlogging-rain-steps{display:grid;grid-template-columns:1fr;gap:7px}.waterlogging-rain-controls-simple{grid-template-columns:minmax(0,1fr)}.waterlogging-rain-duration-label{max-width:none}.waterlogging-rain-intensity-wrap{grid-column:auto}.waterlogging-rain-input-row{grid-template-columns:minmax(0,1fr) 92px}.waterlogging-rain-advanced-grid{grid-template-columns:minmax(0,1fr)}.waterlogging-rain-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.waterlogging-rain-metrics>div{padding:10px}.waterlogging-rain-metrics strong{font-size:17px}}
+
 /* Clear Google Street View fallback when an embedded Maps key is not configured. */
 .waterlogging-google-street-setup{
   box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
