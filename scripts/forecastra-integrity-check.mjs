@@ -156,7 +156,7 @@ assert.match(app, /selectedFinalWaterEquivalentDepthMm/, 'AI water-depth context
 
 assert.match(app, /id="waterloggingNative360WaterOverlay"/, 'a visible water layer must be available over the 360-degree viewer');
 assert.match(app, /id="waterloggingWaterOverlayToggle"/, 'the user must be able to turn the panorama water layer on and off');
-assert.match(app, /state\.waterloggingVisualWaterEnabled:true/, 'the modelled water layer must be enabled by default');
+assert.match(app, /waterloggingVisualWaterEnabled:true/, 'the modelled water layer must be enabled by default');
 assert.match(app, /screen-projected illustration of the modelled water-equivalent depth/, 'the panorama overlay must disclose that its placement is illustrative');
 assert.match(app, /\$\('waterloggingWaterOverlayToggle'\)\?\.addEventListener\('click'/, 'the panorama water-overlay control must be functional');
 assert.match(css, /\.waterlogging-native360-water-overlay::before/, 'the panorama water layer must include a visible surface treatment');
