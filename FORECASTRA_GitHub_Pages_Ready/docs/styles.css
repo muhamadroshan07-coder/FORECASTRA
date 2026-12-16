@@ -2646,6 +2646,20 @@ textarea:focus-visible {
 @media(max-width:620px){.waterlogging-rain-model{padding:13px}.waterlogging-rain-model-heading{flex-direction:column}.waterlogging-rain-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.waterlogging-rain-controls{grid-template-columns:minmax(0,1fr)}.waterlogging-rain-mode{grid-column:auto}.waterlogging-google-panorama-stage,.waterlogging-google-panorama-stage .waterlogging-google-street-panorama,.waterlogging-google-panorama-stage .waterlogging-google-street-embed{min-height:280px}}
 
 
+/* Keep the main 360° actions clear; place occasional controls under More tools. */
+.waterlogging-start-here{display:flex;align-items:center;flex-wrap:wrap;gap:9px 16px;margin:12px 0;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(10,31,48,.72)}
+.waterlogging-start-here strong{color:var(--text);font-size:11px;margin-right:3px}
+.waterlogging-start-here span{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:11px}
+.waterlogging-start-here b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:rgba(40,198,230,.13);color:var(--cyan);font-size:10px}
+.waterlogging-viewer-more{position:relative;align-self:center}
+.waterlogging-viewer-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:34px;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--muted);font-size:11px}
+.waterlogging-viewer-more>summary::-webkit-details-marker{display:none}
+.waterlogging-viewer-more[open]>summary{border-color:var(--cyan);color:var(--text)}
+.waterlogging-viewer-more-items{display:flex;flex-wrap:wrap;gap:6px;padding-top:6px}
+.waterlogging-viewer-more-items .small-btn{font-size:10px}
+.waterlogging-native360-actions>.primary-btn{white-space:nowrap}
+.waterlogging-capture-explorer-head h3{font-size:1.04rem}
+@media(max-width:760px){.waterlogging-start-here{align-items:flex-start;flex-direction:column;gap:8px}.waterlogging-native360-toolbar{align-items:flex-start;flex-direction:column}.waterlogging-native360-actions{justify-content:flex-start;width:100%}.waterlogging-viewer-more{align-self:flex-start}}
 /* Friendly rainfall scenario controls and progressive disclosure */
 .waterlogging-rain-steps{display:flex;flex-wrap:wrap;gap:8px;margin:-3px 0 14px}
 .waterlogging-rain-steps span{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:11px}
