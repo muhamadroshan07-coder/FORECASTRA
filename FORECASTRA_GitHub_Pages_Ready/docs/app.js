@@ -24,6 +24,8 @@
   const FORECASTRA_HOME_LOCATION_KEY='forecastra-home-location-v1';
   const FORECASTRA_HOME_STREETVIEW_KEY='forecastra-home-streetview-v1';
   state.homeLocation=null;
+  state.waterlogging360Inventory=null;
+  state.waterlogging360InventoryRequestToken=0;
   function readPrivateHomeLocation(){
     try{
       const value=JSON.parse(localStorage.getItem(FORECASTRA_HOME_LOCATION_KEY)||'null');
@@ -2618,6 +2620,16 @@ ${weatherInsightsMarkup('overview')}
   function updateWaterloggingFloodSimulation(){
     updateWaterloggingNative360Depth();
   }
+  function panoramaxAtlasUrl(zoom,lat,lon,pictureId=null,sequenceId=null){
+    const params=new URLSearchParams({
+      map:String(zoom)+'/'+Number(lat).toFixed(6)+'/'+Number(lon).toFixed(6),
+      pic_type:'equirectangular',
+      focus:pictureId?'pic':'map'
+    });
+    if(pictureId)params.set('pic',String(pictureId));
+    if(sequenceId)params.set('seq',String(sequenceId));
+    return './360-atlas.html?'+params.toString();
+  }
   function waterloggingPage(){
     const lat=Number(state.location.lat),lon=Number(state.location.lon),coords=lat.toFixed(5)+','+lon.toFixed(5);
     return pageHeading('Explore Your Area','Add a captured 360° street photo and estimate how rainfall can build up surface water over time.',''+(state.homeLocation?'<button class="small-btn" id="useWaterloggingHome">⌂ &nbsp;Home</button>':'')+'<button class="small-btn" id="useWaterloggingMyLocation">◎ &nbsp;Use my location</button><button class="small-btn" id="refreshWaterloggingStreetMap">↻ &nbsp;Refresh area</button>')+
@@ -2635,6 +2647,13 @@ ${weatherInsightsMarkup('overview')}
       '<div id="waterloggingNative360Source" class="waterlogging-native360-source" hidden></div>'+
       '<div id="waterloggingNative360Status" class="waterlogging-native360-status" role="status" aria-live="polite">Searching public street-imagery providers for an actual 360° capture.</div>'+
       '<p class="waterlogging-native360-note">360° coverage is contributor-dependent across India. FORECASTRA searches public Mapillary and KartaView captures around the selected location and displays only verified full-sphere panoramas; ordinary photos and synthetic scenes are never presented as real street view. If no capture is available nearby, no panorama is shown. Street imagery is visual context only: it does not measure current waterlogging, stagnant-water depth, road passability or live conditions.</p>'+
+      '</section>'+
+      '<section class="content-card waterlogging-atlas-card" aria-label="India-wide 360 degree coverage atlas">'+
+      '<div class="waterlogging-atlas-heading"><div><span class="api-overline">PUBLIC IMAGERY · INDIA & WORLD</span><h3>360° Capture Atlas</h3><p>Panoramax federated coverage map · filtered to genuine equirectangular 360° imagery. Zoom out for India-wide coverage, then zoom in to individual captures.</p></div><span class="status-pill">360° ONLY</span></div>'+
+      '<div class="waterlogging-atlas-toolbar"><button type="button" class="small-btn active" data-waterlogging-atlas-view="area">Selected area</button><button type="button" class="small-btn" data-waterlogging-atlas-view="india">All India</button><button type="button" class="small-btn" id="waterlogging360InventoryScan">Scan captures within 5 km</button><a class="small-btn" id="waterloggingMapillaryCoverageLink" href="https://www.mapillary.com/app/?lat='+lat.toFixed(6)+'&lng='+lon.toFixed(6)+'&z=16&captures=all&panos=true" target="_blank" rel="noopener noreferrer">Mapillary 360° map ↗</a><a class="small-btn" href="https://kartaview.org/" target="_blank" rel="noopener noreferrer">KartaView ↗</a><a class="small-btn" href="https://mapilio.com/" target="_blank" rel="noopener noreferrer">Mapilio ↗</a></div>'+
+      '<iframe id="waterloggingPanoramaxAtlas" class="waterlogging-panoramax-atlas" title="Panoramax India-wide 360 degree coverage atlas" loading="lazy" src="'+escapeHTML(panoramaxAtlasUrl(16,lat,lon))+'" allowfullscreen></iframe>'+
+      '<div class="waterlogging-atlas-footnote">Panoramax map cells show public 360° coverage counts where supplied by the catalogue. Mapillary and KartaView are searched separately around the selected point. Provider coverage is contributor-dependent; an unmarked area is not proof that no other provider has imagery.</div>'+
+      '<div class="waterlogging-360-inventory" id="waterlogging360Inventory" aria-live="polite"><div class="waterlogging-360-inventory-head"><strong>Nearby verified captures</strong><span id="waterlogging360InventoryStatus">Choose “Scan captures within 5 km” to check all connected public sources.</span></div><div id="waterlogging360InventoryCounts" class="waterlogging-360-inventory-counts"></div><div id="waterlogging360InventoryList" class="waterlogging-360-inventory-list"></div></div>'+
       '</section>'+
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Native 360° viewer ready. Add a photo for the selected coordinates.</div>'+
       '</section>'+
