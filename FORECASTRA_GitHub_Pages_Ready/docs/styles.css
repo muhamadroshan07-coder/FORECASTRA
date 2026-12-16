@@ -2837,3 +2837,42 @@ textarea:focus-visible {
 .waterlogging-360-capture-picker label{font:600 9px "IBM Plex Mono",monospace;letter-spacing:.08em;color:var(--muted)}
 .waterlogging-360-capture-picker select{min-width:240px;max-width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:#0b1d2c;color:var(--text);font:500 11px "DM Sans",sans-serif}
 .waterlogging-360-capture-picker select[hidden]{display:none!important}
+
+
+/* Multi-provider 360° capture inventory and nationwide Panoramax coverage map. */
+.waterlogging-panoramax-capture-frame-wrap{position:absolute;inset:0;z-index:4;background:#06111f}
+.waterlogging-panoramax-capture-frame-wrap[hidden]{display:none!important}
+.waterlogging-panoramax-capture-frame-wrap iframe{display:block;width:100%;height:100%;min-height:380px;border:0;background:#06111f}
+.waterlogging-capture-explorer{margin-top:14px;padding:16px;background:linear-gradient(145deg,rgba(10,29,45,.96),rgba(5,17,29,.98))}
+.waterlogging-capture-explorer-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.waterlogging-capture-explorer-head h3{margin:5px 0;font-size:1.02rem;color:var(--text)}
+.waterlogging-capture-explorer-head p{margin:0;max-width:580px;color:var(--muted);font-size:.82rem;line-height:1.5}
+.waterlogging-capture-explorer-actions{display:flex;gap:8px;flex-wrap:wrap}
+.waterlogging-capture-inventory-status{margin:13px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(65,140,170,.07);color:var(--muted);font-size:.78rem;line-height:1.5}
+.waterlogging-capture-provider-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:10px 0 12px}
+.waterlogging-capture-stat{min-width:0;padding:11px;border:1px solid var(--line);border-radius:10px;background:rgba(96,148,177,.06)}
+.waterlogging-capture-stat span,.waterlogging-capture-stat small{display:block;color:var(--muted);font-size:.7rem}
+.waterlogging-capture-stat strong{display:block;margin:4px 0;font:700 1.35rem "IBM Plex Mono",monospace;color:var(--text)}
+.waterlogging-capture-stat-total{border-color:rgba(67,198,228,.35);background:rgba(45,185,218,.08)}
+.waterlogging-capture-inventory-list{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto}
+.waterlogging-capture-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(8,24,38,.62)}
+.waterlogging-capture-row-main{display:flex;flex-direction:column;gap:4px;min-width:0}
+.waterlogging-capture-row-main strong{font-size:.8rem;color:var(--text)}
+.waterlogging-capture-row-main span,.waterlogging-capture-row-main small{font-size:.7rem;color:var(--muted);overflow-wrap:anywhere}
+.waterlogging-capture-row .small-btn{flex:none}
+.waterlogging-capture-empty{padding:16px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:.8rem;line-height:1.6;text-align:center}
+.waterlogging-india-coverage-panel{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(3,14,25,.72)}
+.waterlogging-india-coverage-panel[hidden]{display:none!important}
+.waterlogging-india-coverage-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.waterlogging-india-coverage-heading strong{font:700 10px "IBM Plex Mono",monospace;letter-spacing:.08em;color:var(--cyan,#43c6e4)}
+.waterlogging-india-coverage-heading p,.waterlogging-india-coverage-note{margin:5px 0 0;color:var(--muted);font-size:.75rem;line-height:1.5}
+#waterloggingIndiaPanoramaxFrame{display:block;width:100%;height:min(68vh,620px);min-height:420px;border:1px solid var(--line);border-radius:10px;background:#071321}
+.waterlogging-provider-links{display:flex;flex-wrap:wrap;gap:9px 16px;margin-top:12px}
+.waterlogging-provider-links a{color:var(--cyan,#43c6e4);font-size:.76rem;text-decoration:none}
+.waterlogging-provider-links a:hover{text-decoration:underline}
+@media(max-width:760px){
+  .waterlogging-capture-provider-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .waterlogging-capture-row{align-items:flex-start}
+  .waterlogging-capture-row .small-btn{padding:7px 8px;font-size:.7rem}
+  #waterloggingIndiaPanoramaxFrame{height:62vh;min-height:360px}
+}
