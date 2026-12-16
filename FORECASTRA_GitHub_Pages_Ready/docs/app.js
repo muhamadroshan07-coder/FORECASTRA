@@ -3124,7 +3124,7 @@ ${weatherInsightsMarkup('overview')}
     if(label)label.textContent='SEARCHING MAPILLARY 360°…';
     if(empty)empty.hidden=true;
     if(sourceNode){sourceNode.hidden=true;sourceNode.textContent='';}
-    native360SetStatus('Searching Mapillary for contributor-captured 360° panoramas within 1 km of '+state.location.name+'…');
+    native360SetStatus('Searching Mapillary for contributor-captured 360° panoramas within 5 km of '+state.location.name+'…');
     try{
       const [library,candidates]=await Promise.all([
         loadWaterloggingMapillaryLibrary(),
@@ -3203,7 +3203,7 @@ ${weatherInsightsMarkup('overview')}
     return Number.isFinite(fov)&&fov>=359.5&&['SPHERE','SPHERICAL','EQUIRECTANGULAR'].includes(projection);
   }
   async function fetchKartaView360Photos(lat,lon,requestToken){
-    const offsets=[-450,0,450],cosLat=Math.max(.2,Math.cos(lat*Math.PI/180)),points=[];
+    const offsets=[-1800,0,1800],cosLat=Math.max(.2,Math.cos(lat*Math.PI/180)),points=[];
     offsets.forEach(north=>offsets.forEach(east=>points.push({
       lat:lat+north/111320,lon:lon+east/(111320*cosLat)
     })));
@@ -3211,7 +3211,7 @@ ${weatherInsightsMarkup('overview')}
     const batches=await Promise.all(points.map(async point=>{
       const params=new URLSearchParams({
         lat:point.lat.toFixed(6),lng:point.lon.toFixed(6),zoomLevel:'18',
-        radius:'500',itemsPerPage:'100',fieldOfView:'360',projection:'SPHERE',join:'sequence'
+        radius:'1000',itemsPerPage:'100',fieldOfView:'360',projection:'SPHERE',join:'sequence'
       });
       try{
         const response=await fetch('https://api.kartaview.org/2.0/photo/?'+params.toString(),{
@@ -3232,7 +3232,7 @@ ${weatherInsightsMarkup('overview')}
       const fileUrls=[data?.fileurlProc,data?.fileurl].filter((url,index,array)=>typeof url==='string'&&url.startsWith('https://')&&array.indexOf(url)===index);
       if(!Number.isFinite(photoLat)||!Number.isFinite(photoLon)||!fileUrls.length)return;
       const distance=waterloggingDistanceMeters({lat,lon},{lat:photoLat,lon:photoLon});
-      if(distance>1000)return;
+      if(distance>5000)return;
       const id=String(data?.id??data?.photoId??photo?.id??fileUrls[0]);
       const previous=unique.get(id);
       if(!previous||distance<previous.distance)unique.set(id,{photo:data,fileUrls,distance,id});
@@ -3279,7 +3279,7 @@ ${weatherInsightsMarkup('overview')}
     if(empty)empty.hidden=true;
     if(sourceNode){sourceNode.hidden=true;sourceNode.textContent='';}
     if(select){select.hidden=true;select.replaceChildren();}
-    native360SetStatus('Searching KartaView across an overlapping 1 km grid around '+state.location.name+' · requiring full 360° spherical metadata…');
+    native360SetStatus('Searching KartaView across an overlapping 5 km search grid around '+state.location.name+' · requiring full 360° spherical metadata…');
     const result=await fetchKartaView360Photos(lat,lon,token);
     if(result.cancelled||token!==state.waterloggingKarta360RequestToken||native360LocationKey()!==expectedKey)return false;
     if(!result.photos.length){
@@ -3288,7 +3288,7 @@ ${weatherInsightsMarkup('overview')}
       const hadUsableResponse=result.failures.length<9;
       if(empty)empty.hidden=false;
       native360SetStatus(hadUsableResponse
-        ?'No KartaView full 360° spherical panorama was found within 1 km of this selected point. Standard photos are deliberately ignored. Mapillary and Google Maps coverage are checked separately.'
+        ?'No KartaView full 360° spherical panorama was found within 5 km of this selected point. Standard photos are deliberately ignored. Mapillary and Google Maps coverage are checked separately.'
         :'KartaView could not be reached from this browser right now. Try again or use Google Maps 360° as the external street-view option.',!hadUsableResponse);
       return false;
     }
