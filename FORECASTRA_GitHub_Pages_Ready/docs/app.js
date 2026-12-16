@@ -3068,10 +3068,10 @@ ${weatherInsightsMarkup('overview')}
     if(!token)throw new Error('A Mapillary READ client token is not configured in FORECASTRA.');
     const fields='id,is_pano,computed_geometry,captured_at,compass_angle,sequence';
     async function requestImages(bbox){
-      const params=new URLSearchParams({
+      const bboxParams=new URLSearchParams({
         fields,bbox:bbox.join(','),is_pano:'true',limit:'2000'
       });
-      const response=await fetch('https://graph.mapillary.com/images?'+params.toString(),{
+      const response=await fetch('https://graph.mapillary.com/images?'+bboxParams.toString(),{
         headers:{Accept:'application/json',Authorization:'OAuth '+token},
         signal:AbortSignal.timeout(18000),cache:'no-store'
       });
