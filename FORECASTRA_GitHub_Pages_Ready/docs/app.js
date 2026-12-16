@@ -464,6 +464,22 @@
     'Select Refresh all hazards to retrieve records.':'रिकॉर्ड प्राप्त करने के लिए सभी आपदाएँ रीफ़्रेश करें चुनें।'
   });
 
+  Object.assign(I18N.ta, {
+    'TODAY':'இன்று','HAZARDS & ALERTS':'ஆபத்துகள் மற்றும் எச்சரிக்கைகள்','EXPLORE MAPS':'வரைபடங்களை ஆராயுங்கள்','RESEARCH TOOLS':'ஆராய்ச்சிக் கருவிகள்','ACCOUNT & PLANS':'கணக்கு மற்றும் திட்டங்கள்','Advanced research modules':'மேம்பட்ட ஆராய்ச்சி கருவிகள்',
+    'A SIMPLE PLACE TO START':'தொடங்குவதற்கான எளிய இடம்','Welcome to FORECASTRA':'FORECASTRA-க்கு வரவேற்கிறோம்','Explore weather and environmental risks around your selected location.':'நீங்கள் தேர்ந்தெடுத்த இடத்தின் வானிலை மற்றும் சுற்றுச்சூழல் ஆபத்துகளை ஆராயுங்கள்.',
+    'Use your current location':'உங்கள் தற்போதைய இருப்பிடத்தைப் பயன்படுத்துங்கள்','If you skip this, FORECASTRA starts with Chennai, Tamil Nadu.':'இதைத் தவிர்த்தால், FORECASTRA சென்னை, தமிழ்நாட்டிலிருந்து தொடங்கும்.','Use my location':'எனது இருப்பிடத்தைப் பயன்படுத்து','What would you like to explore?':'நீங்கள் எதை ஆராய விரும்புகிறீர்கள்?',
+    "Check today's weather":'இன்றைய வானிலையைப் பார்க்கவும்','Forecasts and rainfall for your location.':'உங்கள் இடத்திற்கான வானிலை முன்னறிவிப்பும் மழை விவரங்களும்.','See flood and waterlogging risk':'வெள்ளம் மற்றும் சாலை நீர்த்தேக்க ஆபத்தைப் பார்க்கவும்','Explore hazard information and waterlogging scenarios.':'ஆபத்து தகவல்களையும் சாலை நீர்த்தேக்க சூழல்களையும் ஆராயுங்கள்.',
+    'Explore alerts near me':'எனக்கு அருகிலுள்ள எச்சரிக்கைகளைப் பார்க்கவும்','Open available alerts and official warning links.':'கிடைக்கும் எச்சரிக்கைகளையும் அதிகாரப்பூர்வ எச்சரிக்கை இணைப்புகளையும் திறக்கவும்.','Dismiss welcome':'வரவேற்பை மூடு','Finding your location…':'உங்கள் இருப்பிடத்தைக் கண்டறிகிறது…',
+    'Location could not be accessed. Chennai remains selected.':'இருப்பிடத்தை அணுக முடியவில்லை. சென்னை தொடர்ந்து தேர்ந்தெடுக்கப்பட்டுள்ளது.','This browser does not support location access. Chennai remains selected.':'இந்த உலாவியில் இருப்பிட அணுகல் இல்லை. சென்னை தொடர்ந்து தேர்ந்தெடுக்கப்பட்டுள்ளது.'
+  });
+  Object.assign(I18N.hi, {
+    'TODAY':'आज','HAZARDS & ALERTS':'खतरे और चेतावनियाँ','EXPLORE MAPS':'मानचित्र देखें','RESEARCH TOOLS':'शोध उपकरण','ACCOUNT & PLANS':'खाता और योजनाएँ','Advanced research modules':'उन्नत शोध मॉड्यूल',
+    'A SIMPLE PLACE TO START':'शुरू करने का आसान तरीका','Welcome to FORECASTRA':'FORECASTRA में आपका स्वागत है','Explore weather and environmental risks around your selected location.':'अपने चुने हुए स्थान के मौसम और पर्यावरणीय जोखिमों को समझें।',
+    'Use your current location':'अपने वर्तमान स्थान का उपयोग करें','If you skip this, FORECASTRA starts with Chennai, Tamil Nadu.':'यदि आप इसे छोड़ते हैं, तो FORECASTRA चेन्नई, तमिलनाडु से शुरू होगा।','Use my location':'मेरे स्थान का उपयोग करें','What would you like to explore?':'आप क्या देखना चाहेंगे?',
+    "Check today's weather":'आज का मौसम देखें','Forecasts and rainfall for your location.':'आपके स्थान का मौसम पूर्वानुमान और वर्षा।','See flood and waterlogging risk':'बाढ़ और जलभराव का जोखिम देखें','Explore hazard information and waterlogging scenarios.':'खतरे की जानकारी और जलभराव के संभावित परिदृश्य देखें।',
+    'Explore alerts near me':'मेरे आसपास की चेतावनियाँ देखें','Open available alerts and official warning links.':'उपलब्ध अलर्ट और आधिकारिक चेतावनी लिंक खोलें।','Dismiss welcome':'स्वागत संदेश बंद करें','Finding your location…':'आपका स्थान खोजा जा रहा है…',
+    'Location could not be accessed. Chennai remains selected.':'स्थान उपलब्ध नहीं है। चेन्नई चयनित रहेगा।','This browser does not support location access. Chennai remains selected.':'इस ब्राउज़र में स्थान सुविधा उपलब्ध नहीं है। चेन्नई चयनित रहेगा।'
+  });
   const originalTextNodes = new WeakMap();
   const originalAttributes = new WeakMap();
   let localeObserver = null;
@@ -2278,6 +2294,22 @@ function renderNoaaRawReportCharts(station) {
     </section>`;
   }
 
+  function welcomeOnboardingMarkup() {
+    let dismissed = false;
+    try { dismissed = localStorage.getItem('forecastraWelcomeDismissedV1') === 'true'; } catch (_) {}
+    if (dismissed) return '';
+    return [
+      '<section class="welcome-onboarding" id="welcomeOnboarding" aria-labelledby="welcomeOnboardingTitle">',
+      '<div class="welcome-onboarding-head"><div><span class="overview-eyebrow">A SIMPLE PLACE TO START</span><h2 id="welcomeOnboardingTitle">Welcome to FORECASTRA</h2><p>Explore weather and environmental risks around your selected location.</p></div><button class="welcome-dismiss" type="button" data-welcome-dismiss aria-label="Dismiss welcome">×</button></div>',
+      '<div class="welcome-location-row"><div><strong>Use your current location</strong><span>If you skip this, FORECASTRA starts with Chennai, Tamil Nadu.</span></div><button class="secondary-btn" type="button" id="welcomeUseLocation">◎ &nbsp;Use my location</button></div>',
+      '<div class="welcome-choice-heading">What would you like to explore?</div>',
+      '<div class="welcome-choice-grid">',
+      '<button class="welcome-choice" type="button" data-go="Weather"><span class="welcome-choice-icon">☼</span><span><strong>Check today\'s weather</strong><small>Forecasts and rainfall for your location.</small></span><span class="welcome-choice-arrow">→</span></button>',
+      '<button class="welcome-choice" type="button" data-go="Waterlogging &amp; Stagnant Water"><span class="welcome-choice-icon">≈</span><span><strong>See flood and waterlogging risk</strong><small>Explore hazard information and waterlogging scenarios.</small></span><span class="welcome-choice-arrow">→</span></button>',
+      '<button class="welcome-choice" type="button" data-go="Notification"><span class="welcome-choice-icon">♢</span><span><strong>Explore alerts near me</strong><small>Open available alerts and official warning links.</small></span><span class="welcome-choice-arrow">→</span></button>',
+      '</div></section>'
+    ].join('');
+  }
   function overviewPage() {
     const current = currentData(), daily = state.weather?.daily, weather = state.weather;
     const code = current?.weather_code;
@@ -2357,6 +2389,7 @@ function renderNoaaRawReportCharts(station) {
             <div><span>TODAY'S HIGH / LOW</span><strong>${num(daily?.temperature_2m_max?.[todayIndex],0)}° <small>/ ${num(daily?.temperature_2m_min?.[todayIndex],0)}°</small></strong></div>
           </div>
         </section>
+        ${welcomeOnboardingMarkup()}
         
        <section class="overview-forecast-section">
           <div class="overview-section-heading"><div><span class="overview-eyebrow">FORECAST OUTLOOK</span><h2>Next seven days</h2></div><button class="text-link-btn" data-go="Weather">Full forecast ↗</button></div>
@@ -8910,6 +8943,23 @@ ${weatherInsightsMarkup('overview')}
     }
     $('refreshGlobal')?.addEventListener('click',()=>state.page==='Global Intelligence'?loadGlobalIntelligenceFeeds(true):refreshLocationData(false));
     $('refreshOverview')?.addEventListener('click',()=>refreshLocationData(false));
+    $('welcomeUseLocation')?.addEventListener('click',()=>{
+      const button=$('welcomeUseLocation');
+      if(!navigator.geolocation){statusToast('This browser does not support location access. Chennai remains selected.',true);return;}
+      button.disabled=true;button.textContent='Finding your location…';
+      navigator.geolocation.getCurrentPosition(position=>{
+        button.disabled=false;button.textContent='◎ Use my location';
+        refreshLocationData(false,{name:'My location',lat:position.coords.latitude,lon:position.coords.longitude});
+      },error=>{
+        button.disabled=false;button.textContent='◎ Use my location';
+        console.warn('FORECASTRA location request failed:',error);
+        statusToast('Location could not be accessed. Chennai remains selected.',true);
+      },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+    });
+    document.querySelector('[data-welcome-dismiss]')?.addEventListener('click',()=>{
+      try { localStorage.setItem('forecastraWelcomeDismissedV1','true'); } catch (_) {}
+      $('welcomeOnboarding')?.remove();
+    });
     $('refreshWeatherForecast')?.addEventListener('click',()=>refreshLocationData(false));
     $('refreshForecastArchive')?.addEventListener('click',()=>captureForecastArchive());
     if (state.page === 'Forecast Validation Centre') {
