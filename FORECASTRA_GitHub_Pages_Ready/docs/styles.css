@@ -3107,3 +3107,17 @@ body.simple-navigation .nav-advanced-details[open] .advanced-nav-group{display:b
   .human-tick{font-size:6.6px;left:5px;padding:1px 3px}
   .waterlogging-human-depth-guide small{font-size:8px}
 }
+
+/* FORECASTRA full-circle brand mark for the website header */
+.brand-icon{
+  display:block;
+  width:44px;
+  height:44px;
+  flex:0 0 44px;
+  object-fit:cover;
+  object-position:center;
+  border-radius:50%;
+  padding:0;
+  background:transparent;
+  filter:drop-shadow(0 2px 10px rgba(40,198,230,.24));
+}
