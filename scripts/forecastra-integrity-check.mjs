@@ -162,8 +162,10 @@ assert.match(app, /\$\('waterloggingWaterOverlayToggle'\)\?\.addEventListener\('
 assert.match(css, /\.waterlogging-native360-water-overlay::before/, 'the panorama water layer must include a visible surface treatment');
 assert.match(css, /forecastra-water-ripple/, 'the panorama water layer must show a subtle surface-ripple effect');
 
-assert.match(app, /waterloggingRainModeFallback/, 'an incomplete forecast must have an explicit custom-scenario fallback state');
-assert.match(app, /Illustrative custom rainfall fallback/, 'fallback rainfall must be labelled as illustrative rather than live or observed');
+assert.match(app, /waterloggingRainModeFallback/, 'rainfall mode state must remain explicit');
+assert.match(app, /Missing forecast data must never become a made-up rainfall estimate/, 'an incomplete forecast must not create a fabricated rainfall scenario');
+assert.match(app, /Choose “Try a rainfall scenario”/, 'users must be prompted to choose a custom scenario when forecast data is incomplete');
+assert.doesNotMatch(app, /Illustrative custom rainfall fallback/, 'missing forecast data must not be silently converted into custom rainfall');
 assert.match(app, /Array\.isArray\(hourly\.precipitation\)\?hourly\.precipitation/, 'the water-balance model must prefer total hourly precipitation when available');
 assert.match(app, /function syncWaterloggingRainModeUI\(/, 'rainfall mode selection must remain synchronised after a page redraw');
 assert.match(app, /try\{native360EnsureRenderer\(\);\}catch\(error\)/, 'a 360-degree renderer failure must not block rainfall-depth controls');
