@@ -154,6 +154,14 @@ assert.match(app, /function updateWaterloggingAIDepthPanel\(/, 'the water-depth 
 assert.match(app, /id="waterloggingInitialDepth"/, 'the water-balance scenario must allow existing surface water at the start');
 assert.match(app, /selectedFinalWaterEquivalentDepthMm/, 'AI water-depth context must use the calculated numeric depth without replacing it');
 
+assert.match(app, /id="waterloggingNative360WaterOverlay"/, 'a visible water layer must be available over the 360-degree viewer');
+assert.match(app, /id="waterloggingWaterOverlayToggle"/, 'the user must be able to turn the panorama water layer on and off');
+assert.match(app, /state\.waterloggingVisualWaterEnabled:true/, 'the modelled water layer must be enabled by default');
+assert.match(app, /screen-projected illustration of the modelled water-equivalent depth/, 'the panorama overlay must disclose that its placement is illustrative');
+assert.match(app, /\$\('waterloggingWaterOverlayToggle'\)\?\.addEventListener\('click'/, 'the panorama water-overlay control must be functional');
+assert.match(css, /\.waterlogging-native360-water-overlay::before/, 'the panorama water layer must include a visible surface treatment');
+assert.match(css, /forecastra-water-ripple/, 'the panorama water layer must show a subtle surface-ripple effect');
+
 assert.match(app, /waterloggingRainModeFallback/, 'an incomplete forecast must have an explicit custom-scenario fallback state');
 assert.match(app, /Illustrative custom rainfall fallback/, 'fallback rainfall must be labelled as illustrative rather than live or observed');
 assert.match(app, /Array\.isArray\(hourly\.precipitation\)\?hourly\.precipitation/, 'the water-balance model must prefer total hourly precipitation when available');
