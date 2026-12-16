@@ -2701,7 +2701,7 @@ textarea:focus-visible {
 .waterlogging-native360-water-badge strong{font:700 9px "IBM Plex Mono",monospace;letter-spacing:.08em;color:#8be8f2}
 .waterlogging-native360-water-badge span{font-size:19px;font-weight:700;color:#e8fbff;font-variant-numeric:tabular-nums}
 .waterlogging-native360-water-badge small{font-size:10px;line-height:1.45;color:#a8bdcb}
-.waterlogging-native360-water-overlay{position:absolute;inset:0;z-index:6;overflow:hidden;pointer-events:none;isolation:isolate}
+.waterlogging-native360-water-overlay{position:absolute;inset:0;z-index:6;overflow:hidden;pointer-events:none}
 .waterlogging-native360-water-overlay[hidden]{display:none!important}
 .waterlogging-native360-water-overlay::before{content:"";position:absolute;left:-3%;right:-3%;bottom:-2%;height:64%;clip-path:polygon(0 13%,9% 11%,19% 13%,30% 8%,42% 10%,54% 6%,67% 9%,78% 5%,90% 9%,100% 5%,100% 100%,0 100%);background:linear-gradient(180deg,rgba(157,244,255,.22) 0%,rgba(48,186,222,.22) 10%,rgba(12,116,177,.31) 58%,rgba(3,57,107,.34) 100%),repeating-linear-gradient(168deg,rgba(214,250,255,.19) 0 1px,transparent 1px 18px);opacity:var(--water-overlay-opacity,.30);mix-blend-mode:screen;-webkit-backdrop-filter:blur(.5px) saturate(150%);backdrop-filter:blur(.5px) saturate(150%);box-shadow:inset 0 2px 0 rgba(178,244,255,.55)}
 .waterlogging-native360-water-overlay::after{content:"";position:absolute;left:5%;right:5%;bottom:8%;height:29%;background:repeating-linear-gradient(174deg,transparent 0 17px,rgba(198,247,255,.24) 18px 19px,transparent 20px 36px);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);opacity:.62;animation:forecastra-water-ripple 9s linear infinite}
@@ -2884,3 +2884,5 @@ textarea:focus-visible {
   .waterlogging-capture-row .small-btn{padding:7px 8px;font-size:.7rem}
   #waterloggingIndiaPanoramaxFrame{height:62vh;min-height:360px}
 }
+
+@media(max-width:760px){.waterlogging-native360-water-caption{left:8px;top:52px;max-width:calc(100% - 16px);font-size:8px;padding:6px 8px}}
