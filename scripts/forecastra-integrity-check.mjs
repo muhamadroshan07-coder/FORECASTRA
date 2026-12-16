@@ -102,6 +102,14 @@ assert.match(app, /waterlogging360CaptureSelect/, 'the viewer must allow browsin
 assert.match(app, /function kartaViewIsFullSphere\(/, 'the viewer must verify spherical projection and full 360-degree field of view');
 assert.match(app, /\['SPHERE','SPHERICAL','EQUIRECTANGULAR'\]/, 'only spherical or equirectangular imagery may be opened');
 assert.match(app, /api\.kartaview\.org\/2\.0\/photo\//, 'the viewer must use the documented public KartaView imagery API');
+assert.match(app, /async function fetchPanoramax360Photos\(/, 'the capture explorer must query the Panoramax federated 360 catalogue');
+assert.match(app, /place_distance:'0-5000'/, 'Panoramax nearby search must be bounded to the selected 5 km area');
+assert.match(app, /filter:'field_of_view = 360'/, 'Panoramax nearby search must request full 360-degree captures only');
+assert.match(app, /https:\\/\\/api\.panoramax\.xyz\\/api\\/search/, 'Panoramax search must use the public federated catalogue API');
+assert.match(app, /pic_type=equirectangular/, 'the nationwide Panoramax map must filter to equirectangular 360-degree imagery');
+assert.match(app, /waterloggingIndiaPanoramaxFrame/, 'Waterlogging must embed a nationwide 360-degree coverage map');
+assert.match(app, /waterloggingCaptureProviderStats/, 'the capture explorer must report provider-specific capture results');
+assert.match(app, /openPanoramaxCaptureFromInventory\(/, 'Panoramax capture records must open in the interactive viewer');
 assert.match(app, /function openGoogleMaps360ForSelectedLocation\(/, 'the viewer must provide a no-key Google Maps Street View fallback');
 assert.match(app, /forecastra-home-location-v1/, 'the Home location must be saved privately in browser storage');
 assert.match(app, /function initializePrivateHomeFromUrl\(/, 'a one-time activation link must initialize private Home data');
