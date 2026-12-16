@@ -2919,3 +2919,7 @@ textarea:focus-visible {
 .welcome-choice-arrow{margin-left:auto;flex:none;color:var(--cyan);font-size:18px}
 @media(max-width:760px){.welcome-choice-grid{grid-template-columns:1fr}.welcome-choice{min-height:66px}.welcome-location-row{align-items:stretch;flex-direction:column}.welcome-location-row button{width:100%}}
 @media(max-width:420px){.welcome-onboarding{padding:13px}.welcome-onboarding-head h2{font-size:17px}.welcome-choice{padding:11px}}
+
+/* Preserve the three existing specialist groups while keeping them tucked inside the collapsed research disclosure. */
+body.simple-navigation .nav-advanced-details[open] .advanced-nav-group{display:block}
+.nav-advanced-list>.advanced-nav-group{margin:7px 0}
