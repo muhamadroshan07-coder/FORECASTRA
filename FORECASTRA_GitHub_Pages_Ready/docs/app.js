@@ -3284,7 +3284,7 @@ ${weatherInsightsMarkup('overview')}
     if(link)link.href='https://www.mapillary.com/app/?lat='+lat.toFixed(6)+'&lng='+lon.toFixed(6)+'&z='+zoom+'&captures=all&panos=true';
     document.querySelectorAll('[data-waterlogging-atlas-view]').forEach(button=>button.classList.toggle('active',button.dataset.waterloggingAtlasView===view));
   }
-  async function loadMapillary360Panorama(expectedKey=native360LocationKey()){
+  async function loadMapillary360Panorama(expectedKey=native360LocationKey(),preferredImageId=null){
     const lat=Number(state.location?.lat),lon=Number(state.location?.lon),token=waterloggingMapillaryToken();
     if(!expectedKey||!Number.isFinite(lat)||!Number.isFinite(lon)||!token)return false;
     const requestToken=(state.waterloggingMapillaryRequestToken||0)+1;
@@ -3300,6 +3300,7 @@ ${weatherInsightsMarkup('overview')}
         fetchMapillary360Photos(lat,lon,requestToken)
       ]);
       if(requestToken!==state.waterloggingMapillaryRequestToken||native360LocationKey()!==expectedKey)return false;
+      if(preferredImageId)candidates.sort((a,b)=>(a.id===String(preferredImageId)?-1:0)-(b.id===String(preferredImageId)?-1:0));
       if(!candidates.length){
         native360SetStatus('Mapillary returned no verified 360° panorama within the selected 1 km area. Checking the KartaView public imagery source next.');
         if(label)label.textContent='NO MAPILLARY 360° CAPTURE · CHECKING KARTAVIEW';
@@ -3699,11 +3700,18 @@ ${weatherInsightsMarkup('overview')}
     await loadStoredNative360Panorama();
     updateWaterloggingNative360Depth();
     waterloggingMapStatus('Map ready for '+state.location.name+'. Searching public sources for a genuine 360° street capture.');
+    setWaterloggingAtlasView('area');
   }
   function bindWaterloggingStreetLensEvents(){
     native360EnsureRenderer();
     document.querySelectorAll('[data-waterlogging-view]').forEach(button=>button.addEventListener('click',()=>setWaterloggingMapView(button.dataset.waterloggingView)));
     document.querySelectorAll('[data-waterlogging-region]').forEach(button=>button.addEventListener('click',()=>setWaterloggingMapRegion(button.dataset.waterloggingRegion)));
+    document.querySelectorAll('[data-waterlogging-atlas-view]').forEach(button=>button.addEventListener('click',()=>setWaterloggingAtlasView(button.dataset.waterloggingAtlasView)));
+    $('waterlogging360InventoryScan')?.addEventListener('click',scanWaterlogging360Inventory);
+    $('waterlogging360InventoryList')?.addEventListener('click',event=>{
+      const button=event.target.closest('[data-waterlogging-360-provider]');
+      if(button)openWaterlogging360InventoryCapture(button.dataset.waterlogging360Provider,button.dataset.waterlogging360Index);
+    });
     $('refreshWaterloggingStreetMap')?.addEventListener('click',()=>loadWaterloggingStreetLens(true));
     const fileInput=$('waterloggingNative360File');
     $('waterloggingNative360FindOnline')?.addEventListener('click',()=>loadPublic360Panorama());
