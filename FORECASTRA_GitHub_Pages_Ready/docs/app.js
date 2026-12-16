@@ -480,6 +480,16 @@
     'Explore alerts near me':'मेरे आसपास की चेतावनियाँ देखें','Open available alerts and official warning links.':'उपलब्ध अलर्ट और आधिकारिक चेतावनी लिंक खोलें।','Dismiss welcome':'स्वागत संदेश बंद करें','Finding your location…':'आपका स्थान खोजा जा रहा है…',
     'Location could not be accessed. Chennai remains selected.':'स्थान उपलब्ध नहीं है। चेन्नई चयनित रहेगा।','This browser does not support location access. Chennai remains selected.':'इस ब्राउज़र में स्थान सुविधा उपलब्ध नहीं है। चेन्नई चयनित रहेगा।'
   });
+  Object.assign(I18N.ta, {
+    'HUMAN-SCALE GUIDE':'மனித உயர அளவுக் குறிப்பு','170 cm · head':'170 செ.மீ. · தலை','120 cm · chest':'120 செ.மீ. · மார்பு','90 cm · waist':'90 செ.மீ. · இடுப்பு','45 cm · knee':'45 செ.மீ. · முழங்கால்','5 cm · ankle':'5 செ.மீ. · கணுக்கால்',
+    'Approximate adult reference · comparison only, not a person or street measurement.':'வயது வந்தோருக்கான தோராயமான ஒப்பீடு மட்டுமே; நபரின் அல்லது சாலையின் அளவீடு அல்ல.',
+    'Below ankle level':'கணுக்காலுக்குக் கீழே','Around ankle level':'கணுக்கால் அளவில்','Lower-shin level':'கீழ் கால்பகுதி அளவில்','Between shin and knee level':'கால் மற்றும் முழங்காலுக்கு இடையில்','Between knee and waist level':'முழங்கால் மற்றும் இடுப்புக்கு இடையில்','Between waist and chest level':'இடுப்பு மற்றும் மார்புக்கு இடையில்','Around shoulder level':'தோள்பட்டை அளவில்','At or above the 170 cm head reference':'170 செ.மீ. தலை அளவுக்கு சமம் அல்லது அதிகம்'
+  });
+  Object.assign(I18N.hi, {
+    'HUMAN-SCALE GUIDE':'मानव-ऊँचाई तुलना','170 cm · head':'170 सेमी · सिर','120 cm · chest':'120 सेमी · छाती','90 cm · waist':'90 सेमी · कमर','45 cm · knee':'45 सेमी · घुटना','5 cm · ankle':'5 सेमी · टखना',
+    'Approximate adult reference · comparison only, not a person or street measurement.':'वयस्क की अनुमानित तुलना मात्र; यह किसी व्यक्ति या सड़क का मापा हुआ स्तर नहीं है।',
+    'Below ankle level':'टखने से नीचे','Around ankle level':'टखने के आसपास','Lower-shin level':'पिंडली के निचले हिस्से तक','Between shin and knee level':'पिंडली और घुटने के बीच','Between knee and waist level':'घुटने और कमर के बीच','Between waist and chest level':'कमर और छाती के बीच','Around shoulder level':'कंधे के आसपास','At or above the 170 cm head reference':'170 सेमी सिर के संदर्भ स्तर तक या उससे ऊपर'
+  });
   const originalTextNodes = new WeakMap();
   const originalAttributes = new WeakMap();
   let localeObserver = null;
@@ -3477,7 +3487,7 @@ ${weatherInsightsMarkup('overview')}
       overlay.setAttribute('aria-hidden',String(!visible));
       overlay.style.setProperty('--water-overlay-opacity',String(Math.max(.32,Math.min(.62,.32+Math.sqrt(depth/100)*.12))));
       overlay.style.setProperty('--water-overlay-height',Math.max(13,Math.min(72,13+(depthCm/170)*59))+'%');
-      if(caption)caption.textContent='AI WATER VISUAL · '+num(depthCm,2)+' cm water-equivalent depth';
+      if(caption){const language=currentLanguage();const prefix=language==='ta'?'AI நீர் காட்சி':language==='hi'?'AI जल दृश्य':'AI WATER VISUAL';const suffix=language==='ta'?' செ.மீ. நீருக்கு இணையான ஆழம்':language==='hi'?' सेमी जल-समतुल्य गहराई':' cm water-equivalent depth';caption.textContent=prefix+' · '+num(depthCm,2)+suffix;}
       const value=$('waterloggingHumanDepthValue'),level=$('waterloggingHumanDepthLevel');
       const fill=$('waterloggingHumanDepthFill'),marker=$('waterloggingHumanDepthMarker');
       if(value)value.textContent=num(depthCm,2)+' cm';
