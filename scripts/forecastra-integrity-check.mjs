@@ -105,7 +105,7 @@ assert.match(app, /api\.kartaview\.org\/2\.0\/photo\//, 'the viewer must use the
 assert.match(app, /async function fetchPanoramax360Photos\(/, 'the capture explorer must query the Panoramax federated 360 catalogue');
 assert.match(app, /place_distance:'0-5000'/, 'Panoramax nearby search must be bounded to the selected 5 km area');
 assert.match(app, /filter:'field_of_view = 360'/, 'Panoramax nearby search must request full 360-degree captures only');
-assert.match(app, /https:\\/\\/api\.panoramax\.xyz\\/api\\/search/, 'Panoramax search must use the public federated catalogue API');
+assert.ok(app.includes('https://api.panoramax.xyz/api/search'), 'Panoramax search must use the public federated catalogue API');
 assert.match(app, /pic_type=equirectangular/, 'the nationwide Panoramax map must filter to equirectangular 360-degree imagery');
 assert.match(app, /waterloggingIndiaPanoramaxFrame/, 'Waterlogging must embed a nationwide 360-degree coverage map');
 assert.match(app, /waterloggingCaptureProviderStats/, 'the capture explorer must report provider-specific capture results');
