@@ -153,6 +153,12 @@ assert.match(app, /function runWaterloggingAIAnalysis\(/, 'the AI water-depth pa
 assert.match(app, /function updateWaterloggingAIDepthPanel\(/, 'the water-depth panel must compute drainage sensitivity from the deterministic model');
 assert.match(app, /id="waterloggingInitialDepth"/, 'the water-balance scenario must allow existing surface water at the start');
 assert.match(app, /selectedFinalWaterEquivalentDepthMm/, 'AI water-depth context must use the calculated numeric depth without replacing it');
+
+assert.match(app, /waterloggingRainModeFallback/, 'an incomplete forecast must have an explicit custom-scenario fallback state');
+assert.match(app, /Illustrative custom rainfall fallback/, 'fallback rainfall must be labelled as illustrative rather than live or observed');
+assert.match(app, /Array\.isArray\(hourly\.precipitation\)\?hourly\.precipitation/, 'the water-balance model must prefer total hourly precipitation when available');
+assert.match(app, /function syncWaterloggingRainModeUI\(/, 'rainfall mode selection must remain synchronised after a page redraw');
+assert.match(app, /try\{native360EnsureRenderer\(\);\}catch\(error\)/, 'a 360-degree renderer failure must not block rainfall-depth controls');
 assert.match(app, /dataLimits:/, 'AI water-depth context must disclose missing local hydraulic evidence');
 
 assert.match(app, /state\.weather\?\.hourly/, 'the simulator must use the selected location hourly forecast');
