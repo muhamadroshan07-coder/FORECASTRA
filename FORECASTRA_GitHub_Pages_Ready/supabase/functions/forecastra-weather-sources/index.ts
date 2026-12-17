@@ -1,11 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isAllowedOrigin, withOriginCors } from "../_shared/cors.ts";
 import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2.120.0/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const ALLOWED_ORIGIN = "https://muhamadroshan07-coder.github.io";
 const corsHeaders = {
   ...supabaseCorsHeaders,
-  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
   "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"] + ", x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
@@ -128,16 +126,16 @@ async function fetchOpenWeather(lat: number, lon: number, key: string) {
   };
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve((req: Request) => withOriginCors(req, async () => {
   if (req.method === "OPTIONS") {
-    if (req.headers.get("origin") !== ALLOWED_ORIGIN) {
+    if (!isAllowedOrigin(req.headers.get("origin"))) {
       return new Response("Origin is not allowed.", { status: 403, headers: corsHeaders });
     }
     return new Response(null, { status: 204, headers: corsHeaders });
   }
 
   if (req.method !== "POST") return json({ error: "Use POST for weather source requests." }, 405);
-  if (req.headers.get("origin") !== ALLOWED_ORIGIN) return json({ error: "Origin is not allowed." }, 403);
+  if (!isAllowedOrigin(req.headers.get("origin"))) return json({ error: "Origin is not allowed." }, 403);
   if (!hasValidPublishableKey(req)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
 
   let body: Record<string, unknown>;
@@ -221,4 +219,4 @@ Deno.serve(async (req: Request) => {
     requestedCoordinates: { lat, lon },
     retrievedAt: new Date().toISOString(),
   });
-});
+}));

@@ -1,13 +1,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isAllowedOrigin, withOriginCors } from "../_shared/cors.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const MAIN_ORIGIN = "https://muhamadroshan07-coder.github.io";
-const ALLOWED_ORIGINS = new Set([MAIN_ORIGIN, "http://localhost:8000", "http://127.0.0.1:8000"]);
-const json = (body: unknown, status = 200, origin = MAIN_ORIGIN) =>
+const json = (body: unknown, status = 200, origin = "") =>
   new Response(JSON.stringify(body), {
     status,
     headers: {
-      "Access-Control-Allow-Origin": origin,
       "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-forecastra-session-token",
       "Access-Control-Allow-Methods": "POST, OPTIONS",
       "Access-Control-Max-Age": "86400",
@@ -78,15 +75,14 @@ function waypoint(value: string): Record<string, unknown> {
   return { address: value };
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve((req: Request) => withOriginCors(req, async () => {
   const requestOrigin = req.headers.get("origin") || "";
-  const corsOrigin = ALLOWED_ORIGINS.has(requestOrigin) ? requestOrigin : MAIN_ORIGIN;
+  const corsOrigin = isAllowedOrigin(requestOrigin) ? requestOrigin : "";
   if (req.method === "OPTIONS") {
     if (!ALLOWED_ORIGINS.has(requestOrigin)) return new Response("Origin is not allowed.", { status: 403 });
     return new Response(null, {
       status: 204,
       headers: {
-        "Access-Control-Allow-Origin": corsOrigin,
         "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-forecastra-session-token",
         "Access-Control-Allow-Methods": "POST, OPTIONS",
         "Access-Control-Max-Age": "86400",
@@ -94,7 +90,7 @@ Deno.serve(async (req: Request) => {
       },
     });
   }
-  if (requestOrigin !== MAIN_ORIGIN && !ALLOWED_ORIGINS.has(requestOrigin)) {
+  if (!isAllowedOrigin(requestOrigin)) {
     return json({ ok: false, error: "Origin is not allowed." }, 403, corsOrigin);
   }
   if (!hasValidPublishableKey(req)) return json({ ok: false, error: "A valid FORECASTRA publishable API key is required." }, 401, corsOrigin);
@@ -179,4 +175,4 @@ Deno.serve(async (req: Request) => {
     const message = error instanceof Error ? error.message : "Traffic route service failed.";
     return json({ ok: false, error: message.slice(0, 280) }, 502, corsOrigin);
   }
-});
+}));

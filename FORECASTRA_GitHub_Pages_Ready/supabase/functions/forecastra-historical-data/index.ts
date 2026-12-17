@@ -1,15 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isAllowedOrigin, withOriginCors } from "../_shared/cors.ts";
 import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2.120.0/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const ORIGIN = "https://muhamadroshan07-coder.github.io";
 const SOURCE_CSV = "https://data.giss.nasa.gov/gistemp/tabledata_v4/GLB.Ts+dSST.csv";
 const SOURCE_PAGE = "https://data.giss.nasa.gov/gistemp/data_v4.html";
 const START = "1880-01-01";
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const headers = {
   ...supabaseCorsHeaders,
-  "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"] + ", x-forecastra-session-token",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
@@ -203,13 +201,13 @@ async function ingestGistemp() {
   };
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve((req: Request) => withOriginCors(req, async () => {
   if (req.method === "OPTIONS") {
-    if (req.headers.get("origin") !== ORIGIN) return new Response("Origin is not allowed.", { status: 403, headers });
+    if (!isAllowedOrigin(req.headers.get("origin"))) return new Response("Origin is not allowed.", { status: 403, headers });
     return new Response(null, { status: 204, headers });
   }
   if (req.method !== "GET" && req.method !== "POST") return json({ error: "Use GET or POST." }, 405);
-  if (req.headers.get("origin") !== ORIGIN) return json({ error: "Origin is not allowed." }, 403);
+  if (!isAllowedOrigin(req.headers.get("origin"))) return json({ error: "Origin is not allowed." }, 403);
   if (!hasValidPublishableKey(req)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
   const url = new URL(req.url);
   const action = url.searchParams.get("action") || (req.method === "POST" ? "ingest-gistemp" : "catalog");
@@ -241,4 +239,4 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : String(error) }, 502);
   }
-});
+}));

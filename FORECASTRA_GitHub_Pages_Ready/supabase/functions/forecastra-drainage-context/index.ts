@@ -1,11 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isAllowedOrigin, withOriginCors } from "../_shared/cors.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2.120.0/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const ORIGIN = "https://muhamadroshan07-coder.github.io";
 const HEADERS = {
   ...corsHeaders,
-  "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Headers": corsHeaders["Access-Control-Allow-Headers"] + ", x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
@@ -89,14 +87,14 @@ async function consumeLimit(db: ReturnType<typeof createClient>, request: Reques
   return data === true;
 }
 
-Deno.serve(async (request: Request) => {
+Deno.serve((request: Request) => withOriginCors(request, async () => {
   const origin = request.headers.get("origin");
   if (request.method === "OPTIONS") {
-    if (origin && origin !== ORIGIN) return new Response("Origin is not allowed.", { status: 403 });
+    if (origin && !isAllowedOrigin(origin)) return new Response("Origin is not allowed.", { status: 403 });
     return new Response(null, { status: 204, headers: HEADERS });
   }
   if (request.method !== "POST") return json({ error: "Use POST for location context requests." }, 405);
-  if (origin !== ORIGIN) return json({ error: "Origin is not allowed." }, 403);
+  if (!isAllowedOrigin(origin)) return json({ error: "Origin is not allowed." }, 403);
   if (!hasValidPublishableKey(request)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
 
   let body: Record<string, unknown>;
@@ -135,4 +133,4 @@ Deno.serve(async (request: Request) => {
     console.error("forecastra-drainage-context:", error instanceof Error ? error.message : "Unknown error");
     return json({ error: "Location context request could not be completed." }, 502);
   }
-});
+}));

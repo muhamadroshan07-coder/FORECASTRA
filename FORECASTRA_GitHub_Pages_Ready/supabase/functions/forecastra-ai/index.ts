@@ -1,9 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isAllowedOrigin, withOriginCors } from "../_shared/cors.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { buildOwnerUsage, getResponseDepthPolicy, selectUsageKeyHash, shouldConsumeDailyQuota } from "./policy.js";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://muhamadroshan07-coder.github.io",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
@@ -39,13 +39,13 @@ async function sha256(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve((req: Request) => withOriginCors(req, async () => {
   if (req.method === "OPTIONS") {
-    if (req.headers.get("origin") !== "https://muhamadroshan07-coder.github.io") return new Response("Origin is not allowed.", { status: 403, headers: corsHeaders });
+    if (!isAllowedOrigin(req.headers.get("origin"))) return new Response("Origin is not allowed.", { status: 403, headers: corsHeaders });
     return new Response(null, { status: 204, headers: corsHeaders });
   }
   if (req.method !== "POST") return json({ error: "Use POST for AI requests." }, 405);
-  if (req.headers.get("origin") !== "https://muhamadroshan07-coder.github.io") return json({ error: "Origin is not allowed." }, 403);
+  if (!isAllowedOrigin(req.headers.get("origin"))) return json({ error: "Origin is not allowed." }, 403);
   if (!hasValidPublishableKey(req)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -274,7 +274,7 @@ Deno.serve(async (req: Request) => {
         "https://openrouter.ai/api/v1/chat/completions",
         openRouterApiKey,
         {
-          "HTTP-Referer": "https://muhamadroshan07-coder.github.io/FORECASTRA/",
+          "HTTP-Referer": "https://forecastra.onrender.com/",
           "X-Title": "FORECASTRA Environmental Intelligence",
         },
         {
@@ -326,4 +326,4 @@ Deno.serve(async (req: Request) => {
     usage: dailyUsage,
   }, 502);
 
-});
+}));

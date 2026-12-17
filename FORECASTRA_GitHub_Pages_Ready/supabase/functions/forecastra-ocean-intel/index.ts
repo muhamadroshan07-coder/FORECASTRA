@@ -1,14 +1,12 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isAllowedOrigin, withOriginCors } from "../_shared/cors.ts";
 import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2.120.0/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const ORIGIN = "https://muhamadroshan07-coder.github.io";
 const HOME_URL = "https://tsunami.incois.gov.in/TEWS/";
 const BPR_URL = "https://tsunami.incois.gov.in/ITEWS/UpdateReportingStations.do?stType=BPR";
 const TIDE_GAUGE_URL = "https://tsunami.incois.gov.in/ITEWS/Link.do?function=tgStationList";
 const corsHeaders = {
   ...supabaseCorsHeaders,
-  "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"] + ", x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
@@ -97,13 +95,13 @@ async function safeFetch(url: string): Promise<{ ok: boolean; status: number; te
   }
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve((req: Request) => withOriginCors(req, async () => {
   if (req.method === "OPTIONS") {
-    if (req.headers.get("origin") !== ORIGIN) return new Response("Origin is not allowed.", { status: 403, headers: corsHeaders });
+    if (!isAllowedOrigin(req.headers.get("origin"))) return new Response("Origin is not allowed.", { status: 403, headers: corsHeaders });
     return new Response(null, { status: 204, headers: corsHeaders });
   }
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
-  if (req.headers.get("origin") !== ORIGIN) return json({ error: "Origin is not allowed." }, 403);
+  if (!isAllowedOrigin(req.headers.get("origin"))) return json({ error: "Origin is not allowed." }, 403);
   if (!hasValidPublishableKey(req)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -199,4 +197,4 @@ Deno.serve(async (req: Request) => {
       "Only INCOIS and other authorised warning centres issue official tsunami advisories.",
     ],
   });
-});
+}));

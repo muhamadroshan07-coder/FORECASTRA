@@ -1,10 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isAllowedOrigin, withOriginCors } from "../_shared/cors.ts";
 import { XMLParser } from "npm:fast-xml-parser@4.5.3";
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const ORIGIN = "https://muhamadroshan07-coder.github.io";
 const cors = {
-  "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
@@ -235,10 +233,10 @@ function gdacsFeature(feature:any) {
   return {id:"GDACS-"+id,source:"GDACS",title:name,event:"Tropical cyclone",description:text(p.description||p.htmldescription||p.htmldescription_en||"" ).slice(0,2500),severity:level,area:text(p.country||p.countryname||p.iso3||""),issuedAt:dateISO(p.fromdate||p.fromDate||p.eventdate||p.toDate),expiresAt:dateISO(p.todate||p.toDate),status:"event record · verify latest bulletin",url,kind:"global_event",geometry:lat!==null&&lon!==null?{lat,lon}:null,track:feature?.geometry?.type==="LineString"?feature.geometry.coordinates:null};
 }
 
-Deno.serve(async(req:Request)=>{
+Deno.serve((req: Request) => withOriginCors(req, async () => {
   if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
   if(req.method!=="POST") return json({error:"Use POST."},405);
-  if(req.headers.get("origin")!==ORIGIN) return json({error:"Origin is not allowed."},403);
+  if(!isAllowedOrigin(req.headers.get("origin"))) return json({error:"Origin is not allowed."},403);
   if (!hasValidPublishableKey(req)) return json({error:"A valid FORECASTRA publishable API key is required."},401);
   let body:any={}; try { const raw=await req.text(); if(raw.length>4000) return json({error:"Request too large."},413); body=JSON.parse(raw||"{}"); } catch { return json({error:"Invalid JSON."},400); }
   const mode=body.mode==="history"?"history":"current";
@@ -339,4 +337,4 @@ Deno.serve(async(req:Request)=>{
     return json({mode,range:{from,to},fetchedAt,failed:true,error:"All live cyclone providers failed. Previously cached records will be preserved where available.",records:[],sources,summary,imdTrackFeed});
   }
   return json({mode,range:{from,to},fetchedAt,records,sources,summary,imdTrackFeed});
-});
+}));

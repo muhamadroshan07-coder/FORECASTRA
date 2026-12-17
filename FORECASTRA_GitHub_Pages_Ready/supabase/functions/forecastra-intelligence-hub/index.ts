@@ -1,11 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isAllowedOrigin, withOriginCors } from "../_shared/cors.ts";
 import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2.120.0/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const ORIGIN = "https://muhamadroshan07-coder.github.io";
 const headers = {
   ...supabaseCorsHeaders,
-  "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"] + ", x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
@@ -234,8 +232,8 @@ async function flood(db: ReturnType<typeof createClient>) {
       headers: {
         "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
         "Accept": "application/json",
-        "User-Agent": "FORECASTRA/1.0 (+https://muhamadroshan07-coder.github.io/FORECASTRA/)",
-        "Referer": "https://muhamadroshan07-coder.github.io/FORECASTRA/"
+        "User-Agent": "FORECASTRA/1.0 (+https://forecastra.onrender.com/)",
+        "Referer": "https://forecastra.onrender.com/"
       },
       body: new URLSearchParams({ data: query }).toString(),
       signal: AbortSignal.timeout(8_000)
@@ -329,10 +327,10 @@ function hasValidPublishableKey(req: Request, keys: string[]): boolean {
   return keys.some((key) => constantTimeKeyMatch(supplied, key));
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve((req: Request) => withOriginCors(req, async () => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return json({ error: "POST required." }, 405);
-  if (req.headers.get("origin") !== ORIGIN) return json({ error: "Origin not allowed." }, 403);
+  if (!isAllowedOrigin(req.headers.get("origin"))) return json({ error: "Origin not allowed." }, 403);
   const publishableKeys = allowedPublishableKeys();
   if (!publishableKeys.length) {
     console.error("Supabase publishable-key configuration is unavailable.");
@@ -396,4 +394,4 @@ Deno.serve(async (req: Request) => {
     const message = error instanceof Error ? error.message : "Intelligence service failed.";
     return json({ error: message }, 500);
   }
-});
+}));

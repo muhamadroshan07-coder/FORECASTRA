@@ -1,11 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isAllowedOrigin, withOriginCors } from "../_shared/cors.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2.120.0/cors";
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
-
-const ORIGIN = "https://muhamadroshan07-coder.github.io";
 const headers = {
   ...corsHeaders,
-  "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Headers": corsHeaders["Access-Control-Allow-Headers"] + ", x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -165,10 +163,10 @@ async function ensemble(db: ReturnType<typeof createClient>, body: any) {
   }
   return { models: success, failures, requestId, retrievedAt, persistence: { status: success.length ? "saved" : "no_models_returned", modelsSaved: success.length } };
 }
-Deno.serve(async (request: Request) => {
+Deno.serve((request: Request) => withOriginCors(request, async () => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   if (request.method !== "POST") return json({ error: "Use POST." }, 405);
-  if (request.headers.get("origin") !== ORIGIN) return json({ error: "Origin not allowed." }, 403);
+  if (!isAllowedOrigin(request.headers.get("origin"))) return json({ error: "Origin not allowed." }, 403);
   if (!hasValidPublishableKey(request)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
   let body: any;
   try {
@@ -193,4 +191,4 @@ Deno.serve(async (request: Request) => {
   } catch (error) {
     return json({ error: String(error instanceof Error ? error.message : error).slice(0, 300) }, 502);
   }
-});
+}));

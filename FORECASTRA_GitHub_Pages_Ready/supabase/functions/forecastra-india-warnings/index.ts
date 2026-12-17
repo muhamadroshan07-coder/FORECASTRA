@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isAllowedOrigin, withOriginCors } from "../_shared/cors.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { XMLParser } from "npm:fast-xml-parser@4.5.3";
 
@@ -6,7 +7,6 @@ const FEED_URL = "https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xm
 const SNAPSHOT_ID = "sachet_india";
 const FEED_LABEL = "NDMA SACHET · ALL INDIA CAP RSS";
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://muhamadroshan07-coder.github.io",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "600",
@@ -330,7 +330,7 @@ async function makeRows(db: any, xml: string) {
   });
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve((req: Request) => withOriginCors(req, async () => {
   if (req.method === "OPTIONS") {
     const requestedHeaders = req.headers.get("access-control-request-headers");
     const headers = new Headers(corsHeaders);
@@ -339,7 +339,7 @@ Deno.serve(async (req: Request) => {
   }
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
   const origin = req.headers.get("origin");
-  if (origin && origin !== "https://muhamadroshan07-coder.github.io") return json({ error: "Origin is not allowed." }, 403);
+  if (origin && !isAllowedOrigin(origin)) return json({ error: "Origin is not allowed." }, 403);
   if (!hasValidPublishableKey(req)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
 
   const url = Deno.env.get("SUPABASE_URL");
@@ -449,4 +449,4 @@ Deno.serve(async (req: Request) => {
     console.error("All-India warning ingestion failed:", error);
     return json({ error: "The SACHET feed was retrieved but could not be saved as official warning records.", details: String(error), fetchedAt, stale }, 500);
   }
-});
+}));

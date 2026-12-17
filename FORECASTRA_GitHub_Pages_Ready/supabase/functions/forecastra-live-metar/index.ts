@@ -1,8 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isAllowedOrigin, withOriginCors } from "../_shared/cors.ts";
 import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2.120.0/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const ORIGIN = "https://muhamadroshan07-coder.github.io";
 const STATIONS: Record<string, { id: string; name: string; latitude: number; longitude: number }> = {
   VOMM: { id: "VOMM", name: "Chennai International Airport", latitude: 12.9944, longitude: 80.1805 },
   VOCB: { id: "VOCB", name: "Coimbatore International Airport", latitude: 11.0300, longitude: 77.0434 },
@@ -16,7 +15,6 @@ function stationLocationName(station: typeof DEFAULT_STATION): string {
 }
 const CORS_HEADERS = {
   ...supabaseCorsHeaders,
-  "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"] + ", x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
@@ -215,14 +213,14 @@ function toClientReport(row: Record<string, unknown>, station: typeof DEFAULT_ST
   };
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve((req: Request) => withOriginCors(req, async () => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
-    if (origin !== ORIGIN) return new Response("Origin is not allowed.", { status: 403 });
+    if (!isAllowedOrigin(origin)) return new Response("Origin is not allowed.", { status: 403 });
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
   if (req.method !== "POST") return json({ error: "Use POST for live METAR requests." }, 405);
-  if (origin !== ORIGIN) return json({ error: "Origin is not allowed." }, 403);
+  if (!isAllowedOrigin(origin)) return json({ error: "Origin is not allowed." }, 403);
   if (!hasValidPublishableKey(req)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
 
   let body: Record<string, unknown>;
@@ -418,4 +416,4 @@ Deno.serve(async (req: Request) => {
     console.error("forecastra-live-metar:", message);
     return json({ error: message.slice(0, 260) }, 502);
   }
-});
+}));

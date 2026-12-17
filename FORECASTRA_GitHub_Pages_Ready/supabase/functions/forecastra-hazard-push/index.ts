@@ -1,11 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isAllowedOrigin, withOriginCors } from "../_shared/cors.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.58.0";
 import webpush from "npm:web-push@3.6.7";
-
-const ORIGIN = "https://muhamadroshan07-coder.github.io";
-const APP_URL = ORIGIN + "/FORECASTRA/";
+const APP_URL = "https://forecastra.onrender.com/";
 const cors = {
-  "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-forecastra-cron-token, x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "600",
@@ -268,7 +266,7 @@ async function imdCycloneForecasts() {
   if(!supabaseUrl)throw new Error("Supabase URL is missing from the Edge Function environment.");
   const response=await fetch(supabaseUrl.replace(/\/$/,"")+"/functions/v1/forecastra-cyclone-intel",{
     method:"POST",
-    headers:{"Content-Type":"application/json","Origin":ORIGIN},
+    headers:{"Content-Type":"application/json","Origin":"https://forecastra.onrender.com"},
     body:JSON.stringify({mode:"current"}),
     signal:AbortSignal.timeout(18000)
   });
@@ -436,7 +434,7 @@ async function runScan(admin: any) {
   }
   return {subscriptions:subs.length,eventsFound:candidates.length,matchedEvents:created,notificationsSent:sent,notificationsFailed:failed,sources,results:results.slice(0,100),checkedAt:new Date().toISOString()};
 }
-Deno.serve(async(req:Request)=>{
+Deno.serve((req: Request) => withOriginCors(req, async () => {
   if(req.method==="OPTIONS"){
       const requestedHeaders=req.headers.get("access-control-request-headers");
       const headers=new Headers(cors);
@@ -458,7 +456,7 @@ Deno.serve(async(req:Request)=>{
       if(!await allowRate(admin,"hazard-push-scan:"+clientIp,12))return json({error:"Scheduled scanner quota reached."},429);
       return json(await runScan(admin));
     }
-    if(req.headers.get("origin")!==ORIGIN)return json({error:"Origin is not allowed."},403);
+    if(!isAllowedOrigin(req.headers.get("origin")))return json({error:"Origin is not allowed."},403);
     if(!hasValidPublishableKey(req))return json({error:"A valid FORECASTRA publishable API key is required."},401);
     if(!await allowRate(admin,"hazard-push-public:"+clientIp,20))return json({error:"Push settings request limit reached. Try again later."},429);
     if(action==="test"&&!await allowRate(admin,"hazard-push-test:"+clientIp,3))return json({error:"Test notification limit reached. Try again later."},429);
@@ -491,4 +489,4 @@ Deno.serve(async(req:Request)=>{
     console.error("forecastra-hazard-push error:",error);
     return json({error:String(error instanceof Error?error.message:error).slice(0,500)},500);
   }
-});
+}));
