@@ -1,5 +1,4 @@
-# Render Blueprint: host the public FORECASTRA website from the private source repository.
-# Keep the repository private; Render receives read access through its GitHub App.
+# Render Blueprint: public FORECASTRA site, with source kept in a private GitHub repo.
 services:
   - type: web
     runtime: static
@@ -8,4 +7,4 @@ services:
     rootDir: FORECASTRA_GitHub_Pages_Ready/docs
     buildCommand: 'echo "FORECASTRA static website ready"'
     staticPublishPath: .
-    autoDeploy: true
+    autoDeployTrigger: checksPass
