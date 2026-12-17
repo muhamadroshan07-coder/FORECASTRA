@@ -58,3 +58,6 @@ body[data-sky-phase="night"]{--sky-glow:rgba(92,91,194,.17);--sky-edge:#34365f}
 .history-chart-grid .chart-box{height:250px}
 .history-chart-grid .panel{min-width:0}
 @media(max-width:900px){.history-chart-grid{grid-template-columns:1fr}.history-chart-grid .panel:last-child{grid-column:auto}.history-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Full-bleed circular FORECASTRA globe mark */
+.brand-icon{width:42px;height:42px;display:block;flex:0 0 42px;object-fit:cover;object-position:center;border-radius:50%;overflow:hidden;background:#06152b;box-shadow:0 0 16px rgba(40,198,230,.24)}
