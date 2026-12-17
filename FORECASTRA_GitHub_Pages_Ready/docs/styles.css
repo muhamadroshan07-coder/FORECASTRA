@@ -3132,3 +3132,12 @@ body.simple-navigation .nav-advanced-details[open] .advanced-nav-group{display:b
 @media(max-width:760px){.forecastra-human-depth-model{left:43%;width:clamp(82px,24vw,124px);height:57%;min-height:190px;bottom:7%}.forecastra-human-depth-caption{font-size:7px}.forecastra-human-depth-caption span{font-size:7px}}
 @media(prefers-reduced-motion:no-preference){.forecastra-human-depth-model .fh-water-line{animation:fh-water-ripple 3s ease-in-out infinite}.forecastra-human-depth-model .fh-water-fill{transition:y .45s ease,height .45s ease}}
 @keyframes fh-water-ripple{0%,100%{opacity:.75}50%{opacity:1}}
+
+/* Geo-anchored 3D person mode: let the MapillaryJS custom renderer own the water/person scene. */
+#waterloggingNative360Stage.world-human-active #waterloggingNative360WaterOverlay,
+#waterloggingNative360Stage.world-human-placing #waterloggingNative360WaterOverlay{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#waterloggingNative360Stage.world-human-active .waterlogging-human-depth-guide,
+#waterloggingNative360Stage.world-human-active .forecastra-human-depth-model,
+#waterloggingNative360Stage.world-human-active .waterlogging-native360-water-caption{display:none!important}
+#waterloggingNative360HumanPlace.active{border-color:#72e8fa;background:rgba(34,177,207,.22);color:#d8fbff;box-shadow:0 0 0 1px rgba(114,232,250,.2),0 0 18px rgba(40,198,230,.16)}
+#waterloggingNative360HumanPlace[hidden]{display:none!important}
