@@ -1,0 +1,4 @@
+Initial deployment trigger for .github/workflows/deploy-supabase.yml.
+
+This marker is intentionally under supabase/ so the first push of the workflow
+matches its path filter on render-origins. It does not change runtime code.
