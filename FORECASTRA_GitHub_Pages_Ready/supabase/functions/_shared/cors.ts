@@ -1,4 +1,6 @@
 export const ALLOWED_ORIGINS = new Set([
+  "https://forecastra.pages.dev",
+  "https://ux-redesign.forecastra.pages.dev",
   "https://forecastra.onrender.com",
   "https://muhamadroshan07-coder.github.io",
 ]);

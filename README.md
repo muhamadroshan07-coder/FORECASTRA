@@ -6,7 +6,7 @@ FORECASTRA brings weather, rainfall, climate context, geospatial views and hazar
 
 ## Explore FORECASTRA
 
-- **Live demonstration:** https://muhamadroshan07-coder.github.io/FORECASTRA/
+- **Live demonstration:** https://forecastra.pages.dev/
 - **Source code:** https://github.com/muhamadroshan07-coder/FORECASTRA
 
 ## What you can explore

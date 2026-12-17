@@ -274,7 +274,7 @@ Deno.serve((req: Request) => withOriginCors(req, async () => {
         "https://openrouter.ai/api/v1/chat/completions",
         openRouterApiKey,
         {
-          "HTTP-Referer": "https://forecastra.onrender.com/",
+          "HTTP-Referer": "https://forecastra.pages.dev/",
           "X-Title": "FORECASTRA Environmental Intelligence",
         },
         {

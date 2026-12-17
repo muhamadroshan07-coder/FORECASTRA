@@ -232,8 +232,8 @@ async function flood(db: ReturnType<typeof createClient>) {
       headers: {
         "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
         "Accept": "application/json",
-        "User-Agent": "FORECASTRA/1.0 (+https://forecastra.onrender.com/)",
-        "Referer": "https://forecastra.onrender.com/"
+        "User-Agent": "FORECASTRA/1.0 (+https://forecastra.pages.dev/)",
+        "Referer": "https://forecastra.pages.dev/"
       },
       body: new URLSearchParams({ data: query }).toString(),
       signal: AbortSignal.timeout(8_000)

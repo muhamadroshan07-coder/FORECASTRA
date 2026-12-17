@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { isAllowedOrigin, withOriginCors } from "../_shared/cors.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.58.0";
 import webpush from "npm:web-push@3.6.7";
-const APP_URL = "https://forecastra.onrender.com/";
+const APP_URL = "https://forecastra.pages.dev/";
 const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-forecastra-cron-token, x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",

@@ -123,10 +123,10 @@ After connecting the repository, push later code changes to the `main` branch. R
 
 This repository includes a `docs/` folder and `.github/workflows/pages.yml`. Create a **public** repository named `FORECASTRA`, push this whole folder to the `main` branch, then open **Settings → Pages** and select **GitHub Actions** as the build and deployment source. The workflow publishes `docs/` automatically.
 
-The project URL will be `https://muhamadroshan07-coder.github.io/FORECASTRA/` once the workflow succeeds.
+The production frontend is published at `https://forecastra.pages.dev/` through Cloudflare Pages.
 
 ### GitHub Pages limitation
-GitHub Pages only hosts static files. It does not run `server.js`, `/api/ai`, `/api/vc`, or `/api/config`. The site can load browser-side weather feeds, but Groq AI and Visual Crossing remain unavailable until you deploy the Node.js backend separately. Set `apiBaseUrl` in `docs/config.js` to the backend origin after deployment. The Node.js server now supports a `CORS_ORIGIN` environment variable; set it to `https://muhamadroshan07-coder.github.io` (or an explicit comma-separated allowlist) on the backend host. Keep all private API keys in the backend host's environment variables.
+GitHub Pages only hosts static files. It does not run `server.js`, `/api/ai`, `/api/vc`, or `/api/config`. The site can load browser-side weather feeds, but Groq AI and Visual Crossing remain unavailable until you deploy the Node.js backend separately. Set `apiBaseUrl` in `docs/config.js` to the backend origin after deployment. The Node.js server now supports a `CORS_ORIGIN` environment variable; set it to `https://forecastra.pages.dev` (or an explicit comma-separated allowlist including the production and preview origins) on the backend host. Keep all private API keys in the backend host's environment variables.
 
 ### Push commands
 
