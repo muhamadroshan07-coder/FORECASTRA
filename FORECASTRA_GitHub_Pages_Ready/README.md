@@ -84,9 +84,9 @@ Use Chrome or Edge over `http://localhost` or HTTPS and grant microphone permiss
 - Earthquake, wildfire, satellite land-surface-temperature and official disaster-alert feeds are not connected in this rebuild.
 - Live integrations were not tested with your private API credentials. API Management shows whether the required environment variables are configured.
 
-## Publish the source on GitHub and deploy the live app
+## Deploy the separate Node.js backend on Render
 
-This project includes `server.js` and private API proxies, so it is a Node.js web service. **GitHub Pages cannot run this server.** Use GitHub to store the source code and Render to run the full application.
+This folder also includes `server.js` and private API proxies. **Cloudflare Pages serves the static frontend but does not run this Node.js server.** Deploy the static frontend to Cloudflare Pages and keep any required Node.js API service on Render separately.
 
 ### 1. Push the project to GitHub
 

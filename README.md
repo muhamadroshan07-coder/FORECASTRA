@@ -28,13 +28,13 @@ The project was developed by **Team Quantum Minds** for learning, research explo
 
 ## Technology
 
-- **Frontend and hosting:** HTML, CSS, JavaScript and GitHub Pages.
+- **Frontend and hosting:** HTML, CSS, JavaScript and Cloudflare Pages.
 - **Backend services:** Supabase Edge Functions.
 - **Research AI:** Groq, called through a server-side function.
 - **Weather and environmental data:** Open-Meteo forecast, geocoding, elevation and historical archive services.
 - **Visualisation:** Interactive charts, maps and 3D Earth components.
 
-Cloudflare is not part of the current GitHub Pages + Supabase deployment.
+The production frontend is hosted at https://forecastra.pages.dev/. The `ux-redesign` branch preview is https://ux-redesign.forecastra.pages.dev/. Supabase Edge Functions remain separately deployed; the previous Render origin is retained temporarily for compatibility.
 
 ## Scientific scope and responsible use
 
@@ -46,7 +46,7 @@ Data coverage, update frequency and provider availability can vary by location a
 
 ## Hosting and backend notes
 
-- GitHub Pages publishes the static website from `FORECASTRA_GitHub_Pages_Ready/docs/`.
+- Cloudflare Pages publishes the static website from `FORECASTRA_GitHub_Pages_Ready/docs/` (production: `https://forecastra.pages.dev/`; `ux-redesign` branch preview: `https://ux-redesign.forecastra.pages.dev/`).
 - The Research AI function is named `forecastra-ai` and is deployed to the connected Supabase project.
 - The browser uses the Supabase project URL and publishable key from `FORECASTRA_GitHub_Pages_Ready/docs/config.js`.
 - The Groq API key must remain server-side as a Supabase Edge Function secret named `GROQ_API_KEY`.
