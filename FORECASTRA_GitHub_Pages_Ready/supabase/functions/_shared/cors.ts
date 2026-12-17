@@ -4,7 +4,9 @@ export const ALLOWED_ORIGINS = new Set([
 ]);
 
 export function isAllowedOrigin(origin: string | null): boolean {
-  return typeof origin === "string" && ALLOWED_ORIGINS.has(origin);
+  // Preserve server-to-server, pg_net, and curl requests that send no Origin.
+  // If an Origin is present, it must exactly match the allowlist.
+  return !origin || ALLOWED_ORIGINS.has(origin);
 }
 
 export async function withOriginCors(
@@ -16,7 +18,9 @@ export async function withOriginCors(
   const origin = request.headers.get("origin");
 
   headers.delete("Access-Control-Allow-Origin");
-  if (isAllowedOrigin(origin)) headers.set("Access-Control-Allow-Origin", origin);
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+  }
 
   const vary = (headers.get("Vary") || "")
     .split(",")
