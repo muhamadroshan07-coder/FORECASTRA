@@ -3141,3 +3141,6 @@ body.simple-navigation .nav-advanced-details[open] .advanced-nav-group{display:b
 #waterloggingNative360Stage.world-human-active .waterlogging-native360-water-caption{display:none!important}
 #waterloggingNative360HumanPlace.active{border-color:#72e8fa;background:rgba(34,177,207,.22);color:#d8fbff;box-shadow:0 0 0 1px rgba(114,232,250,.2),0 0 18px rgba(40,198,230,.16)}
 #waterloggingNative360HumanPlace[hidden]{display:none!important}
+
+/* Full-bleed circular FORECASTRA globe mark */
+.brand-icon{width:42px;height:42px;display:block;flex:0 0 42px;object-fit:cover;object-position:center;border-radius:50%;overflow:hidden;background:#06152b;box-shadow:0 0 16px rgba(40,198,230,.24)}
