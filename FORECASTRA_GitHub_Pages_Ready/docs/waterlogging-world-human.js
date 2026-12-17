@@ -73,7 +73,7 @@
   };
   class HumanRenderer{
     constructor(anchor,reference){
-      this.id='forecastra-human-depth-world-v1';this.renderPass='opaque';
+      this.id='forecastra-human-depth-world-v1';this.renderPass=0;
       this.anchor=anchor;this.reference=reference;this.person=buildPerson();this.water=buildWater();this.heading=0;this.depthM=0;
     }
     onAdd(viewer,reference,gl){
