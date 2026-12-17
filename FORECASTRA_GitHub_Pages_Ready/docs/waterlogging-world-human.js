@@ -114,6 +114,7 @@
   async function attach(viewer){
     if(!viewer||state.viewer===viewer)return;
     state.viewer=viewer;
+    const placeButton=$('waterloggingNative360HumanPlace');if(placeButton)placeButton.hidden=false;
     try{
       const ref=await viewer.getReference();
       if(!ref||!Number.isFinite(Number(ref.lat))||!Number.isFinite(Number(ref.lng)))throw new Error('Street imagery reference position is unavailable.');
@@ -128,7 +129,8 @@
         state.renderer.anchor=ground;
         state.renderer.updateMatrix(nextRef);
         const button=$('waterloggingNative360HumanPlace');
-        if(button){button.classList.remove('active');button.textContent='Place 3D human';}
+        if(button){button.classList.remove('active');button.textContent='Move 3D human';}
+        $('waterloggingNative360Stage')?.classList.add('world-human-active');
         say('3D human anchored to the selected ground coordinate in the Mapillary scene. Camera movement now uses the same 3D world projection.');
       });
       viewer.on('reference',reference=>{if(state.renderer)state.renderer.updateMatrix(reference);});
@@ -140,7 +142,8 @@
     if(!viewer||viewer!==state.viewer||!state.renderer){say('Wait for the Mapillary 360° image to finish loading before placing the 3D human.');return false;}
     state.armed=!state.armed;
     const button=$('waterloggingNative360HumanPlace');
-    if(button){button.classList.toggle('active',state.armed);button.textContent=state.armed?'Click road to place human…':'Place 3D human';}
+    if(button){button.classList.toggle('active',state.armed);button.textContent=state.armed?'Click road to place human…':(state.renderer.anchor?'Move 3D human':'Place 3D human');}
+    $('waterloggingNative360Stage')?.classList.toggle('world-human-placing',state.armed);
     say(state.armed?'Placement mode: click the road surface where the person should stand. The ground point comes from MapillaryJS scene projection.':'3D human placement cancelled.');
     return true;
   }
