@@ -133,7 +133,7 @@
         $('waterloggingNative360Stage')?.classList.add('world-human-active');
         say('3D human anchored to the selected ground coordinate in the Mapillary scene. Camera movement now uses the same 3D world projection.');
       });
-      viewer.on('reference',reference=>{if(state.renderer)state.renderer.updateMatrix(reference);});
+      viewer.on('reference',event=>{if(state.renderer&&event?.reference)state.renderer.updateMatrix(event.reference);});
       viewer.on('moveend',()=>{if(state.renderer)state.renderer.updateMatrix(state.renderer.reference);});
       say('3D world renderer ready. Select “Place 3D human”, then click the road surface in the panorama.');
     }catch(error){say('3D world anchoring unavailable: '+(error?.message||error));}
