@@ -266,7 +266,7 @@ async function imdCycloneForecasts() {
   if(!supabaseUrl)throw new Error("Supabase URL is missing from the Edge Function environment.");
   const response=await fetch(supabaseUrl.replace(/\/$/,"")+"/functions/v1/forecastra-cyclone-intel",{
     method:"POST",
-    headers:{"Content-Type":"application/json","Origin":"https://forecastra.onrender.com"},
+    headers:{"Content-Type":"application/json","Origin":"https://forecastra.pages.dev"},
     body:JSON.stringify({mode:"current"}),
     signal:AbortSignal.timeout(18000)
   });

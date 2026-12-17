@@ -119,22 +119,20 @@ The Render free web-service plan sleeps after 15 minutes without incoming traffi
 After connecting the repository, push later code changes to the `main` branch. Render automatically redeploys when a new commit is pushed.
 
 
-## Publish the static interface with GitHub Pages
+## Publish the static interface with Cloudflare Pages
 
-This repository includes a `docs/` folder and `.github/workflows/pages.yml`. Create a **public** repository named `FORECASTRA`, push this whole folder to the `main` branch, then open **Settings → Pages** and select **GitHub Actions** as the build and deployment source. The workflow publishes `docs/` automatically.
+The static frontend is in `FORECASTRA_GitHub_Pages_Ready/docs`. Connect this private GitHub repository to Cloudflare Pages and configure:
 
-The production frontend is published at `https://forecastra.pages.dev/` through Cloudflare Pages.
+- **Production branch:** `main`
+- **Root directory:** `FORECASTRA_GitHub_Pages_Ready`
+- **Build command:** `echo "No build step required"`
+- **Build output directory:** `docs`
+- **Branch previews:** enabled
 
-### GitHub Pages limitation
-GitHub Pages only hosts static files. It does not run `server.js`, `/api/ai`, `/api/vc`, or `/api/config`. The site can load browser-side weather feeds, but Groq AI and Visual Crossing remain unavailable until you deploy the Node.js backend separately. Set `apiBaseUrl` in `docs/config.js` to the backend origin after deployment. The Node.js server now supports a `CORS_ORIGIN` environment variable; set it to `https://forecastra.pages.dev` (or an explicit comma-separated allowlist including the production and preview origins) on the backend host. Keep all private API keys in the backend host's environment variables.
+Production: https://forecastra.pages.dev/
 
-### Push commands
+The `ux-redesign` branch preview is expected at https://ux-redesign.forecastra.pages.dev/ when that preview deployment is enabled.
 
-```bash
-git init
-git add .
-git commit -m "Publish FORECASTRA source and Pages frontend"
-git branch -M main
-git remote add origin https://github.com/muhamadroshan07-coder/FORECASTRA.git
-git push -u origin main
-```
+### Backend note
+
+Cloudflare Pages serves the static frontend; it does not run the Node.js `server.js` backend or its `/api` routes. Keep Node.js API services deployed separately, and deploy Supabase Edge Functions to Supabase. The Edge Function CORS allowlist includes the production and preview origins, retains the Render origin temporarily, and retains the legacy GitHub Pages origin for scheduled jobs. Keep private API keys in server-side environment variables.
