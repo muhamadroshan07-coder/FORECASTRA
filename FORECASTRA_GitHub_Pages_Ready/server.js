@@ -4,7 +4,7 @@ import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const publicDir = path.join(__dirname, 'public');
+const publicDir = path.join(__dirname, 'docs'); // Serve the current GitHub Pages frontend from docs on Render.
 const env = { ...process.env };
 const envFile = path.join(__dirname, '.env');
 if (fs.existsSync(envFile)) {
