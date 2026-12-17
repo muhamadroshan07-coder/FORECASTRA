@@ -12,8 +12,8 @@ self.addEventListener('push', event => {
   const title = String(payload.title || 'FORECASTRA hazard update').slice(0, 120);
   const options = {
     body: String(payload.body || 'Open FORECASTRA to review the latest source information.').slice(0, 300),
-    icon: new URL('./icon.svg', self.location.href).href,
-    badge: new URL('./icon.svg', self.location.href).href,
+    icon: new URL('./icon.svg?v=20261217-full-globe-icon-v4', self.location.href).href,
+    badge: new URL('./icon.svg?v=20261217-full-globe-icon-v4', self.location.href).href,
     tag: String(payload.tag || payload.eventKey || 'forecastra-hazard').slice(0, 100),
     renotify: false,
     data: { url: payload.url || './?page=Notification', source: payload.source || 'FORECASTRA' }
