@@ -1,10 +1,16 @@
-# Render Blueprint: public FORECASTRA site, with source kept in a private GitHub repo.
+# Public FORECASTRA website served by the Node app.
+# The site files live in docs; backend code and secrets remain on the server.
 services:
   - type: web
-    runtime: static
-    name: forecastra-public-site
+    name: forecastra
+    runtime: node
+    plan: free
     branch: main
-    rootDir: FORECASTRA_GitHub_Pages_Ready/docs
-    buildCommand: 'echo "FORECASTRA static website ready"'
-    staticPublishPath: .
+    rootDir: FORECASTRA_GitHub_Pages_Ready
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
     autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_ENV
+        value: production
