@@ -49,7 +49,7 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.css
           grep -q 'waterlogging-human-depth.css?v=20261222-water-human-theme-v5' FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q 'waterlogging-human-depth.js?v=20261222-water-human-v2' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'waterlogging-human-depth.js?v=20261222-water-human-v3' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           ! grep -q 'waterlogging-world-human.js' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "function fetchKartaView360Photos" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "fieldOfView:'360'" FORECASTRA_GitHub_Pages_Ready/docs/app.js
