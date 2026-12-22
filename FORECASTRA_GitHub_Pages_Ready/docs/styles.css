@@ -3157,3 +3157,52 @@ body.simple-navigation .nav-advanced-details[open] .advanced-nav-group{display:b
 .weather-recovery-source{margin-top:8px!important;font-size:10px!important}
 .weather-recovery-retry{margin-top:12px;min-height:40px}
 @media(max-width:560px){.weather-recovery-card{gap:10px;padding:13px}.weather-recovery-icon{flex-basis:30px;width:30px;height:30px}.weather-recovery-content h2{font-size:14px}.weather-recovery-values{align-items:flex-start;flex-direction:column;gap:5px}}
+
+
+/* Natural-looking perspective road-surface illustration.
+   The footprint is deliberately fixed to a road-shaped trapezoid; depth changes
+   its sheen, not its screen area. It is illustrative, not image-segmented. */
+.waterlogging-native360-water-overlay{
+  isolation:isolate;
+  overflow:hidden;
+}
+.waterlogging-native360-water-overlay::before{
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:-1%;
+  height:66%;
+  clip-path:polygon(34% 0%,66% 0%,100% 100%,0% 100%);
+  background:
+    linear-gradient(180deg,rgba(195,246,255,.24) 0%,rgba(64,174,218,.12) 5%,rgba(13,112,173,.18) 34%,rgba(5,70,128,.23) 100%),
+    radial-gradient(ellipse at 48% 34%,rgba(230,250,255,.18) 0%,rgba(160,224,244,.07) 32%,transparent 68%),
+    repeating-linear-gradient(174deg,transparent 0 46px,rgba(211,245,255,.07) 47px 48px,transparent 49px 94px);
+  opacity:var(--water-overlay-opacity,.20);
+  mix-blend-mode:screen;
+  -webkit-backdrop-filter:blur(.35px) saturate(1.12);
+  backdrop-filter:blur(.35px) saturate(1.12);
+  box-shadow:inset 0 1px 0 rgba(220,250,255,.45);
+}
+.waterlogging-native360-water-overlay::after{
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:0;
+  height:66%;
+  clip-path:polygon(34% 0%,66% 0%,100% 100%,0% 100%);
+  background:
+    linear-gradient(180deg,rgba(223,250,255,.42) 0%,rgba(205,243,255,.08) 2%,transparent 9%),
+    radial-gradient(ellipse at 55% 32%,rgba(236,252,255,.25) 0%,transparent 35%),
+    repeating-linear-gradient(176deg,transparent 0 28px,rgba(208,244,255,.17) 29px 30px,transparent 31px 66px);
+  opacity:var(--water-ripple-opacity,.20);
+  mix-blend-mode:screen;
+  mask-image:linear-gradient(180deg,#000 0%,#000 82%,transparent 100%);
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 82%,transparent 100%);
+  animation:forecastra-water-ripple 11s linear infinite;
+  pointer-events:none;
+}
+@media(prefers-reduced-motion:reduce){
+  .waterlogging-native360-water-overlay::after{animation:none}
+}
