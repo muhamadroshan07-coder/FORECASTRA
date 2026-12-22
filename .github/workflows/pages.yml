@@ -31,7 +31,12 @@ jobs:
           grep -q 'waterVisualSignature' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'aAlpha' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingHumanDepthGuide' FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -qi 'road-aligned water scenario' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'MODELLED ROAD-WATER LEVEL' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'loadStoredNative360Panorama(showReference=false)' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'waterloggingNative360SceneButton' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'waterloggingNative360HomePhoto' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'stage.dataset.waterView' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'const STAGE_ID = "waterloggingNative360Stage"' FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.js
           grep -q 'fixed 170 cm visual reference' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterlogging-depth-interpretation' FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.css
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-additional-360-sources.js
