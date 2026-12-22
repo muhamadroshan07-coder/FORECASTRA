@@ -2538,6 +2538,19 @@ ${weatherInsightsMarkup('overview')}
     }
   });
   function waterloggingSelectedCycloneEvent(){return WATERLOGGING_CYCLONE_EVENTS[state.waterloggingCycloneEvent]||null;}
+  function waterloggingAIDepthPanelMarkup(){
+    return '<section class="waterlogging-ai-depth-panel" aria-labelledby="waterloggingAIDepthTitle">'+
+      '<div class="waterlogging-ai-depth-heading"><div><span class="api-overline">FORECASTRA · AI WATER ASSESSMENT</span><h4 id="waterloggingAIDepthTitle">AI water assessment for this rainfall scenario</h4><p>FORECASTRA combines the calculated water balance with Research AI to explain the retained-water estimate, drainage sensitivity and evidence gaps.</p></div><button type="button" class="secondary-btn" id="runWaterloggingAIAnalysis">Run AI water assessment</button></div>'+
+      '<div class="waterlogging-ai-depth-summary">'+
+      '<div class="waterlogging-ai-depth-primary"><span>RETAINED WATER EQUIVALENT</span><strong id="waterloggingAIDepthValue">—</strong><small>Uniform balance result · not actual street depth</small></div>'+
+      '<div><span>DRAINAGE SENSITIVITY</span><strong id="waterloggingAIDepthRange">—</strong><small>Range across the 1–15 mm/hour drainage cases</small></div>'+
+      '<div><span>HIGHEST MODELLED LEVEL</span><strong id="waterloggingAIPeakDepth">—</strong><small>Highest point during this scenario</small></div></div>'+
+      '<details class="waterlogging-ai-depth-compare"><summary>Compare different drainage settings</summary><div class="waterlogging-ai-depth-scenarios">'+
+      '<div><span>Restricted drainage · 1 mm/h</span><strong id="waterloggingDepthRestricted">—</strong></div>'+
+      '<div><span>Your selected setting</span><strong id="waterloggingDepthSelected">—</strong></div>'+
+      '<div><span>Improved drainage · 15 mm/h</span><strong id="waterloggingDepthImproved">—</strong></div></div></details>'+
+      '<div id="waterloggingAIResult" class="waterlogging-ai-result" role="status" aria-live="polite">Choose the local forecast or enter a rainfall scenario below. The AI assessment will interpret those calculated values here.</div>'+
+      '<p class="waterlogging-ai-depth-footnote">Actual street depth depends on the contributing catchment area, road elevation and cross-section, flow paths, inlet and pipe capacity, blockages and field measurements. This uniform water-equivalent calculation cannot determine how deep water is at this road or at a particular point.</p></section>'+  }
   function waterloggingRainfallModelMarkup(){
     const durationOptions=[1,2,3,4,6,8,12].map(hours=>'<option value="'+hours+'" '+(hours===Number(state.waterloggingRainDurationHours)?'selected':'')+'>'+hours+' hour'+(hours===1?'':'s')+'</option>').join('');
     const rate=num(state.waterloggingRainIntensityMmHr,1);
@@ -2563,18 +2576,6 @@ ${weatherInsightsMarkup('overview')}
       '<div><span>WATER FLOWING OVER GROUND</span><strong id="waterloggingRunoffTotal">—</strong><small>Estimated surface runoff</small></div>'+
       '<div><span>WATER REMOVED BY DRAINS</span><strong id="waterloggingDrainageTotal">—</strong><small>Based on the selected drain setting</small></div>'+
       '<div class="waterlogging-rain-result"><span>WATER-EQUIVALENT REMAINING</span><strong id="waterloggingPondedDepth">—</strong><small>Uniform surface balance after the selected time</small></div></div>'+
-      '<section class="waterlogging-ai-depth-panel" aria-labelledby="waterloggingAIDepthTitle">'+
-      '<div class="waterlogging-ai-depth-heading"><div><span class="api-overline">FORECASTRA · WATER-BALANCE MODEL</span><h4 id="waterloggingAIDepthTitle">How much water-equivalent could remain?</h4><p>This is a uniform water-balance result based on the selected rainfall and assumptions—not a prediction of street-level ponding.</p></div><button type="button" class="secondary-btn" id="runWaterloggingAIAnalysis">Explain this estimate</button></div>'+
-      '<div class="waterlogging-ai-depth-summary">'+
-      '<div class="waterlogging-ai-depth-primary"><span>RETAINED WATER EQUIVALENT</span><strong id="waterloggingAIDepthValue">—</strong><small>Uniform balance result · not actual street depth</small></div>'+
-      '<div><span>DRAINAGE SENSITIVITY</span><strong id="waterloggingAIDepthRange">—</strong><small>Range across the 1–15 mm/hour drainage cases</small></div>'+
-      '<div><span>HIGHEST MODELLED LEVEL</span><strong id="waterloggingAIPeakDepth">—</strong><small>Highest point during this scenario</small></div></div>'+
-      '<details class="waterlogging-ai-depth-compare"><summary>Compare different drainage settings</summary><div class="waterlogging-ai-depth-scenarios">'+
-      '<div><span>Restricted drainage · 1 mm/h</span><strong id="waterloggingDepthRestricted">—</strong></div>'+
-      '<div><span>Your selected setting</span><strong id="waterloggingDepthSelected">—</strong></div>'+
-      '<div><span>Improved drainage · 15 mm/h</span><strong id="waterloggingDepthImproved">—</strong></div></div></details>'+
-      '<div id="waterloggingAIResult" class="waterlogging-ai-result" role="status" aria-live="polite">Choose a rainfall source to calculate an estimate. You can ask FORECASTRA to explain the result in everyday language.</div>'+
-      '<p class="waterlogging-ai-depth-footnote">Actual street depth depends on the contributing catchment area, road elevation and cross-section, flow paths, inlet and pipe capacity, blockages and field measurements. This uniform water-equivalent calculation cannot determine how deep water is at this road or at a particular point.</p></section>'+
       '<div class="waterlogging-hydrograph-wrap"><div class="waterlogging-hydrograph-heading"><strong>RETAINED WATER EQUIVALENT OVER TIME</strong><span id="waterloggingHydrographCaption">Hourly water-balance estimate · mm equivalent</span></div><canvas id="waterloggingHydrograph" role="img" aria-label="Modelled retained water-equivalent depth by hour"></canvas></div>'+
       '<p id="waterloggingRainfallModelStatus" class="waterlogging-rain-model-status" role="status" aria-live="polite">Checking the local hourly forecast…</p>'+
       '<details class="waterlogging-rain-explanation"><summary>How this estimate works and what it cannot tell you</summary><p>For each hour, the model separates rainfall into water absorbed by the ground and water flowing across the surface. It then subtracts the selected drainage amount. The result is a uniform water-equivalent scenario. It does not include upstream catchment inflow, slope routing, drain-network hydraulics, blocked inlets or street-level pooling. The calculation is not calibrated against live measurements and must not be used to decide whether a road is safe.</p></details></section>';
@@ -2685,7 +2686,7 @@ ${weatherInsightsMarkup('overview')}
       ],
       dataLimits:['No street-level water sensor reading supplied','No verified drain-network capacity or blockage data supplied','No upstream catchment or street cross-section routing in this calculation','No local field calibration supplied']
     };
-    if(output)output.textContent='Inputs updated. The water-equivalent balance and drainage sensitivity are recalculated; run Explain with AI for an interpretation of these exact values.';
+    if(output)output.textContent='Rainfall inputs updated. The water-balance values and drainage sensitivity are ready for AI interpretation.';
     if(button)button.disabled=false;
   }
   async function runWaterloggingAIAnalysis(){
@@ -2831,6 +2832,7 @@ ${weatherInsightsMarkup('overview')}
       '<div id="waterloggingNative360Status" class="waterlogging-native360-status" role="status" aria-live="polite">Building the mapped 3D road-water scenario for the selected location.</div>'+
       '<div class="waterlogging-depth-interpretation" role="note" aria-label="How to read this water view"><strong>HOW TO READ THIS WATER VIEW</strong><p>The blue surface is a modelled layer drawn along mapped roads. Its level comes from the selected rainfall scenario; the 170 cm figure is a visual scale reference. It does not detect water in photographs or measure real street flooding. Use the separate 360° photo controls for unmodified street imagery.</p></div>'+
       '</section>'+
+      waterloggingAIDepthPanelMarkup()+
       waterloggingRainfallModelMarkup()+
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Native 360° viewer ready. Search public captures for the selected coordinates.</div>'+
       '<section class="waterlogging-capture-explorer content-card" aria-label="360 degree capture explorer">'+
