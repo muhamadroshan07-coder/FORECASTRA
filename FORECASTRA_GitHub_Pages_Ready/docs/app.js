@@ -3639,8 +3639,8 @@ ${weatherInsightsMarkup('overview')}
       // A real puddle's extent is controlled by road shape and flow routing, which
       // this screen-space layer cannot infer from a cross-origin panorama.
       const depthFactor=Math.max(0,Math.min(1,depthCm/40));
-      const surfaceOpacity=.12+depthFactor*.19;
-      const rippleOpacity=.14+depthFactor*.22;
+      const surfaceOpacity=.52+depthFactor*.30;
+      const rippleOpacity=.34+depthFactor*.30;
       overlay.style.setProperty('--water-overlay-opacity',surfaceOpacity.toFixed(3));
       overlay.style.setProperty('--water-ripple-opacity',rippleOpacity.toFixed(3));
       if(caption){const language=currentLanguage();const prefix=language==='ta'?'சாலை மேற்பரப்பு நீர் காட்சி':language==='hi'?'सड़क सतह जल दृश्य':'ROAD-SURFACE WATER VISUAL';const suffix=language==='ta'?' செ.மீ. நீருக்கு இணையான ஆழம்':language==='hi'?' सेमी जल-समतुल्य गहराई':' cm water-equivalent';const projection=language==='ta'?'முன்னோக்கு விளக்கக் காட்சி':language==='hi'?'परिप्रेक्ष्य चित्रण':'PERSPECTIVE ILLUSTRATION';caption.textContent=prefix+' · '+projection+' · '+num(depthCm,2)+suffix;}
