@@ -2825,11 +2825,11 @@ ${weatherInsightsMarkup('overview')}
       '<div class="waterlogging-native360-actions"><button type="button" class="primary-btn" id="waterloggingNative360FindOnline">Find nearby 360° images</button><button type="button" class="small-btn" id="waterloggingNative360GoogleMaps">Google Street View</button><button type="button" class="small-btn '+(state.waterloggingVisualWaterEnabled===false?'':'active')+'" id="waterloggingWaterOverlayToggle" aria-pressed="'+(state.waterloggingVisualWaterEnabled!==false?'true':'false')+'">Blue water guide · '+(state.waterloggingVisualWaterEnabled===false?'OFF':'ON')+'</button><button type="button" class="small-btn" id="waterloggingNative360Upload">Add a 360° photo</button><details class="waterlogging-viewer-more"><summary>More tools</summary><div class="waterlogging-viewer-more-items"><button type="button" class="small-btn" id="waterloggingNative360Reset">Reset view</button><button type="button" class="small-btn" id="waterloggingNative360Auto">Auto rotate</button><button type="button" class="small-btn" id="waterloggingNative360Fullscreen">Fullscreen</button><button type="button" class="small-btn" id="waterloggingNative360Remove">Remove photo</button></div></details></div></div>'+
       '<div class="waterlogging-360-capture-picker"><label for="waterlogging360CaptureSelect">Choose a nearby 360° image</label><select id="waterlogging360CaptureSelect" hidden aria-label="Choose a verified 360 degree panorama"></select></div>'+
       '<input id="waterloggingNative360File" type="file" accept="image/jpeg,image/png,image/webp" hidden>'+
-      '<div id="waterloggingNative360Stage" class="waterlogging-native360-stage"><canvas id="waterloggingNative360Canvas" aria-label="Native interactive 360-degree street panorama" tabindex="0"></canvas><div id="waterloggingMapillaryViewer" class="waterlogging-mapillary-viewer" hidden aria-label="Mapillary interactive street panorama"></div><div id="waterloggingPanoramaxCaptureFrameWrap" class="waterlogging-panoramax-capture-frame-wrap" hidden><iframe id="waterloggingPanoramaxCaptureFrame" title="Panoramax verified 360 degree street panorama" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><iframe id="waterloggingHomeStreetViewFrame" class="waterlogging-home-streetview-frame" title="Saved Home Google Maps Street View 360-degree panorama" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" hidden></iframe><div id="waterloggingNative360WaterOverlay" class="waterlogging-native360-water-overlay" aria-hidden="true" hidden><span class="waterlogging-native360-water-caption" data-native-water-overlay-depth>AI WATER VISUAL · MODEL ESTIMATE</span><div class="waterlogging-human-depth-guide" aria-label="Approximate adult human height comparison"><div class="waterlogging-human-guide-head"><strong>HUMAN-HEIGHT REFERENCE</strong><span id="waterloggingHumanDepthValue">—</span></div><div class="waterlogging-human-guide-body"><svg class="waterlogging-human-silhouette" viewBox="0 0 64 172" role="img" aria-label="170 centimetre adult height reference"><circle cx="32" cy="11" r="8" fill="#bcefff" stroke="#e4fbff" stroke-width="1.5"></circle><path d="M24 24 Q32 20 40 24 L45 63 Q46 70 39 73 L38 85 L44 157 Q44 164 37 164 L32 106 L27 164 Q20 164 20 157 L26 85 L25 73 Q18 70 19 63 Z" fill="#8cdbf7" fill-opacity=".88" stroke="#e0faff" stroke-width="1.8" stroke-linejoin="round"></path><path d="M23 30 L12 72 M41 30 L52 72" fill="none" stroke="#c9f4ff" stroke-width="5.5" stroke-linecap="round"></path><path d="M23 30 L12 72 M41 30 L52 72" fill="none" stroke="#75c8ee" stroke-width="2" stroke-linecap="round"></path></svg><div class="waterlogging-human-ruler"><span class="human-tick human-head">170 cm · head</span><span class="human-tick human-chest">120 cm · chest</span><span class="human-tick human-waist">90 cm · waist</span><span class="human-tick human-knee">45 cm · knee</span><span class="human-tick human-ankle">5 cm · ankle</span><div class="human-water-fill" id="waterloggingHumanDepthFill"></div><div class="human-water-marker" id="waterloggingHumanDepthMarker"></div></div></div><strong class="waterlogging-human-guide-level" id="waterloggingHumanDepthLevel">Waiting for model estimate</strong><small>170 cm adult-height reference only · the water-equivalent result is not actual depth around a person.</small></div></div><div id="waterloggingNative360Empty" class="waterlogging-native360-empty"><strong>No nearby 360° image is available yet</strong><span>FORECASTRA only displays real 360° images from public contributors. If there is no matching image nearby, it will say so instead of showing an ordinary photo. You can search another area or add your own 360° image.</span><div class="waterlogging-native360-empty-actions"><button type="button" class="primary-btn" id="waterloggingNative360EmptyFind">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyGoogle">Open Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyUpload">Choose panorama</button></div></div><div class="waterlogging-native360-water-badge" id="waterloggingNative360WaterBadge"><strong>MODELLED WATER EQUIVALENT</strong><span data-native-water-depth>—</span><small data-native-water-label>Uniform water-balance result · not actual street depth</small></div><div class="waterlogging-native360-hint">DRAG TO LOOK AROUND · SCROLL TO ZOOM</div></div>'+
+      '<div id="waterloggingNative360Stage" class="waterlogging-native360-stage"><canvas id="waterloggingNative360Canvas" aria-label="Native interactive 360-degree street panorama" tabindex="0"></canvas><div id="waterloggingMapillaryViewer" class="waterlogging-mapillary-viewer" hidden aria-label="Mapillary interactive street panorama"></div><div id="waterloggingPanoramaxCaptureFrameWrap" class="waterlogging-panoramax-capture-frame-wrap" hidden><iframe id="waterloggingPanoramaxCaptureFrame" title="Panoramax verified 360 degree street panorama" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><iframe id="waterloggingHomeStreetViewFrame" class="waterlogging-home-streetview-frame" title="Saved Home Google Maps Street View 360-degree panorama" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" hidden></iframe><div id="waterloggingNative360WaterOverlay" class="waterlogging-native360-water-overlay" aria-hidden="true" hidden></div><div id="waterloggingHumanDepthGuide" class="waterlogging-human-depth-guide" hidden aria-label="Approximate adult human height comparison"><div class="waterlogging-human-guide-head"><strong>HUMAN-HEIGHT REFERENCE</strong><span id="waterloggingHumanDepthValue">—</span></div><div class="waterlogging-human-guide-body"><svg class="waterlogging-human-silhouette" viewBox="0 0 64 172" role="img" aria-label="170 centimetre adult height reference"><circle cx="32" cy="11" r="8" fill="#bcefff" stroke="#e4fbff" stroke-width="1.5"></circle><path d="M24 24 Q32 20 40 24 L45 63 Q46 70 39 73 L38 85 L44 157 Q44 164 37 164 L32 106 L27 164 Q20 164 20 157 L26 85 L25 73 Q18 70 19 63 Z" fill="#8cdbf7" fill-opacity=".88" stroke="#e0faff" stroke-width="1.8" stroke-linejoin="round"></path><path d="M23 30 L12 72 M41 30 L52 72" fill="none" stroke="#c9f4ff" stroke-width="5.5" stroke-linecap="round"></path><path d="M23 30 L12 72 M41 30 L52 72" fill="none" stroke="#75c8ee" stroke-width="2" stroke-linecap="round"></path></svg><div class="waterlogging-human-ruler"><span class="human-tick human-head">170 cm · head</span><span class="human-tick human-chest">120 cm · chest</span><span class="human-tick human-waist">90 cm · waist</span><span class="human-tick human-knee">45 cm · knee</span><span class="human-tick human-ankle">5 cm · ankle</span><div class="human-water-fill" id="waterloggingHumanDepthFill"></div><div class="human-water-marker" id="waterloggingHumanDepthMarker"></div></div></div><strong class="waterlogging-human-guide-level" id="waterloggingHumanDepthLevel">Waiting for model estimate</strong><small>170 cm adult-height reference only · the water-equivalent result is not actual depth around a person.</small></div><div id="waterloggingNative360Empty" class="waterlogging-native360-empty"><strong>No nearby 360° image is available yet</strong><span>FORECASTRA only displays real 360° images from public contributors. If there is no matching image nearby, it will say so instead of showing an ordinary photo. You can search another area or add your own 360° image.</span><div class="waterlogging-native360-empty-actions"><button type="button" class="primary-btn" id="waterloggingNative360EmptyFind">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyGoogle">Open Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyUpload">Choose panorama</button></div></div><div class="waterlogging-native360-water-badge" id="waterloggingNative360WaterBadge"><strong>MODELLED WATER EQUIVALENT</strong><span data-native-water-depth>—</span><small data-native-water-label>Uniform water-balance result · not actual street depth</small></div><div class="waterlogging-native360-hint">DRAG TO LOOK AROUND · SCROLL TO ZOOM</div></div>'+
       '<div id="waterloggingNative360Source" class="waterlogging-native360-source" hidden></div>'+
       '<div id="waterloggingNative360Status" class="waterlogging-native360-status" role="status" aria-live="polite">Searching public street-imagery providers for an actual 360° capture.</div>'+
       '<div class="waterlogging-depth-interpretation" role="note" aria-label="How to interpret the human figure and waterline"><strong>HOW TO READ THE HUMAN FIGURE</strong><p>The human figure is a fixed 170 cm visual reference, not a real person detected in the photograph. Its waterline shows the modelled water-equivalent depth only; it is not a measurement of water around a person or observed street-water depth.</p></div>'+
-      '<p class="waterlogging-native360-note">360° coverage is contributor-dependent across India. FORECASTRA searches public Mapillary and KartaView captures around the selected location and displays only verified full-sphere panoramas; ordinary photos and synthetic scenes are never presented as real street view. If no capture is available nearby, no panorama is shown. Street imagery is visual context only: it does not measure current waterlogging, stagnant-water depth, road passability or live conditions. The blue layer is a perspective-shaped illustration placed over the roadway area; it is not automatically segmented to the exact road edges, camera-calibrated, or registered to the panorama geometry. Its footprint is illustrative and does not prove that the tinted surface is wet. The human-height guide shows a scale comparison only. The displayed water-equivalent depth is not a street-water measurement; observed inundation requires local imagery analysis and field measurements.</p>'+
+      '<p class="waterlogging-native360-note">The road-water preview is rendered on mapped road ribbons in FORECASTRA’s native 3D reconstruction, not as a square or trapezoid pasted over a photograph. It follows OpenStreetMap road geometry and estimated road-class widths. The rainfall model still calculates a uniform water-equivalent depth; it does not know exact kerbs, drains, road camber, street-level water depth or live flood extent. The preview is a spatial visual scenario, not an observed or hydraulically validated flood map. Real 360° photographs remain unmodified because their camera geometry is not calibrated for water segmentation.</p>'+
       '</section>'+
       waterloggingRainfallModelMarkup()+
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Native 360° viewer ready. Search public captures for the selected coordinates.</div>'+
@@ -2923,13 +2923,13 @@ ${weatherInsightsMarkup('overview')}
   }
   function native360MakeProgram(gl){
     const vertex=native360Shader(gl,gl.VERTEX_SHADER,
-      'attribute vec3 aPosition;attribute vec3 aColor;attribute vec2 aUv;uniform mat4 uMvp;varying vec3 vColor;varying vec2 vUv;void main(){gl_Position=uMvp*vec4(aPosition,1.0);vColor=aColor;vUv=aUv;}');
+      'attribute vec3 aPosition;attribute vec3 aColor;attribute vec2 aUv;attribute float aAlpha;uniform mat4 uMvp;varying vec3 vColor;varying vec2 vUv;varying float vAlpha;void main(){gl_Position=uMvp*vec4(aPosition,1.0);vColor=aColor;vUv=aUv;vAlpha=aAlpha;}');
     const fragment=native360Shader(gl,gl.FRAGMENT_SHADER,
-      'precision mediump float;uniform sampler2D uTexture;uniform bool uTextureMode;varying vec3 vColor;varying vec2 vUv;void main(){gl_FragColor=uTextureMode?texture2D(uTexture,vUv):vec4(vColor,1.0);}');
+      'precision mediump float;uniform sampler2D uTexture;uniform bool uTextureMode;varying vec3 vColor;varying vec2 vUv;varying float vAlpha;void main(){gl_FragColor=uTextureMode?texture2D(uTexture,vUv):vec4(vColor,vAlpha);}');
     const program=gl.createProgram();gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);
     gl.deleteShader(vertex);gl.deleteShader(fragment);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)||'WebGL program could not link.');
-    return {program,position:gl.getAttribLocation(program,'aPosition'),color:gl.getAttribLocation(program,'aColor'),uv:gl.getAttribLocation(program,'aUv'),mvp:gl.getUniformLocation(program,'uMvp'),texture:gl.getUniformLocation(program,'uTexture'),textureMode:gl.getUniformLocation(program,'uTextureMode')};
+    return {program,position:gl.getAttribLocation(program,'aPosition'),color:gl.getAttribLocation(program,'aColor'),uv:gl.getAttribLocation(program,'aUv'),alpha:gl.getAttribLocation(program,'aAlpha'),mvp:gl.getUniformLocation(program,'uMvp'),texture:gl.getUniformLocation(program,'uTexture'),textureMode:gl.getUniformLocation(program,'uTextureMode')};
   }
   function native360Multiply(a,b){
     const out=new Float32Array(16);
@@ -2955,14 +2955,15 @@ ${weatherInsightsMarkup('overview')}
     out[12]=-native360Dot(x,eye);out[13]=-native360Dot(y,eye);out[14]=-native360Dot(z,eye);out[15]=1;
     return out;
   }
-  function native360AddTriangle(mesh,a,b,d,color,uvA=[0,0],uvB=[0,0],uvD=[0,0]){
-    [[a,uvA],[b,uvB],[d,uvD]].forEach(([p,uv])=>{mesh.positions.push(p[0],p[1],p[2]);mesh.colors.push(color[0],color[1],color[2]);mesh.uvs.push(uv[0],uv[1]);});
+  function native360AddTriangle(mesh,a,b,d,color,uvA=[0,0],uvB=[0,0],uvD=[0,0],alpha=1){
+    [[a,uvA],[b,uvB],[d,uvD]].forEach(([p,uv])=>{mesh.positions.push(p[0],p[1],p[2]);mesh.colors.push(color[0],color[1],color[2]);mesh.uvs.push(uv[0],uv[1]);mesh.alphas.push(alpha);});
   }
-  function native360AddQuad(mesh,a,b,c,d,color){
-    native360AddTriangle(mesh,a,b,c,color);native360AddTriangle(mesh,a,c,d,color);
+  function native360AddQuad(mesh,a,b,c,d,color,alpha=1){
+    native360AddTriangle(mesh,a,b,c,color,[0,0],[0,0],[0,0],alpha);
+    native360AddTriangle(mesh,a,c,d,color,[0,0],[0,0],[0,0],alpha);
   }
   function native360BuildSphere(){
-    const mesh={positions:[],colors:[],uvs:[]},rings=36,segments=72,radius=600,color=[1,1,1];
+    const mesh={positions:[],colors:[],uvs:[],alphas:[]},rings=36,segments=72,radius=600,color=[1,1,1];
     for(let lat=0;lat<rings;lat++){
       const v0=lat/rings,v1=(lat+1)/rings,phi0=v0*Math.PI,phi1=v1*Math.PI;
       for(let lon=0;lon<segments;lon++){
@@ -2983,9 +2984,12 @@ ${weatherInsightsMarkup('overview')}
     if(Math.abs(x)>550||Math.abs(z)>550)return null;
     return [x,0,z];
   }
-  function native360SceneMesh(data,center){
-    const mesh={positions:[],colors:[],uvs:[]};
+  function native360SceneMesh(data,center,options={}){
+    const mesh={positions:[],colors:[],uvs:[],alphas:[]};
     const ground=[0.045,0.105,0.12],roadColors={low:[0.05,0.57,0.68],mid:[0.64,0.43,0.18],high:[0.27,0.38,0.47],unknown:[0.18,0.27,0.34]};
+    const waterDepthMm=Math.max(0,Number(options.waterDepthMm)||0);
+    const showWater=options.waterEnabled!==false&&waterDepthMm>0.05;
+    const depthSignal=Math.max(0,Math.min(1,waterDepthMm/400));
     native360AddQuad(mesh,[-550,-0.08,-550],[550,-0.08,-550],[550,-0.08,550],[-550,-0.08,550],ground);
     for(let line=-500;line<=500;line+=50){
       const color=[0.075,0.15,0.17],w=.18;
@@ -2998,11 +3002,27 @@ ${weatherInsightsMarkup('overview')}
       const tags=road.tags||{},kind=String(tags.highway||'').toLowerCase();
       const width=/motorway|trunk/.test(kind)?13:/primary|secondary/.test(kind)?9:/tertiary/.test(kind)?7:5;
       const color=roadColors[road.terrainBand]||roadColors.unknown;
+      const terrainFactor=road.terrainBand==='low'?1:road.terrainBand==='mid'?.86:.72;
       for(let i=1;i<points.length;i++){
         const a=points[i-1],b=points[i],dx=b[0]-a[0],dz=b[2]-a[2],length=Math.hypot(dx,dz);
         if(length<.2)continue;
-        const ox=(dz/length)*width/2,oz=(-dx/length)*width/2;
+        const nx=dz/length,nz=-dx/length,ox=nx*width/2,oz=nz*width/2;
         native360AddQuad(mesh,[a[0]+ox,.015,a[2]+oz],[b[0]+ox,.015,b[2]+oz],[b[0]-ox,.015,b[2]-oz],[a[0]-ox,.015,a[2]-oz],color);
+        if(showWater){
+          // Surface follows mapped road geometry instead of covering the viewer as a flat polygon.
+          // Road widths are class estimates; OSM does not supply measured kerbs or ponding.
+          const waterWidth=width*(.46+depthSignal*.20),half=waterWidth/2;
+          const waterAlpha=Math.min(.64,(.19+depthSignal*.34)*terrainFactor),lift=.052;
+          const wa=[a[0]+nx*half,lift,a[2]+nz*half],wb=[b[0]+nx*half,lift,b[2]+nz*half];
+          const wc=[b[0]-nx*half,lift,b[2]-nz*half],wd=[a[0]-nx*half,lift,a[2]-nz*half];
+          native360AddQuad(mesh,wa,wb,wc,wd,[.035,.43,.68],waterAlpha);
+          const glintHalf=Math.max(.045,waterWidth*.035),glintOffset=waterWidth*.19;
+          const ga=[a[0]+nx*(glintOffset+glintHalf),lift+.002,a[2]+nz*(glintOffset+glintHalf)];
+          const gb=[b[0]+nx*(glintOffset+glintHalf),lift+.002,b[2]+nz*(glintOffset+glintHalf)];
+          const gc=[b[0]+nx*(glintOffset-glintHalf),lift+.002,b[2]+nz*(glintOffset-glintHalf)];
+          const gd=[a[0]+nx*(glintOffset-glintHalf),lift+.002,a[2]+nz*(glintOffset-glintHalf)];
+          native360AddQuad(mesh,ga,gb,gc,gd,[.64,.91,1],Math.min(.34,waterAlpha*.52));
+        }
       }
     });
     (data.buildings||[]).slice(0,320).forEach(building=>{
@@ -3024,14 +3044,16 @@ ${weatherInsightsMarkup('overview')}
     return mesh;
   }
   function native360UploadMesh(gl,mesh){
-    const positions=gl.createBuffer(),colors=gl.createBuffer(),uvs=gl.createBuffer();
+    const positions=gl.createBuffer(),colors=gl.createBuffer(),uvs=gl.createBuffer(),alphas=gl.createBuffer();
+    const alphaValues=mesh.alphas?.length===mesh.positions.length/3?mesh.alphas:new Array(mesh.positions.length/3).fill(1);
     gl.bindBuffer(gl.ARRAY_BUFFER,positions);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.positions),gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER,colors);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.colors),gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER,uvs);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.uvs),gl.STATIC_DRAW);
-    return {positions,colors,uvs,count:mesh.positions.length/3};
+    gl.bindBuffer(gl.ARRAY_BUFFER,alphas);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(alphaValues),gl.STATIC_DRAW);
+    return {positions,colors,uvs,alphas,count:mesh.positions.length/3};
   }
   function native360ReplaceSceneBuffers(renderer,mesh){
-    if(renderer.sceneBuffers){[renderer.sceneBuffers.positions,renderer.sceneBuffers.colors,renderer.sceneBuffers.uvs].forEach(buffer=>{try{renderer.gl.deleteBuffer(buffer);}catch{}});}
+    if(renderer.sceneBuffers){[renderer.sceneBuffers.positions,renderer.sceneBuffers.colors,renderer.sceneBuffers.uvs,renderer.sceneBuffers.alphas].filter(Boolean).forEach(buffer=>{try{renderer.gl.deleteBuffer(buffer);}catch{}});}
     renderer.sceneBuffers=native360UploadMesh(renderer.gl,mesh);
   }
   function native360SetStatus(message,isError=false){
@@ -3044,7 +3066,7 @@ ${weatherInsightsMarkup('overview')}
     const width=Math.max(1,Math.floor(canvas.clientWidth*(window.devicePixelRatio||1))),height=Math.max(1,Math.floor(canvas.clientHeight*(window.devicePixelRatio||1)));
     if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
     gl.viewport(0,0,width,height);gl.clearColor(.018,.043,.065,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(program.program);
+    gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(program.program);
     const yaw=renderer.yaw,pitch=renderer.pitch,forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
     const eye=renderer.mode==='panorama'?[0,0,0]:[0,1.7,0],lookDistance=renderer.mode==='panorama'?1:70;
     const target=[eye[0]+forward[0]*lookDistance,eye[1]+forward[1]*lookDistance,eye[2]+forward[2]*lookDistance];
@@ -3056,6 +3078,7 @@ ${weatherInsightsMarkup('overview')}
     gl.bindBuffer(gl.ARRAY_BUFFER,mesh.positions);gl.enableVertexAttribArray(program.position);gl.vertexAttribPointer(program.position,3,gl.FLOAT,false,0,0);
     gl.bindBuffer(gl.ARRAY_BUFFER,mesh.colors);gl.enableVertexAttribArray(program.color);gl.vertexAttribPointer(program.color,3,gl.FLOAT,false,0,0);
     gl.bindBuffer(gl.ARRAY_BUFFER,mesh.uvs);gl.enableVertexAttribArray(program.uv);gl.vertexAttribPointer(program.uv,2,gl.FLOAT,false,0,0);
+    gl.bindBuffer(gl.ARRAY_BUFFER,mesh.alphas);gl.enableVertexAttribArray(program.alpha);gl.vertexAttribPointer(program.alpha,1,gl.FLOAT,false,0,0);
     const textured=renderer.mode==='panorama'&&renderer.texture;
     gl.uniform1i(program.textureMode,textured?1:0);
     if(textured){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,renderer.texture);gl.uniform1i(program.texture,0);}
@@ -3575,7 +3598,8 @@ ${weatherInsightsMarkup('overview')}
         const onlineLoaded=await loadPublic360Panorama(key);
         if(onlineLoaded)return true;
         if(native360LocationKey()!==key)return false;
-        if(label&&label.textContent==='CHECKING LOCAL 360° PHOTOS…')label.textContent='NO VERIFIED 360° STREET VIEW';
+        if(label&&label.textContent==='CHECKING LOCAL 360° PHOTOS…')label.textContent='NATIVE 3D ROAD SCENE';
+        await buildWaterloggingNativeScene(true);
         return false;
       }
       const loaded=await renderNative360PanoramaBlob(saved.blob,saved.fileName,false);
@@ -3614,58 +3638,55 @@ ${weatherInsightsMarkup('overview')}
   }
   function updateWaterloggingNative360Depth(){
     const depth=Math.max(0,Number(state.waterloggingPondedDepthMm)||0),depthCm=depth/10;
+    const hasModel=Boolean(state.waterloggingWaterModelResult&&Number.isFinite(depth));
     const node=$('waterloggingNative360WaterBadge');
     if(node){
-      const hasEstimate=Boolean(state.waterloggingWaterModelResult);
       const value=node.querySelector('[data-native-water-depth]');
-      if(value)value.textContent=hasEstimate?num(depth,1)+' mm eq. · '+num(depthCm,2)+' cm eq.':tr('No estimate yet');
+      if(value)value.textContent=hasModel?num(depth,1)+' mm eq. · '+num(depthCm,2)+' cm eq.':tr('No estimate yet');
       const sub=node.querySelector('[data-native-water-label]');
-      if(sub)sub.textContent=hasEstimate?tr('Uniform water-balance result—not actual street depth.'):tr('Choose forecast data or create a rainfall scenario first.');
+      if(sub)sub.textContent=hasModel?tr('Uniform water-balance result—not a measured road depth.'):tr('Choose forecast data or create a rainfall scenario first.');
     }
-    const mapillary=$('waterloggingMapillaryViewer');
-    const panoramax=$('waterloggingPanoramaxCaptureFrameWrap');
-    const homeFrame=$('waterloggingHomeStreetViewFrame');
-    const canvas=$('waterloggingNative360Canvas');
-    const nativePanorama=Boolean(canvas&&!canvas.hidden&&state.waterloggingNative360?.mode==='panorama'&&state.waterloggingNative360?.texture);
-    const hasPanorama=Boolean((mapillary&&!mapillary.hidden)||(panoramax&&!panoramax.hidden)||(homeFrame&&!homeFrame.hidden)||nativePanorama);
-    const hasModel=Boolean(state.waterloggingWaterModelResult&&Number.isFinite(depth)&&depth>0.05);
+    const renderer=state.waterloggingNative360,canvas=$('waterloggingNative360Canvas');
+    const nativeScene=Boolean(canvas&&!canvas.hidden&&renderer?.mode==='scene'&&state.waterloggingStreetData&&state.waterloggingStreetDataLocationKey===native360LocationKey());
     const enabled=state.waterloggingVisualWaterEnabled!==false;
     const overlay=$('waterloggingNative360WaterOverlay');
-    const caption=overlay?.querySelector('[data-native-water-overlay-depth]');
-    if(overlay){
-      const visible=enabled&&hasModel&&hasPanorama;
-      overlay.hidden=!visible;
-      overlay.setAttribute('aria-hidden',String(!visible));
-      // Depth changes the appearance of the illustrated surface, not its footprint.
-      // A real puddle's extent is controlled by road shape and flow routing, which
-      // this screen-space layer cannot infer from a cross-origin panorama.
-      const depthFactor=Math.max(0,Math.min(1,depthCm/40));
-      const surfaceOpacity=.52+depthFactor*.30;
-      const rippleOpacity=.34+depthFactor*.30;
-      overlay.style.setProperty('--water-overlay-opacity',surfaceOpacity.toFixed(3));
-      overlay.style.setProperty('--water-ripple-opacity',rippleOpacity.toFixed(3));
-      if(caption){const language=currentLanguage();const prefix=language==='ta'?'சாலை மேற்பரப்பு நீர் காட்சி':language==='hi'?'सड़क सतह जल दृश्य':'ROAD-SURFACE WATER VISUAL';const suffix=language==='ta'?' செ.மீ. நீருக்கு இணையான ஆழம்':language==='hi'?' सेमी जल-समतुल्य गहराई':' cm water-equivalent';const projection=language==='ta'?'முன்னோக்கு விளக்கக் காட்சி':language==='hi'?'परिप्रेक्ष्य चित्रण':'PERSPECTIVE ILLUSTRATION';caption.textContent=prefix+' · '+projection+' · '+num(depthCm,2)+suffix;}
-      const value=$('waterloggingHumanDepthValue'),level=$('waterloggingHumanDepthLevel');
-      const fill=$('waterloggingHumanDepthFill'),marker=$('waterloggingHumanDepthMarker');
-      if(value)value.textContent=num(depthCm,2)+' cm eq.';
-      if(level)level.textContent=hasModel?waterloggingHumanDepthLabel(depthCm):tr('Waiting for model estimate');
-      const percent=Math.max(0,Math.min(100,depthCm/170*100));
-      if(fill)fill.style.height=percent+'%';
-      if(marker)marker.style.bottom=percent+'%';
+    if(overlay){overlay.hidden=true;overlay.setAttribute('aria-hidden','true');}
+    const guide=$('waterloggingHumanDepthGuide');
+    if(guide)guide.hidden=!(nativeScene&&hasModel&&enabled);
+    const value=$('waterloggingHumanDepthValue'),level=$('waterloggingHumanDepthLevel');
+    const fill=$('waterloggingHumanDepthFill'),marker=$('waterloggingHumanDepthMarker');
+    if(value)value.textContent=hasModel?num(depthCm,2)+' cm eq.':'—';
+    if(level)level.textContent=hasModel?waterloggingHumanDepthLabel(depthCm):tr('Waiting for model estimate');
+    const percent=Math.max(0,Math.min(100,depthCm/170*100));
+    if(fill)fill.style.height=percent+'%';
+    if(marker)marker.style.bottom=percent+'%';
+    if(nativeScene&&renderer){
+      const signature=[state.waterloggingStreetDataLocationKey,hasModel?depth.toFixed(2):'none',enabled?'on':'off'].join('|');
+      if(renderer.waterVisualSignature!==signature){
+        const lat=Number(state.location.lat),lon=Number(state.location.lon);
+        native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon},{
+          waterDepthMm:hasModel?depth:0,waterEnabled:enabled&&hasModel
+        }));
+        renderer.waterVisualSignature=signature;
+        native360RequestDraw();
+      }
     }
     const toggle=$('waterloggingWaterOverlayToggle');
     if(toggle){
       toggle.disabled=!hasModel;
-      toggle.textContent=!hasModel?tr('Water guide unavailable until an estimate is ready'):!hasPanorama?tr('Water guide waiting for a 360° image'):(tr('Blue water guide')+' · '+(enabled?tr('ON'):tr('OFF')));
-      toggle.classList.toggle('active',enabled&&hasModel&&hasPanorama);
-      toggle.setAttribute('aria-pressed',String(enabled&&hasModel));
-      toggle.title=tr('Show or hide the illustrative perspective road-surface water visual and human-height reference.');
+      toggle.textContent=!hasModel?tr('Water scenario unavailable until an estimate is ready')
+        :nativeScene?(tr('Road-aligned water scenario')+' · '+(enabled?tr('ON'):tr('OFF')))
+        :tr('Open the native 3D road scene to view water');
+      toggle.classList.toggle('active',enabled&&hasModel&&nativeScene);
+      toggle.setAttribute('aria-pressed',String(enabled&&hasModel&&nativeScene));
+      toggle.title=tr('Show or hide the illustrative water surface drawn along mapped road geometry in the local 3D reconstruction. It is not a measured flood extent.');
     }
   }
   async function buildWaterloggingNativeScene(force=false){
     destroyWaterloggingMapillaryViewer();
     const canvas=$('waterloggingNative360Canvas');if(!canvas)return;
     const renderer=native360EnsureRenderer();if(!renderer)return;
+    const emptyState=$('waterloggingNative360Empty');if(emptyState)emptyState.hidden=true;
     if(renderer.mode==='panorama'){
       renderer.mode='scene';
       const modeLabel=$('waterloggingNative360ModeLabel');
@@ -3675,7 +3696,10 @@ ${weatherInsightsMarkup('overview')}
     if(!Number.isFinite(lat)||!Number.isFinite(lon)){native360SetStatus('Choose a valid map location first.',true);return;}
     const key=lat.toFixed(5)+','+lon.toFixed(5);
     if(!force&&state.waterloggingStreetDataLocationKey===key&&state.waterloggingStreetData){
-      native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon}));
+      native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon},{
+        waterDepthMm:state.waterloggingWaterModelResult?state.waterloggingPondedDepthMm:0,
+        waterEnabled:state.waterloggingVisualWaterEnabled!==false&&Boolean(state.waterloggingWaterModelResult)
+      }));
       renderer.sceneKey=key;
       const label=$('waterloggingNative360ModeLabel');if(label)label.textContent='NATIVE 3D RECONSTRUCTION · '+(state.waterloggingStreetData.roads?.length||0)+' ROADS · '+(state.waterloggingStreetData.buildings?.length||0)+' BUILDINGS';
       native360SetStatus('Local 360° scene loaded for '+state.location.name+'. Drag to rotate; scroll to zoom.');
@@ -3691,7 +3715,10 @@ ${weatherInsightsMarkup('overview')}
       const roads=ways.filter(item=>item.tags?.highway).map(item=>({id:item.id,tags:item.tags||{},geometry:item.geometry.map(point=>({lat:Number(point.lat),lon:Number(point.lon)}))}));
       const buildings=ways.filter(item=>item.tags?.building||item.tags?.['building:part']).map(item=>({id:item.id,tags:item.tags||{},geometry:item.geometry.map(point=>({lat:Number(point.lat),lon:Number(point.lon)}))}));
       state.waterloggingStreetData={roads,buildings};state.waterloggingStreetDataLocationKey=key;
-      native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon}));
+      native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon},{
+        waterDepthMm:state.waterloggingWaterModelResult?state.waterloggingPondedDepthMm:0,
+        waterEnabled:state.waterloggingVisualWaterEnabled!==false&&Boolean(state.waterloggingWaterModelResult)
+      }));
       renderer.sceneKey=key;
       if(state.waterloggingStreetMap)renderWaterloggingStreetMap();
       const pieces=[];
@@ -3706,7 +3733,7 @@ ${weatherInsightsMarkup('overview')}
       if(token!==state.waterloggingStreetDataRequestToken)return;
       native360SetStatus('Could not build the local 3D scene: '+(error?.message||'map geometry is unavailable')+'. You can still load a local 360° panorama.',true);
       if(modeLabel)modeLabel.textContent='LOCAL 3D SCENE · DATA UNAVAILABLE';
-      native360ReplaceSceneBuffers(renderer,native360SceneMesh({roads:[],buildings:[]},{lat,lon}));
+      native360ReplaceSceneBuffers(renderer,native360SceneMesh({roads:[],buildings:[]},{lat,lon},{waterDepthMm:0,waterEnabled:false}));
       native360RequestDraw();
     }
     updateWaterloggingNative360Depth();
@@ -3718,7 +3745,7 @@ ${weatherInsightsMarkup('overview')}
     renderer.resizeObserver?.disconnect();
     if(renderer.resizeHandler)window.removeEventListener('resize',renderer.resizeHandler);
     const gl=renderer.gl;
-    [renderer.sceneBuffers,renderer.sphereBuffers].filter(Boolean).forEach(mesh=>[mesh.positions,mesh.colors,mesh.uvs].forEach(buffer=>{try{gl.deleteBuffer(buffer);}catch{}}));
+    [renderer.sceneBuffers,renderer.sphereBuffers].filter(Boolean).forEach(mesh=>[mesh.positions,mesh.colors,mesh.uvs,mesh.alphas].filter(Boolean).forEach(buffer=>{try{gl.deleteBuffer(buffer);}catch{}}));
     if(renderer.texture)try{gl.deleteTexture(renderer.texture);}catch{}
     if(renderer.textureUrl)URL.revokeObjectURL(renderer.textureUrl);
     try{gl.deleteProgram(renderer.program.program);}catch{}
