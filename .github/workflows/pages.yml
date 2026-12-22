@@ -31,8 +31,13 @@ jobs:
           grep -q 'waterVisualSignature' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'aAlpha' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingHumanDepthGuide' FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -qi 'road-aligned water scenario' FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q 'fixed 170 cm visual reference' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'MODELLED ROAD-WATER LEVEL' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'loadStoredNative360Panorama(showReference=false)' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'waterloggingNative360SceneButton' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'waterloggingNative360HomePhoto' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'stage.dataset.waterView' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'const STAGE_ID = "waterloggingNative360Stage"' FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.js
+          grep -q '170 cm adult-height reference only' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterlogging-depth-interpretation' FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.css
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-additional-360-sources.js
           node scripts/test-waterlogging-model.mjs
@@ -43,8 +48,8 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.css
-          grep -q 'waterlogging-human-depth.css?v=20261222-water-human-theme-v4' FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q 'waterlogging-human-depth.js?v=20261222-water-human-v2' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'waterlogging-human-depth.css?v=20261222-water-human-theme-v5' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'waterlogging-human-depth.js?v=20261222-water-human-v3' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           ! grep -q 'waterlogging-world-human.js' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "function fetchKartaView360Photos" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "fieldOfView:'360'" FORECASTRA_GitHub_Pages_Ready/docs/app.js

@@ -5,7 +5,7 @@
  */
 (() => {
   "use strict";
-  const OVERLAY_ID = "waterloggingNative360WaterOverlay";
+  const STAGE_ID = "waterloggingNative360Stage";
   const FIGURE_CLASS = "forecastra-human-depth-model";
   const FIGURE_HEIGHT_CM = 170;
   const FIGURE_FOOT_Y = 506;
@@ -79,15 +79,16 @@
   }
 
   function updateFigure() {
-    const overlay = document.getElementById(OVERLAY_ID);
-    if (!overlay) return;
-    let figure = overlay.querySelector("." + FIGURE_CLASS);
+    const stage = document.getElementById(STAGE_ID);
+    if (!stage) return;
+    let figure = stage.querySelector("." + FIGURE_CLASS);
     if (!figure) {
       figure = createHumanReference();
-      overlay.appendChild(figure);
+      stage.appendChild(figure);
     }
     const depthCm = parseDepthCm();
-    const hasModelVisual = !overlay.hidden && depthCm !== null;
+    const sceneIsActive = stage.dataset.waterView !== "photo";
+    const hasModelVisual = sceneIsActive && depthCm !== null && depthCm > 0.05;
     figure.hidden = !hasModelVisual;
     if (!hasModelVisual) return;
 
@@ -131,15 +132,15 @@
     rootObserver.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
     const observerTargets = [
       document.getElementById("waterloggingHumanDepthValue"),
-      document.getElementById(OVERLAY_ID),
+      document.getElementById(STAGE_ID),
       document.getElementById("waterloggingNative360WaterBadge")
     ];
     observerTargets.forEach(target => {
       if (!target) return;
       const observer = new MutationObserver(scheduleUpdate);
-      const isOverlay = target.id === OVERLAY_ID;
-      observer.observe(target, isOverlay
-        ? { attributes: true, attributeFilter: ["hidden"] }
+      const isStage = target.id === STAGE_ID;
+      observer.observe(target, isStage
+        ? { attributes: true, attributeFilter: ["hidden", "data-water-view"] }
         : { childList: true, characterData: true, subtree: true });
     });
     scheduleUpdate();
