@@ -3245,3 +3245,292 @@ body.simple-navigation .nav-advanced-details[open] .advanced-nav-group{display:b
   .waterlogging-human-silhouette{height:90px;flex-basis:38px;width:38px}
   .waterlogging-human-ruler{height:90px}
 }
+
+
+/* FORECASTRA · polished header and brand alignment */
+@media (min-width: 781px) {
+  .app-shell {
+    grid-template-rows: 68px minmax(0, 1fr);
+  }
+  .brand-row,
+  .topbar {
+    height: 68px;
+    min-height: 68px;
+  }
+  .brand-row {
+    padding-inline: 17px;
+    gap: 11px;
+    border-bottom-color: rgba(82, 133, 160, .22);
+    background: linear-gradient(180deg, rgba(10, 28, 44, .96), rgba(7, 21, 34, .96));
+  }
+  .brand-icon {
+    display: block;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    object-position: center;
+    border-radius: 50%;
+    padding: 1px;
+    filter: none;
+    box-shadow: 0 0 0 2px rgba(75, 194, 220, .16), 0 0 15px rgba(40, 198, 230, .18);
+  }
+  .brand-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+  }
+  .brand-name {
+    font-size: 15px;
+    line-height: 1;
+    letter-spacing: 2.25px;
+    white-space: nowrap;
+  }
+  .brand-tag {
+    margin: 0;
+    font-size: 7px;
+    line-height: 1.25;
+    letter-spacing: 1.15px;
+    white-space: nowrap;
+  }
+  .topbar {
+    display: grid;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 16px;
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(9, 24, 38, .98), rgba(7, 19, 31, .98));
+    border-bottom: 1px solid rgba(80, 130, 157, .22);
+  }
+  .top-spacer,
+  .top-kicker {
+    display: none !important;
+  }
+  .top-title-wrap {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    align-self: center;
+  }
+  .top-title {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    line-height: 1.25;
+    font-weight: 680;
+    letter-spacing: -.2px;
+    color: #edf6fb;
+  }
+  .top-ai-cta,
+  .access-account-btn {
+    min-width: 0;
+    min-height: 36px;
+    height: 36px;
+    justify-self: stretch;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    border-radius: 9px;
+    font-size: 10px;
+  }
+  .top-ai-cta {
+    padding: 7px 9px;
+    letter-spacing: 0;
+  }
+  .access-account-btn {
+    padding: 7px 8px;
+    font-size: 9.5px;
+  }
+  .coordinate-pill {
+    min-width: 0;
+    max-width: 108px;
+    min-height: 36px;
+    height: 36px;
+    justify-self: stretch;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 7px;
+    overflow: hidden;
+    border-radius: 9px;
+    font-size: 9px;
+  }
+  #topCoordinates {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .location-search {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    min-height: 36px;
+    padding-inline: 9px;
+    gap: 7px;
+    border-radius: 9px;
+    overflow: hidden;
+  }
+  .location-search input {
+    min-width: 0;
+    font-size: 10.5px;
+  }
+  .location-search input::placeholder {
+    opacity: .86;
+  }
+  .utc-block {
+    min-width: 0;
+    padding: 0 7px;
+    text-align: center;
+    border-left-color: rgba(80, 130, 157, .2);
+    border-right-color: rgba(80, 130, 157, .2);
+  }
+  .utc-clock {
+    font-size: 11px;
+    line-height: 1.2;
+    letter-spacing: .15px;
+  }
+  .utc-date {
+    margin-top: 3px;
+    font-size: 7px;
+    line-height: 1.2;
+    letter-spacing: .1px;
+  }
+  .top-icon {
+    display: grid;
+    place-items: center;
+    justify-self: center;
+    width: 30px;
+    height: 34px;
+    padding: 4px;
+    border-radius: 8px;
+  }
+  .top-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  .language-switcher {
+    width: 126px;
+    min-width: 0;
+    height: 36px;
+    margin: 0;
+    padding: 3px;
+    justify-self: end;
+    align-items: center;
+    gap: 1px;
+    border-radius: 9px;
+  }
+  .language-choice {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 28px;
+    padding-inline: 3px;
+    font-size: 9px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .topbar {
+    grid-template-columns:
+      minmax(185px, 1.15fr)
+      116px
+      116px
+      108px
+      minmax(176px, 208px)
+      126px
+      30px 30px 30px
+      126px;
+  }
+}
+
+@media (min-width: 1181px) and (max-width: 1439px) {
+  .topbar {
+    grid-template-columns:
+      minmax(148px, 1fr)
+      116px
+      112px
+      minmax(154px, 182px)
+      74px
+      29px 29px 29px
+      120px;
+    gap: 7px;
+    padding-inline: 12px;
+  }
+  .coordinate-pill {
+    display: none !important;
+  }
+  .utc-date {
+    display: none;
+  }
+  .top-ai-cta {
+    padding-inline: 7px;
+    font-size: 9.5px;
+  }
+  .access-account-btn {
+    padding-inline: 6px;
+    font-size: 9px;
+  }
+  .location-search {
+    padding-inline: 7px;
+  }
+  .language-switcher {
+    width: 120px;
+  }
+}
+
+@media (min-width: 781px) and (max-width: 1180px) {
+  .topbar {
+    grid-template-columns: minmax(112px, 1fr) minmax(145px, 190px) 30px 120px;
+    gap: 8px;
+    padding-inline: 10px;
+  }
+  .top-ai-cta,
+  .access-account-btn,
+  .coordinate-pill,
+  .utc-block,
+  #themeToggle,
+  [data-go="Settings"] {
+    display: none !important;
+  }
+  .location-search {
+    width: 100%;
+    min-width: 0;
+  }
+  .language-switcher {
+    width: 120px;
+  }
+  .top-title {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 780px) {
+  .topbar {
+    height: 60px;
+    min-height: 60px;
+    display: flex;
+    gap: 7px;
+    padding-inline: 10px;
+  }
+  .top-title-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .top-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .location-search {
+    flex: 0 1 42vw;
+    width: 42vw;
+    min-width: 105px;
+    height: 34px;
+  }
+}
