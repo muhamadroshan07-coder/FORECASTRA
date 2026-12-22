@@ -3144,3 +3144,16 @@ body.simple-navigation .nav-advanced-details[open] .advanced-nav-group{display:b
 
 /* Full-bleed circular FORECASTRA globe mark */
 .brand-icon{width:42px;height:42px;display:block;flex:0 0 42px;object-fit:cover;object-position:center;border-radius:50%;overflow:hidden;background:#06152b;box-shadow:0 0 16px rgba(40,198,230,.24)}
+
+/* Weather refresh recovery: calm, readable state with explicit cached-data provenance. */
+.weather-recovery-card{display:flex;align-items:flex-start;gap:15px;margin:0 0 16px;padding:17px 19px;border:1px solid var(--line);border-left:3px solid #d6a34e;border-radius:12px;background:var(--surface-raised,var(--card));box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.weather-recovery-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:10px;background:rgba(214,163,78,.12);color:#d6a34e;font-size:22px}
+.weather-recovery-content{min-width:0;flex:1}
+.weather-recovery-eyebrow{display:block;margin-bottom:5px;color:var(--muted);font:700 9px "IBM Plex Mono",monospace;letter-spacing:.12em}
+.weather-recovery-content h2{margin:0 0 6px;color:var(--text);font-size:16px;font-weight:700}
+.weather-recovery-content p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+.weather-recovery-values{display:flex;align-items:center;flex-wrap:wrap;gap:8px 15px;margin:11px 0 8px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-deep,rgba(0,0,0,.12));color:var(--text);font-size:12px}
+.weather-recovery-values strong{color:var(--cyan);font-size:18px;font-variant-numeric:tabular-nums}
+.weather-recovery-source{margin-top:8px!important;font-size:10px!important}
+.weather-recovery-retry{margin-top:12px;min-height:40px}
+@media(max-width:560px){.weather-recovery-card{gap:10px;padding:13px}.weather-recovery-icon{flex-basis:30px;width:30px;height:30px}.weather-recovery-content h2{font-size:14px}.weather-recovery-values{align-items:flex-start;flex-direction:column;gap:5px}}

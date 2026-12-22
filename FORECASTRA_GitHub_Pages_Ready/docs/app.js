@@ -7,8 +7,8 @@
   const state = {
     page: 'Overview',
     location: {name:'Chennai, Tamil Nadu, India',lat:13.0827,lon:80.2707},
-    config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, weatherCacheUsed: false, weatherSources: null, weatherSourcesFetchedAt: null, weatherSourcesError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
-    viewer: null, waterloggingNative360:null, waterloggingMapillaryViewer:null, waterloggingMapillaryScriptPromise:null, waterloggingMapillaryRequestToken:0, waterloggingMapillaryCandidates:[], waterloggingKarta360RequestToken:0, waterloggingKarta360Candidates:[], waterloggingPanoramaxCandidates:[], waterloggingCaptureInventoryRequestToken:0, waterloggingPanoramaDbPromise:null, waterloggingStreetData:null, waterloggingStreetDataLocationKey:null, waterloggingStreetDataRequestToken:0, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
+    config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, weatherRefreshAttemptedAt: null, weatherCacheUsed: false, weatherSources: null, weatherSourcesFetchedAt: null, weatherSourcesError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
+    viewer: null, waterloggingNative360:null, waterloggingWebglUnavailable:false, waterloggingMapillaryViewer:null, waterloggingMapillaryScriptPromise:null, waterloggingMapillaryRequestToken:0, waterloggingMapillaryCandidates:[], waterloggingKarta360RequestToken:0, waterloggingKarta360Candidates:[], waterloggingPanoramaxCandidates:[], waterloggingCaptureInventoryRequestToken:0, waterloggingPanoramaDbPromise:null, waterloggingStreetData:null, waterloggingStreetDataLocationKey:null, waterloggingStreetDataRequestToken:0, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
     trafficLastResult: null,
     trafficContext:null,trafficHistory:null,trafficContextLoading:false,trafficContextLocationKey:null,trafficContextError:null,trafficHistoryError:null,trafficFetchedAt:null,trafficRouteResult:null,
     trafficIndiaMap:null,trafficIndiaLayers:null,trafficIndiaCityData:[],trafficIndiaCityDataFetchedAt:null,trafficLocationDetails:null,
@@ -910,7 +910,10 @@
     if(!requestOptions.signal&&typeof AbortSignal!=='undefined'&&AbortSignal.timeout)requestOptions.signal=AbortSignal.timeout(15000);
     const response=await fetch(resolveApiUrl(url),requestOptions);
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || data.reason || `Request failed (${response.status})`);
+    const apiReason=typeof data?.reason==='string'&&data.reason.trim()?data.reason.trim():null;
+    const apiError=typeof data?.error==='string'&&data.error.trim()?data.error.trim():null;
+    if (!response.ok) throw new Error(apiReason || apiError || `Request failed (${response.status})`);
+    if (data?.error) throw new Error(apiReason || apiError || 'The service could not complete the request.');
     return data;
   }
   function weatherDescription(code) {
@@ -1816,7 +1819,8 @@ function renderNoaaRawReportCharts(station) {
     }catch(error){
       if(targetLocation){state.location=previousLocation;updateTopLocation();}
       state.weatherRefreshError=error?.message||'Weather refresh failed';
-      statusToast(`Weather data could not be loaded: ${state.weatherRefreshError}`,true);
+      state.weatherRefreshAttemptedAt=new Date().toISOString();
+      console.warn('FORECASTRA weather refresh failed; retaining any recent saved forecast:',error);
       renderPage();
       return false;
     }
@@ -2378,8 +2382,41 @@ function renderNoaaRawReportCharts(station) {
       '</div></section>'
     ].join('');
   }
+  function weatherRecoveryTimestamp(value) {
+    const timestamp=value?new Date(value):null;
+    if(!timestamp||Number.isNaN(timestamp.getTime()))return 'Time not recorded';
+    return new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(timestamp)+' IST';
+  }
+  function weatherRecoveryCardMarkup() {
+    const current=state.weather?.current||null;
+    const hasCachedForecast=Boolean(current);
+    const lastUpdated=weatherRecoveryTimestamp(state.weatherFetchedAt);
+    const lastChecked=weatherRecoveryTimestamp(state.weatherRefreshAttemptedAt);
+    const temperature=current?.temperature_2m!==null&&current?.temperature_2m!==undefined&&current?.temperature_2m!==''&&Number.isFinite(Number(current.temperature_2m))?num(current.temperature_2m,1)+' °C':'Temperature not available';
+    const condition=current?.weather_code===null||current?.weather_code===undefined?'Conditions not available':weatherDescription(current.weather_code);
+    const precipitation=current?.precipitation!==null&&current?.precipitation!==undefined&&current?.precipitation!==''&&Number.isFinite(Number(current.precipitation))?num(current.precipitation,1)+' mm':'Rainfall not available';
+    const message=hasCachedForecast
+      ? 'We could not refresh the latest weather. The most recent successful forecast for this location is shown below.'
+      : state.weatherRefreshError
+        ? 'Weather could not be loaded, and there is no recent saved forecast for this location.'
+        : 'The weather forecast has not loaded yet. Try again to request the latest information.';
+    return `<section class="weather-recovery-card" role="status" aria-live="polite">
+      <div class="weather-recovery-icon" aria-hidden="true">↻</div>
+      <div class="weather-recovery-content">
+        <span class="weather-recovery-eyebrow">${hasCachedForecast?'SAVED FORECAST':'WEATHER UPDATE'}</span>
+        <h2>${hasCachedForecast?'Live update unavailable':'Weather information unavailable'}</h2>
+        <p>${escapeHTML(message)}</p>
+        ${hasCachedForecast?`<div class="weather-recovery-values"><strong>${escapeHTML(temperature)}</strong><span>${escapeHTML(condition)}</span><span>Current precipitation: ${escapeHTML(precipitation)}</span></div><p class="weather-recovery-source">Source: Open-Meteo · Last updated ${escapeHTML(lastUpdated)}. Showing saved data while the live service is unavailable.</p>`:`<p class="weather-recovery-source">Source: Open-Meteo · Last checked ${escapeHTML(lastChecked)}. No forecast values are being shown until data is available.</p>`}
+        <button class="primary-btn weather-recovery-retry" type="button" id="retryWeatherRefresh">Try again</button>
+      </div>
+    </section>`;
+  }
   function overviewPage() {
     const current = currentData(), daily = state.weather?.daily, weather = state.weather;
+    if(!current) {
+      const location=escapeHTML(state.location.name);
+      return `<section class="weather-overview"><header class="overview-heading"><div><div class="overview-eyebrow">FORECASTRA / WEATHER INTELLIGENCE</div><h1>Weather overview</h1><p>Weather information for ${location}.</p></div></header>${weatherRecoveryCardMarkup()}</section>`;
+    }
     const code = current?.weather_code;
     const headline = ({0:'Clear skies',1:'Mostly sunny',2:'Partly cloudy',3:'Overcast',45:'Foggy conditions',48:'Foggy conditions',51:'Light drizzle',53:'Drizzle',55:'Dense drizzle',61:'Light rain',63:'Rain showers',65:'Heavy rain',71:'Light snow',73:'Snowfall',75:'Heavy snowfall',80:'Rain showers',81:'Rain showers',82:'Heavy showers',95:'Thunderstorms',96:'Thunderstorms',99:'Thunderstorms'})[code] || weatherDescription(code);
     const todayIndex = Math.max(0,currentDailyIndex(daily));
@@ -2417,6 +2454,7 @@ function renderNoaaRawReportCharts(station) {
           <div><div class="overview-eyebrow">FORECASTRA / WEATHER INTELLIGENCE</div><h1>Weather overview</h1><p>Atmospheric conditions and the seven-day outlook for your selected location.</p></div>
           <div class="overview-heading-actions"><button class="secondary-btn" type="button" data-go="Global Intelligence">🌐 &nbsp;Global view</button><button class="secondary-btn" type="button" data-go="3D Earth">◎ &nbsp;3D Earth</button>${overviewFreshness}<button class="secondary-btn" id="refreshOverview">↻ &nbsp;Refresh</button></div>
         </header>
+        ${state.weatherRefreshError ? weatherRecoveryCardMarkup() : ''}
         <section class="weather-hero">
           <div class="sky-effects" aria-hidden="true"><span class="sky-rain"></span><span class="sky-fog"></span><span class="sky-stars"></span><span class="sky-clouds"></span><span class="sky-sunlight"></span></div>
           <div class="weather-hero-top">
@@ -3036,11 +3074,36 @@ ${weatherInsightsMarkup('overview')}
     if(renderer.autoRotate)renderer.frame=requestAnimationFrame(native360Animate);
     else renderer.frame=0;
   }
+  function fallbackWaterloggingTo2D(message) {
+    const street=$('waterloggingStreetMap'),panel=$('waterloggingNative360Panel');
+    if(street)street.hidden=false;
+    if(panel)panel.hidden=true;
+    document.querySelectorAll('[data-waterlogging-view]').forEach(button=>{
+      const active=button.dataset.waterloggingView==='street';
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-pressed',String(active));
+    });
+    if(state.waterloggingStreetMap){
+      const map=state.waterloggingStreetMap,layer=state.waterloggingStreetLayer;
+      [state.waterloggingStreetLayer,state.waterloggingSatelliteLayer].filter(Boolean).forEach(item=>{
+        if(map.hasLayer(item))map.removeLayer(item);
+      });
+      if(layer&&!map.hasLayer(layer))layer.addTo(map);
+      map.invalidateSize();
+    }
+    waterloggingMapStatus(message);
+    native360SetStatus(message);
+  }
   function native360EnsureRenderer(){
     const canvas=$('waterloggingNative360Canvas');if(!canvas)return null;
+    if(state.waterloggingWebglUnavailable)return null;
     if(state.waterloggingNative360?.canvas===canvas)return state.waterloggingNative360;
     const gl=canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:false})||canvas.getContext('experimental-webgl');
-    if(!gl){native360SetStatus('This browser could not create a WebGL context. Enable hardware acceleration and reload.',true);return null;}
+    if(!gl){
+      state.waterloggingWebglUnavailable=true;
+      fallbackWaterloggingTo2D('This browser cannot display the 360° viewer. Switched to the 2D street map instead.');
+      return null;
+    }
     try{
       const program=native360MakeProgram(gl),renderer={
         canvas,gl,program,mode:'scene',yaw:0,pitch:-.04,fov:68,autoRotate:false,frame:0,drag:null,
@@ -3061,7 +3124,12 @@ ${weatherInsightsMarkup('overview')}
       else{renderer.resizeHandler=()=>native360RequestDraw();window.addEventListener('resize',renderer.resizeHandler);}
       native360RequestDraw();
       return renderer;
-    }catch(error){native360SetStatus('Native 360 renderer failed to initialise: '+error.message,true);return null;}
+    }catch(error){
+      console.warn('Native 360 renderer could not initialise; switching to the 2D street map:',error);
+      state.waterloggingWebglUnavailable=true;
+      fallbackWaterloggingTo2D('The 360° viewer could not start. Switched to the 2D street map instead.');
+      return null;
+    }
   }
   function native360LocationKey(){
     const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
@@ -3701,7 +3769,11 @@ ${weatherInsightsMarkup('overview')}
     if(panel)panel.hidden=!is360;
     if(is360){
       if(state.waterloggingStreetMap)state.waterloggingStreetMap.invalidateSize();
-      native360EnsureRenderer();
+      const renderer=native360EnsureRenderer();
+      if(!renderer){
+        fallbackWaterloggingTo2D('This browser cannot display the 360° viewer. Switched to the 2D street map instead.');
+        return;
+      }
       loadStoredNative360Panorama();
       return;
     }
@@ -3743,7 +3815,7 @@ ${weatherInsightsMarkup('overview')}
     native360EnsureRenderer();
     await loadStoredNative360Panorama();
     updateWaterloggingNative360Depth();
-    waterloggingMapStatus('Map ready for '+state.location.name+'. Searching public sources for a genuine 360° street capture.');
+    waterloggingMapStatus(state.waterloggingWebglUnavailable?'This browser cannot display the 360° viewer. Switched to the 2D street map instead.':'Map ready for '+state.location.name+'. Searching public sources for a genuine 360° street capture.');
   }
   async function fetchPanoramax360Photos(lat,lon,requestToken){
     const params=new URLSearchParams({
@@ -3800,13 +3872,27 @@ ${weatherInsightsMarkup('overview')}
       {name:'Panoramax',count:sources.panoramax.length}
     ];
     const total=counts.reduce((sum,item)=>sum+item.count,0);
-    stats.innerHTML=counts.map(item=>'<div class="waterlogging-capture-stat"><span>'+escapeHTML(item.name)+'</span><strong>'+item.count+'</strong><small>verified 360° records returned</small></div>').join('')+
-      '<div class="waterlogging-capture-stat waterlogging-capture-stat-total"><span>Combined</span><strong>'+total+'</strong><small>records across provider catalogues</small></div>';
+    stats.innerHTML=counts.map(item=>'<div class="waterlogging-capture-stat"><span>'+escapeHTML(item.name)+'</span><strong>'+item.count+'</strong><small>catalogue records found</small></div>').join('')+
+      '<div class="waterlogging-capture-stat waterlogging-capture-stat-total"><span>Combined</span><strong>'+total+'</strong><small>catalogue entries · not loaded</small></div>';
     const failures=sources.failures||[];
     status.textContent=total
-      ? total+' verified 360° capture record(s) returned within 5 km of '+state.location.name+'. A capture may appear on more than one provider.'
-      : 'No verified public 360° captures were returned within 5 km of '+state.location.name+'. Use the India-wide map to browse other regions.';
+      ? total+' verified 360° record(s) found in public catalogues within 5 km of '+state.location.name+'. Catalogue records are not panoramas loaded in the viewer; select “Open 360°” on a result to view it.'
+      : 'No verified public 360° records were found in the catalogues within 5 km of '+state.location.name+'. Use the India-wide map to browse other regions.';
     if(failures.length)status.textContent+=' Some provider searches were unavailable: '+failures.join(' · ');
+    const empty=$('waterloggingNative360Empty');
+    if(empty&&!empty.hidden){
+      const title=empty.querySelector('strong'),description=empty.querySelector('span');
+      if(total){
+        if(title)title.textContent='360° records found in the catalogue';
+        if(description)description.textContent=total+' catalogue record(s) are available nearby. No panorama is loaded yet. Choose “Open 360°” beside a catalogue result below to load a verified capture into the viewer.';
+      }else if(failures.length===3){
+        if(title)title.textContent='360° catalogues could not be checked';
+        if(description)description.textContent='The public imagery providers could not all be reached. This does not confirm that imagery is absent. Try the search again or open an external street-view provider.';
+      }else{
+        if(title)title.textContent='No nearby 360° records found';
+        if(description)description.textContent='No verified public 360° records were returned for this area. You can search another location, browse the India-wide catalogue or add your own panorama.';
+      }
+    }
     const rows=[];
     sources.mapillary.forEach((candidate,index)=>{
       const image=candidate.image||{};
@@ -9067,6 +9153,7 @@ ${weatherInsightsMarkup('overview')}
     }
     $('refreshGlobal')?.addEventListener('click',()=>state.page==='Global Intelligence'?loadGlobalIntelligenceFeeds(true):refreshLocationData(false));
     $('refreshOverview')?.addEventListener('click',()=>refreshLocationData(false));
+    $('retryWeatherRefresh')?.addEventListener('click',()=>refreshLocationData(false));
     $('welcomeUseLocation')?.addEventListener('click',()=>{
       const button=$('welcomeUseLocation');
       if(!navigator.geolocation){statusToast('This browser does not support location access. Chennai remains selected.',true);return;}
