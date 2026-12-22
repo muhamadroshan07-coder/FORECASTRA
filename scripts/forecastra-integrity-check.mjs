@@ -161,9 +161,9 @@ assert.match(app, /screen-space illustration scaled against a 170 cm height refe
 assert.match(app, /\$\('waterloggingWaterOverlayToggle'\)\?\.addEventListener\('click'/, 'the panorama water-overlay control must be functional');
 assert.match(css, /\.waterlogging-native360-water-overlay::before/, 'the panorama water layer must include a visible surface treatment');
 assert.match(css, /forecastra-water-ripple/, 'the panorama water layer must show a subtle surface-ripple effect');
-assert.match(app, /depthCm\\/170\\*100/, 'the screen-space overlay height must scale from the 170 cm reference');
-assert.match(css, /height:var\\(--water-overlay-height,0%\\)/, 'the blue overlay must not use a fixed panorama-height percentage');
-assert.match(css, /height:var\\(--water-ripple-height,0%\\)/, 'the ripple layer must scale with the calculated water-equivalent height');
+assert.ok(app.includes('depthCm/170*100'), 'the screen-space overlay height must scale from the 170 cm reference');
+assert.ok(css.includes('height:var(--water-overlay-height,0%)'), 'the blue overlay must not use a fixed panorama-height percentage');
+assert.ok(css.includes('height:var(--water-ripple-height,0%)'), 'the ripple layer must scale with the calculated water-equivalent height');
 
 assert.match(app, /waterloggingRainModeFallback/, 'rainfall mode state must remain explicit');
 assert.match(app, /Missing forecast data must never become a made-up rainfall estimate/, 'an incomplete forecast must not create a fabricated rainfall scenario');
