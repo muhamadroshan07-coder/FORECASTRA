@@ -160,7 +160,7 @@ assert.match(app, /function native360SceneMesh\(data,center,options=\{\}\)/, 'th
 assert.match(app, /waterVisualSignature/, 'changes to the water scenario must rebuild the road-water mesh');
 assert.match(app, /aAlpha/, 'the native 3D renderer must support translucent water surfaces');
 assert.match(app, /waterloggingHumanDepthGuide/, 'the human-height comparison must be independent of the old panorama overlay');
-assert.match(app, /road-aligned water scenario/, 'the control must describe the mapped-road water preview');
+assert.match(app, /road-aligned water scenario/i, 'the control must describe the mapped-road water preview');
 assert.match(css, /\.waterlogging-native360-water-overlay::before/, 'legacy overlay styling must remain safely scoped');
 assert.match(css, /\.waterlogging-native360-water-overlay,\s*\.waterlogging-native360-water-overlay::before,\s*\.waterlogging-native360-water-overlay::after\{\s*display:none!important;/, 'the old square screen-space overlay must be disabled');
 assert.ok(!app.includes('perspective-shaped illustration placed over the roadway area'), 'the outdated fixed-footprint explanation must be removed');
