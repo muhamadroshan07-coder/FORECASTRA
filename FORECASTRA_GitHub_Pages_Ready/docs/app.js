@@ -2880,26 +2880,59 @@ ${weatherInsightsMarkup('overview')}
     return '<strong>'+escapeHTML(name)+'</strong><br><span>'+escapeHTML(String(tags.highway||'road').replace(/_/g,' '))+'</span><br>Sampled terrain: '+escapeHTML(elevation)+'<br>Relative position: '+escapeHTML(band)+'<br><br><small>Water depth is not calculated for this road. Relative terrain is only a screening clue.</small>';
   }
   async function fetchWaterloggingOsmContext(lat,lon){
-    const query='[out:json][timeout:20];(way(around:450,'+lat+','+lon+')["highway"]["highway"!~"footway|path|steps|track|cycleway|pedestrian|bridleway"];way(around:450,'+lat+','+lon+')["building"];);out tags geom;';
-    const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
-    // Share one overall deadline across both providers so a double outage cannot stall the viewer.
-    const requestDeadline=AbortSignal.timeout(16000);
-    let lastError=null;
+    const query='[out:json][timeout:15];(way(around:450,'+lat+','+lon+')["highway"]["highway"!~"footway|path|steps|track|cycleway|pedestrian|bridleway"];way(around:450,'+lat+','+lon+')["building"];);out tags geom;';
+    // Public Overpass instances can return XML/HTML error pages during rate limits or maintenance.
+    // Read the response as text first so one bad endpoint does not abort the whole scene build.
+    const endpoints=[
+      'https://overpass.private.coffee/api/interpreter',
+      'https://overpass.kumi.systems/api/interpreter',
+      'https://overpass-api.de/api/interpreter'
+    ];
+    const failures=[];
     for(const endpoint of endpoints){
       try{
         const response=await fetch(endpoint,{
           method:'POST',
-          headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
+          headers:{
+            'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8',
+            'Accept':'application/json'
+          },
           body:'data='+encodeURIComponent(query),
-          signal:requestDeadline
+          cache:'no-store',
+          credentials:'omit',
+          signal:AbortSignal.timeout(7500)
         });
-        if(!response.ok)throw new Error('OpenStreetMap detail service returned HTTP '+response.status+'.');
-        const payload=await response.json();
-        if(!Array.isArray(payload.elements))throw new Error('Street map response did not contain a valid feature list.');
+        const body=await response.text();
+        if(!response.ok){
+          throw new Error('HTTP '+response.status+(response.status===429?' · rate limit':response.status>=500?' · service unavailable':''));
+        }
+        const contentType=String(response.headers.get('content-type')||'').toLowerCase();
+        const trimmed=body.trim();
+        if(!trimmed)throw new Error('The map provider returned an empty response.');
+        let payload;
+        try{
+          payload=JSON.parse(trimmed);
+        }catch(parseError){
+          if(/^<\?xml|^<osm\b|^<error\b/i.test(trimmed)){
+            throw new Error('The map provider returned XML instead of JSON.');
+          }
+          if(/^<!doctype html|^<html\b/i.test(trimmed)||contentType.includes('text/html')){
+            throw new Error('The map provider returned a web error page instead of map data.');
+          }
+          throw new Error('The map provider returned an unreadable response.');
+        }
+        if(!payload||!Array.isArray(payload.elements)){
+          const remark=String(payload?.remark||payload?.error||'').replace(/\s+/g,' ').slice(0,180);
+          throw new Error(remark||'The map response did not contain a valid feature list.');
+        }
         return payload;
-      }catch(error){lastError=error;}
+      }catch(error){
+        failures.push(endpoint.replace('https://','').split('/')[0]+': '+(error?.message||'request failed'));
+      }
     }
-    throw new Error(lastError?.message||'Street geometry is temporarily unavailable.');
+    const finalError=new Error('All public street-map services failed. '+failures.join(' · '));
+    finalError.code='OSM_MAP_DATA_UNAVAILABLE';
+    throw finalError;
   }
   async function fetchWaterloggingElevations(samples){
     if(!samples.length)return [];
