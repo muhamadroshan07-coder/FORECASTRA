@@ -295,3 +295,5 @@
   .forecastra-human-depth-model .fh-water-line{transition:none;animation:none}
   .waterlogging-native360-water-overlay::after{animation:none}
 }
+.forecastra-human-depth-model[hidden]{display:none!important}
+.waterlogging-native360-water-overlay[hidden] .forecastra-human-depth-model{display:none!important}
