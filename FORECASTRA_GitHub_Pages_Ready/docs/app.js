@@ -2550,7 +2550,8 @@ ${weatherInsightsMarkup('overview')}
       '<div><span>Your selected setting</span><strong id="waterloggingDepthSelected">—</strong></div>'+
       '<div><span>Improved drainage · 15 mm/h</span><strong id="waterloggingDepthImproved">—</strong></div></div></details>'+
       '<div id="waterloggingAIResult" class="waterlogging-ai-result" role="status" aria-live="polite">Choose the local forecast or enter a rainfall scenario below. The AI assessment will interpret those calculated values here.</div>'+
-      '<p class="waterlogging-ai-depth-footnote">Actual street depth depends on the contributing catchment area, road elevation and cross-section, flow paths, inlet and pipe capacity, blockages and field measurements. This uniform water-equivalent calculation cannot determine how deep water is at this road or at a particular point.</p></section>'+  }
+      '<p class="waterlogging-ai-depth-footnote">Actual street depth depends on the contributing catchment area, road elevation and cross-section, flow paths, inlet and pipe capacity, blockages and field measurements. This uniform water-equivalent calculation cannot determine how deep water is at this road or at a particular point.</p></section>';
+  }
   function waterloggingRainfallModelMarkup(){
     const durationOptions=[1,2,3,4,6,8,12].map(hours=>'<option value="'+hours+'" '+(hours===Number(state.waterloggingRainDurationHours)?'selected':'')+'>'+hours+' hour'+(hours===1?'':'s')+'</option>').join('');
     const rate=num(state.waterloggingRainIntensityMmHr,1);
