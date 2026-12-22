@@ -14,6 +14,7 @@ const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const html = read('docs/index.html');
 const app = read('docs/app.js');
 const css = read('docs/styles.css');
+const waterDepthCss = read('docs/waterlogging-human-depth.css');
 const waterModelSource = read('docs/waterlogging-model.js');
 const config = read('docs/config.js');
 const ai = read('supabase/functions/forecastra-ai/index.ts');
@@ -162,7 +163,7 @@ assert.match(app, /aAlpha/, 'the native 3D renderer must support translucent wat
 assert.match(app, /waterloggingHumanDepthGuide/, 'the human-height comparison must be independent of the old panorama overlay');
 assert.match(app, /road-aligned water scenario/i, 'the control must describe the mapped-road water preview');
 assert.match(css, /\.waterlogging-native360-water-overlay::before/, 'legacy overlay styling must remain safely scoped');
-assert.match(css, /\.waterlogging-native360-water-overlay,\s*\.waterlogging-native360-water-overlay::before,\s*\.waterlogging-native360-water-overlay::after\{\s*display:none!important;/, 'the old square screen-space overlay must be disabled');
+assert.match(waterDepthCss, /\.waterlogging-native360-water-overlay,\s*\.waterlogging-native360-water-overlay::before,\s*\.waterlogging-native360-water-overlay::after\{\s*display:none!important;/, 'the old square screen-space overlay must be disabled');
 assert.ok(!app.includes('perspective-shaped illustration placed over the roadway area'), 'the outdated fixed-footprint explanation must be removed');
 assert.ok(!app.includes('--water-ripple-opacity'), 'the old flat overlay ripple controls must not be used');
 
