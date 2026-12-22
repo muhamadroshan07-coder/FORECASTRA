@@ -265,6 +265,12 @@ assert.match(app, /Basic Data Laboratory:/, 'basic data exploration must remain 
 assert.match(app, /Ensemble Forecasting/, 'Student Plus must retain specialist multi-model forecasting');
 assert.match(app, /Global Intelligence and the interactive 3D Earth globe/, 'Free tier must advertise the new global explorer');
 assert.match(app, /async function fetchWaterloggingOsmContext\(/, 'the 360 scene must retrieve nearby mapped road and building geometry');
+assert.match(app, /const body=await response\.text\(\)/, 'Overpass responses must be read as text before parsing');
+assert.match(app, /returned XML instead of JSON/, 'XML error responses from map providers must be detected and skipped');
+assert.match(app, /OSM_MAP_DATA_UNAVAILABLE/, 'all failed map providers must produce a controlled unavailable status');
+assert.match(app, /overpass\.private\.coffee\/api\/interpreter/, 'the scene must have an additional public Overpass fallback');
+assert.match(app, /id="waterloggingNative360RetryScene"/, 'the user must be able to retry map geometry without reloading the page');
+assert.match(app, /HOW TO READ THIS WATER VIEW/, 'the water scenario note must explain the visual and measurement limits clearly');
 assert.match(app, /function setWaterloggingMapView\(viewName\)/, 'the area explorer must switch between map and native local 360° photos');
 assert.match(app, /function updateWaterloggingNative360Depth\(/, 'rainfall calculations must update the native scene depth badge');
 assert.match(app, /data-waterlogging-region="tn"/, 'area explorer must provide a Tamil Nadu map preset');
