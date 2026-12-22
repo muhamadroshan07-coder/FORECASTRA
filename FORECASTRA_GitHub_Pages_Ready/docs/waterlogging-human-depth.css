@@ -353,3 +353,90 @@
     width:min(228px,calc(100% - 16px));
   }
 }
+
+
+/* Primary Waterlogging experience: 3D road scenario first, real photos on request. */
+.waterlogging-native360-stage{
+  position:relative;
+  height:clamp(440px,62vh,570px);
+  min-height:440px;
+  overflow:hidden;
+  border:1px solid rgba(88,198,236,.28);
+  border-radius:14px;
+  background:
+    radial-gradient(ellipse at 50% 38%,rgba(14,74,105,.18),transparent 62%),
+    #061321;
+}
+#waterloggingNative360Canvas{
+  display:block;
+  width:100%;
+  height:100%;
+  min-height:440px;
+}
+#waterloggingHumanDepthGuide{
+  display:none!important;
+}
+#waterloggingNative360Stage>.forecastra-human-depth-model{
+  left:50%;
+  bottom:9%;
+  width:clamp(118px,13vw,166px);
+  height:72%;
+  min-height:270px;
+  max-height:450px;
+  opacity:.94;
+}
+.waterlogging-native360-actions{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:flex-end;
+  gap:7px;
+}
+.waterlogging-native360-actions #waterloggingNative360SceneButton.active{
+  border-color:rgba(93,224,255,.78);
+  background:linear-gradient(135deg,rgba(17,120,159,.42),rgba(6,54,84,.78));
+  box-shadow:0 0 0 1px rgba(82,214,255,.12),0 6px 20px rgba(10,130,180,.13);
+}
+.waterlogging-depth-interpretation{
+  margin-top:8px;
+  padding:8px 11px;
+  gap:3px;
+  border-radius:9px;
+  border-left-width:2px;
+  background:rgba(7,28,46,.58);
+}
+.waterlogging-depth-interpretation strong{
+  font-size:8px;
+}
+.waterlogging-depth-interpretation p{
+  font-size:10px;
+  line-height:1.45;
+}
+.waterlogging-native360-water-badge{
+  z-index:13;
+}
+@media(max-width:760px){
+  .waterlogging-native360-stage{
+    height:460px;
+    min-height:420px;
+  }
+  #waterloggingNative360Canvas{min-height:420px}
+  #waterloggingNative360Stage>.forecastra-human-depth-model{
+    left:43%;
+    bottom:12%;
+    width:clamp(105px,26vw,136px);
+    height:58%;
+    min-height:225px;
+  }
+  .waterlogging-native360-actions{justify-content:flex-start}
+}
+@media(max-width:460px){
+  .waterlogging-native360-stage{height:430px;min-height:400px}
+  #waterloggingNative360Canvas{min-height:400px}
+  #waterloggingNative360Stage>.forecastra-human-depth-model{
+    left:34%;
+    bottom:14%;
+    height:51%;
+    min-height:210px;
+  }
+}
