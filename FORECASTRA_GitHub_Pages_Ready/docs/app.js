@@ -3900,7 +3900,7 @@ ${weatherInsightsMarkup('overview')}
     native360EnsureRenderer();
     await loadStoredNative360Panorama();
     updateWaterloggingNative360Depth();
-    waterloggingMapStatus(state.waterloggingWebglUnavailable?'This browser cannot display the 360° viewer. Switched to the 2D street map instead.':'Map ready for '+state.location.name+'. Searching public sources for a genuine 360° street capture.');
+    waterloggingMapStatus(state.waterloggingWebglUnavailable?'This browser cannot display the 3D viewer. Switched to the 2D street map instead.':'3D water scenario ready for '+state.location.name+'. Use Saved Home 360° or Find 360° reference to open a separate real photograph.');
   }
   async function fetchPanoramax360Photos(lat,lon,requestToken){
     const params=new URLSearchParams({
