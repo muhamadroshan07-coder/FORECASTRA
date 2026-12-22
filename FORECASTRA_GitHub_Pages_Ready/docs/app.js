@@ -2561,20 +2561,20 @@ ${weatherInsightsMarkup('overview')}
       '<div><span>RAIN THAT FALLS</span><strong id="waterloggingRainfallTotal">—</strong><small id="waterloggingRainfallSource">Waiting for local forecast…</small></div>'+
       '<div><span>WATER FLOWING OVER GROUND</span><strong id="waterloggingRunoffTotal">—</strong><small>Estimated surface runoff</small></div>'+
       '<div><span>WATER REMOVED BY DRAINS</span><strong id="waterloggingDrainageTotal">—</strong><small>Based on the selected drain setting</small></div>'+
-      '<div class="waterlogging-rain-result"><span>ESTIMATED WATER LEFT</span><strong id="waterloggingPondedDepth">—</strong><small>Modelled amount after the selected time</small></div></div>'+
+      '<div class="waterlogging-rain-result"><span>WATER-EQUIVALENT REMAINING</span><strong id="waterloggingPondedDepth">—</strong><small>Uniform surface balance after the selected time</small></div></div>'+
       '<section class="waterlogging-ai-depth-panel" aria-labelledby="waterloggingAIDepthTitle">'+
-      '<div class="waterlogging-ai-depth-heading"><div><span class="api-overline">FORECASTRA · WATER-DEPTH MODEL</span><h4 id="waterloggingAIDepthTitle">What could the water level look like?</h4><p>This is a model estimate based on the selected rainfall and settings—not a street sensor reading.</p></div><button type="button" class="secondary-btn" id="runWaterloggingAIAnalysis">Explain this estimate</button></div>'+
+      '<div class="waterlogging-ai-depth-heading"><div><span class="api-overline">FORECASTRA · WATER-BALANCE MODEL</span><h4 id="waterloggingAIDepthTitle">How much water-equivalent could remain?</h4><p>This is a uniform water-balance result based on the selected rainfall and assumptions—not a prediction of street-level ponding.</p></div><button type="button" class="secondary-btn" id="runWaterloggingAIAnalysis">Explain this estimate</button></div>'+
       '<div class="waterlogging-ai-depth-summary">'+
-      '<div class="waterlogging-ai-depth-primary"><span>ESTIMATED WATER ON THE GROUND</span><strong id="waterloggingAIDepthValue">—</strong><small>Modelled amount at the end of the scenario</small></div>'+
-      '<div><span>POSSIBLE RANGE</span><strong id="waterloggingAIDepthRange">—</strong><small>Changes with the drainage assumption</small></div>'+
+      '<div class="waterlogging-ai-depth-primary"><span>RETAINED WATER EQUIVALENT</span><strong id="waterloggingAIDepthValue">—</strong><small>Uniform balance result · not actual street depth</small></div>'+
+      '<div><span>DRAINAGE SENSITIVITY</span><strong id="waterloggingAIDepthRange">—</strong><small>Range across the 1–15 mm/hour drainage cases</small></div>'+
       '<div><span>HIGHEST MODELLED LEVEL</span><strong id="waterloggingAIPeakDepth">—</strong><small>Highest point during this scenario</small></div></div>'+
       '<details class="waterlogging-ai-depth-compare"><summary>Compare different drainage settings</summary><div class="waterlogging-ai-depth-scenarios">'+
       '<div><span>Restricted drainage · 1 mm/h</span><strong id="waterloggingDepthRestricted">—</strong></div>'+
       '<div><span>Your selected setting</span><strong id="waterloggingDepthSelected">—</strong></div>'+
       '<div><span>Improved drainage · 15 mm/h</span><strong id="waterloggingDepthImproved">—</strong></div></div></details>'+
       '<div id="waterloggingAIResult" class="waterlogging-ai-result" role="status" aria-live="polite">Choose a rainfall source to calculate an estimate. You can ask FORECASTRA to explain the result in everyday language.</div>'+
-      '<p class="waterlogging-ai-depth-footnote">Real street water also depends on road shape, drain condition, upstream flow and local measurements. This estimate does not show actual water on this road.</p></section>'+
-      '<div class="waterlogging-hydrograph-wrap"><div class="waterlogging-hydrograph-heading"><strong>ESTIMATED WATER OVER TIME</strong><span id="waterloggingHydrographCaption">Hourly model estimate</span></div><canvas id="waterloggingHydrograph" role="img" aria-label="Modelled water-equivalent depth by hour"></canvas></div>'+
+      '<p class="waterlogging-ai-depth-footnote">Actual street depth depends on the contributing catchment area, road elevation and cross-section, flow paths, inlet and pipe capacity, blockages and field measurements. This uniform water-equivalent calculation cannot determine how deep water is at this road or at a particular point.</p></section>'+
+      '<div class="waterlogging-hydrograph-wrap"><div class="waterlogging-hydrograph-heading"><strong>RETAINED WATER EQUIVALENT OVER TIME</strong><span id="waterloggingHydrographCaption">Hourly water-balance estimate · mm equivalent</span></div><canvas id="waterloggingHydrograph" role="img" aria-label="Modelled retained water-equivalent depth by hour"></canvas></div>'+
       '<p id="waterloggingRainfallModelStatus" class="waterlogging-rain-model-status" role="status" aria-live="polite">Checking the local hourly forecast…</p>'+
       '<details class="waterlogging-rain-explanation"><summary>How this estimate works and what it cannot tell you</summary><p>For each hour, the model separates rainfall into water absorbed by the ground and water flowing across the surface. It then subtracts the selected drainage amount. The result is a uniform water-equivalent scenario. It does not include upstream catchment inflow, slope routing, drain-network hydraulics, blocked inlets or street-level pooling. The calculation is not calibrated against live measurements and must not be used to decide whether a road is safe.</p></details></section>';
   }
@@ -2627,7 +2627,7 @@ ${weatherInsightsMarkup('overview')}
   }
   function waterloggingDepthDisplay(valueMm){
     const value=Math.max(0,Number(valueMm)||0);
-    return num(value,1)+' mm · '+num(value/10,2)+' cm';
+    return num(value,1)+' mm eq. · '+num(value/10,2)+' cm eq.';
   }
   function updateWaterloggingAIDepthPanel(result,settings=null){
     const set=(id,value)=>{const node=$(id);if(node)node.textContent=value;};
@@ -2657,9 +2657,9 @@ ${weatherInsightsMarkup('overview')}
     const restricted=scenario(1),selected=scenario(config.drainageCapacityMmPerHour),improved=scenario(15);
     const scenarioDepths=[restricted.finalWaterDepthMm,selected.finalWaterDepthMm,improved.finalWaterDepthMm];
     const minimum=Math.min(...scenarioDepths),maximum=Math.max(...scenarioDepths);
-    const peak=Math.max(config.initialWaterDepthMm,...result.hourly.map(row=>row.waterDepthMm));
+    const peak=Math.max(config.initialWaterDepthMm,...result.hourly.map(row=>Number(row.waterEquivalentDepthMm??row.waterDepthMm)||0));
     set('waterloggingAIDepthValue',waterloggingDepthDisplay(result.finalWaterDepthMm));
-    set('waterloggingAIDepthRange',num(minimum,1)+'–'+num(maximum,1)+' mm');
+    set('waterloggingAIDepthRange',num(minimum,1)+'–'+num(maximum,1)+' mm eq.');
     set('waterloggingAIPeakDepth',waterloggingDepthDisplay(peak));
     set('waterloggingDepthRestricted',waterloggingDepthDisplay(restricted.finalWaterDepthMm));
     set('waterloggingDepthSelected',waterloggingDepthDisplay(selected.finalWaterDepthMm));
@@ -2674,7 +2674,7 @@ ${weatherInsightsMarkup('overview')}
       runoffGeneratedMm:result.runoffGeneratedMm,
       drainageRemovedMm:result.drainageRemovedMm,
       initialWaterDepthMm:config.initialWaterDepthMm,
-      selectedFinalWaterEquivalentDepthMm:result.finalWaterDepthMm,
+      selectedFinalWaterEquivalentDepthMm:result.finalWaterEquivalentDepthMm??result.finalWaterDepthMm,
       selectedPeakHourlyWaterEquivalentDepthMm:peak,
       assumptions:{runoffCoefficient:config.runoffCoefficient,infiltrationCapacityMmPerHour:config.infiltrationCapacityMmPerHour,selectedDrainageCapacityMmPerHour:config.drainageCapacityMmPerHour},
       drainageSensitivity:[
@@ -2684,7 +2684,7 @@ ${weatherInsightsMarkup('overview')}
       ],
       dataLimits:['No street-level water sensor reading supplied','No verified drain-network capacity or blockage data supplied','No upstream catchment or street cross-section routing in this calculation','No local field calibration supplied']
     };
-    if(output)output.textContent='Inputs updated. The depth and drainage scenarios are recalculated; run Explain with AI for an interpretation of these exact values.';
+    if(output)output.textContent='Inputs updated. The water-equivalent balance and drainage sensitivity are recalculated; run Explain with AI for an interpretation of these exact values.';
     if(button)button.disabled=false;
   }
   async function runWaterloggingAIAnalysis(){
@@ -2696,7 +2696,7 @@ ${weatherInsightsMarkup('overview')}
     }
     state.waterloggingAIAnalysisBusy=true;if(button)button.disabled=true;
     if(output)output.textContent='FORECASTRA Research AI is interpreting the calculated water-level scenarios…';
-    const question='Explain the supplied FORECASTRA water-level depth estimate in clear everyday language. The deterministic model has already calculated the numeric depths: do not recalculate, change, round differently, or invent any numeric result. Explain how the supplied hourly rainfall, runoff, infiltration, starting water and drainage lead to the selected final depth. Compare the restricted, selected and improved drainage cases. State that these are uniform water-equivalent scenario depths, not measured depth on this road or at every point. If the selected result is zero, explain only that the selected assumptions drain the modelled runoff during the period; this does not prove that real-world waterlogging cannot occur. Do not invent drain condition, upstream inflow, street geometry, local water readings or flood probability. Mention the missing evidence supplied in dataLimits. Keep the answer concise (about 90–140 words) and use the selected response language.';
+    const question='Explain the supplied FORECASTRA water-balance result in clear everyday language. The deterministic model has already calculated the water-equivalent values: do not recalculate, change, round differently, or invent any numeric result. Explain how the supplied hourly rainfall, runoff coefficient, infiltration cap, starting water and drainage setting produce the final uniform water-equivalent depth. Compare the restricted, selected and improved drainage assumptions. State clearly that water-equivalent depth is not measured ponding depth on this road and cannot be converted into a street-level flood depth without catchment, road geometry, flow-routing, drain-network and field data. If the selected result is zero, explain only that the selected assumptions drain the modelled runoff during the period; this does not prove that real-world waterlogging cannot occur. Do not invent drain condition, upstream inflow, street geometry, local water readings or flood probability. Mention the missing evidence supplied in dataLimits. Keep the answer concise (about 90–140 words) and use the selected response language.';
     try{
       const data=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
         question,context:analysis,history:[],language:currentLanguage(),responseDepth:'standard',requestType:'research_ai'
@@ -2825,10 +2825,10 @@ ${weatherInsightsMarkup('overview')}
       '<div class="waterlogging-native360-actions"><button type="button" class="primary-btn" id="waterloggingNative360FindOnline">Find nearby 360° images</button><button type="button" class="small-btn" id="waterloggingNative360GoogleMaps">Google Street View</button><button type="button" class="small-btn '+(state.waterloggingVisualWaterEnabled===false?'':'active')+'" id="waterloggingWaterOverlayToggle" aria-pressed="'+(state.waterloggingVisualWaterEnabled!==false?'true':'false')+'">Blue water guide · '+(state.waterloggingVisualWaterEnabled===false?'OFF':'ON')+'</button><button type="button" class="small-btn" id="waterloggingNative360Upload">Add a 360° photo</button><details class="waterlogging-viewer-more"><summary>More tools</summary><div class="waterlogging-viewer-more-items"><button type="button" class="small-btn" id="waterloggingNative360Reset">Reset view</button><button type="button" class="small-btn" id="waterloggingNative360Auto">Auto rotate</button><button type="button" class="small-btn" id="waterloggingNative360Fullscreen">Fullscreen</button><button type="button" class="small-btn" id="waterloggingNative360Remove">Remove photo</button></div></details></div></div>'+
       '<div class="waterlogging-360-capture-picker"><label for="waterlogging360CaptureSelect">Choose a nearby 360° image</label><select id="waterlogging360CaptureSelect" hidden aria-label="Choose a verified 360 degree panorama"></select></div>'+
       '<input id="waterloggingNative360File" type="file" accept="image/jpeg,image/png,image/webp" hidden>'+
-      '<div id="waterloggingNative360Stage" class="waterlogging-native360-stage"><canvas id="waterloggingNative360Canvas" aria-label="Native interactive 360-degree street panorama" tabindex="0"></canvas><div id="waterloggingMapillaryViewer" class="waterlogging-mapillary-viewer" hidden aria-label="Mapillary interactive street panorama"></div><div id="waterloggingPanoramaxCaptureFrameWrap" class="waterlogging-panoramax-capture-frame-wrap" hidden><iframe id="waterloggingPanoramaxCaptureFrame" title="Panoramax verified 360 degree street panorama" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><iframe id="waterloggingHomeStreetViewFrame" class="waterlogging-home-streetview-frame" title="Saved Home Google Maps Street View 360-degree panorama" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" hidden></iframe><div id="waterloggingNative360WaterOverlay" class="waterlogging-native360-water-overlay" aria-hidden="true" hidden><span class="waterlogging-native360-water-caption" data-native-water-overlay-depth>AI WATER VISUAL · MODEL ESTIMATE</span><div class="waterlogging-human-depth-guide" aria-label="Approximate adult human height comparison"><div class="waterlogging-human-guide-head"><strong>HUMAN-SCALE GUIDE</strong><span id="waterloggingHumanDepthValue">—</span></div><div class="waterlogging-human-guide-body"><svg class="waterlogging-human-silhouette" viewBox="0 0 64 172" role="img" aria-label="170 centimetre adult height reference"><circle cx="32" cy="11" r="8" fill="#bcefff" stroke="#e4fbff" stroke-width="1.5"></circle><path d="M24 24 Q32 20 40 24 L45 63 Q46 70 39 73 L38 85 L44 157 Q44 164 37 164 L32 106 L27 164 Q20 164 20 157 L26 85 L25 73 Q18 70 19 63 Z" fill="#8cdbf7" fill-opacity=".88" stroke="#e0faff" stroke-width="1.8" stroke-linejoin="round"></path><path d="M23 30 L12 72 M41 30 L52 72" fill="none" stroke="#c9f4ff" stroke-width="5.5" stroke-linecap="round"></path><path d="M23 30 L12 72 M41 30 L52 72" fill="none" stroke="#75c8ee" stroke-width="2" stroke-linecap="round"></path></svg><div class="waterlogging-human-ruler"><span class="human-tick human-head">170 cm · head</span><span class="human-tick human-chest">120 cm · chest</span><span class="human-tick human-waist">90 cm · waist</span><span class="human-tick human-knee">45 cm · knee</span><span class="human-tick human-ankle">5 cm · ankle</span><div class="human-water-fill" id="waterloggingHumanDepthFill"></div><div class="human-water-marker" id="waterloggingHumanDepthMarker"></div></div></div><strong class="waterlogging-human-guide-level" id="waterloggingHumanDepthLevel">Waiting for model estimate</strong><small>Approximate adult reference · comparison only, not a person or street measurement.</small></div></div><div id="waterloggingNative360Empty" class="waterlogging-native360-empty"><strong>No nearby 360° image is available yet</strong><span>FORECASTRA only displays real 360° images from public contributors. If there is no matching image nearby, it will say so instead of showing an ordinary photo. You can search another area or add your own 360° image.</span><div class="waterlogging-native360-empty-actions"><button type="button" class="primary-btn" id="waterloggingNative360EmptyFind">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyGoogle">Open Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyUpload">Choose panorama</button></div></div><div class="waterlogging-native360-water-badge" id="waterloggingNative360WaterBadge"><strong>ESTIMATED SURFACE WATER</strong><span data-native-water-depth>—</span><small data-native-water-label>Calculated water-equivalent depth · model estimate, not a street measurement</small></div><div class="waterlogging-native360-hint">DRAG TO LOOK AROUND · SCROLL TO ZOOM</div></div>'+
+      '<div id="waterloggingNative360Stage" class="waterlogging-native360-stage"><canvas id="waterloggingNative360Canvas" aria-label="Native interactive 360-degree street panorama" tabindex="0"></canvas><div id="waterloggingMapillaryViewer" class="waterlogging-mapillary-viewer" hidden aria-label="Mapillary interactive street panorama"></div><div id="waterloggingPanoramaxCaptureFrameWrap" class="waterlogging-panoramax-capture-frame-wrap" hidden><iframe id="waterloggingPanoramaxCaptureFrame" title="Panoramax verified 360 degree street panorama" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><iframe id="waterloggingHomeStreetViewFrame" class="waterlogging-home-streetview-frame" title="Saved Home Google Maps Street View 360-degree panorama" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" hidden></iframe><div id="waterloggingNative360WaterOverlay" class="waterlogging-native360-water-overlay" aria-hidden="true" hidden><span class="waterlogging-native360-water-caption" data-native-water-overlay-depth>AI WATER VISUAL · MODEL ESTIMATE</span><div class="waterlogging-human-depth-guide" aria-label="Approximate adult human height comparison"><div class="waterlogging-human-guide-head"><strong>HUMAN-HEIGHT REFERENCE</strong><span id="waterloggingHumanDepthValue">—</span></div><div class="waterlogging-human-guide-body"><svg class="waterlogging-human-silhouette" viewBox="0 0 64 172" role="img" aria-label="170 centimetre adult height reference"><circle cx="32" cy="11" r="8" fill="#bcefff" stroke="#e4fbff" stroke-width="1.5"></circle><path d="M24 24 Q32 20 40 24 L45 63 Q46 70 39 73 L38 85 L44 157 Q44 164 37 164 L32 106 L27 164 Q20 164 20 157 L26 85 L25 73 Q18 70 19 63 Z" fill="#8cdbf7" fill-opacity=".88" stroke="#e0faff" stroke-width="1.8" stroke-linejoin="round"></path><path d="M23 30 L12 72 M41 30 L52 72" fill="none" stroke="#c9f4ff" stroke-width="5.5" stroke-linecap="round"></path><path d="M23 30 L12 72 M41 30 L52 72" fill="none" stroke="#75c8ee" stroke-width="2" stroke-linecap="round"></path></svg><div class="waterlogging-human-ruler"><span class="human-tick human-head">170 cm · head</span><span class="human-tick human-chest">120 cm · chest</span><span class="human-tick human-waist">90 cm · waist</span><span class="human-tick human-knee">45 cm · knee</span><span class="human-tick human-ankle">5 cm · ankle</span><div class="human-water-fill" id="waterloggingHumanDepthFill"></div><div class="human-water-marker" id="waterloggingHumanDepthMarker"></div></div></div><strong class="waterlogging-human-guide-level" id="waterloggingHumanDepthLevel">Waiting for model estimate</strong><small>170 cm adult-height reference only · the water-equivalent result is not actual depth around a person.</small></div></div><div id="waterloggingNative360Empty" class="waterlogging-native360-empty"><strong>No nearby 360° image is available yet</strong><span>FORECASTRA only displays real 360° images from public contributors. If there is no matching image nearby, it will say so instead of showing an ordinary photo. You can search another area or add your own 360° image.</span><div class="waterlogging-native360-empty-actions"><button type="button" class="primary-btn" id="waterloggingNative360EmptyFind">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyGoogle">Open Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyUpload">Choose panorama</button></div></div><div class="waterlogging-native360-water-badge" id="waterloggingNative360WaterBadge"><strong>MODELLED WATER EQUIVALENT</strong><span data-native-water-depth>—</span><small data-native-water-label>Uniform water-balance result · not actual street depth</small></div><div class="waterlogging-native360-hint">DRAG TO LOOK AROUND · SCROLL TO ZOOM</div></div>'+
       '<div id="waterloggingNative360Source" class="waterlogging-native360-source" hidden></div>'+
       '<div id="waterloggingNative360Status" class="waterlogging-native360-status" role="status" aria-live="polite">Searching public street-imagery providers for an actual 360° capture.</div>'+
-      '<p class="waterlogging-native360-note">360° coverage is contributor-dependent across India. FORECASTRA searches public Mapillary and KartaView captures around the selected location and displays only verified full-sphere panoramas; ordinary photos and synthetic scenes are never presented as real street view. If no capture is available nearby, no panorama is shown. Street imagery is visual context only: it does not measure current waterlogging, stagnant-water depth, road passability or live conditions. The blue layer is a screen-projected illustration of the modelled water-equivalent depth, shown continuously across the lower scene. It is not pixel-segmented or road-aligned and does not prove that every tinted surface is wet; observed inundation requires local imagery analysis and field measurements.</p>'+
+      '<p class="waterlogging-native360-note">360° coverage is contributor-dependent across India. FORECASTRA searches public Mapillary and KartaView captures around the selected location and displays only verified full-sphere panoramas; ordinary photos and synthetic scenes are never presented as real street view. If no capture is available nearby, no panorama is shown. Street imagery is visual context only: it does not measure current waterlogging, stagnant-water depth, road passability or live conditions. The blue layer is a screen-space illustration scaled against a 170 cm height reference; it is not camera-calibrated, pixel-segmented or road-aligned and does not prove that any tinted surface is wet. The displayed water-equivalent depth is not a street-water measurement; observed inundation requires local imagery analysis and field measurements.</p>'+
       '</section>'+
       waterloggingRainfallModelMarkup()+
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Native 360° viewer ready. Search public captures for the selected coordinates.</div>'+
@@ -3602,14 +3602,14 @@ ${weatherInsightsMarkup('overview')}
     }catch(error){native360SetStatus('Could not remove the saved panorama: '+(error?.message||error),true);}
   }
     function waterloggingHumanDepthLabel(depthCm){
-    if(depthCm<5)return 'Below ankle level';
-    if(depthCm<15)return 'Around ankle level';
-    if(depthCm<45)return 'Lower-shin level';
-    if(depthCm<90)return 'Between shin and knee level';
-    if(depthCm<120)return 'Between knee and waist level';
-    if(depthCm<150)return 'Between waist and chest level';
-    if(depthCm<170)return 'Around shoulder level';
-    return 'At or above the 170 cm head reference';
+    if(depthCm<5)return 'Below the 5 cm ankle marker';
+    if(depthCm<15)return 'Near the ankle-height reference';
+    if(depthCm<45)return 'Lower-shin-height reference';
+    if(depthCm<90)return 'Between shin and knee references';
+    if(depthCm<120)return 'Between knee and waist references';
+    if(depthCm<150)return 'Between waist and chest references';
+    if(depthCm<170)return 'Near the shoulder-height reference';
+    return 'At or above the 170 cm head marker';
   }
   function updateWaterloggingNative360Depth(){
     const depth=Math.max(0,Number(state.waterloggingPondedDepthMm)||0),depthCm=depth/10;
@@ -3617,9 +3617,9 @@ ${weatherInsightsMarkup('overview')}
     if(node){
       const hasEstimate=Boolean(state.waterloggingWaterModelResult);
       const value=node.querySelector('[data-native-water-depth]');
-      if(value)value.textContent=hasEstimate?num(depth,1)+' mm · '+num(depthCm,2)+' cm':tr('No estimate yet');
+      if(value)value.textContent=hasEstimate?num(depth,1)+' mm eq. · '+num(depthCm,2)+' cm eq.':tr('No estimate yet');
       const sub=node.querySelector('[data-native-water-label]');
-      if(sub)sub.textContent=hasEstimate?tr('Model estimate only—not a street measurement.'):tr('Choose forecast data or create a rainfall scenario first.');
+      if(sub)sub.textContent=hasEstimate?tr('Uniform water-balance result—not actual street depth.'):tr('Choose forecast data or create a rainfall scenario first.');
     }
     const mapillary=$('waterloggingMapillaryViewer');
     const panoramax=$('waterloggingPanoramaxCaptureFrameWrap');
@@ -3635,12 +3635,16 @@ ${weatherInsightsMarkup('overview')}
       const visible=enabled&&hasModel&&hasPanorama;
       overlay.hidden=!visible;
       overlay.setAttribute('aria-hidden',String(!visible));
-      overlay.style.setProperty('--water-overlay-opacity',String(Math.max(.48,Math.min(.74,.48+Math.sqrt(depth/100)*.13))));
-      overlay.style.setProperty('--water-overlay-height','82%');
+      overlay.style.setProperty('--water-overlay-opacity',String(Math.max(.38,Math.min(.68,.38+Math.sqrt(depth/100)*.10))));
+      // The illustration uses the same 170 cm reference ratio as the guide.
+      // It is screen-space only and is not projected onto the road geometry.
+      const overlayHeightPercent=Math.max(0,Math.min(100,depthCm/170*100));
+      overlay.style.setProperty('--water-overlay-height',overlayHeightPercent.toFixed(2)+'%');
+      overlay.style.setProperty('--water-ripple-height',overlayHeightPercent.toFixed(2)+'%');
       if(caption){const language=currentLanguage();const prefix=language==='ta'?'மாதிரி நீர் அடுக்கு':language==='hi'?'मॉडल जल परत':'MODELLED WATER LAYER';const suffix=language==='ta'?' செ.மீ. நீருக்கு இணையான ஆழம்':language==='hi'?' सेमी जल-समतुल्य गहराई':' cm water-equivalent depth';const projection=language==='ta'?'திரைமீது விளக்கக் காட்சி':language==='hi'?'स्क्रीन-आधारित दृश्य':'SCREEN-SPACE ILLUSTRATION';caption.textContent=prefix+' · '+projection+' · '+num(depthCm,2)+suffix;}
       const value=$('waterloggingHumanDepthValue'),level=$('waterloggingHumanDepthLevel');
       const fill=$('waterloggingHumanDepthFill'),marker=$('waterloggingHumanDepthMarker');
-      if(value)value.textContent=num(depthCm,2)+' cm';
+      if(value)value.textContent=num(depthCm,2)+' cm eq.';
       if(level)level.textContent=hasModel?waterloggingHumanDepthLabel(depthCm):tr('Waiting for model estimate');
       const percent=Math.max(0,Math.min(100,depthCm/170*100));
       if(fill)fill.style.height=percent+'%';
