@@ -3206,3 +3206,42 @@ body.simple-navigation .nav-advanced-details[open] .advanced-nav-group{display:b
 @media(prefers-reduced-motion:reduce){
   .waterlogging-native360-water-overlay::after{animation:none}
 }
+
+
+/* Keep the human-height reference legible without covering the main roadway. */
+.waterlogging-human-depth-guide{
+  right:12px;
+  bottom:12px;
+  width:min(258px,calc(100% - 24px));
+  max-width:calc(100% - 24px);
+  padding:10px 11px 9px;
+  border-radius:12px;
+  background:linear-gradient(145deg,rgba(4,24,43,.94),rgba(3,16,32,.92));
+}
+.waterlogging-human-guide-body{
+  height:108px;
+  gap:10px;
+  margin:7px 0 5px;
+}
+.waterlogging-human-silhouette{
+  flex:0 0 42px;
+  width:42px;
+  height:104px;
+}
+.waterlogging-human-ruler{height:104px}
+.waterlogging-human-guide-head strong{font-size:9px}
+.waterlogging-human-guide-head span{font-size:15px}
+.waterlogging-human-guide-level{font-size:10px}
+.waterlogging-human-depth-guide small{font-size:8px;line-height:1.4}
+@media(max-width:760px){
+  .waterlogging-human-depth-guide{
+    right:8px;
+    bottom:8px;
+    width:min(236px,calc(100% - 16px));
+    max-width:calc(100% - 16px);
+    padding:8px 9px;
+  }
+  .waterlogging-human-guide-body{height:92px;margin:6px 0 4px}
+  .waterlogging-human-silhouette{height:90px;flex-basis:38px;width:38px}
+  .waterlogging-human-ruler{height:90px}
+}
