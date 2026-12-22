@@ -32,6 +32,10 @@ jobs:
           grep -q 'aAlpha' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingHumanDepthGuide' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'MODELLED ROAD-WATER LEVEL' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'const body=await response.text()' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'OSM_MAP_DATA_UNAVAILABLE' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'waterloggingNative360RetryScene' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'app.js?v=20261222-overpass-xml-fix-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'loadStoredNative360Panorama(showReference=false)' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingNative360SceneButton' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingNative360HomePhoto' FORECASTRA_GitHub_Pages_Ready/docs/app.js
