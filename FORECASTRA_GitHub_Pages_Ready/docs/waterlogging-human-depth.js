@@ -125,7 +125,9 @@
 
   function start() {
     const root = document.getElementById("pageView") || document.body;
-    const rootObserver = new MutationObserver(scheduleUpdate);
+    const rootObserver = new MutationObserver(records => {
+      if (records.some(record => !record.target.closest?.("." + FIGURE_CLASS))) scheduleUpdate();
+    });
     rootObserver.observe(root, { childList: true, subtree: true });
     const observerTargets = [
       document.getElementById("waterloggingHumanDepthValue"),
@@ -135,13 +137,10 @@
     observerTargets.forEach(target => {
       if (!target) return;
       const observer = new MutationObserver(scheduleUpdate);
-      observer.observe(target, {
-        childList: true,
-        characterData: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ["hidden"]
-      });
+      const isOverlay = target.id === OVERLAY_ID;
+      observer.observe(target, isOverlay
+        ? { attributes: true, attributeFilter: ["hidden"] }
+        : { childList: true, characterData: true, subtree: true });
     });
     scheduleUpdate();
   }
