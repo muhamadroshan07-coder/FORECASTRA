@@ -157,13 +157,14 @@ assert.match(app, /selectedFinalWaterEquivalentDepthMm/, 'AI water-depth context
 assert.match(app, /id="waterloggingNative360WaterOverlay"/, 'a visible water layer must be available over the 360-degree viewer');
 assert.match(app, /id="waterloggingWaterOverlayToggle"/, 'the user must be able to turn the panorama water layer on and off');
 assert.match(app, /waterloggingVisualWaterEnabled:true/, 'the modelled water layer must be enabled by default');
-assert.match(app, /screen-space illustration scaled against a 170 cm height reference/, 'the panorama overlay must disclose its reference scale and screen-space limitation');
+assert.match(app, /perspective-shaped illustration placed over the roadway area/, 'the panorama overlay must disclose its illustrative road-surface footprint');
+assert.match(app, /depthFactor=Math\.max\(0,Math\.min\(1,depthCm\/40\)\)/, 'modelled depth must affect visual sheen rather than the screen-space footprint');
 assert.match(app, /\$\('waterloggingWaterOverlayToggle'\)\?\.addEventListener\('click'/, 'the panorama water-overlay control must be functional');
 assert.match(css, /\.waterlogging-native360-water-overlay::before/, 'the panorama water layer must include a visible surface treatment');
 assert.match(css, /forecastra-water-ripple/, 'the panorama water layer must show a subtle surface-ripple effect');
-assert.ok(app.includes('depthCm/170*100'), 'the screen-space overlay height must scale from the 170 cm reference');
-assert.ok(css.includes('height:var(--water-overlay-height,0%)'), 'the blue overlay must not use a fixed panorama-height percentage');
-assert.ok(css.includes('height:var(--water-ripple-height,0%)'), 'the ripple layer must scale with the calculated water-equivalent height');
+assert.ok(css.includes('clip-path:polygon(34% 0%,66% 0%,100% 100%,0% 100%)'), 'the water visual must follow a perspective road-shaped footprint');
+assert.ok(app.includes('--water-ripple-opacity'), 'water depth must control subtle surface sheen and ripple opacity');
+assert.ok(!app.includes('setProperty(\'--water-overlay-height\''), 'the water visual footprint must not be stretched by water depth');
 
 assert.match(app, /waterloggingRainModeFallback/, 'rainfall mode state must remain explicit');
 assert.match(app, /Missing forecast data must never become a made-up rainfall estimate/, 'an incomplete forecast must not create a fabricated rainfall scenario');
