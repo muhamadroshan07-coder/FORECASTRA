@@ -25,6 +25,7 @@ jobs:
         run: |
           node --check FORECASTRA_GitHub_Pages_Ready/docs/app.js
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
+          node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-additional-360-sources.js
           node scripts/test-waterlogging-model.mjs
           node --check FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/policy.js
           node scripts/forecastra-integrity-check.mjs
