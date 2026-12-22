@@ -328,3 +328,28 @@
   .waterlogging-depth-interpretation{padding:11px 12px}
   .waterlogging-depth-interpretation p{font-size:10px}
 }
+
+/* Road-aligned flood preview: the old screen-space polygon is intentionally disabled.
+   Water is now drawn as a translucent WebGL surface on mapped road ribbons. */
+.waterlogging-native360-water-overlay,
+.waterlogging-native360-water-overlay::before,
+.waterlogging-native360-water-overlay::after{
+  display:none!important;
+}
+.waterlogging-human-depth-guide[hidden]{
+  display:none!important;
+}
+#waterloggingNative360Stage>.waterlogging-human-depth-guide{
+  z-index:10;
+  right:15px;
+  bottom:48px;
+  width:min(260px,calc(100% - 30px));
+  max-width:260px;
+}
+@media(max-width:560px){
+  #waterloggingNative360Stage>.waterlogging-human-depth-guide{
+    right:8px;
+    bottom:45px;
+    width:min(228px,calc(100% - 16px));
+  }
+}
