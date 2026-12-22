@@ -26,6 +26,9 @@ jobs:
           node --check FORECASTRA_GitHub_Pages_Ready/docs/app.js
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.js
+          grep -q 'waterlogging-depth-interpretation' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'fixed 170 cm visual reference' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'waterlogging-depth-interpretation' FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.css
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-additional-360-sources.js
           node scripts/test-waterlogging-model.mjs
           node --check FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/policy.js
