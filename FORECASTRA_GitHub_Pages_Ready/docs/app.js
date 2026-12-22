@@ -2882,6 +2882,8 @@ ${weatherInsightsMarkup('overview')}
   async function fetchWaterloggingOsmContext(lat,lon){
     const query='[out:json][timeout:20];(way(around:450,'+lat+','+lon+')["highway"]["highway"!~"footway|path|steps|track|cycleway|pedestrian|bridleway"];way(around:450,'+lat+','+lon+')["building"];);out tags geom;';
     const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+    // Share one overall deadline across both providers so a double outage cannot stall the viewer.
+    const requestDeadline=AbortSignal.timeout(16000);
     let lastError=null;
     for(const endpoint of endpoints){
       try{
@@ -2889,7 +2891,7 @@ ${weatherInsightsMarkup('overview')}
           method:'POST',
           headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
           body:'data='+encodeURIComponent(query),
-          signal:AbortSignal.timeout(26000)
+          signal:requestDeadline
         });
         if(!response.ok)throw new Error('OpenStreetMap detail service returned HTTP '+response.status+'.');
         const payload=await response.json();
@@ -2997,20 +2999,24 @@ ${weatherInsightsMarkup('overview')}
       native360AddQuad(mesh,[-500-w,-.054,line-w],[500+w,-.054,line-w],[500+w,-.054,line+w],[-500-w,-.054,line+w],color);
     }
     (data.roads||[]).slice(0,380).forEach(road=>{
-      const points=(road.geometry||[]).map(point=>native360LocalPoint(point,center)).filter(Boolean);
-      if(points.length<2)return;
+      // Keep out-of-bounds points as breaks; never join two road sections across a missing gap.
+      const points=(road.geometry||[]).map(point=>native360LocalPoint(point,center));
+      if(points.filter(Boolean).length<2)return;
       const tags=road.tags||{},kind=String(tags.highway||'').toLowerCase();
       const width=/motorway|trunk/.test(kind)?13:/primary|secondary/.test(kind)?9:/tertiary/.test(kind)?7:5;
       const color=roadColors[road.terrainBand]||roadColors.unknown;
       const terrainFactor=road.terrainBand==='low'?1:road.terrainBand==='mid'?.86:.72;
+      const connectedWaterNodes=new Set();
       for(let i=1;i<points.length;i++){
-        const a=points[i-1],b=points[i],dx=b[0]-a[0],dz=b[2]-a[2],length=Math.hypot(dx,dz);
+        const a=points[i-1],b=points[i];
+        if(!a||!b)continue;
+        const dx=b[0]-a[0],dz=b[2]-a[2],length=Math.hypot(dx,dz);
         if(length<.2)continue;
         const nx=dz/length,nz=-dx/length,ox=nx*width/2,oz=nz*width/2;
         native360AddQuad(mesh,[a[0]+ox,.015,a[2]+oz],[b[0]+ox,.015,b[2]+oz],[b[0]-ox,.015,b[2]-oz],[a[0]-ox,.015,a[2]-oz],color);
         if(showWater){
-          // Surface follows mapped road geometry instead of covering the viewer as a flat polygon.
-          // Road widths are class estimates; OSM does not supply measured kerbs or ponding.
+          // Road water is a scenario surface aligned to mapped road ribbons, not a screen overlay.
+          // Road widths are class estimates; OSM does not provide measured kerbs or ponding.
           const waterWidth=width*(.46+depthSignal*.20),half=waterWidth/2;
           const waterAlpha=Math.min(.64,(.19+depthSignal*.34)*terrainFactor),lift=.052;
           const wa=[a[0]+nx*half,lift,a[2]+nz*half],wb=[b[0]+nx*half,lift,b[2]+nz*half];
@@ -3022,7 +3028,23 @@ ${weatherInsightsMarkup('overview')}
           const gc=[b[0]+nx*(glintOffset-glintHalf),lift+.002,b[2]+nz*(glintOffset-glintHalf)];
           const gd=[a[0]+nx*(glintOffset-glintHalf),lift+.002,a[2]+nz*(glintOffset-glintHalf)];
           native360AddQuad(mesh,ga,gb,gc,gd,[.64,.91,1],Math.min(.34,waterAlpha*.52));
+          connectedWaterNodes.add(i-1);connectedWaterNodes.add(i);
         }
+      }
+      if(showWater&&connectedWaterNodes.size){
+        // Round node joins close the small gaps created where mapped road segments bend.
+        const waterWidth=width*(.46+depthSignal*.20),radius=waterWidth/2;
+        const alpha=Math.min(.64,(.19+depthSignal*.34)*terrainFactor);
+        connectedWaterNodes.forEach(index=>{
+          const point=points[index];if(!point)return;
+          const centerPoint=[point[0],.0535,point[2]],steps=10;
+          for(let step=0;step<steps;step++){
+            const angleA=(step/steps)*Math.PI*2,angleB=((step+1)/steps)*Math.PI*2;
+            const a=[point[0]+Math.cos(angleA)*radius,.0535,point[2]+Math.sin(angleA)*radius];
+            const b=[point[0]+Math.cos(angleB)*radius,.0535,point[2]+Math.sin(angleB)*radius];
+            native360AddTriangle(mesh,centerPoint,a,b,[.035,.43,.68],[0,0],[0,0],[0,0],alpha);
+          }
+        });
       }
     });
     (data.buildings||[]).slice(0,320).forEach(building=>{
@@ -3607,7 +3629,8 @@ ${weatherInsightsMarkup('overview')}
       return loaded;
     }catch(error){
       if(label)label.textContent='LOCAL PHOTO STORAGE UNAVAILABLE';
-      native360SetStatus('Could not read the saved local panorama: '+(error?.message||error),true);
+      native360SetStatus('Could not read the saved local panorama: '+(error?.message||error)+'. Opening the mapped 3D road scene instead.',true);
+      if(native360LocationKey()===key)await buildWaterloggingNativeScene(true);
       return false;
     }
   }
@@ -3638,13 +3661,14 @@ ${weatherInsightsMarkup('overview')}
   }
   function updateWaterloggingNative360Depth(){
     const depth=Math.max(0,Number(state.waterloggingPondedDepthMm)||0),depthCm=depth/10;
-    const hasModel=Boolean(state.waterloggingWaterModelResult&&Number.isFinite(depth));
+    const hasEstimate=Boolean(state.waterloggingWaterModelResult&&Number.isFinite(depth));
+    const hasWater=hasEstimate&&depth>0.05;
     const node=$('waterloggingNative360WaterBadge');
     if(node){
       const value=node.querySelector('[data-native-water-depth]');
-      if(value)value.textContent=hasModel?num(depth,1)+' mm eq. · '+num(depthCm,2)+' cm eq.':tr('No estimate yet');
+      if(value)value.textContent=hasEstimate?num(depth,1)+' mm eq. · '+num(depthCm,2)+' cm eq.':tr('No estimate yet');
       const sub=node.querySelector('[data-native-water-label]');
-      if(sub)sub.textContent=hasModel?tr('Uniform water-balance result—not a measured road depth.'):tr('Choose forecast data or create a rainfall scenario first.');
+      if(sub)sub.textContent=hasEstimate?(hasWater?tr('Uniform water-balance result—not a measured road depth.'):tr('No ponding predicted by this scenario.')):tr('Choose forecast data or create a rainfall scenario first.');
     }
     const renderer=state.waterloggingNative360,canvas=$('waterloggingNative360Canvas');
     const nativeScene=Boolean(canvas&&!canvas.hidden&&renderer?.mode==='scene'&&state.waterloggingStreetData&&state.waterloggingStreetDataLocationKey===native360LocationKey());
@@ -3652,20 +3676,20 @@ ${weatherInsightsMarkup('overview')}
     const overlay=$('waterloggingNative360WaterOverlay');
     if(overlay){overlay.hidden=true;overlay.setAttribute('aria-hidden','true');}
     const guide=$('waterloggingHumanDepthGuide');
-    if(guide)guide.hidden=!(nativeScene&&hasModel&&enabled);
+    if(guide)guide.hidden=!(nativeScene&&hasWater&&enabled);
     const value=$('waterloggingHumanDepthValue'),level=$('waterloggingHumanDepthLevel');
     const fill=$('waterloggingHumanDepthFill'),marker=$('waterloggingHumanDepthMarker');
-    if(value)value.textContent=hasModel?num(depthCm,2)+' cm eq.':'—';
-    if(level)level.textContent=hasModel?waterloggingHumanDepthLabel(depthCm):tr('Waiting for model estimate');
+    if(value)value.textContent=hasWater?num(depthCm,2)+' cm eq.':hasEstimate?'0.00 cm eq.':'—';
+    if(level)level.textContent=hasWater?waterloggingHumanDepthLabel(depthCm):hasEstimate?tr('No ponding predicted by this scenario'):tr('Waiting for model estimate');
     const percent=Math.max(0,Math.min(100,depthCm/170*100));
     if(fill)fill.style.height=percent+'%';
     if(marker)marker.style.bottom=percent+'%';
     if(nativeScene&&renderer){
-      const signature=[state.waterloggingStreetDataLocationKey,hasModel?depth.toFixed(2):'none',enabled?'on':'off'].join('|');
+      const signature=[state.waterloggingStreetDataLocationKey,hasWater?depth.toFixed(2):'none',enabled?'on':'off'].join('|');
       if(renderer.waterVisualSignature!==signature){
         const lat=Number(state.location.lat),lon=Number(state.location.lon);
         native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon},{
-          waterDepthMm:hasModel?depth:0,waterEnabled:enabled&&hasModel
+          waterDepthMm:hasWater?depth:0,waterEnabled:enabled&&hasWater
         }));
         renderer.waterVisualSignature=signature;
         native360RequestDraw();
@@ -3673,13 +3697,14 @@ ${weatherInsightsMarkup('overview')}
     }
     const toggle=$('waterloggingWaterOverlayToggle');
     if(toggle){
-      toggle.disabled=!hasModel;
-      toggle.textContent=!hasModel?tr('Water scenario unavailable until an estimate is ready')
+      toggle.disabled=!hasWater;
+      toggle.textContent=!hasEstimate?tr('Water scenario unavailable until an estimate is ready')
+        :!hasWater?tr('No ponding predicted') 
         :nativeScene?(tr('Road-aligned water scenario')+' · '+(enabled?tr('ON'):tr('OFF')))
         :tr('Open the native 3D road scene to view water');
-      toggle.classList.toggle('active',enabled&&hasModel&&nativeScene);
-      toggle.setAttribute('aria-pressed',String(enabled&&hasModel&&nativeScene));
-      toggle.title=tr('Show or hide the illustrative water surface drawn along mapped road geometry in the local 3D reconstruction. It is not a measured flood extent.');
+      toggle.classList.toggle('active',enabled&&hasWater&&nativeScene);
+      toggle.setAttribute('aria-pressed',String(enabled&&hasWater&&nativeScene));
+      toggle.title=tr('Open the mapped 3D road scene, then show or hide its illustrative water surface. This is not a measured flood extent.');
     }
   }
   async function buildWaterloggingNativeScene(force=false){
@@ -3710,7 +3735,7 @@ ${weatherInsightsMarkup('overview')}
     const modeLabel=$('waterloggingNative360ModeLabel');if(modeLabel)modeLabel.textContent='BUILDING LOCAL 3D SCENE…';
     try{
       const payload=await fetchWaterloggingOsmContext(lat,lon);
-      if(token!==state.waterloggingStreetDataRequestToken||state.page!=='Waterlogging & Stagnant Water')return;
+      if(token!==state.waterloggingStreetDataRequestToken||state.page!=='Waterlogging & Stagnant Water'||native360LocationKey()!==key)return;
       const ways=(payload.elements||[]).filter(item=>item?.type==='way'&&Array.isArray(item.geometry)&&item.geometry.length>=2);
       const roads=ways.filter(item=>item.tags?.highway).map(item=>({id:item.id,tags:item.tags||{},geometry:item.geometry.map(point=>({lat:Number(point.lat),lon:Number(point.lon)}))}));
       const buildings=ways.filter(item=>item.tags?.building||item.tags?.['building:part']).map(item=>({id:item.id,tags:item.tags||{},geometry:item.geometry.map(point=>({lat:Number(point.lat),lon:Number(point.lon)}))}));
@@ -3730,10 +3755,18 @@ ${weatherInsightsMarkup('overview')}
         :'No mapped roads or building footprints were returned for this point. Move the map marker to a built-up area or load a local 360° panorama.');
       native360RequestDraw();
     }catch(error){
-      if(token!==state.waterloggingStreetDataRequestToken)return;
+      if(token!==state.waterloggingStreetDataRequestToken||native360LocationKey()!==key)return;
+      if(state.waterloggingStreetDataLocationKey===key&&state.waterloggingStreetData){
+        renderer.waterVisualSignature=null;
+        native360SetStatus('The road-map refresh failed. Showing the previously loaded road geometry for '+state.location.name+'.',true);
+        if(modeLabel)modeLabel.textContent='CACHED LOCAL 3D RECONSTRUCTION';
+        updateWaterloggingNative360Depth();
+        return;
+      }
       native360SetStatus('Could not build the local 3D scene: '+(error?.message||'map geometry is unavailable')+'. You can still load a local 360° panorama.',true);
       if(modeLabel)modeLabel.textContent='LOCAL 3D SCENE · DATA UNAVAILABLE';
       native360ReplaceSceneBuffers(renderer,native360SceneMesh({roads:[],buildings:[]},{lat,lon},{waterDepthMm:0,waterEnabled:false}));
+      renderer.waterVisualSignature=null;
       native360RequestDraw();
     }
     updateWaterloggingNative360Depth();
