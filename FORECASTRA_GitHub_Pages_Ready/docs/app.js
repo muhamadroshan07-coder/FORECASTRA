@@ -4155,7 +4155,8 @@ ${weatherInsightsMarkup('overview')}
     $('waterloggingNative360Remove')?.addEventListener('click',()=>removeNative360Panorama());
     $('waterloggingWaterOverlayToggle')?.addEventListener('click',()=>{
       const renderer=state.waterloggingNative360;
-      const nativeScene=Boolean(renderer?.mode==='scene'&&state.waterloggingStreetData&&state.waterloggingStreetDataLocationKey===native360LocationKey());
+      const canvas=$('waterloggingNative360Canvas'),stage=$('waterloggingNative360Stage');
+      const nativeScene=Boolean(canvas&&!canvas.hidden&&stage?.dataset.waterView!=='photo'&&renderer?.mode==='scene'&&state.waterloggingStreetData&&state.waterloggingStreetDataLocationKey===native360LocationKey());
       if(!nativeScene){
         // A real 360° photo cannot be camera-calibrated from its pixels alone.
         // Switch to the mapped local 3D scene before displaying the road-water scenario.
