@@ -157,10 +157,13 @@ assert.match(app, /selectedFinalWaterEquivalentDepthMm/, 'AI water-depth context
 assert.match(app, /id="waterloggingNative360WaterOverlay"/, 'a visible water layer must be available over the 360-degree viewer');
 assert.match(app, /id="waterloggingWaterOverlayToggle"/, 'the user must be able to turn the panorama water layer on and off');
 assert.match(app, /waterloggingVisualWaterEnabled:true/, 'the modelled water layer must be enabled by default');
-assert.match(app, /screen-projected illustration of the modelled water-equivalent depth/, 'the panorama overlay must disclose that its placement is illustrative');
+assert.match(app, /screen-space illustration scaled against a 170 cm height reference/, 'the panorama overlay must disclose its reference scale and screen-space limitation');
 assert.match(app, /\$\('waterloggingWaterOverlayToggle'\)\?\.addEventListener\('click'/, 'the panorama water-overlay control must be functional');
 assert.match(css, /\.waterlogging-native360-water-overlay::before/, 'the panorama water layer must include a visible surface treatment');
 assert.match(css, /forecastra-water-ripple/, 'the panorama water layer must show a subtle surface-ripple effect');
+assert.match(app, /depthCm\\/170\\*100/, 'the screen-space overlay height must scale from the 170 cm reference');
+assert.match(css, /height:var\\(--water-overlay-height,0%\\)/, 'the blue overlay must not use a fixed panorama-height percentage');
+assert.match(css, /height:var\\(--water-ripple-height,0%\\)/, 'the ripple layer must scale with the calculated water-equivalent height');
 
 assert.match(app, /waterloggingRainModeFallback/, 'rainfall mode state must remain explicit');
 assert.match(app, /Missing forecast data must never become a made-up rainfall estimate/, 'an incomplete forecast must not create a fabricated rainfall scenario');
@@ -174,7 +177,7 @@ assert.match(app, /dataLimits:/, 'AI water-depth context must disclose missing l
 assert.match(app, /state\.weather\?\.hourly/, 'the simulator must use the selected location hourly forecast');
 assert.match(app, /waterloggingPondedDepthMm/, 'the calculated standing-water depth must drive the panorama overlay');
 assert.match(app, /id="waterloggingNative360WaterBadge"/, 'the calculated water depth must be visible beside the local panorama');
-assert.match(app, /ESTIMATED SURFACE WATER/, 'the in-scene water badge must distinguish modelled water from a measurement');
+assert.match(app, /MODELLED WATER EQUIVALENT/, 'the in-scene water badge must label the result as a water-equivalent calculation');
 assert.match(app, /saved in this browser for/, 'the app must confirm when a local 360° photo has been saved');
 assert.match(css, /\.waterlogging-rain-model/, 'rainfall model controls and metrics must be styled');
 assert.match(css, /\.waterlogging-native360-water-badge/, 'the native 360 viewer must show the calculated water estimate');
@@ -190,6 +193,9 @@ assert.equal(intenseRain.rainfallTotalMm,700,'175 mm/hour for four hours must to
 assert.equal(intenseRain.runoffGeneratedMm,630,'high-runoff surface must apply its runoff coefficient');
 assert.equal(intenseRain.drainageRemovedMm,20,'four hourly drainage steps must be applied');
 assert.equal(intenseRain.finalWaterDepthMm,610,'the model must return the remaining water-equivalent depth');
+assert.equal(intenseRain.finalWaterEquivalentDepthMm,610,'the explicit water-equivalent field must match the legacy field');
+assert.equal(intenseRain.modelType,'uniform_surface_water_balance_screening','the model must disclose its screening-model type');
+assert.ok(Math.abs(intenseRain.balanceResidualMm)<1e-9,'the total water balance must close');
 const startingPond = simulateWater({rainfallByHourMm:[0,0],durationHours:2,runoffCoefficient:0.65,infiltrationCapacityMmPerHour:5,drainageCapacityMmPerHour:1,initialWaterDepthMm:8});
 assert.equal(startingPond.initialWaterDepthMm,8,'the scenario must preserve the user-provided starting water depth');
 assert.equal(startingPond.finalWaterDepthMm,6,'hourly drainage must reduce pre-existing water depth transparently');
