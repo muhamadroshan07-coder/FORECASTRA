@@ -297,3 +297,34 @@
 }
 .forecastra-human-depth-model[hidden]{display:none!important}
 .waterlogging-native360-water-overlay[hidden] .forecastra-human-depth-model{display:none!important}
+
+
+/* Persistent interpretation note: visible even when no 360° capture is loaded. */
+.waterlogging-depth-interpretation{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:6px;
+  margin:12px 0 0;
+  padding:13px 15px;
+  border:1px solid rgba(104,205,239,.28);
+  border-left:3px solid #43c6e4;
+  border-radius:11px;
+  background:linear-gradient(110deg,rgba(13,54,79,.58),rgba(7,25,43,.62));
+  color:#e9f8ff;
+}
+.waterlogging-depth-interpretation strong{
+  color:#9beaff;
+  font:700 9px "IBM Plex Mono",monospace;
+  letter-spacing:.095em;
+}
+.waterlogging-depth-interpretation p{
+  margin:0;
+  max-width:100ch;
+  color:#c4d8e5;
+  font-size:11px;
+  line-height:1.6;
+}
+@media(max-width:560px){
+  .waterlogging-depth-interpretation{padding:11px 12px}
+  .waterlogging-depth-interpretation p{font-size:10px}
+}
