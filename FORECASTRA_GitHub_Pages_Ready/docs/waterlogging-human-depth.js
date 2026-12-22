@@ -128,7 +128,7 @@
     const rootObserver = new MutationObserver(records => {
       if (records.some(record => !record.target.closest?.("." + FIGURE_CLASS))) scheduleUpdate();
     });
-    rootObserver.observe(root, { childList: true, subtree: true });
+    rootObserver.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
     const observerTargets = [
       document.getElementById("waterloggingHumanDepthValue"),
       document.getElementById(OVERLAY_ID),
