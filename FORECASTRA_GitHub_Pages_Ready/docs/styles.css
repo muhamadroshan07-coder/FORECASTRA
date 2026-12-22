@@ -3534,3 +3534,248 @@ body.simple-navigation .nav-advanced-details[open] .advanced-nav-group{display:b
     height: 34px;
   }
 }
+
+
+/* FORECASTRA header fix v2 — flexible title column, compact controls */
+@media (min-width: 1181px) {
+  .app-shell {
+    grid-template-rows: 68px minmax(0, 1fr) !important;
+  }
+  .brand-row,
+  .topbar {
+    height: 68px !important;
+    min-height: 68px !important;
+  }
+  .brand-row {
+    padding-inline: 14px !important;
+    gap: 10px !important;
+    overflow: hidden;
+  }
+  .brand-icon {
+    width: 36px !important;
+    height: 36px !important;
+    flex: 0 0 36px !important;
+    display: block;
+    object-fit: contain !important;
+    object-position: center;
+    padding: 1px;
+    border-radius: 50%;
+    background: #06152b;
+    box-shadow: 0 0 0 1px rgba(82, 207, 231, .26), 0 0 12px rgba(40, 198, 230, .16);
+  }
+  .brand-copy {
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .brand-name {
+    font-size: 14px !important;
+    line-height: 1 !important;
+    letter-spacing: 2px !important;
+    white-space: nowrap;
+  }
+  .brand-tag {
+    margin: 0 !important;
+    font-size: 7px !important;
+    line-height: 1.2;
+    letter-spacing: 1px !important;
+    white-space: nowrap;
+  }
+
+  .topbar {
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start;
+    gap: 8px !important;
+    padding: 0 14px !important;
+    overflow: hidden !important;
+    min-width: 0;
+  }
+  .menu-open,
+  .top-spacer,
+  .top-kicker {
+    display: none !important;
+  }
+  .top-title-wrap {
+    display: block !important;
+    flex: 1 1 280px !important;
+    min-width: 250px !important;
+    max-width: none !important;
+    overflow: hidden !important;
+    align-self: center;
+  }
+  .top-title {
+    display: block !important;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 15px !important;
+    line-height: 1.25;
+    font-weight: 680;
+    letter-spacing: -.2px;
+  }
+
+  .top-ai-cta,
+  .access-account-btn {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    align-items: center;
+    justify-content: center;
+    height: 36px !important;
+    min-height: 36px !important;
+    border-radius: 9px !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+  }
+  .top-ai-cta {
+    width: 140px;
+    padding: 7px 8px !important;
+    font-size: 10px !important;
+  }
+  .access-account-btn {
+    width: 144px;
+    padding: 7px 8px !important;
+    font-size: 9px !important;
+  }
+  .coordinate-pill {
+    display: none !important;
+  }
+  .location-search {
+    flex: 1 1 220px !important;
+    width: auto !important;
+    min-width: 190px !important;
+    max-width: 260px;
+    height: 36px !important;
+    min-height: 36px;
+    padding: 0 9px !important;
+    border-radius: 9px !important;
+    overflow: hidden;
+  }
+  .location-search input {
+    min-width: 0 !important;
+    width: 100%;
+    font-size: 10px !important;
+  }
+  .utc-block {
+    flex: 0 0 88px;
+    min-width: 0;
+    padding: 0 7px !important;
+    text-align: center !important;
+  }
+  .utc-clock {
+    font-size: 11px !important;
+    letter-spacing: 0 !important;
+  }
+  .utc-date {
+    display: none !important;
+  }
+  .top-icon {
+    flex: 0 0 30px !important;
+    width: 30px !important;
+    height: 34px !important;
+    display: inline-grid !important;
+    place-items: center;
+    padding: 4px !important;
+    margin: 0 !important;
+    border-radius: 8px;
+  }
+  .language-switcher {
+    flex: 0 0 126px !important;
+    width: 126px !important;
+    min-width: 126px !important;
+    height: 36px !important;
+    margin: 0 !important;
+    padding: 3px !important;
+    gap: 1px !important;
+    border-radius: 9px !important;
+  }
+  .language-choice {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    height: 28px !important;
+    padding: 0 3px !important;
+    font-size: 9px !important;
+  }
+}
+
+@media (min-width: 1600px) {
+  .topbar {
+    gap: 9px !important;
+    padding-inline: 16px !important;
+  }
+  .top-title-wrap {
+    flex: 1 1 310px !important;
+    min-width: 270px !important;
+  }
+  .coordinate-pill {
+    display: inline-flex !important;
+    flex: 0 0 126px !important;
+    width: 126px;
+    min-width: 0 !important;
+    height: 36px;
+    min-height: 36px;
+    padding: 6px 8px !important;
+    gap: 6px;
+    overflow: hidden;
+    border-radius: 9px !important;
+    font-size: 9px !important;
+  }
+  #topCoordinates {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .utc-block {
+    flex-basis: 126px;
+  }
+  .utc-date {
+    display: block !important;
+    font-size: 7px !important;
+    letter-spacing: 0 !important;
+  }
+  .location-search {
+    flex: 1 1 245px !important;
+    max-width: 290px;
+  }
+}
+
+@media (min-width: 1181px) and (max-width: 1399px) {
+  .top-title-wrap {
+    flex-basis: 240px !important;
+    min-width: 210px !important;
+  }
+  .top-ai-cta,
+  .access-account-btn,
+  .utc-block,
+  #themeToggle,
+  [data-go="Settings"] {
+    display: none !important;
+  }
+  .location-search {
+    flex-basis: 220px !important;
+    min-width: 180px !important;
+  }
+  .top-icon[data-go="Notification"] {
+    margin-left: auto !important;
+  }
+  .language-switcher {
+    margin-left: auto !important;
+  }
+}
+
+@media (min-width: 1400px) and (max-width: 1599px) {
+  .top-title-wrap {
+    flex-basis: 285px !important;
+    min-width: 250px !important;
+  }
+  .location-search {
+    flex-basis: 230px !important;
+    min-width: 205px !important;
+  }
+}
