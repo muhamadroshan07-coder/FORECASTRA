@@ -154,17 +154,17 @@ assert.match(app, /function updateWaterloggingAIDepthPanel\(/, 'the water-depth 
 assert.match(app, /id="waterloggingInitialDepth"/, 'the water-balance scenario must allow existing surface water at the start');
 assert.match(app, /selectedFinalWaterEquivalentDepthMm/, 'AI water-depth context must use the calculated numeric depth without replacing it');
 
-assert.match(app, /id="waterloggingNative360WaterOverlay"/, 'a visible water layer must be available over the 360-degree viewer');
-assert.match(app, /id="waterloggingWaterOverlayToggle"/, 'the user must be able to turn the panorama water layer on and off');
-assert.match(app, /waterloggingVisualWaterEnabled:true/, 'the modelled water layer must be enabled by default');
-assert.match(app, /perspective-shaped illustration placed over the roadway area/, 'the panorama overlay must disclose its illustrative road-surface footprint');
-assert.match(app, /depthFactor=Math\.max\(0,Math\.min\(1,depthCm\/40\)\)/, 'modelled depth must affect visual sheen rather than the screen-space footprint');
-assert.match(app, /\$\('waterloggingWaterOverlayToggle'\)\?\.addEventListener\('click'/, 'the panorama water-overlay control must be functional');
-assert.match(css, /\.waterlogging-native360-water-overlay::before/, 'the panorama water layer must include a visible surface treatment');
-assert.match(css, /forecastra-water-ripple/, 'the panorama water layer must show a subtle surface-ripple effect');
-assert.ok(css.includes('clip-path:polygon(34% 0%,66% 0%,100% 100%,0% 100%)'), 'the water visual must follow a perspective road-shaped footprint');
-assert.ok(app.includes('--water-ripple-opacity'), 'water depth must control subtle surface sheen and ripple opacity');
-assert.ok(!app.includes('setProperty(\'--water-overlay-height\''), 'the water visual footprint must not be stretched by water depth');
+assert.match(app, /id="waterloggingNative360WaterOverlay"/, 'the legacy screen-space water overlay container must remain available but hidden');
+assert.match(app, /id="waterloggingWaterOverlayToggle"/, 'the user must be able to turn the road-water scenario on and off');
+assert.match(app, /function native360SceneMesh\(data,center,options=\{\}\)/, 'the local 3D road mesh must accept scenario water settings');
+assert.match(app, /waterVisualSignature/, 'changes to the water scenario must rebuild the road-water mesh');
+assert.match(app, /aAlpha/, 'the native 3D renderer must support translucent water surfaces');
+assert.match(app, /waterloggingHumanDepthGuide/, 'the human-height comparison must be independent of the old panorama overlay');
+assert.match(app, /road-aligned water scenario/, 'the control must describe the mapped-road water preview');
+assert.match(css, /\.waterlogging-native360-water-overlay::before/, 'legacy overlay styling must remain safely scoped');
+assert.match(css, /\.waterlogging-native360-water-overlay,\s*\.waterlogging-native360-water-overlay::before,\s*\.waterlogging-native360-water-overlay::after\{\s*display:none!important;/, 'the old square screen-space overlay must be disabled');
+assert.ok(!app.includes('perspective-shaped illustration placed over the roadway area'), 'the outdated fixed-footprint explanation must be removed');
+assert.ok(!app.includes('--water-ripple-opacity'), 'the old flat overlay ripple controls must not be used');
 
 assert.match(app, /waterloggingRainModeFallback/, 'rainfall mode state must remain explicit');
 assert.match(app, /Missing forecast data must never become a made-up rainfall estimate/, 'an incomplete forecast must not create a fabricated rainfall scenario');
