@@ -100,8 +100,8 @@
 
     const grid = document.getElementById("extra360ProviderGrid");
     if (!grid) return;
-    const coords = readSelectedCoordinates() || { lat: 13.08, lon: 80.27 };
-    addCard(grid, "Google Street View", "Interactive 360° panoramas where Google has coverage. Opens the selected point in Google Maps.", googleStreetViewUrl(coords), "Open selected location");
+    const coords = readSelectedCoordinates();
+    addCard(grid, "Google Street View", "Interactive 360° panoramas where Google has coverage. Opens the currently selected point when coordinates are available.", coords ? googleStreetViewUrl(coords) : "https://www.google.com/maps", "Open selected location");
     addCard(grid, "Mappls RealView", "India-focused panoramic street imagery. The developer embed requires provider access and a paid entitlement.", "https://www.mappls.com/realview", "Open Mappls RealView");
     addCard(grid, "Mapilio", "Community street-level imagery, including captures made with 360° cameras. Coverage and public access vary.", "https://www.mapilio.com/", "Explore Mapilio");
     addCard(grid, "OpenTrailView", "Open 360° panoramas for trails and paths. Coverage may be limited outside its contributing regions.", "https://www.opentrailview.org/", "Explore trail panoramas");
