@@ -163,13 +163,13 @@ assert.match(app, /waterVisualSignature/, 'changes to the water scenario must re
 assert.match(app, /aAlpha/, 'the native 3D renderer must support translucent water surfaces');
 assert.match(app, /waterloggingHumanDepthGuide/, 'the human-height comparison must be independent of the old panorama overlay');
 assert.match(app, /MODELLED ROAD-WATER LEVEL/, 'the primary viewer must identify the modelled road-water level');
-assert.match(app, /function loadStoredNative360Panorama\\(showReference=false\\)/, 'the mapped 3D water scenario must be the default view and photos must be opt-in');
+assert.match(app, /function loadStoredNative360Panorama\(showReference=false\)/, 'the mapped 3D water scenario must be the default view and photos must be opt-in');
 assert.match(app, /id="waterloggingNative360SceneButton"/, 'users must be able to return to the 3D water scenario');
 assert.match(app, /id="waterloggingNative360HomePhoto"/, 'the saved Home panorama must have a separate explicit photo control');
 assert.match(app, /data-water-view="scene"/, 'the primary viewer must initialize in scene mode');
 assert.match(humanDepthScript, /const STAGE_ID = "waterloggingNative360Stage"/, 'the full human waterline reference must be rendered inside the 3D scene');
-assert.match(humanDepthScript, /stage\\.dataset\\.waterView !== "photo"/, 'the human waterline reference must stay off uncalibrated photographs');
-assert.match(waterDepthCss, /#waterloggingNative360Stage>\\.forecastra-human-depth-model/, 'the full-scale figure must be visible over the 3D scene');
+assert.match(humanDepthScript, /stage\.dataset\.waterView !== "photo"/, 'the human waterline reference must stay off uncalibrated photographs');
+assert.match(waterDepthCss, /#waterloggingNative360Stage>\.forecastra-human-depth-model/, 'the full-scale figure must be visible over the 3D scene');
 assert.match(css, /\.waterlogging-native360-water-overlay::before/, 'legacy overlay styling must remain safely scoped');
 assert.match(waterDepthCss, /\.waterlogging-native360-water-overlay,\s*\.waterlogging-native360-water-overlay::before,\s*\.waterlogging-native360-water-overlay::after\{\s*display:none!important;/, 'the old square screen-space overlay must be disabled');
 assert.ok(!app.includes('perspective-shaped illustration placed over the roadway area'), 'the outdated fixed-footprint explanation must be removed');
