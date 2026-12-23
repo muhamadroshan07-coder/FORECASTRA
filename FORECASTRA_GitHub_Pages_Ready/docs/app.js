@@ -1097,7 +1097,7 @@
     const button=$('accountAccessButton');if(!button)return;
     const sessionUser=state.authSession?.user||null;
     const signedIn=Boolean(sessionUser?.id||state.ownerPreviewAuthEmail);
-    button.textContent=translateValue(signedIn?'Sign out':'Sign in with Google');
+    button.textContent=translateValue(signedIn?'Sign out':'Sign in');
     button.title=signedIn?translateValue('Signed in with Google · click to sign out'):translateValue('Sign in with Google to link daily Research AI usage to your account');
     button.classList.toggle('is-signed-in',signedIn);
   }
