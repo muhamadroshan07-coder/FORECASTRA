@@ -10,12 +10,12 @@
 (function (root) {
   'use strict';
 
-  const VERT = \`#version 100
+  const VERT = `#version 100
 attribute vec2 aPos;
 varying vec2 vNdc;
-void main(){ vNdc = aPos; gl_Position = vec4(aPos, 0.0, 1.0); }\`;
+void main(){ vNdc = aPos; gl_Position = vec4(aPos, 0.0, 1.0); }`;
 
-  const FRAG = \`#version 100
+  const FRAG = `#version 100
 precision highp float;
 varying vec2 vNdc;
 uniform float uYaw, uPitch, uTanHalfFovX, uAspect;
@@ -49,7 +49,7 @@ void main(){
   float body = clamp(0.35 + uDepthM * 1.6, 0.35, 0.92);
   float alpha = mix(body, 0.95, fresnel) * fade;
   gl_FragColor = vec4(col * alpha, alpha);
-}\`;
+}`;
 
   function compile(gl, type, source) {
     const shader = gl.createShader(type);
