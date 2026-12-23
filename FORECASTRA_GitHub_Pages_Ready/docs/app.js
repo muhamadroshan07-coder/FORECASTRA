@@ -4636,7 +4636,9 @@ ${weatherInsightsMarkup('overview')}
   function setWaterloggingMapView(viewName){
     state.waterloggingActiveView=viewName;
     const street=$('waterloggingStreetMap'),panel=$('waterloggingNative360Panel'),host=$('waterloggingGoogleStreetViewHost');
+    const stage=$('waterloggingNative360Stage');
     const is360=viewName==='360',isGoogle=viewName==='google-streetview';
+    if(stage){stage.classList.toggle('is-google-streetview',isGoogle);stage.dataset.waterView=isGoogle?'google-streetview':is360?'scene':'map';}
     document.querySelectorAll('[data-waterlogging-view]').forEach(button=>button.classList.toggle('active',button.dataset.waterloggingView===viewName));
     if(street)street.hidden=is360||isGoogle;
     if(panel)panel.hidden=!(is360||isGoogle);
