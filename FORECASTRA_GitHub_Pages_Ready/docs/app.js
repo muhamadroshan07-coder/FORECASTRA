@@ -2960,14 +2960,40 @@ ${weatherInsightsMarkup('overview')}
     return shader;
   }
   function native360MakeProgram(gl){
-    const vertex=native360Shader(gl,gl.VERTEX_SHADER,
-      'attribute vec3 aPosition;attribute vec3 aColor;attribute vec2 aUv;attribute float aAlpha;uniform mat4 uMvp;varying vec3 vColor;varying vec2 vUv;varying float vAlpha;void main(){gl_Position=uMvp*vec4(aPosition,1.0);vColor=aColor;vUv=aUv;vAlpha=aAlpha;}');
-    const fragment=native360Shader(gl,gl.FRAGMENT_SHADER,
-      'precision mediump float;uniform sampler2D uTexture;uniform bool uTextureMode;varying vec3 vColor;varying vec2 vUv;varying float vAlpha;void main(){gl_FragColor=uTextureMode?texture2D(uTexture,vUv):vec4(vColor,vAlpha);}');
+    const realism=window.FORECASTRA_WATER_REALISM;
+    const vertexSource=realism?.SCENE_VERTEX_SHADER||
+      'attribute vec3 aPosition;attribute vec3 aColor;attribute vec2 aUv;attribute float aAlpha;attribute vec3 aNormal;uniform mat4 uMvp;varying vec3 vColor;varying vec2 vUv;varying float vAlpha;varying vec3 vNormal;void main(){gl_Position=uMvp*vec4(aPosition,1.0);vColor=aColor;vUv=aUv;vAlpha=aAlpha;vNormal=aNormal;}';
+    const fragmentSource=realism?.SCENE_FRAGMENT_SHADER||
+      'precision mediump float;varying vec3 vColor;void main(){gl_FragColor=vec4(vColor,1.0);}';
+    const vertex=native360Shader(gl,gl.VERTEX_SHADER,vertexSource);
+    const fragment=native360Shader(gl,gl.FRAGMENT_SHADER,fragmentSource);
     const program=gl.createProgram();gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);
     gl.deleteShader(vertex);gl.deleteShader(fragment);
-    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)||'WebGL program could not link.');
-    return {program,position:gl.getAttribLocation(program,'aPosition'),color:gl.getAttribLocation(program,'aColor'),uv:gl.getAttribLocation(program,'aUv'),alpha:gl.getAttribLocation(program,'aAlpha'),mvp:gl.getUniformLocation(program,'uMvp'),texture:gl.getUniformLocation(program,'uTexture'),textureMode:gl.getUniformLocation(program,'uTextureMode')};
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)||'WebGL scene program could not link.');
+    return {
+      program,position:gl.getAttribLocation(program,'aPosition'),color:gl.getAttribLocation(program,'aColor'),
+      uv:gl.getAttribLocation(program,'aUv'),alpha:gl.getAttribLocation(program,'aAlpha'),normal:gl.getAttribLocation(program,'aNormal'),
+      mvp:gl.getUniformLocation(program,'uMvp'),renderMode:gl.getUniformLocation(program,'uRenderMode'),
+      time:gl.getUniformLocation(program,'uTime'),rain:gl.getUniformLocation(program,'uRainMmH'),
+      waterDepth:gl.getUniformLocation(program,'uWaterDepthM'),sun:gl.getUniformLocation(program,'uSunDirection'),
+      fog:gl.getUniformLocation(program,'uFogColor'),sky:gl.getUniformLocation(program,'uSkyColor')
+    };
+  }
+  function native360MakePanoramaProgram(gl){
+    const realism=window.FORECASTRA_WATER_REALISM;
+    if(!realism?.PANORAMA_VERTEX_SHADER||!realism?.PANORAMA_WATER_FRAG)return null;
+    const vertex=native360Shader(gl,gl.VERTEX_SHADER,realism.PANORAMA_VERTEX_SHADER);
+    const fragment=native360Shader(gl,gl.FRAGMENT_SHADER,realism.PANORAMA_WATER_FRAG);
+    const program=gl.createProgram();gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);
+    gl.deleteShader(vertex);gl.deleteShader(fragment);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)||'WebGL panorama-water program could not link.');
+    return {
+      program,position:gl.getAttribLocation(program,'aPosition'),uv:gl.getAttribLocation(program,'aUv'),
+      mvp:gl.getUniformLocation(program,'uMvp'),photo:gl.getUniformLocation(program,'uPhoto'),
+      mask:gl.getUniformLocation(program,'uMask'),hasMask:gl.getUniformLocation(program,'uHasMask'),
+      depth:gl.getUniformLocation(program,'uDepthM'),cameraHeight:gl.getUniformLocation(program,'uCamHeightM'),
+      time:gl.getUniformLocation(program,'uTime'),rain:gl.getUniformLocation(program,'uRainMmH')
+    };
   }
   function native360Multiply(a,b){
     const out=new Float32Array(16);
@@ -3280,59 +3306,141 @@ ${weatherInsightsMarkup('overview')}
     }
     return mesh;
   }
+  function native360DeleteUploadedMesh(gl,mesh){
+    if(!mesh)return;
+    [mesh.positions,mesh.colors,mesh.uvs,mesh.alphas,mesh.normals].filter(Boolean).forEach(buffer=>{try{gl.deleteBuffer(buffer);}catch{}});
+  }
   function native360UploadMesh(gl,mesh){
-    const positions=gl.createBuffer(),colors=gl.createBuffer(),uvs=gl.createBuffer(),alphas=gl.createBuffer();
-    const alphaValues=mesh.alphas?.length===mesh.positions.length/3?mesh.alphas:new Array(mesh.positions.length/3).fill(1);
-    gl.bindBuffer(gl.ARRAY_BUFFER,positions);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.positions),gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER,colors);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.colors),gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER,uvs);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.uvs),gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER,alphas);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(alphaValues),gl.STATIC_DRAW);
-    return {positions,colors,uvs,alphas,count:mesh.positions.length/3};
+    const positions=gl.createBuffer(),colors=gl.createBuffer(),uvs=gl.createBuffer(),alphas=gl.createBuffer(),normals=gl.createBuffer();
+    const vertexCount=mesh.positions.length/3;
+    const alphaValues=mesh.alphas?.length===vertexCount?mesh.alphas:new Array(vertexCount).fill(1);
+    let normalValues=mesh.normals;
+    if(!normalValues||normalValues.length!==vertexCount*3){
+      normalValues=new Array(vertexCount*3).fill(0);
+      for(let i=0;i<vertexCount;i+=3){
+        const a=[mesh.positions[i*3],mesh.positions[i*3+1],mesh.positions[i*3+2]];
+        const b=[mesh.positions[(i+1)*3],mesh.positions[(i+1)*3+1],mesh.positions[(i+1)*3+2]];
+        const c=[mesh.positions[(i+2)*3],mesh.positions[(i+2)*3+1],mesh.positions[(i+2)*3+2]];
+        const n=native360VectorNormal(a,b,c);
+        for(let v=0;v<3;v++)normalValues.splice((i+v)*3,3,n[0],n[1],n[2]);
+      }
+    }
+    [[positions,mesh.positions],[colors,mesh.colors],[uvs,mesh.uvs],[alphas,alphaValues],[normals,normalValues]].forEach(([buffer,values])=>{
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(values),gl.STATIC_DRAW);
+    });
+    return {positions,colors,uvs,alphas,normals,count:vertexCount};
   }
   function native360ReplaceSceneBuffers(renderer,mesh){
-    if(renderer.sceneBuffers){[renderer.sceneBuffers.positions,renderer.sceneBuffers.colors,renderer.sceneBuffers.uvs,renderer.sceneBuffers.alphas].filter(Boolean).forEach(buffer=>{try{renderer.gl.deleteBuffer(buffer);}catch{}});}
+    if(!renderer)return;
+    [renderer.sceneBuffers,renderer.waterBuffers,renderer.rainBuffers,renderer.skyBuffers].forEach(item=>native360DeleteUploadedMesh(renderer.gl,item));
     renderer.sceneBuffers=native360UploadMesh(renderer.gl,mesh);
+    renderer.waterBuffers=native360UploadMesh(renderer.gl,mesh.waterMesh||native360CreateEmptyMesh());
+    renderer.rainBuffers=native360UploadMesh(renderer.gl,mesh.rainMesh||native360CreateEmptyMesh());
+    renderer.skyBuffers=native360UploadMesh(renderer.gl,mesh.skyMesh||native360CreateEmptyMesh());
+    renderer.sceneTerrainUnavailable=Boolean(mesh.terrainUnavailable);
   }
   function native360SetStatus(message,isError=false){
     const node=$('waterloggingNative360Status');
     if(node){node.textContent=message;node.classList.toggle('is-error',Boolean(isError));}
   }
+  function native360BindAttribute(gl,location,buffer,size){
+    if(location<0||!buffer)return;
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,size,gl.FLOAT,false,0,0);
+  }
+  function native360DrawSceneLayer(renderer,mesh,mvp,mode){
+    const {gl,program}=renderer;
+    if(!mesh||!mesh.count)return;
+    gl.useProgram(program.program);
+    gl.uniformMatrix4fv(program.mvp,false,mvp);
+    gl.uniform1f(program.renderMode,mode);
+    gl.uniform1f(program.time,(performance.now?performance.now():Date.now())/1000);
+    gl.uniform1f(program.rain,Math.max(0,state.waterloggingCurrentHourRainMm||0));
+    gl.uniform1f(program.waterDepth,Math.max(0,state.waterloggingCameraDepthM||0));
+    gl.uniform3f(program.sun,.38,.84,.39);
+    gl.uniform3f(program.fog,.055,.105,.14);
+    gl.uniform3f(program.sky,.09,.25,.36);
+    native360BindAttribute(gl,program.position,mesh.positions,3);
+    native360BindAttribute(gl,program.color,mesh.colors,3);
+    native360BindAttribute(gl,program.uv,mesh.uvs,2);
+    native360BindAttribute(gl,program.alpha,mesh.alphas,1);
+    native360BindAttribute(gl,program.normal,mesh.normals,3);
+    gl.drawArrays(gl.TRIANGLES,0,mesh.count);
+  }
+  function native360DrawPanorama(renderer,mvp){
+    const gl=renderer.gl,program=renderer.panoramaProgram,mesh=renderer.sphereBuffers;
+    if(!program||!renderer.texture||!mesh)return false;
+    gl.useProgram(program.program);
+    gl.uniformMatrix4fv(program.mvp,false,mvp);
+    native360BindAttribute(gl,program.position,mesh.positions,3);
+    native360BindAttribute(gl,program.uv,mesh.uvs,2);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,renderer.texture);gl.uniform1i(program.photo,0);
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,renderer.maskTexture||renderer.emptyMaskTexture);gl.uniform1i(program.mask,1);
+    gl.uniform1f(program.hasMask,renderer.hasRoadMask?1:0);
+    gl.uniform1f(program.depth,Math.max(0,state.waterloggingCameraDepthM||0));
+    gl.uniform1f(program.cameraHeight,Math.max(.2,Number(state.waterloggingCameraHeightM)||2));
+    gl.uniform1f(program.time,(performance.now?performance.now():Date.now())/1000);
+    gl.uniform1f(program.rain,Math.max(0,state.waterloggingCurrentHourRainMm||0));
+    gl.drawArrays(gl.TRIANGLES,0,mesh.count);
+    return true;
+  }
   function native360Draw(){
     const renderer=state.waterloggingNative360;if(!renderer?.gl||!renderer.program)return;
-    const {gl,program}=renderer,canvas=renderer.canvas;
-    const width=Math.max(1,Math.floor(canvas.clientWidth*(window.devicePixelRatio||1))),height=Math.max(1,Math.floor(canvas.clientHeight*(window.devicePixelRatio||1)));
+    const {gl,program,canvas}=renderer;
+    const pixelRatio=Math.min(2,Math.max(1,window.devicePixelRatio||1));
+    const width=Math.max(1,Math.floor(canvas.clientWidth*pixelRatio)),height=Math.max(1,Math.floor(canvas.clientHeight*pixelRatio));
     if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
     gl.viewport(0,0,width,height);gl.clearColor(.018,.043,.065,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(program.program);
+    gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     const yaw=renderer.yaw,pitch=renderer.pitch,forward=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
     const eye=renderer.mode==='panorama'?[0,0,0]:[0,1.7,0],lookDistance=renderer.mode==='panorama'?1:70;
     const target=[eye[0]+forward[0]*lookDistance,eye[1]+forward[1]*lookDistance,eye[2]+forward[2]*lookDistance];
     const projection=native360Perspective(renderer.fov*Math.PI/180,width/height,.05,1600);
     const view=native360LookAt(eye,target,[0,1,0]),mvp=native360Multiply(projection,view);
-    gl.uniformMatrix4fv(program.mvp,false,mvp);
-    const mesh=renderer.mode==='panorama'?renderer.sphereBuffers:renderer.sceneBuffers;
-    if(!mesh)return;
-    gl.bindBuffer(gl.ARRAY_BUFFER,mesh.positions);gl.enableVertexAttribArray(program.position);gl.vertexAttribPointer(program.position,3,gl.FLOAT,false,0,0);
-    gl.bindBuffer(gl.ARRAY_BUFFER,mesh.colors);gl.enableVertexAttribArray(program.color);gl.vertexAttribPointer(program.color,3,gl.FLOAT,false,0,0);
-    gl.bindBuffer(gl.ARRAY_BUFFER,mesh.uvs);gl.enableVertexAttribArray(program.uv);gl.vertexAttribPointer(program.uv,2,gl.FLOAT,false,0,0);
-    gl.bindBuffer(gl.ARRAY_BUFFER,mesh.alphas);gl.enableVertexAttribArray(program.alpha);gl.vertexAttribPointer(program.alpha,1,gl.FLOAT,false,0,0);
-    const textured=renderer.mode==='panorama'&&renderer.texture;
-    gl.uniform1i(program.textureMode,textured?1:0);
-    if(textured){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,renderer.texture);gl.uniform1i(program.texture,0);}
-    gl.drawArrays(gl.TRIANGLES,0,mesh.count);
+    if(renderer.mode==='panorama'){
+      if(native360DrawPanorama(renderer,mvp))return;
+      gl.useProgram(program.program);gl.uniformMatrix4fv(program.mvp,false,mvp);
+      const mesh=renderer.sphereBuffers;
+      native360BindAttribute(gl,program.position,mesh.positions,3);native360BindAttribute(gl,program.color,mesh.colors,3);
+      native360BindAttribute(gl,program.uv,mesh.uvs,2);native360BindAttribute(gl,program.alpha,mesh.alphas,1);native360BindAttribute(gl,program.normal,mesh.normals,3);
+      gl.uniform1f(program.renderMode,0);gl.uniform1f(program.time,0);gl.uniform1f(program.rain,0);gl.uniform1f(program.waterDepth,0);
+      gl.uniform3f(program.sun,.3,.9,.2);gl.uniform3f(program.fog,.05,.1,.15);gl.uniform3f(program.sky,.1,.2,.3);
+      const fallbackTexture=renderer.texture;
+      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,fallbackTexture);
+      // Texture mode is no longer used by the lit scene program; draw the photo via the dedicated panorama program when available.
+      gl.drawArrays(gl.TRIANGLES,0,mesh.count);
+      return;
+    }
+    if(renderer.skyBuffers?.count){
+      gl.depthMask(true);native360DrawSceneLayer(renderer,renderer.skyBuffers,mvp,2);
+    }
+    if(renderer.sceneBuffers?.count){
+      gl.depthMask(true);native360DrawSceneLayer(renderer,renderer.sceneBuffers,mvp,0);
+    }
+    if(renderer.waterBuffers?.count){
+      gl.enable(gl.DEPTH_TEST);gl.depthMask(false);native360DrawSceneLayer(renderer,renderer.waterBuffers,mvp,1);gl.depthMask(true);
+    }
+    if(renderer.rainBuffers?.count&&Number(state.waterloggingCurrentHourRainMm)>0){
+      gl.enable(gl.DEPTH_TEST);gl.depthMask(false);native360DrawSceneLayer(renderer,renderer.rainBuffers,mvp,3);gl.depthMask(true);
+    }
+  }
+  function native360ShouldAnimate(renderer){
+    return Boolean(renderer&&(renderer.autoRotate||
+      (renderer.mode==='panorama'&&(state.waterloggingCameraDepthM>0.005||state.waterloggingCurrentHourRainMm>0))||
+      (renderer.mode==='scene'&&((renderer.waterBuffers?.count||0)>0||(renderer.rainBuffers?.count||0)>0))));
   }
   function native360RequestDraw(){
     const renderer=state.waterloggingNative360;if(!renderer)return;
+    if(document.hidden){if(renderer.frame)cancelAnimationFrame(renderer.frame);renderer.frame=0;return;}
     if(renderer.frame)cancelAnimationFrame(renderer.frame);
     renderer.frame=0;
-    if(renderer.autoRotate){renderer.frame=requestAnimationFrame(native360Animate);return;}
+    if(native360ShouldAnimate(renderer)){renderer.frame=requestAnimationFrame(native360Animate);return;}
     renderer.frame=requestAnimationFrame(()=>{if(state.waterloggingNative360===renderer){renderer.frame=0;native360Draw();}});
   }
   function native360Animate(){
-    const renderer=state.waterloggingNative360;if(!renderer)return;
+    const renderer=state.waterloggingNative360;if(!renderer||document.hidden)return;
     if(renderer.autoRotate)renderer.yaw+=.0022;
     native360Draw();
-    if(renderer.autoRotate)renderer.frame=requestAnimationFrame(native360Animate);
+    if(native360ShouldAnimate(renderer))renderer.frame=requestAnimationFrame(native360Animate);
     else renderer.frame=0;
   }
   function fallbackWaterloggingTo2D(message) {
