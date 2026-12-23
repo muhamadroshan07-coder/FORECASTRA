@@ -43,7 +43,9 @@ assert.match(css, /\.topbar-emblem/, 'the topbar must display the branded Earth 
 assert.match(css, /\.topbar-action-group/, 'the primary header actions must have dedicated spacing');
 assert.match(css, /@media\(max-width:780px\)/, 'the premium topbar must include a tablet and mobile layout');
 assert.match(css, /\.brand-icon[\s\S]*width:42px/, 'the sidebar icon must render at a clear size');
-assert.match(app, /button\.textContent=translateValue\(signedIn\?'Sign out':'Sign in'\)/, 'the account button must retain its compact label and Google sign-in title');
+assert.match(app, /button\.textContent=translateValue\('Sign in'\)/, 'the signed-out account control must retain a compact Google sign-in label');
+assert.match(app, /button\.classList\.toggle\('account-avatar-only',signedIn\)/, 'the authenticated account control must switch to an icon-only avatar');
+assert.match(app, /Google account connected · click to sign out/, 'the avatar control must retain a clear sign-out action');
 assert.doesNotMatch(html, /id="simpleNavigationToggle"/, 'redundant bottom Student Plus navigation toggle must stay removed');
 assert.equal((html.match(/advanced-nav-group/g) || []).length, 3, 'three remaining specialist navigation groups should be collapsible');
 assert.match(html, /data-page="Overview"/, 'the everyday navigation must include Overview');
