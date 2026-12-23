@@ -3474,10 +3474,25 @@ ${weatherInsightsMarkup('overview')}
       return null;
     }
     try{
-      const program=native360MakeProgram(gl),renderer={
-        canvas,gl,program,mode:'scene',yaw:0,pitch:-.04,fov:68,autoRotate:false,frame:0,drag:null,
-        sceneBuffers:null,sphereBuffers:native360UploadMesh(gl,native360BuildSphere()),texture:null,textureUrl:null,sceneKey:''
+      const program=native360MakeProgram(gl);
+      const panoramaProgram=native360MakePanoramaProgram(gl);
+      const emptyMaskTexture=gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D,emptyMaskTexture);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+      const renderer={
+        canvas,gl,program,panoramaProgram,mode:'scene',yaw:0,pitch:-.04,fov:68,autoRotate:false,frame:0,drag:null,
+        sceneBuffers:null,waterBuffers:null,rainBuffers:null,skyBuffers:null,
+        sphereBuffers:native360UploadMesh(gl,native360BuildSphere()),
+        texture:null,textureUrl:null,maskTexture:null,emptyMaskTexture,hasRoadMask:false,panoramaImageId:null,
+        sceneKey:'',waterVisualSignature:null
       };
+      renderer.visibilityHandler=()=>{
+        if(document.hidden){if(renderer.frame)cancelAnimationFrame(renderer.frame);renderer.frame=0;}
+        else if(state.waterloggingNative360===renderer)native360RequestDraw();
+      };
+      document.addEventListener('visibilitychange',renderer.visibilityHandler);
       state.waterloggingNative360=renderer;
       canvas.addEventListener('pointerdown',event=>{renderer.drag={x:event.clientX,y:event.clientY};canvas.setPointerCapture?.(event.pointerId);});
       canvas.addEventListener('pointermove',event=>{
@@ -4121,11 +4136,15 @@ ${weatherInsightsMarkup('overview')}
     if(renderer.frame)cancelAnimationFrame(renderer.frame);
     renderer.resizeObserver?.disconnect();
     if(renderer.resizeHandler)window.removeEventListener('resize',renderer.resizeHandler);
+    if(renderer.visibilityHandler)document.removeEventListener('visibilitychange',renderer.visibilityHandler);
     const gl=renderer.gl;
-    [renderer.sceneBuffers,renderer.sphereBuffers].filter(Boolean).forEach(mesh=>[mesh.positions,mesh.colors,mesh.uvs,mesh.alphas].filter(Boolean).forEach(buffer=>{try{gl.deleteBuffer(buffer);}catch{}}));
+    [renderer.sceneBuffers,renderer.waterBuffers,renderer.rainBuffers,renderer.skyBuffers,renderer.sphereBuffers].forEach(mesh=>native360DeleteUploadedMesh(gl,mesh));
     if(renderer.texture)try{gl.deleteTexture(renderer.texture);}catch{}
+    if(renderer.maskTexture)try{gl.deleteTexture(renderer.maskTexture);}catch{}
+    if(renderer.emptyMaskTexture)try{gl.deleteTexture(renderer.emptyMaskTexture);}catch{}
     if(renderer.textureUrl)URL.revokeObjectURL(renderer.textureUrl);
     try{gl.deleteProgram(renderer.program.program);}catch{}
+    try{gl.deleteProgram(renderer.panoramaProgram?.program);}catch{}
     state.waterloggingNative360=null;
   }
   function renderWaterloggingStreetMap(){
