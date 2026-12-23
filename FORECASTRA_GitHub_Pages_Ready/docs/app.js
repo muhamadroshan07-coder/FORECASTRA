@@ -3600,6 +3600,7 @@ ${weatherInsightsMarkup('overview')}
           if(renderer.maskTexture){gl.deleteTexture(renderer.maskTexture);renderer.maskTexture=null;}
           renderer.hasRoadMask=false;renderer.panoramaImageId=null;
           renderer.texture=texture;renderer.mode='panorama';renderer.yaw=0;renderer.pitch=0;renderer.fov=75;
+          renderer.panoramaWidth=imageElement.width;renderer.panoramaHeight=imageElement.height;
           renderer.panoramaLocationKey=locationKeyAtStart;
           const stage=$('waterloggingNative360Stage');if(stage)stage.dataset.waterView='photo';
           if(renderer.textureUrl)URL.revokeObjectURL(renderer.textureUrl);
@@ -4075,36 +4076,49 @@ ${weatherInsightsMarkup('overview')}
     return 'At or above the 170 cm head marker';
   }
   function updateWaterloggingNative360Depth(){
-    const depth=Math.max(0,Number(state.waterloggingPondedDepthMm)||0),depthCm=depth/10;
-    const hasEstimate=Boolean(state.waterloggingWaterModelResult&&Number.isFinite(depth));
-    const hasWater=hasEstimate&&depth>0.05;
+    const depthMm=Math.max(0,Number(state.waterloggingPondedDepthMm)||0);
+    const depthCm=depthMm/10;
+    const hasEstimate=Boolean(state.waterloggingWaterModelResult&&Number.isFinite(depthMm));
+    const hasWater=hasEstimate&&depthMm>0.05;
     const node=$('waterloggingNative360WaterBadge');
     if(node){
       const value=node.querySelector('[data-native-water-depth]');
-      if(value)value.textContent=hasEstimate?num(depth,1)+' mm eq. · '+num(depthCm,2)+' cm eq.':tr('No estimate yet');
+      if(value)value.textContent=hasEstimate?num(depthMm,1)+' mm water-equivalent · '+num(depthCm,2)+' cm':'No estimate yet';
       const sub=node.querySelector('[data-native-water-label]');
-      if(sub)sub.textContent=hasEstimate?(hasWater?tr('Uniform water-balance result—not a measured road depth.'):tr('No ponding predicted by this scenario.')):tr('Choose forecast data or create a rainfall scenario first.');
+      if(sub)sub.textContent=hasEstimate?(hasWater?'Terrain fill visual · not observed water.':'No retained water in this selected scenario.'):'Choose forecast data or enter a rainfall scenario.';
     }
     const renderer=state.waterloggingNative360,canvas=$('waterloggingNative360Canvas');
     const nativeScene=Boolean(canvas&&!canvas.hidden&&renderer?.mode==='scene'&&state.waterloggingStreetData&&state.waterloggingStreetDataLocationKey===native360LocationKey());
     const enabled=state.waterloggingVisualWaterEnabled!==false;
     const overlay=$('waterloggingNative360WaterOverlay');
     if(overlay){overlay.hidden=true;overlay.setAttribute('aria-hidden','true');}
+    const localDepthM=Math.max(0,Number(state.waterloggingCameraDepthM)||0),localDepthCm=localDepthM*100;
     const guide=$('waterloggingHumanDepthGuide');
-    if(guide)guide.hidden=!(nativeScene&&hasWater&&enabled);
+    if(guide)guide.hidden=!(nativeScene&&state.waterloggingTerrainGrid);
     const value=$('waterloggingHumanDepthValue'),level=$('waterloggingHumanDepthLevel');
     const fill=$('waterloggingHumanDepthFill'),marker=$('waterloggingHumanDepthMarker');
-    if(value)value.textContent=hasWater?num(depthCm,2)+' cm eq.':hasEstimate?'0.00 cm eq.':'—';
-    if(level)level.textContent=hasWater?waterloggingHumanDepthLabel(depthCm):hasEstimate?tr('No ponding predicted by this scenario'):tr('Waiting for model estimate');
-    const percent=Math.max(0,Math.min(100,depthCm/170*100));
+    if(value)value.textContent=state.waterloggingTerrainGrid?num(localDepthCm,1)+' cm water at camera point':'Terrain depth unavailable';
+    if(level)level.textContent=state.waterloggingTerrainGrid?(localDepthM>0.005?'Terrain-based local depth · approximate guide':'No local water depth in this scenario'):'GLO-90 terrain not loaded';
+    const percent=Math.max(0,Math.min(100,localDepthCm/170*100));
     if(fill)fill.style.height=percent+'%';
     if(marker)marker.style.bottom=percent+'%';
+    const hudValue=$('waterloggingCameraDepthValue');
+    if(hudValue)hudValue.textContent=state.waterloggingTerrainGrid?num(localDepthCm,1)+' cm':'Terrain unavailable';
+    const hudStatus=$('waterloggingTerrainStatus');
+    if(hudStatus)hudStatus.textContent=state.waterloggingTerrainGrid?'Copernicus GLO-90 terrain loaded · ~90 m resolution':state.waterloggingTerrainError?'Terrain unavailable · water redistribution disabled':'Loading terrain…';
     if(nativeScene&&renderer){
-      const signature=[state.waterloggingStreetDataLocationKey,hasWater?depth.toFixed(2):'none',enabled?'on':'off'].join('|');
+      const signature=[
+        state.waterloggingStreetDataLocationKey,depthMm.toFixed(2),enabled?'on':'off',
+        state.waterloggingTerrainGridLocationKey||'no-dem',String(state.waterloggingVerticalExaggeration),
+        Number(state.waterloggingCurrentHourRainMm||0).toFixed(2)
+      ].join('|');
       if(renderer.waterVisualSignature!==signature){
         const lat=Number(state.location.lat),lon=Number(state.location.lon);
-        native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon},{
-          waterDepthMm:hasWater?depth:0,waterEnabled:enabled&&hasWater
+        native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData||{roads:[],buildings:[]},{lat,lon},{
+          waterDepthMm:hasWater?depthMm:0,waterEnabled:enabled&&hasWater,
+          terrainGrid:state.waterloggingTerrainGrid,
+          verticalExaggeration:state.waterloggingVerticalExaggeration,
+          rainMmH:state.waterloggingCurrentHourRainMm
         }));
         renderer.waterVisualSignature=signature;
         native360RequestDraw();
@@ -4112,14 +4126,14 @@ ${weatherInsightsMarkup('overview')}
     }
     const toggle=$('waterloggingWaterOverlayToggle');
     if(toggle){
-      toggle.disabled=!hasWater;
-      toggle.textContent=!hasEstimate?tr('Water scenario · awaiting estimate')
-        :!hasWater?tr('No ponding predicted')
-        :nativeScene?(tr('Water surface')+' · '+(enabled?tr('ON'):tr('OFF')))
-        :tr('Switch to 3D water scenario');
+      toggle.disabled=!hasWater||!state.waterloggingTerrainGrid;
+      toggle.textContent=!hasEstimate?'Water scenario · awaiting estimate'
+        :!state.waterloggingTerrainGrid?'Terrain unavailable'
+        :!hasWater?'No retained water'
+        :nativeScene?'Terrain-filled water · ON':'Switch to 3D water scenario';
       toggle.classList.toggle('active',enabled&&hasWater&&nativeScene);
       toggle.setAttribute('aria-pressed',String(enabled&&hasWater&&nativeScene));
-      toggle.title=tr('Open the mapped 3D road scene, then show or hide its illustrative water surface. This is not a measured flood extent.');
+      toggle.title='Terrain-filled scenario visual. It is not measured flood extent or a street-level flood-depth observation.';
     }
   }
   async function buildWaterloggingNativeScene(force=false){
