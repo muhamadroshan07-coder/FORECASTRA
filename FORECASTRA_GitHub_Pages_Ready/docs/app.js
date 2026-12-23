@@ -4340,11 +4340,260 @@ ${weatherInsightsMarkup('overview')}
       (summary?'<div class="waterlogging-low-road-list">'+summary+'</div>':'<p>No road segments could be assigned a relative terrain band from the returned samples.</p>')+
       '<p>These are not confirmed waterlogging locations. The elevation grid is about 90 m, so it cannot resolve a road camber, kerb, drain inlet or underpass.</p>';
   }
+  function waterloggingGoogleMapsKey(){
+    return String(window.FORECASTRA_CONFIG?.GOOGLE_MAPS_KEY||'').trim();
+  }
+  function loadWaterloggingGoogleMapsApi(){
+    const key=waterloggingGoogleMapsKey();
+    if(!key)return Promise.reject(new Error('Google Maps is not configured. Add GOOGLE_MAPS_KEY in docs/config.js.'));
+    if(window.google?.maps?.importLibrary)return Promise.resolve(window.google.maps);
+    if(state.waterloggingGoogleMapsLoadPromise)return state.waterloggingGoogleMapsLoadPromise;
+    state.waterloggingGoogleMapsLoadPromise=new Promise((resolve,reject)=>{
+      const existing=document.querySelector('script[data-forecastra-google-maps]');
+      const script=existing||document.createElement('script');
+      const cleanupError=error=>{
+        state.waterloggingGoogleMapsLoadPromise=null;
+        reject(error);
+      };
+      script.addEventListener('load',()=>{
+        if(window.google?.maps?.importLibrary)resolve(window.google.maps);
+        else cleanupError(new Error('Google Maps JavaScript API loaded without importLibrary.'));
+      },{once:true});
+      script.addEventListener('error',()=>cleanupError(new Error('Google Maps JavaScript API could not load. Check the key, Maps JavaScript API enablement and website-referrer restrictions.')),{once:true});
+      if(!existing){
+        const url=new URL('https://maps.googleapis.com/maps/api/js');
+        url.searchParams.set('key',key);
+        url.searchParams.set('v','weekly');
+        url.searchParams.set('loading','async');
+        script.src=url.toString();
+        script.async=true;
+        script.dataset.forecastraGoogleMaps='true';
+        document.head.appendChild(script);
+      }
+    });
+    return state.waterloggingGoogleMapsLoadPromise;
+  }
+  function waterloggingComputeLocalStreetDepth(){
+    const depthMm=Math.max(0,Number(state.waterloggingPondedDepthMm)||0);
+    const hasModel=Boolean(state.waterloggingWaterModelResult&&Number.isFinite(depthMm));
+    if(hasModel&&state.waterloggingTerrainGrid&&window.FORECASTRA_WATER_REALISM?.buildWaterFill){
+      try{
+        const grid=state.waterloggingTerrainGrid;
+        const fill=window.FORECASTRA_WATER_REALISM.buildWaterFill(grid,depthMm);
+        const ground=window.FORECASTRA_WATER_REALISM.interpolateGridHeight(grid,0,0);
+        if(Number.isFinite(fill?.levelM)&&Number.isFinite(ground)){
+          const depthM=Math.max(0,fill.levelM-ground);
+          state.waterloggingWaterFill=fill;
+          state.waterloggingWaterLevelM=fill.levelM;
+          state.waterloggingCameraDepthM=depthM;
+          state.waterloggingCameraDepthSource='terrain';
+          return {depthM,source:'Terrain-fill depth at the selected camera point.',terrainBased:true,hasModel};
+        }
+      }catch(error){console.warn('Street View local terrain depth unavailable; using water-equivalent fallback:',error);}
+    }
+    const depthM=hasModel?depthMm/1000:0;
+    state.waterloggingCameraDepthM=depthM;
+    state.waterloggingCameraDepthSource='uniform';
+    return {
+      depthM,
+      source:hasModel?'Uniform water-equivalent fallback — terrain-fill sample unavailable.':'No completed FORECASTRA water scenario is available.',
+      terrainBased:false,
+      hasModel
+    };
+  }
+  function waterloggingSetStreetWaterStatus(node,depthInfo,provider){
+    if(!node)return;
+    const cameraHeightM=Math.max(.5,Number(state.waterloggingCameraHeightM)||2.5);
+    if(depthInfo.depthM>=2.4){
+      node.textContent='Water above camera height — visual not available. '+depthInfo.source;
+      node.classList.add('is-warning');
+    }else if(depthInfo.hasModel&&depthInfo.depthM>0.005){
+      node.textContent=depthInfo.source+' '+num(depthInfo.depthM*100,1)+' cm at this camera point · '+num(state.waterloggingCurrentHourRainMm,1)+' mm/hour rain · '+provider+' overlay is a scenario visual, not observed flooding.';
+      node.classList.remove('is-warning');
+    }else if(depthInfo.hasModel){
+      node.textContent='No retained water at the camera point in this selected hour. '+depthInfo.source;
+      node.classList.remove('is-warning');
+    }else{
+      node.textContent='Waiting for a completed hourly water scenario. '+depthInfo.source;
+      node.classList.remove('is-warning');
+    }
+    node.dataset.depthSource=depthInfo.terrainBased?'terrain':'uniform-water-equivalent';
+  }
+  function waterloggingUpdateStreetViewOverlays(depthInfo){
+    const info=depthInfo||waterloggingComputeLocalStreetDepth();
+    const cameraHeightM=Math.max(.5,Number(state.waterloggingCameraHeightM)||2.5);
+    const rainMmH=Math.max(0,Number(state.waterloggingCurrentHourRainMm)||0);
+    const depthForDraw=info.depthM>=2.4?0:info.depthM;
+    const overlayOptions={depthM:depthForDraw,rainMmH,camHeightM:cameraHeightM,maxDistM:22};
+    const googleOverlay=state.waterloggingStreetViewOverlay;
+    if(googleOverlay){
+      googleOverlay.set(state.waterloggingActiveView==='google-streetview'?overlayOptions:{...overlayOptions,depthM:0});
+      waterloggingSetStreetWaterStatus($('waterloggingStreetViewWaterStatus'),info,'Google Street View');
+    }
+    const mapillaryOverlay=state.waterloggingMapillaryWaterOverlay;
+    if(mapillaryOverlay){
+      mapillaryOverlay.set({...overlayOptions,depthM:depthForDraw});
+      if(info.depthM>=2.4)native360SetStatus('Water above camera height — visual not available. Mapillary overlay has been hidden.');
+      else if(info.depthM>0.005)native360SetStatus('FORECASTRA scenario water overlay is following Mapillary camera bearing, tilt and field of view. '+info.source);
+    }
+    return info;
+  }
+  function waterloggingCreateMapillaryPovAdapter(viewer,container){
+    let cached={heading:0,pitch:0,zoom:1},refreshId=0;
+    const refresh=async()=>{
+      const current=++refreshId;
+      try{
+        const povPromise=typeof viewer.getPov==='function'
+          ?Promise.resolve(viewer.getPov())
+          :typeof viewer.getPointOfView==='function'?viewer.getPointOfView():Promise.resolve({});
+        const fovPromise=typeof viewer.getFieldOfView==='function'?viewer.getFieldOfView():Promise.resolve(75);
+        const [pov,fovYRaw]=await Promise.all([povPromise,fovPromise]);
+        if(current!==refreshId)return cached;
+        const bearing=Number(pov?.bearing??pov?.heading??0);
+        const tilt=Number(pov?.tilt??pov?.pitch??0);
+        const fovY=Math.max(5,Math.min(150,Number(fovYRaw)||75))*Math.PI/180;
+        const aspect=Math.max(.25,Number(container?.clientWidth||1)/Math.max(1,Number(container?.clientHeight||1)));
+        const fovX=2*Math.atan(Math.tan(fovY/2)*aspect)*180/Math.PI;
+        const zoom=Math.log2(180/Math.max(5,Math.min(170,fovX)));
+        cached={
+          heading:Number.isFinite(bearing)?bearing:0,
+          pitch:Number.isFinite(tilt)?tilt:0,
+          zoom:Number.isFinite(zoom)?zoom:1
+        };
+      }catch(error){console.warn('Mapillary camera POV refresh failed:',error);}
+      return cached;
+    };
+    const eventMap={
+      pov_changed:['pov','bearing'],
+      zoom_changed:['fov'],
+      pano_changed:['image']
+    };
+    return {
+      getPov(){return cached;},
+      addListener(eventName,callback){
+        const events=eventMap[eventName]||['pov'];
+        const handler=()=>{refresh().then(()=>callback());};
+        events.forEach(event=>viewer.on?.(event,handler));
+        return {remove(){events.forEach(event=>viewer.off?.(event,handler));}};
+      },
+      refresh
+    };
+  }
+  function waterloggingDestroyMapillaryWaterOverlay(){
+    try{state.waterloggingMapillaryWaterOverlay?.destroy();}catch(error){console.warn('Mapillary water overlay cleanup failed:',error);}
+    state.waterloggingMapillaryWaterOverlay=null;
+    state.waterloggingMapillaryWaterAdapter=null;
+  }
+  function waterloggingAttachMapillaryWaterOverlay(viewer){
+    waterloggingDestroyMapillaryWaterOverlay();
+    const container=viewer?.getContainer?.()||$('waterloggingMapillaryViewer');
+    const overlayApi=window.FORECASTRA_SV_WATER;
+    if(!container||!overlayApi?.attach)return false;
+    const adapter=waterloggingCreateMapillaryPovAdapter(viewer,container);
+    state.waterloggingMapillaryWaterAdapter=adapter;
+    adapter.refresh().then(()=>{
+      try{
+        const overlay=overlayApi.attach(adapter,container);
+        state.waterloggingMapillaryWaterOverlay=overlay;
+        if(!overlay.supported)native360SetStatus('Mapillary image loaded, but this browser does not support the separate WebGL water overlay.');
+        else waterloggingUpdateStreetViewOverlays();
+      }catch(error){
+        native360SetStatus('Mapillary panorama loaded; the separate water overlay could not initialise: '+(error?.message||error),true);
+      }
+    });
+    return true;
+  }
+  async function loadGoogleStreetViewForSelectedLocation(){
+    const key=waterloggingGoogleMapsKey();
+    const option=$('waterloggingGoogleStreetViewOption'),host=$('waterloggingGoogleStreetViewHost');
+    const container=$('waterloggingGoogleStreetViewContainer'),empty=$('waterloggingStreetViewEmpty');
+    const status=$('waterloggingStreetViewWaterStatus');
+    if(option)option.hidden=!key;
+    if(!key||!host||!container)return false;
+    const requestToken=(state.waterloggingStreetViewRequestToken||0)+1;
+    state.waterloggingStreetViewRequestToken=requestToken;
+    host.hidden=false;container.hidden=false;if(empty)empty.hidden=true;
+    if(status)status.textContent='Loading Google Maps Street View for '+state.location.name+'…';
+    try{
+      await loadWaterloggingGoogleMapsApi();
+      const libraries=await window.google.maps.importLibrary('streetView');
+      const StreetViewService=libraries.StreetViewService;
+      const StreetViewPanorama=libraries.StreetViewPanorama;
+      const StreetViewSource=libraries.StreetViewSource;
+      if(!StreetViewService||!StreetViewPanorama)throw new Error('Google Street View classes are not available from the Maps JavaScript API.');
+      const lat=Number(state.location?.lat),lng=Number(state.location?.lon);
+      if(!Number.isFinite(lat)||!Number.isFinite(lng))throw new Error('Choose a valid location before searching Street View.');
+      const service=new StreetViewService();
+      const result=await service.getPanorama({
+        location:{lat,lng},
+        radius:100,
+        sources:[StreetViewSource?.OUTDOOR||'outdoor']
+      });
+      if(requestToken!==state.waterloggingStreetViewRequestToken)return false;
+      const panoId=result?.data?.location?.pano;
+      if(!panoId){
+        container.hidden=true;
+        if(empty)empty.hidden=false;
+        if(status)status.textContent='No Google Street View within 100 m';
+        return false;
+      }
+      try{state.waterloggingStreetViewOverlay?.destroy();}catch{}
+      state.waterloggingStreetViewOverlay=null;
+      try{state.waterloggingStreetViewPanorama?.setVisible(false);}catch{}
+      container.replaceChildren();
+      const panorama=new StreetViewPanorama(container,{
+        pano:panoId,
+        pov:{heading:0,pitch:0},
+        visible:true,
+        disableDefaultUI:false,
+        addressControl:true,
+        linksControl:true,
+        panControl:true,
+        zoomControl:true,
+        fullscreenControl:true,
+        motionTrackingControl:false
+      });
+      state.waterloggingStreetViewPanorama=panorama;
+      const overlayApi=window.FORECASTRA_SV_WATER;
+      if(!overlayApi?.attach)throw new Error('The FORECASTRA Street View overlay helper did not load.');
+      const overlay=overlayApi.attach(panorama,container);
+      state.waterloggingStreetViewOverlay=overlay;
+      if(!overlay.supported){
+        if(status)status.textContent='Google Street View loaded. WebGL is unavailable, so the FORECASTRA water layer cannot be drawn in this browser.';
+      }else{
+        waterloggingUpdateStreetViewOverlays();
+      }
+      const modeLabel=$('waterloggingNative360ModeLabel');
+      if(modeLabel)modeLabel.textContent='GOOGLE STREET VIEW · '+(result.data.location?.description||state.location.name).toUpperCase();
+      native360SetStatus('Google Street View loaded with the separate FORECASTRA scenario water layer. Google imagery, attribution and controls remain provider-owned.');
+      return true;
+    }catch(error){
+      if(requestToken!==state.waterloggingStreetViewRequestToken)return false;
+      if(status)status.textContent='Google Street View unavailable: '+(error?.message||error);
+      native360SetStatus('Google Street View could not be loaded: '+(error?.message||error),true);
+      return false;
+    }
+  }
   function setWaterloggingMapView(viewName){
-    const street=$('waterloggingStreetMap'),panel=$('waterloggingNative360Panel'),is360=viewName==='360';
+    state.waterloggingActiveView=viewName;
+    const street=$('waterloggingStreetMap'),panel=$('waterloggingNative360Panel'),host=$('waterloggingGoogleStreetViewHost');
+    const is360=viewName==='360',isGoogle=viewName==='google-streetview';
     document.querySelectorAll('[data-waterlogging-view]').forEach(button=>button.classList.toggle('active',button.dataset.waterloggingView===viewName));
-    if(street)street.hidden=is360;
-    if(panel)panel.hidden=!is360;
+    if(street)street.hidden=is360||isGoogle;
+    if(panel)panel.hidden=!(is360||isGoogle);
+    if(host)host.hidden=!isGoogle;
+    if(isGoogle){
+      destroyWaterloggingMapillaryWaterOverlay();
+      const canvas=$('waterloggingNative360Canvas');if(canvas)canvas.hidden=true;
+      const mapillary=$('waterloggingMapillaryViewer');if(mapillary)mapillary.hidden=true;
+      const panoFrame=$('waterloggingPanoramaxCaptureFrameWrap');if(panoFrame)panoFrame.hidden=true;
+      const homeFrame=$('waterloggingHomeStreetViewFrame');if(homeFrame)homeFrame.hidden=true;
+      const empty=$('waterloggingNative360Empty');if(empty)empty.hidden=true;
+      if(state.waterloggingStreetMap)state.waterloggingStreetMap.invalidateSize();
+      loadGoogleStreetViewForSelectedLocation();
+      return;
+    }
+    if(state.waterloggingStreetViewOverlay)state.waterloggingStreetViewOverlay.set({depthM:0});
     if(is360){
       if(state.waterloggingStreetMap)state.waterloggingStreetMap.invalidateSize();
       const renderer=native360EnsureRenderer();
@@ -4352,9 +4601,18 @@ ${weatherInsightsMarkup('overview')}
         fallbackWaterloggingTo2D('This browser cannot display the 360° viewer. Switched to the 2D street map instead.');
         return;
       }
+      const host=$('waterloggingGoogleStreetViewHost');if(host)host.hidden=true;
+      const canvas=$('waterloggingNative360Canvas');if(canvas)canvas.hidden=false;
+      const mapillary=$('waterloggingMapillaryViewer');
+      const panoramaFrame=$('waterloggingPanoramaxCaptureFrameWrap');if(panoramaFrame)panoramaFrame.hidden=true;
       loadStoredNative360Panorama();
+      updateWaterloggingNative360Depth();
       return;
     }
+    const hostNode=$('waterloggingGoogleStreetViewHost');if(hostNode)hostNode.hidden=true;
+    const canvas=$('waterloggingNative360Canvas');if(canvas)canvas.hidden=true;
+    const mapillary=$('waterloggingMapillaryViewer');if(mapillary)mapillary.hidden=true;
+    const panoramaFrame=$('waterloggingPanoramaxCaptureFrameWrap');if(panoramaFrame)panoramaFrame.hidden=true;
     if(state.waterloggingStreetMap){
       const selected=viewName==='satellite'?state.waterloggingSatelliteLayer:state.waterloggingStreetLayer;
       [state.waterloggingStreetLayer,state.waterloggingSatelliteLayer].filter(Boolean).forEach(layer=>{
@@ -4363,9 +4621,8 @@ ${weatherInsightsMarkup('overview')}
       if(selected&&!state.waterloggingStreetMap.hasLayer(selected))selected.addTo(state.waterloggingStreetMap);
       state.waterloggingStreetMap.invalidateSize();
     }
-    waterloggingMapStatus(viewName==='satellite'?'Satellite basemap selected.':'Street map selected. Choose a point, then add a local 360° photo for it.');
-  }
-  async function loadWaterloggingStreetLens(force=false){
+    waterloggingMapStatus(viewName==='satellite'?'Satellite basemap selected.':'Street map selected.');
+  }  async function loadWaterloggingStreetLens(force=false){
     const node=$('waterloggingStreetMap');if(!node)return;
     const lat=Number(state.location.lat),lon=Number(state.location.lon);
     if(!Number.isFinite(lat)||!Number.isFinite(lon)){waterloggingMapStatus('Select a valid location first.',true);return;}
