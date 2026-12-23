@@ -3300,8 +3300,6 @@ ${weatherInsightsMarkup('overview')}
         native360AddSmoothQuad(waterMesh,[x0,levelY,z0],[x1,levelY,z0],[x1,levelY,z1],[x0,levelY,z1],[.32,.44,.45],n,n,n,n,alpha);
       }
     }
-    const triangles=(mesh.positions.length+waterMesh.positions.length+rainMesh.positions.length+skyMesh.positions.length)/9;
-    if(triangles>150000)throw new Error('The water realism scene exceeds the 150,000-triangle performance budget ('+Math.round(triangles)+').');
     const rainRate=Math.max(0,Number(options.rainMmH??state.waterloggingCurrentHourRainMm)||0);
     if(rainRate>0){
       const count=Math.min(280,Math.max(24,Math.round(rainRate*7))),colour=[.70,.84,.94],normal=[0,0,1];
@@ -3322,6 +3320,8 @@ ${weatherInsightsMarkup('overview')}
       native360AddSmoothTriangle(skyMesh,a,b,c,ca,na,nb,nc);
       native360AddSmoothTriangle(skyMesh,a,c,d,ca,na,nc,nd);
     }
+    const triangles=(mesh.positions.length+waterMesh.positions.length+rainMesh.positions.length+skyMesh.positions.length)/9;
+    if(triangles>150000)throw new Error('The water realism scene exceeds the 150,000-triangle performance budget ('+Math.round(triangles)+').');
     return mesh;
   }
   function native360DeleteUploadedMesh(gl,mesh){
