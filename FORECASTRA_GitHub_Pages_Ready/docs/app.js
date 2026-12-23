@@ -2738,6 +2738,7 @@ ${weatherInsightsMarkup('overview')}
         if(status)status.textContent=tr('A complete local hourly forecast is not available for this time window. Choose “Try a rainfall scenario” to enter an example amount. This is a scenario, not live or observed rainfall.');
         const chart=$('waterloggingHydrograph');if(chart){const ctx=chart.getContext('2d');if(ctx)ctx.clearRect(0,0,chart.width,chart.height);}
         updateWaterloggingAIDepthPanel(null);
+        waterloggingSetVisualHour(0);
         updateWaterloggingFloodSimulation();
         return null;
       }
@@ -2773,6 +2774,7 @@ ${weatherInsightsMarkup('overview')}
         :sourceLabel+' for '+state.location.name+'. This is a forecast-grid estimate, not a rain-gauge measurement.');
       drawWaterloggingHydrograph(result);
       updateWaterloggingAIDepthPanel(result,{runoffCoefficient,infiltrationCapacityMmPerHour,drainageCapacityMmPerHour,initialWaterDepthMm});
+      waterloggingSetVisualHour(result.hourly.length-1);
       updateWaterloggingFloodSimulation();
       return result;
     }catch(error){
@@ -4075,6 +4077,47 @@ ${weatherInsightsMarkup('overview')}
     if(depthCm<170)return 'Near the shoulder-height reference';
     return 'At or above the 170 cm head marker';
   }
+  function stopWaterloggingTimeline(){
+    if(state.waterloggingTimelineTimer){clearInterval(state.waterloggingTimelineTimer);state.waterloggingTimelineTimer=0;}
+    const button=$('waterloggingPlayTimeline');
+    if(button){button.textContent='▶ Play';button.classList.remove('active');button.setAttribute('aria-pressed','false');}
+  }
+  function waterloggingSetVisualHour(index){
+    const result=state.waterloggingWaterModelResult,hours=Array.isArray(result?.hourly)?result.hourly:[];
+    if(!hours.length){
+      state.waterloggingVisualHourIndex=0;state.waterloggingPondedDepthMm=0;state.waterloggingCurrentHourRainMm=0;
+      const slider=$('waterloggingHourSlider');if(slider){slider.min='0';slider.max='0';slider.value='0';slider.disabled=true;}
+      const label=$('waterloggingHourLabel');if(label)label.textContent='No rainfall scenario';
+      return false;
+    }
+    const current=Math.max(0,Math.min(hours.length-1,Math.floor(Number(index)||0)));
+    const row=hours[current];
+    state.waterloggingVisualHourIndex=current;
+    state.waterloggingPondedDepthMm=Math.max(0,Number(row.waterEquivalentDepthMm??row.waterDepthMm)||0);
+    state.waterloggingCurrentHourRainMm=Math.max(0,Number(row.rainfallMm)||0);
+    const slider=$('waterloggingHourSlider');
+    if(slider){slider.min='0';slider.max=String(hours.length-1);slider.value=String(current);slider.disabled=hours.length<2;}
+    const label=$('waterloggingHourLabel');
+    if(label)label.textContent='Hour '+String(row.hour??current+1)+' · '+num(state.waterloggingCurrentHourRainMm,1)+' mm rain';
+    updateWaterloggingNative360Depth();
+    return true;
+  }
+  function toggleWaterloggingTimeline(){
+    if(state.waterloggingTimelineTimer){stopWaterloggingTimeline();return;}
+    const result=state.waterloggingWaterModelResult;
+    if(!Array.isArray(result?.hourly)||result.hourly.length<2){
+      native360SetStatus('Choose a complete rainfall forecast or enter a rainfall scenario before playing the hourly water sequence.',true);
+      return;
+    }
+    const button=$('waterloggingPlayTimeline');
+    if(button){button.textContent='Ⅱ Pause';button.classList.add('active');button.setAttribute('aria-pressed','true');}
+    if(state.waterloggingVisualHourIndex>=result.hourly.length-1)waterloggingSetVisualHour(0);
+    state.waterloggingTimelineTimer=window.setInterval(()=>{
+      const latest=state.waterloggingWaterModelResult;
+      if(!Array.isArray(latest?.hourly)||state.waterloggingVisualHourIndex>=latest.hourly.length-1){stopWaterloggingTimeline();return;}
+      waterloggingSetVisualHour(state.waterloggingVisualHourIndex+1);
+    },1100);
+  }
   function updateWaterloggingNative360Depth(){
     const depthMm=Math.max(0,Number(state.waterloggingPondedDepthMm)||0);
     const depthCm=depthMm/10;
@@ -4220,6 +4263,7 @@ ${weatherInsightsMarkup('overview')}
     native360RequestDraw();
   }
   function destroyWaterloggingNative360(){
+    stopWaterloggingTimeline();
     destroyWaterloggingMapillaryViewer();clearPrivateHomeStreetView();
     const renderer=state.waterloggingNative360;if(!renderer)return;
     if(renderer.frame)cancelAnimationFrame(renderer.frame);
@@ -4624,6 +4668,24 @@ ${weatherInsightsMarkup('overview')}
     syncWaterloggingRainModeUI();
     document.querySelectorAll('[data-waterlogging-rain-mode]').forEach(button=>button.addEventListener('click',()=>setWaterloggingRainMode(button.dataset.waterloggingRainMode)));
     $('waterloggingRainDuration')?.addEventListener('change',()=>runWaterloggingRainfallModel());
+    $('waterloggingHourSlider')?.addEventListener('input',event=>{
+      stopWaterloggingTimeline();
+      waterloggingSetVisualHour(event.currentTarget.value);
+    });
+    $('waterloggingPlayTimeline')?.addEventListener('click',toggleWaterloggingTimeline);
+    $('waterloggingVerticalExaggeration')?.addEventListener('change',event=>{
+      state.waterloggingVerticalExaggeration=[1,3,5].includes(Number(event.currentTarget.value))?Number(event.currentTarget.value):3;
+      if(state.waterloggingNative360?.mode==='scene'){
+        state.waterloggingNative360.waterVisualSignature=null;
+        updateWaterloggingNative360Depth();
+      }
+    });
+    $('waterloggingCameraHeight')?.addEventListener('change',event=>{
+      const value=Number(event.currentTarget.value);
+      state.waterloggingCameraHeightM=Number.isFinite(value)?Math.max(.5,Math.min(5,value)):2;
+      event.currentTarget.value=String(state.waterloggingCameraHeightM);
+      if(state.waterloggingNative360?.mode==='panorama')native360RequestDraw();
+    });
     $('waterloggingRainIntensity')?.addEventListener('input',event=>{
       if(event.currentTarget.value.trim()===''){
         const status=$('waterloggingRainfallModelStatus');
