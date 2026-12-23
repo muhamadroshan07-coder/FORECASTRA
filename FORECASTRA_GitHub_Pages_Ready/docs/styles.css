@@ -3925,3 +3925,73 @@ body.simple-navigation .nav-advanced-details[open] .advanced-nav-group{display:b
   .topbar .language-choice{min-width:25px;height:24px;padding-inline:3px;font-size:8px}
   .topbar .top-icon{width:26px;height:26px;flex-basis:26px}
 }
+
+
+/* Signed-in Google account: use the real profile photo as a compact icon button. */
+.topbar .access-account-btn.account-avatar-only{
+  display:inline-grid;
+  place-items:center;
+  flex:0 0 36px;
+  width:36px;
+  min-width:36px;
+  height:36px;
+  min-height:36px;
+  padding:2px;
+  overflow:hidden;
+  border:1px solid rgba(83,207,229,.5);
+  border-radius:50%;
+  background:linear-gradient(145deg,rgba(17,68,91,.92),rgba(5,22,37,.98));
+  box-shadow:0 0 0 2px rgba(65,190,218,.08),0 3px 12px rgba(0,0,0,.16);
+  color:#d9faff;
+}
+.topbar .access-account-btn.account-avatar-only:hover{
+  border-color:rgba(116,235,251,.88);
+  background:rgba(14,65,88,.98);
+  box-shadow:0 0 0 3px rgba(58,190,220,.12),0 0 16px rgba(32,173,210,.2);
+}
+.topbar .account-avatar-image{
+  display:block;
+  width:100%;
+  height:100%;
+  border-radius:50%;
+  object-fit:cover;
+  background:#102b40;
+}
+.topbar .account-avatar-fallback{
+  display:grid;
+  place-items:center;
+  width:100%;
+  height:100%;
+  border-radius:50%;
+  color:#a8eafa;
+}
+.topbar .account-avatar-fallback svg{
+  display:block;
+  width:21px;
+  height:21px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.6;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+@media(max-width:780px){
+  .topbar .access-account-btn.account-avatar-only{
+    display:inline-grid!important;
+    flex:0 0 29px;
+    width:29px;
+    min-width:29px;
+    height:29px;
+    min-height:29px;
+    padding:1px;
+  }
+}
+@media(max-width:560px){
+  .topbar .access-account-btn.account-avatar-only{
+    flex-basis:26px;
+    width:26px;
+    min-width:26px;
+    height:26px;
+    min-height:26px;
+  }
+}
