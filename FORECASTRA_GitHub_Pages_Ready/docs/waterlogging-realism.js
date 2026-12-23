@@ -167,7 +167,7 @@
     return count ? { canvas, polygonCount: count } : null;
   }
 
-  const PANORAMA_WATER_FRAG = \`
+  const PANORAMA_WATER_FRAG = `
 precision mediump float;
 uniform sampler2D uPhoto;
 uniform sampler2D uMask;
@@ -210,9 +210,9 @@ void main(){
   water += pow(max(0.0, ripple.x + ripple.y), 3.0) * 0.25;
   float deepOpacity = clamp(0.24 + uDepthM * 0.32, 0.24, 0.88);
   gl_FragColor = vec4(mix(photo.rgb, water, a * deepOpacity), 1.0);
-}\`;
+}`;
 
-  const SCENE_VERTEX_SHADER = \`#version 100
+  const SCENE_VERTEX_SHADER = `#version 100
 attribute vec3 aPosition;
 attribute vec3 aColor;
 attribute vec2 aUv;
@@ -238,9 +238,9 @@ void main() {
   vAlpha = aAlpha;
   vNormal = aNormal;
   gl_Position = uMvp * vec4(position, 1.0);
-}\`;
+}`;
 
-  const SCENE_FRAGMENT_SHADER = \`#version 100
+  const SCENE_FRAGMENT_SHADER = `#version 100
 precision mediump float;
 uniform float uRenderMode;
 uniform float uTime;
@@ -285,9 +285,9 @@ void main() {
   vec3 litColor = vColor * lighting;
   float fog = smoothstep(260.0, 720.0, length(vWorld));
   gl_FragColor = vec4(mix(litColor, uFogColor, fog), 1.0);
-}\`;
+}`;
 
-  const PANORAMA_VERTEX_SHADER = \`#version 100
+  const PANORAMA_VERTEX_SHADER = `#version 100
 attribute vec3 aPosition;
 attribute vec2 aUv;
 uniform mat4 uMvp;
@@ -295,7 +295,7 @@ varying vec2 vUv;
 void main() {
   vUv = aUv;
   gl_Position = uMvp * vec4(aPosition, 1.0);
-}\`;
+}`;
 
   root.FORECASTRA_WATER_REALISM = Object.freeze({
     fillToVolume, interpolateGridHeight, buildWaterFill,
