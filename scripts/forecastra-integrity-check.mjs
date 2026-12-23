@@ -291,7 +291,8 @@ assert.match(app, /returned XML instead of JSON/, 'XML error responses from map 
 assert.match(app, /OSM_MAP_DATA_UNAVAILABLE/, 'all failed map providers must produce a controlled unavailable status');
 assert.match(app, /overpass\.private\.coffee\/api\/interpreter/, 'the scene must have an additional public Overpass fallback');
 assert.match(app, /id="waterloggingNative360RetryScene"/, 'the user must be able to retry map geometry without reloading the page');
-assert.match(app, /HOW TO READ THIS WATER VIEW/, 'the water scenario note must explain the visual and measurement limits clearly');
+assert.match(app, /Scenario visual based on the FORECASTRA model — not observed water\./, 'the terrain scene must continue to identify modelled water as a scenario visual');
+assert.match(app, /Terrain: Copernicus GLO-90 via Open-Meteo, about 90 m resolution/, 'the terrain-resolution and DEM limitations must remain visible');
 assert.match(app, /function setWaterloggingMapView\(viewName\)/, 'the area explorer must switch between map and native local 360° photos');
 assert.match(app, /function updateWaterloggingNative360Depth\(/, 'rainfall calculations must update the native scene depth badge');
 assert.match(app, /data-waterlogging-region="tn"/, 'area explorer must provide a Tamil Nadu map preset');
