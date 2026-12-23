@@ -168,6 +168,7 @@
   }
 
   const PANORAMA_WATER_FRAG = `
+#version 100
 precision mediump float;
 uniform sampler2D uPhoto;
 uniform sampler2D uMask;
