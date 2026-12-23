@@ -3597,6 +3597,8 @@ ${weatherInsightsMarkup('overview')}
           gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
           gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
           if(renderer.texture)gl.deleteTexture(renderer.texture);
+          if(renderer.maskTexture){gl.deleteTexture(renderer.maskTexture);renderer.maskTexture=null;}
+          renderer.hasRoadMask=false;renderer.panoramaImageId=null;
           renderer.texture=texture;renderer.mode='panorama';renderer.yaw=0;renderer.pitch=0;renderer.fov=75;
           renderer.panoramaLocationKey=locationKeyAtStart;
           const stage=$('waterloggingNative360Stage');if(stage)stage.dataset.waterView='photo';
@@ -3611,7 +3613,7 @@ ${weatherInsightsMarkup('overview')}
             try{await native360SavePanorama(blob,fileName,imageElement.width,imageElement.height,locationKeyAtStart,locationNameAtStart);saved=true;}
             catch(error){console.warn('Panorama is viewable but could not be saved locally:',error);}
           }
-          native360SetStatus('360° photo loaded · '+imageElement.width+' × '+imageElement.height+' px · '+(saved?'saved in this browser for '+state.location.name:'viewing this session only; local storage was unavailable')+'. Drag to look around.');
+          native360SetStatus('360° photo loaded · '+imageElement.width+' × '+imageElement.height+' px · '+(saved?'saved in this browser for '+state.location.name:'viewing this session only; local storage was unavailable')+'. Road mask not available — water drawn on all ground below the horizon. Drag to look around.');
           native360RequestDraw();resolve(true);
         }catch(error){
           URL.revokeObjectURL(url);
@@ -3686,7 +3688,7 @@ ${weatherInsightsMarkup('overview')}
   async function fetchMapillary360Photos(lat,lon,requestToken){
     const token=waterloggingMapillaryToken();
     if(!token)throw new Error('A Mapillary READ client token is not configured in FORECASTRA.');
-    const fields='id,is_pano,computed_geometry,captured_at,compass_angle,sequence';
+    const fields='id,is_pano,computed_geometry,captured_at,compass_angle,sequence,thumb_2048_url';
     async function requestImages(bbox){
       const bboxParams=new URLSearchParams({
         fields,bbox:bbox.join(','),is_pano:'true',limit:'2000'
@@ -3735,6 +3737,50 @@ ${weatherInsightsMarkup('overview')}
     if(failures.length===boxes.length)throw new Error(failures[0]?.message||'All Mapillary panorama search tiles failed.');
     return [];
   }
+  async function loadMapillaryRoadMask(imageId,imageWidth,imageHeight){
+    const token=waterloggingMapillaryToken(),renderer=state.waterloggingNative360;
+    if(!token||!renderer||!imageId)return false;
+    const url='https://graph.mapillary.com/'+encodeURIComponent(imageId)+'/detections?fields=value,geometry';
+    const response=await fetch(url,{headers:{Accept:'application/json',Authorization:'OAuth '+token},cache:'no-store',signal:AbortSignal.timeout(18000)});
+    if(!response.ok)throw new Error('Mapillary detections returned HTTP '+response.status+'.');
+    const payload=await response.json(),detections=Array.isArray(payload?.data)?payload.data:[];
+    const result=window.FORECASTRA_WATER_REALISM?.createRoadMaskCanvas(detections,imageWidth,imageHeight);
+    if(!result){
+      renderer.hasRoadMask=false;
+      if(renderer.maskTexture){renderer.gl.deleteTexture(renderer.maskTexture);renderer.maskTexture=null;}
+      native360SetStatus('Road mask not available — water drawn on all ground below the horizon.');
+      native360RequestDraw();return false;
+    }
+    const gl=renderer.gl,texture=gl.createTexture();
+    if(!texture)throw new Error('Could not allocate the Mapillary road mask texture.');
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,1);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,result.canvas);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    if(renderer.maskTexture)gl.deleteTexture(renderer.maskTexture);
+    renderer.maskTexture=texture;renderer.hasRoadMask=true;renderer.panoramaImageId=String(imageId);
+    native360SetStatus('Mapillary road-surface mask loaded from image detections. The water layer is limited to detected road, sidewalk and crosswalk surfaces. Scenario visual only — not observed water.');
+    native360RequestDraw();return true;
+  }
+  async function fetchMapillaryPanoramaBlob(candidate,token){
+    let thumbnail=candidate?.image?.thumb_2048_url||'';
+    if(!thumbnail){
+      const meta=await fetch('https://graph.mapillary.com/'+encodeURIComponent(candidate.id)+'?fields=thumb_2048_url',{
+        headers:{Accept:'application/json',Authorization:'OAuth '+token},cache:'no-store',signal:AbortSignal.timeout(12000)
+      });
+      if(!meta.ok)throw new Error('Mapillary panorama metadata returned HTTP '+meta.status+'.');
+      thumbnail=(await meta.json())?.thumb_2048_url||'';
+    }
+    if(!thumbnail)throw new Error('Mapillary did not provide an equirectangular panorama thumbnail.');
+    const response=await fetch(thumbnail,{headers:{Authorization:'OAuth '+token},cache:'no-store',signal:AbortSignal.timeout(20000)});
+    if(!response.ok)throw new Error('Mapillary panorama image returned HTTP '+response.status+'.');
+    const blob=await response.blob();
+    if(!blob.type.startsWith('image/'))throw new Error('Mapillary thumbnail was not returned as an image.');
+    return blob;
+  }
   async function loadMapillary360Panorama(expectedKey=native360LocationKey()){
     const lat=Number(state.location?.lat),lon=Number(state.location?.lon),token=waterloggingMapillaryToken();
     if(!expectedKey||!Number.isFinite(lat)||!Number.isFinite(lon)||!token)return false;
@@ -3755,6 +3801,24 @@ ${weatherInsightsMarkup('overview')}
         native360SetStatus('Mapillary returned no verified 360° panorama within the selected 5 km area. Checking the KartaView public imagery source next.');
         if(label)label.textContent='NO MAPILLARY 360° CAPTURE · CHECKING KARTAVIEW';
         return false;
+      }
+      for(const candidate of candidates.slice(0,5)){
+        try{
+          const blob=await fetchMapillaryPanoramaBlob(candidate,token);
+          const opened=await renderNative360PanoramaBlob(blob,'mapillary-'+candidate.id+'.jpg',false);
+          if(!opened)continue;
+          const renderer=state.waterloggingNative360;
+          renderer.panoramaImageId=String(candidate.id);
+          await loadMapillaryRoadMask(candidate.id,renderer.panoramaWidth||2048,renderer.panoramaHeight||1024).catch(error=>{
+            renderer.hasRoadMask=false;
+            native360SetStatus('Road mask not available — water drawn on all ground below the horizon. '+(error?.message||''));
+          });
+          if(label)label.textContent='MAPILLARY 360° · '+Math.round(candidate.distance)+' M AWAY';
+          const sourceUrl='https://www.mapillary.com/app/?pKey='+encodeURIComponent(candidate.id);
+          if(sourceNode){sourceNode.innerHTML='Source: <a href="'+escapeHTML(sourceUrl)+'" target="_blank" rel="noopener noreferrer">Mapillary street imagery</a> · '+Math.round(candidate.distance)+' m from selected point.';sourceNode.hidden=false;}
+          native360SetStatus(renderer.hasRoadMask?'Mapillary 360° panorama with road-surface detections loaded.':'Road mask not available — water drawn on all ground below the horizon.');
+          return true;
+        }catch(error){console.warn('Native Mapillary panorama shader path unavailable; trying the interactive viewer:',error);}
       }
       const container=$('waterloggingMapillaryViewer'),canvas=$('waterloggingNative360Canvas');
       if(!container)throw new Error('The Mapillary viewer container is missing.');
