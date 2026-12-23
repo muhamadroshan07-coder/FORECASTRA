@@ -4326,6 +4326,10 @@ ${weatherInsightsMarkup('overview')}
   function destroyWaterloggingNative360(){
     stopWaterloggingTimeline();
     destroyWaterloggingMapillaryViewer();clearPrivateHomeStreetView();
+    try{state.waterloggingStreetViewOverlay?.destroy();}catch(error){console.warn('Street View water overlay cleanup:',error);}
+    state.waterloggingStreetViewOverlay=null;
+    try{state.waterloggingStreetViewPanorama?.setVisible(false);}catch{}
+    state.waterloggingStreetViewPanorama=null;
     const renderer=state.waterloggingNative360;if(!renderer)return;
     if(renderer.frame)cancelAnimationFrame(renderer.frame);
     renderer.resizeObserver?.disconnect();
