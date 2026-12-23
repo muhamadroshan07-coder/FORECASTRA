@@ -9,6 +9,8 @@ on:
       - 'scripts/test-waterlogging-model.mjs'
       - 'scripts/test-waterlogging-realism.mjs'
       - 'scripts/validate-waterlogging-shaders.mjs'
+      - 'scripts/test-waterlogging-webgl-link.mjs'
+      - 'scripts/forecastra-integrity-check.mjs'
       - '.github/workflows/water-realism-tests.yml'
   workflow_dispatch:
 
@@ -37,14 +39,21 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y glslang-tools
 
+      - name: Install headless Chromium for WebGL linking
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium --with-deps
+
       - name: Check JavaScript syntax
         run: |
           node --check FORECASTRA_GitHub_Pages_Ready/docs/app.js
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-realism.js
+          node --check FORECASTRA_GitHub_Pages_Ready/docs/streetview-water-overlay.js
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.js
           node --check scripts/test-waterlogging-realism.mjs
           node --check scripts/validate-waterlogging-shaders.mjs
+          node --check scripts/test-waterlogging-webgl-link.mjs
 
       - name: Run existing water-balance tests
         run: node scripts/test-waterlogging-model.mjs
@@ -54,6 +63,12 @@ jobs:
 
       - name: Compile scene and panorama WebGL1 shaders
         run: node scripts/validate-waterlogging-shaders.mjs
+
+      - name: Run repository deployment integrity check
+        run: node scripts/forecastra-integrity-check.mjs
+
+      - name: Link all WebGL1 shader pairs in headless Chromium
+        run: node scripts/test-waterlogging-webgl-link.mjs
 
       - name: Verify realism integration and honesty labels
         run: |
