@@ -3653,6 +3653,7 @@ ${weatherInsightsMarkup('overview')}
 
   function destroyWaterloggingMapillaryViewer(){
     clearPrivateHomeStreetView();
+    waterloggingDestroyMapillaryWaterOverlay();
     const viewer=state.waterloggingMapillaryViewer;
     if(viewer){try{viewer.remove();}catch(error){console.warn('Mapillary viewer cleanup:',error);}}
     state.waterloggingMapillaryViewer=null;
@@ -3819,6 +3820,47 @@ ${weatherInsightsMarkup('overview')}
         if(label)label.textContent='NO MAPILLARY 360° CAPTURE · CHECKING KARTAVIEW';
         return false;
       }
+      // Prefer the live MapillaryJS viewer so its bearing, tilt and vertical
+      // field-of-view can drive the separate FORECASTRA water canvas.
+      try{
+        const library=await loadWaterloggingMapillaryLibrary();
+        const container=$('waterloggingMapillaryViewer'),canvas=$('waterloggingNative360Canvas');
+        if(container){
+          destroyWaterloggingMapillaryViewer();
+          container.hidden=false;if(canvas)canvas.hidden=true;
+          const stage=$('waterloggingNative360Stage');if(stage)stage.dataset.waterView='photo';
+          for(const candidate of candidates.slice(0,8)){
+            if(requestToken!==state.waterloggingMapillaryRequestToken||native360LocationKey()!==expectedKey)return false;
+            let viewer=null;
+            try{
+              viewer=new library.Viewer({accessToken:token,container,imageId:null,trackResize:true});
+              state.waterloggingMapillaryViewer=viewer;
+              await viewer.moveTo(candidate.id);
+              if(requestToken!==state.waterloggingMapillaryRequestToken||native360LocationKey()!==expectedKey){
+                if(state.waterloggingMapillaryViewer===viewer)destroyWaterloggingMapillaryViewer();
+                return false;
+              }
+              waterloggingAttachMapillaryWaterOverlay(viewer);
+              if(empty)empty.hidden=true;
+              const distance=Number.isFinite(candidate.distance)?Math.round(candidate.distance):null;
+              if(label)label.textContent='MAPILLARY LIVE 360°'+(distance!==null?' · '+distance+' M AWAY':'');
+              if(sourceNode){
+                const url='https://www.mapillary.com/app/?pKey='+encodeURIComponent(candidate.id);
+                sourceNode.innerHTML='Source: <a href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">Mapillary street imagery</a> · live MapillaryJS viewer'+(distance!==null?' · '+distance+' m from selected point':'')+'.';
+                sourceNode.hidden=false;
+              }
+              native360SetStatus('Live MapillaryJS viewer loaded with the FORECASTRA water overlay following its camera viewpoint. Mapillary attribution remains visible.');
+              waterloggingUpdateStreetViewOverlays();
+              return true;
+            }catch(error){
+              if(viewer){try{viewer.remove();}catch{}}
+              if(state.waterloggingMapillaryViewer===viewer)state.waterloggingMapillaryViewer=null;
+              console.warn('MapillaryJS candidate unavailable; checking the next capture:',error);
+            }
+          }
+          container.hidden=true;if(canvas)canvas.hidden=false;
+        }
+      }catch(error){console.warn('MapillaryJS overlay viewer unavailable; falling back to the local panorama renderer:',error);}
       for(const candidate of candidates.slice(0,5)){
         try{
           const blob=await fetchMapillaryPanoramaBlob(candidate,token);
@@ -3850,6 +3892,7 @@ ${weatherInsightsMarkup('overview')}
           viewer=new library.Viewer({accessToken:token,container,imageId:null,trackResize:true});
           state.waterloggingMapillaryViewer=viewer;
           await viewer.moveTo(candidate.id);
+          waterloggingAttachMapillaryWaterOverlay(viewer);
           if(requestToken!==state.waterloggingMapillaryRequestToken||native360LocationKey()!==expectedKey){
             if(state.waterloggingMapillaryViewer===viewer)destroyWaterloggingMapillaryViewer();
             return false;
@@ -4790,6 +4833,7 @@ ${weatherInsightsMarkup('overview')}
     const viewer=new library.Viewer({accessToken:token,container,imageId:null,trackResize:true});
     state.waterloggingMapillaryViewer=viewer;
     await viewer.moveTo(candidate.id);
+    waterloggingAttachMapillaryWaterOverlay(viewer);
     const empty=$('waterloggingNative360Empty');if(empty)empty.hidden=true;
     const label=$('waterloggingNative360ModeLabel');
     if(label)label.textContent='MAPILLARY VERIFIED 360° · '+Math.round(candidate.distance)+' M AWAY';
