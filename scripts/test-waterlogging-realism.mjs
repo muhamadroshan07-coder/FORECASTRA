@@ -22,8 +22,8 @@ assert.ok(Math.abs(flat.storedVolumeM3 - 20) < 1e-7);
 
 const grid = { size: 3, spacing: 10, originX: -10, originZ: -10, heights: [1,1,1, 1,2,1, 1,1,1] };
 assert.equal(realism.interpolateGridHeight(grid, 0, 0), 2);
-const gridFill = realism.buildWaterFill(grid, 30);
-assert.ok(Math.abs(gridFill.storedVolumeM3 - 30) < 1e-6);
+const gridFill = realism.buildWaterFill(grid, 30);\nassert.equal(gridFill.sceneAreaM2, 400);\nassert.equal(gridFill.depthM, 0.03);
+assert.ok(Math.abs(gridFill.storedVolumeM3 - 12) < 1e-6);
 
 assert.equal(typeof realism.PANORAMA_WATER_FRAG, 'string');
 assert.match(realism.PANORAMA_WATER_FRAG, /uniform sampler2D uMask/);
