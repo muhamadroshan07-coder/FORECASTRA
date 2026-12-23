@@ -4149,64 +4149,75 @@ ${weatherInsightsMarkup('overview')}
     if(renderer.mode==='panorama'){
       renderer.mode='scene';
       const modeLabel=$('waterloggingNative360ModeLabel');
-      if(modeLabel)modeLabel.textContent='NATIVE 3D RECONSTRUCTION';
+      if(modeLabel)modeLabel.textContent='NATIVE TERRAIN WATER SCENARIO';
     }
     const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
     if(!Number.isFinite(lat)||!Number.isFinite(lon)){native360SetStatus('Choose a valid map location first.',true);return;}
     const key=lat.toFixed(5)+','+lon.toFixed(5);
-    if(!force&&state.waterloggingStreetDataLocationKey===key&&state.waterloggingStreetData){
-      native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon},{
-        waterDepthMm:state.waterloggingWaterModelResult?state.waterloggingPondedDepthMm:0,
-        waterEnabled:state.waterloggingVisualWaterEnabled!==false&&Boolean(state.waterloggingWaterModelResult)
-      }));
-      renderer.sceneKey=key;
-      const label=$('waterloggingNative360ModeLabel');if(label)label.textContent='NATIVE 3D RECONSTRUCTION · '+(state.waterloggingStreetData.roads?.length||0)+' ROADS · '+(state.waterloggingStreetData.buildings?.length||0)+' BUILDINGS';
-      native360SetStatus('Local 360° scene loaded for '+state.location.name+'. Drag to rotate; scroll to zoom.');
+    if(!force&&state.waterloggingStreetDataLocationKey===key&&state.waterloggingStreetData&&state.waterloggingTerrainGridLocationKey===key&&state.waterloggingTerrainGrid){
+      renderer.waterVisualSignature=null;
+      updateWaterloggingNative360Depth();
+      const label=$('waterloggingNative360ModeLabel');
+      if(label)label.textContent='TERRAIN 3D · '+(state.waterloggingStreetData.roads?.length||0)+' ROADS · '+(state.waterloggingStreetData.buildings?.length||0)+' BUILDINGS';
+      native360SetStatus('Cached GLO-90 terrain and mapped road geometry loaded for '+state.location.name+'. Water is redistributed over the sampled terrain; this is a scenario visual, not observed water.');
       native360RequestDraw();return;
     }
-    const token=(state.waterloggingStreetDataRequestToken||0)+1;state.waterloggingStreetDataRequestToken=token;
-    native360SetStatus('Building your native 360° scene from nearby mapped roads and building footprints…');
-    const modeLabel=$('waterloggingNative360ModeLabel');if(modeLabel)modeLabel.textContent='BUILDING LOCAL 3D SCENE…';
-    try{
-      const payload=await fetchWaterloggingOsmContext(lat,lon);
-      if(token!==state.waterloggingStreetDataRequestToken||state.page!=='Waterlogging & Stagnant Water'||native360LocationKey()!==key)return;
-      const ways=(payload.elements||[]).filter(item=>item?.type==='way'&&Array.isArray(item.geometry)&&item.geometry.length>=2);
-      const roads=ways.filter(item=>item.tags?.highway).map(item=>({id:item.id,tags:item.tags||{},geometry:item.geometry.map(point=>({lat:Number(point.lat),lon:Number(point.lon)}))}));
-      const buildings=ways.filter(item=>item.tags?.building||item.tags?.['building:part']).map(item=>({id:item.id,tags:item.tags||{},geometry:item.geometry.map(point=>({lat:Number(point.lat),lon:Number(point.lon)}))}));
-      state.waterloggingStreetData={roads,buildings};state.waterloggingStreetDataLocationKey=key;
-      native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon},{
-        waterDepthMm:state.waterloggingWaterModelResult?state.waterloggingPondedDepthMm:0,
-        waterEnabled:state.waterloggingVisualWaterEnabled!==false&&Boolean(state.waterloggingWaterModelResult)
-      }));
-      renderer.sceneKey=key;
-      if(state.waterloggingStreetMap)renderWaterloggingStreetMap();
-      const pieces=[];
-      if(roads.length)pieces.push(roads.length+' roads');
-      if(buildings.length)pieces.push(buildings.length+' buildings');
-      if(modeLabel)modeLabel.textContent='NATIVE 3D RECONSTRUCTION · '+pieces.join(' · ').toUpperCase();
-      native360SetStatus(pieces.length
-        ?'FORECASTRA generated a rotatable 360° local scene using '+pieces.join(' and ')+'. This is a mapped 3D reconstruction, not street-level photography.'
-        :'No mapped roads or building footprints were returned for this point. Move the map marker to a built-up area or load a local 360° panorama.');
-      native360RequestDraw();
-    }catch(error){
-      if(token!==state.waterloggingStreetDataRequestToken||native360LocationKey()!==key)return;
-      if(state.waterloggingStreetDataLocationKey===key&&state.waterloggingStreetData){
-        renderer.waterVisualSignature=null;
-        native360SetStatus('The road-map refresh failed. Showing the previously loaded road geometry for '+state.location.name+'.',true);
-        if(modeLabel)modeLabel.textContent='CACHED LOCAL 3D RECONSTRUCTION';
-        updateWaterloggingNative360Depth();
-        return;
-      }
-      const mapUnavailable=error?.code==='OSM_MAP_DATA_UNAVAILABLE';
-      native360SetStatus(mapUnavailable
-        ?'The street-map service is temporarily returning an invalid response. The 3D base view is open without road geometry. Select “Retry map data” to try the providers again.'
-        :'The local 3D road view could not finish loading. The 3D base view is still open; try the map-data retry.',true);
-      if(modeLabel)modeLabel.textContent='3D BASE VIEW · ROAD DATA UNAVAILABLE';
-      native360ReplaceSceneBuffers(renderer,native360SceneMesh({roads:[],buildings:[]},{lat,lon},{waterDepthMm:0,waterEnabled:false}));
-      renderer.waterVisualSignature=null;
-      native360RequestDraw();
+    const token=(state.waterloggingStreetDataRequestToken||0)+1;
+    state.waterloggingStreetDataRequestToken=token;
+    state.waterloggingTerrainError=null;
+    native360SetStatus('Sampling 441 Copernicus GLO-90 elevation points and loading nearby road/building geometry…');
+    const modeLabel=$('waterloggingNative360ModeLabel');
+    if(modeLabel)modeLabel.textContent='LOADING GLO-90 TERRAIN · 21 × 21 GRID';
+    const [terrainResult,osmResult]=await Promise.allSettled([
+      loadWaterloggingTerrainGrid(lat,lon,force),
+      fetchWaterloggingOsmContext(lat,lon)
+    ]);
+    if(token!==state.waterloggingStreetDataRequestToken||state.page!=='Waterlogging & Stagnant Water'||native360LocationKey()!==key)return;
+    if(terrainResult.status!=='fulfilled'){
+      state.waterloggingTerrainGrid=null;
+      state.waterloggingTerrainGridLocationKey=null;
+      state.waterloggingTerrainError=terrainResult.reason?.message||'Elevation service did not return the terrain grid.';
+      native360SetStatus('Terrain unavailable: '+state.waterloggingTerrainError+' The water redistribution model is disabled until real terrain samples are available. Use the 2D Map view for the selected location.',true);
+      if(modeLabel)modeLabel.textContent='TERRAIN DATA UNAVAILABLE';
+      const street=$('waterloggingStreetMap');
+      if(street)street.hidden=false;
+      return;
+    }
+    let payload={elements:[]},osmError=null;
+    if(osmResult.status==='fulfilled')payload=osmResult.value||{elements:[]};
+    else osmError=osmResult.reason?.message||'Mapped road geometry is currently unavailable.';
+    const ways=(payload.elements||[]).filter(item=>item?.type==='way'&&Array.isArray(item.geometry)&&item.geometry.length>=2);
+    const roads=ways.filter(item=>item.tags?.highway).map(item=>({
+      id:item.id,tags:item.tags||{},geometry:item.geometry.map(point=>({lat:Number(point.lat),lon:Number(point.lon)}))
+    }));
+    const buildings=ways.filter(item=>item.tags?.building||item.tags?.['building:part']).map(item=>({
+      id:item.id,tags:item.tags||{},geometry:item.geometry.map(point=>({lat:Number(point.lat),lon:Number(point.lon)}))
+    }));
+    state.waterloggingStreetData={roads,buildings};
+    state.waterloggingStreetDataLocationKey=key;
+    state.waterloggingTerrainGridLocationKey=key;
+    renderer.waterVisualSignature=null;
+    native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon},{
+      waterDepthMm:state.waterloggingWaterModelResult?state.waterloggingPondedDepthMm:0,
+      waterEnabled:state.waterloggingVisualWaterEnabled!==false&&Boolean(state.waterloggingWaterModelResult),
+      terrainGrid:state.waterloggingTerrainGrid,
+      verticalExaggeration:state.waterloggingVerticalExaggeration,
+      rainMmH:state.waterloggingCurrentHourRainMm
+    }));
+    renderer.sceneKey=key;
+    if(state.waterloggingStreetMap)renderWaterloggingStreetMap();
+    const pieces=[];
+    pieces.push('Copernicus GLO-90 terrain · 21×21 samples');
+    if(roads.length)pieces.push(roads.length+' roads');
+    if(buildings.length)pieces.push(buildings.length+' buildings');
+    if(modeLabel)modeLabel.textContent='TERRAIN WATER SCENARIO · '+pieces.join(' · ').toUpperCase();
+    if(osmError){
+      native360SetStatus('Terrain loaded. Road/building geometry unavailable: '+osmError+' The elevation surface is still shown; no road-network detail is invented.',true);
+    }else{
+      native360SetStatus('FORECASTRA terrain scene ready using '+pieces.join(', ')+'. DEM terrain is about 90 m resolution; road widths, building footprints and the water balance are approximate scenario inputs.');
     }
     updateWaterloggingNative360Depth();
+    native360RequestDraw();
   }
   function destroyWaterloggingNative360(){
     destroyWaterloggingMapillaryViewer();clearPrivateHomeStreetView();
