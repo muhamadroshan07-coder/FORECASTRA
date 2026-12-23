@@ -1,0 +1,46 @@
+name: Deploy FORECASTRA UX preview to Cloudflare Pages
+
+on:
+  push:
+    branches:
+      - ux-redesign
+    paths:
+      - 'FORECASTRA_GitHub_Pages_Ready/docs/**'
+      - '.github/workflows/cloudflare-ux-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forecastra-cloudflare-ux-preview
+  cancel-in-progress: true
+
+jobs:
+  validate-and-deploy:
+    name: Validate and publish UX branch preview
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out UX branch
+        uses: actions/checkout@v4
+
+      - name: Validate application scripts and AI water assessment
+        run: |
+          node --check FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
+          node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.js
+          grep -Fq 'function waterloggingAIDepthPanelMarkup()' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -Fq 'FORECASTRA · AI WATER ASSESSMENT' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -Fq 'id="runWaterloggingAIAnalysis">Run AI water assessment' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -Fq 'waterloggingAIDepthPanelMarkup()+' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -Fq "addEventListener('click',runWaterloggingAIAnalysis)" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -Fq 'AI water assessment — surfaced immediately beneath the 3D water scenario.' FORECASTRA_GitHub_Pages_Ready/docs/styles.css
+          grep -Fq 'app.js?v=20261222-ai-water-assessment-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -Fq 'styles.css?v=20261222-ai-water-assessment-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+
+      - name: Deploy UX branch preview
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy FORECASTRA_GitHub_Pages_Ready/docs --project-name=forecastra --branch=ux-redesign
