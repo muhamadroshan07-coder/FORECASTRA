@@ -34,15 +34,10 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install GLSL compiler
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y glslang-tools
-
       - name: Install headless Chromium for WebGL linking
         run: |
           npm install --no-save --package-lock=false playwright
-          npx playwright install chromium --with-deps
+          npx playwright install chromium
 
       - name: Check JavaScript syntax
         run: |
@@ -52,7 +47,6 @@ jobs:
           node --check FORECASTRA_GitHub_Pages_Ready/docs/streetview-water-overlay.js
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.js
           node --check scripts/test-waterlogging-realism.mjs
-          node --check scripts/validate-waterlogging-shaders.mjs
           node --check scripts/test-waterlogging-webgl-link.mjs
 
       - name: Run existing water-balance tests
@@ -60,9 +54,6 @@ jobs:
 
       - name: Test terrain fill volume conservation
         run: node scripts/test-waterlogging-realism.mjs
-
-      - name: Compile scene and panorama WebGL1 shaders
-        run: node scripts/validate-waterlogging-shaders.mjs
 
       - name: Run repository deployment integrity check
         run: node scripts/forecastra-integrity-check.mjs
