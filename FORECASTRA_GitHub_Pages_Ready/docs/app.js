@@ -4146,6 +4146,7 @@ ${weatherInsightsMarkup('overview')}
       state.waterloggingVisualHourIndex=0;state.waterloggingPondedDepthMm=0;state.waterloggingCurrentHourRainMm=0;
       const slider=$('waterloggingHourSlider');if(slider){slider.min='0';slider.max='0';slider.value='0';slider.disabled=true;}
       const label=$('waterloggingHourLabel');if(label)label.textContent='No rainfall scenario';
+      updateWaterloggingNative360Depth();
       return false;
     }
     const current=Math.max(0,Math.min(hours.length-1,Math.floor(Number(index)||0)));
@@ -4181,6 +4182,7 @@ ${weatherInsightsMarkup('overview')}
     const depthCm=depthMm/10;
     const hasEstimate=Boolean(state.waterloggingWaterModelResult&&Number.isFinite(depthMm));
     const hasWater=hasEstimate&&depthMm>0.05;
+    const streetDepthInfo=waterloggingComputeLocalStreetDepth();
     const node=$('waterloggingNative360WaterBadge');
     if(node){
       const value=node.querySelector('[data-native-water-depth]');
@@ -4193,20 +4195,21 @@ ${weatherInsightsMarkup('overview')}
     const enabled=state.waterloggingVisualWaterEnabled!==false;
     const overlay=$('waterloggingNative360WaterOverlay');
     if(overlay){overlay.hidden=true;overlay.setAttribute('aria-hidden','true');}
-    const localDepthM=Math.max(0,Number(state.waterloggingCameraDepthM)||0),localDepthCm=localDepthM*100;
+    const localDepthM=streetDepthInfo.depthM,localDepthCm=localDepthM*100;
     const guide=$('waterloggingHumanDepthGuide');
     if(guide)guide.hidden=!(nativeScene&&state.waterloggingTerrainGrid);
     const value=$('waterloggingHumanDepthValue'),level=$('waterloggingHumanDepthLevel');
     const fill=$('waterloggingHumanDepthFill'),marker=$('waterloggingHumanDepthMarker');
-    if(value)value.textContent=state.waterloggingTerrainGrid?num(localDepthCm,1)+' cm water at camera point':'Terrain depth unavailable';
-    if(level)level.textContent=state.waterloggingTerrainGrid?(localDepthM>0.005?'Terrain-based local depth · approximate guide':'No local water depth in this scenario'):'GLO-90 terrain not loaded';
+    if(value)value.textContent=streetDepthInfo.terrainBased?num(localDepthCm,1)+' cm water at camera point':streetDepthInfo.hasModel?num(localDepthCm,1)+' cm uniform water-equivalent':'Terrain depth unavailable';
+    if(level)level.textContent=streetDepthInfo.terrainBased?(localDepthM>0.005?'Terrain-based local depth · approximate guide':'No local water depth in this scenario'):streetDepthInfo.hasModel?'Uniform water-equivalent fallback · terrain unavailable':'Waiting for a complete water-model result';
     const percent=Math.max(0,Math.min(100,localDepthCm/170*100));
     if(fill)fill.style.height=percent+'%';
     if(marker)marker.style.bottom=percent+'%';
     const hudValue=$('waterloggingCameraDepthValue');
-    if(hudValue)hudValue.textContent=state.waterloggingTerrainGrid?num(localDepthCm,1)+' cm':'Terrain unavailable';
+    if(hudValue)hudValue.textContent=streetDepthInfo.terrainBased?num(localDepthCm,1)+' cm':streetDepthInfo.hasModel?num(localDepthCm,1)+' cm · uniform eq.':'No scenario';
     const hudStatus=$('waterloggingTerrainStatus');
     if(hudStatus)hudStatus.textContent=state.waterloggingTerrainGrid?'Copernicus GLO-90 terrain loaded · ~90 m resolution':state.waterloggingTerrainError?'Terrain unavailable · water redistribution disabled':'Loading terrain…';
+    waterloggingUpdateStreetViewOverlays(streetDepthInfo);
     if(nativeScene&&renderer){
       const signature=[
         state.waterloggingStreetDataLocationKey,depthMm.toFixed(2),enabled?'on':'off',
@@ -4671,6 +4674,7 @@ ${weatherInsightsMarkup('overview')}
     if(!Number.isFinite(lat)||!Number.isFinite(lon)){waterloggingMapStatus('Select a valid location first.',true);return;}
     if(!window.L){
       waterloggingMapStatus('The map library could not load. The native 360° photo viewer remains available.',true);
+      if(state.waterloggingActiveView==='google-streetview'){await loadGoogleStreetViewForSelectedLocation();return;}
       native360EnsureRenderer();await loadStoredNative360Panorama();return;
     }
     if(!state.waterloggingStreetMap){
@@ -4691,7 +4695,8 @@ ${weatherInsightsMarkup('overview')}
       .addTo(state.waterloggingStreetMap).bindPopup('Selected FORECASTRA location · public 360° imagery coverage search.');
     window.requestAnimationFrame(()=>state.waterloggingStreetMap?.invalidateSize());
     native360EnsureRenderer();
-    await loadStoredNative360Panorama();
+    if(state.waterloggingActiveView==='google-streetview')await loadGoogleStreetViewForSelectedLocation();
+    else await loadStoredNative360Panorama();
     updateWaterloggingNative360Depth();
     waterloggingMapStatus(state.waterloggingWebglUnavailable?'This browser cannot display the 3D viewer. Switched to the 2D street map instead.':'3D water scenario ready for '+state.location.name+'. Use Saved Home 360° or Find 360° reference to open a separate real photograph.');
   }
@@ -4998,9 +5003,10 @@ ${weatherInsightsMarkup('overview')}
     });
     $('waterloggingCameraHeight')?.addEventListener('change',event=>{
       const value=Number(event.currentTarget.value);
-      state.waterloggingCameraHeightM=Number.isFinite(value)?Math.max(.5,Math.min(5,value)):2;
+      state.waterloggingCameraHeightM=Number.isFinite(value)?Math.max(.5,Math.min(5,value)):2.5;
       event.currentTarget.value=String(state.waterloggingCameraHeightM);
       if(state.waterloggingNative360?.mode==='panorama')native360RequestDraw();
+      updateWaterloggingNative360Depth();
     });
     $('waterloggingRainIntensity')?.addEventListener('input',event=>{
       if(event.currentTarget.value.trim()===''){
