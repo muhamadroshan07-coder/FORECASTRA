@@ -86,7 +86,27 @@ assert.match(app, /function loadStoredNative360Panorama\(/, 'the viewer must res
 assert.match(app, /Math\.abs\(ratio-2\)>.08/, 'the viewer must reject images that are not full-sphere 2:1 equirectangular panoramas');
 assert.match(app, /waterloggingNative360Upload/, 'the area page must provide an add-panorama action');
 assert.match(app, /waterloggingNative360Fullscreen/, 'the local panorama viewer must support fullscreen');
-assert.doesNotMatch(app, /loadGoogleMapsJavaScript|loadGoogleStreetView|StreetViewPanorama|googleMapsJavaScriptApiKey/, 'the 360 photo viewer must not depend on Google Maps or Street View');
+const streetViewScriptTag = pageScriptTag('streetview-water-overlay.js');
+assert.ok(streetViewScriptTag, 'index.html must load the separate Street View water overlay helper');
+assert.ok(html.indexOf(waterModelScriptTag) < html.indexOf(streetViewScriptTag), 'Street View water overlay must load after the rainfall model');
+assert.match(config, /GOOGLE_MAPS_KEY:\s*['"][^'"]*['"]/, 'Google Maps JavaScript API must use a dedicated optional config key');
+assert.match(app, /function loadWaterloggingGoogleMapsApi\(/, 'the Google Maps JavaScript API loader must be defined');
+assert.match(app, /function loadGoogleStreetViewForSelectedLocation\(/, 'the optional Google Street View view must be implemented');
+assert.match(app, /new StreetViewPanorama\(/, 'the Street View mode must use the official StreetViewPanorama');
+assert.match(app, /radius:100/, 'Street View lookup must be restricted to 100 metres');
+assert.match(app, /StreetViewSource\?\.OUTDOOR/, 'Street View lookup must request outdoor imagery only');
+assert.match(app, /FORECASTRA_SV_WATER\.attach\(panorama,container\)/, 'the separate FORECASTRA overlay must attach to the Google panorama');
+assert.match(app, /Scenario water drawn over Google Street View — not observed flooding\. Depth from the FORECASTRA model\./, 'Google Street View must display the fixed modelled-water disclaimer');
+assert.match(app, /Water above camera height — visual not available/, 'water above the 2.4 m camera-height threshold must be hidden and labelled');
+assert.match(app, /maxDistM:22/, 'Street View water overlay must be limited to the requested 22 m view distance');
+assert.match(app, /function waterloggingCreateMapillaryPovAdapter\(/, 'MapillaryJS must expose camera POV data to the same water overlay');
+assert.match(app, /getPointOfView\(\)/, 'MapillaryJS camera adapter must read the current bearing and tilt');
+assert.match(app, /getFieldOfView\(\)/, 'MapillaryJS camera adapter must map the current field of view');
+assert.match(app, /waterloggingAttachMapillaryWaterOverlay\(viewer\)/, 'Mapillary panorama mode must attach the same FORECASTRA water overlay');
+assert.match(app, /waterloggingComputeLocalStreetDepth\(/, 'Street View water depth must be calculated at the selected terrain point');
+assert.match(app, /Uniform water-equivalent fallback — terrain-fill sample unavailable/, 'Street View must label its uniform-depth fallback when local terrain is unavailable');
+assert.doesNotMatch(app, /StreetViewPanorama[^;]*capture|capture[^;]*StreetViewPanorama/i, 'Street View imagery must not be captured by the application');
+
 assert.match(css, /\.waterlogging-native360-empty/, 'the empty state must explain that a local photo is needed');
 assert.doesNotMatch(html, /pannellum/, 'the 360 renderer must not load a third-party panorama viewer library');
 assert.match(config, /mapillaryAccessToken:\s*'MLY\|[0-9]+\|[a-f0-9]+'/i, 'a browser-visible Mapillary client token must be configured for MapillaryJS');
