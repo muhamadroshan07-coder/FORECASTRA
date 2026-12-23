@@ -8,7 +8,7 @@
     page: 'Overview',
     location: {name:'Chennai, Tamil Nadu, India',lat:13.0827,lon:80.2707},
     config: {}, activeAIProvider: 'unknown', weather: null, weatherFetchedAt: null, weatherRefreshError: null, weatherRefreshAttemptedAt: null, weatherCacheUsed: false, weatherSources: null, weatherSourcesFetchedAt: null, weatherSourcesError: null, archive: null, elevation: null, ocean: null, oceanFetchedAt: null, oceanError: null, tsunamiCheck: null, oceanOfficial: null, oceanQuakes: [], oceanQuakesFetchedAt: null,
-    viewer: null, waterloggingNative360:null, waterloggingWebglUnavailable:false, waterloggingMapillaryViewer:null, waterloggingMapillaryScriptPromise:null, waterloggingMapillaryRequestToken:0, waterloggingMapillaryCandidates:[], waterloggingKarta360RequestToken:0, waterloggingKarta360Candidates:[], waterloggingPanoramaxCandidates:[], waterloggingCaptureInventoryRequestToken:0, waterloggingPanoramaDbPromise:null, waterloggingStreetData:null, waterloggingStreetDataLocationKey:null, waterloggingStreetDataRequestToken:0, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
+    viewer: null, waterloggingNative360:null, waterloggingWebglUnavailable:false, waterloggingTerrainGrid:null, waterloggingTerrainGridLocationKey:null, waterloggingTerrainError:null, waterloggingWaterFill:null, waterloggingWaterLevelM:null, waterloggingCameraDepthM:0, waterloggingVisualHourIndex:0, waterloggingCurrentHourRainMm:0, waterloggingVerticalExaggeration:3, waterloggingCameraHeightM:2, waterloggingTimelineTimer:0, waterloggingMapillaryViewer:null, waterloggingMapillaryScriptPromise:null, waterloggingMapillaryRequestToken:0, waterloggingMapillaryCandidates:[], waterloggingKarta360RequestToken:0, waterloggingKarta360Candidates:[], waterloggingPanoramaxCandidates:[], waterloggingCaptureInventoryRequestToken:0, waterloggingPanoramaDbPromise:null, waterloggingStreetData:null, waterloggingStreetDataLocationKey:null, waterloggingStreetDataRequestToken:0, radarLayer: null, charts: {}, dataset: null, weatherDocument: null,
     trafficLastResult: null,
     trafficContext:null,trafficHistory:null,trafficContextLoading:false,trafficContextLocationKey:null,trafficContextError:null,trafficHistoryError:null,trafficFetchedAt:null,trafficRouteResult:null,
     trafficIndiaMap:null,trafficIndiaLayers:null,trafficIndiaCityData:[],trafficIndiaCityDataFetchedAt:null,trafficLocationDetails:null,
@@ -3014,6 +3014,52 @@ ${weatherInsightsMarkup('overview')}
     }
     return mesh;
   }
+  function waterloggingTerrainCacheKey(lat,lon){
+    return 'forecastraTerrainGLO90:v1:'+Number(lat).toFixed(4)+':'+Number(lon).toFixed(4);
+  }
+  async function loadWaterloggingTerrainGrid(lat,lon,force=false){
+    const key=Number(lat).toFixed(5)+','+Number(lon).toFixed(5);
+    if(!force&&state.waterloggingTerrainGrid&&state.waterloggingTerrainGridLocationKey===key)return state.waterloggingTerrainGrid;
+    const cacheKey=waterloggingTerrainCacheKey(lat,lon),now=Date.now(),ttl=12*60*60*1000;
+    if(!force){
+      try{
+        const saved=JSON.parse(localStorage.getItem(cacheKey)||'null');
+        if(saved?.timestamp&&now-saved.timestamp<ttl&&Array.isArray(saved.heights)&&saved.heights.length===441){
+          state.waterloggingTerrainGrid=saved;state.waterloggingTerrainGridLocationKey=key;state.waterloggingTerrainError=null;
+          return saved;
+        }
+      }catch{}
+    }
+    const size=21,spacing=50,originX=-500,originZ=-500,coordinates=[];
+    for(let row=0;row<size;row++)for(let col=0;col<size;col++){
+      const x=originX+col*spacing,z=originZ+row*spacing;
+      const pointLat=Number(lat)+z/111320;
+      const pointLon=Number(lon)+x/(111320*Math.max(.2,Math.cos(Number(lat)*Math.PI/180)));
+      coordinates.push({lat:pointLat,lon:pointLon});
+    }
+    const elevationValues=new Array(coordinates.length).fill(NaN),batches=[];
+    for(let offset=0;offset<coordinates.length;offset+=100)batches.push({offset,points:coordinates.slice(offset,offset+100)});
+    await Promise.all(batches.map(async batch=>{
+      const params=new URLSearchParams({
+        latitude:batch.points.map(point=>point.lat.toFixed(6)).join(','),
+        longitude:batch.points.map(point=>point.lon.toFixed(6)).join(',')
+      });
+      const response=await fetch('https://api.open-meteo.com/v1/elevation?'+params.toString(),{
+        headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(25000)
+      });
+      if(!response.ok)throw new Error('Open-Meteo elevation returned HTTP '+response.status+'.');
+      const payload=await response.json(),values=payload?.elevation;
+      if(!Array.isArray(values)||values.length!==batch.points.length)throw new Error('Open-Meteo returned an incomplete elevation grid.');
+      values.forEach((value,index)=>{const n=Number(value);elevationValues[batch.offset+index]=Number.isFinite(n)?n:NaN;});
+    }));
+    const valid=elevationValues.filter(Number.isFinite);
+    if(valid.length!==441)throw new Error('Terrain service returned '+valid.length+' of 441 valid elevation samples.');
+    const referenceElevationM=valid.reduce((sum,value)=>sum+value,0)/valid.length;
+    const grid={size,spacing,originX,originZ,heights:elevationValues,referenceElevationM,lat:Number(lat),lon:Number(lon),timestamp:now,source:'Copernicus DEM GLO-90 via Open-Meteo'};
+    state.waterloggingTerrainGrid=grid;state.waterloggingTerrainGridLocationKey=key;state.waterloggingTerrainError=null;
+    try{localStorage.setItem(cacheKey,JSON.stringify(grid));}catch{}
+    return grid;
+  }
   function native360LocalPoint(point,center){
     const lat=Number(point.lat),lon=Number(point.lon);
     if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;
@@ -3022,83 +3068,216 @@ ${weatherInsightsMarkup('overview')}
     if(Math.abs(x)>550||Math.abs(z)>550)return null;
     return [x,0,z];
   }
-  function native360SceneMesh(data,center,options={}){
-    const mesh={positions:[],colors:[],uvs:[],alphas:[]};
-    const ground=[0.045,0.105,0.12],roadColors={low:[0.05,0.57,0.68],mid:[0.64,0.43,0.18],high:[0.27,0.38,0.47],unknown:[0.18,0.27,0.34]};
-    const waterDepthMm=Math.max(0,Number(options.waterDepthMm)||0);
-    const showWater=options.waterEnabled!==false&&waterDepthMm>0.05;
-    const depthSignal=Math.max(0,Math.min(1,waterDepthMm/400));
-    native360AddQuad(mesh,[-550,-0.08,-550],[550,-0.08,-550],[550,-0.08,550],[-550,-0.08,550],ground);
-    for(let line=-500;line<=500;line+=50){
-      const color=[0.075,0.15,0.17],w=.18;
-      native360AddQuad(mesh,[line-w,-.055,-500],[line+w,-.055,-500],[line+w,-.055,500],[line-w,-.055,500],color);
-      native360AddQuad(mesh,[-500-w,-.054,line-w],[500+w,-.054,line-w],[500+w,-.054,line+w],[-500-w,-.054,line+w],color);
+  function native360VectorNormal(a,b,c){
+    const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+    const n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];
+    const length=Math.hypot(n[0],n[1],n[2])||1;
+    return [n[0]/length,n[1]/length,n[2]/length];
+  }
+  function native360PushVertex(mesh,p,color,normal,alpha=1,uv=[0,0]){
+    mesh.positions.push(p[0],p[1],p[2]);mesh.colors.push(color[0],color[1],color[2]);
+    mesh.uvs.push(uv[0],uv[1]);mesh.alphas.push(alpha);mesh.normals.push(normal[0],normal[1],normal[2]);
+  }
+  function native360AddSmoothTriangle(mesh,a,b,c,color,na,nb,nc,alpha=1){
+    native360PushVertex(mesh,a,color,na,alpha);native360PushVertex(mesh,b,color,nb,alpha);native360PushVertex(mesh,c,color,nc,alpha);
+  }
+  function native360AddSmoothQuad(mesh,a,b,c,d,color,na,nb,nc,nd,alpha=1){
+    native360AddSmoothTriangle(mesh,a,b,c,color,na,nb,nc,alpha);
+    native360AddSmoothTriangle(mesh,a,c,d,color,na,nc,nd,alpha);
+  }
+  function native360TerrainSample(grid,x,z){
+    const realism=window.FORECASTRA_WATER_REALISM;
+    return realism?.interpolateGridHeight(grid,x,z);
+  }
+  function native360TerrainNormal(grid,row,col,exaggeration){
+    const size=grid.size,spacing=grid.spacing;
+    const left=grid.heights[row*size+Math.max(0,col-1)],right=grid.heights[row*size+Math.min(size-1,col+1)];
+    const up=grid.heights[Math.max(0,row-1)*size+col],down=grid.heights[Math.min(size-1,row+1)*size+col];
+    const dx=(right-left)/(Math.max(1,Math.min(size-1,col+1)-Math.max(0,col-1))*spacing);
+    const dz=(down-up)/(Math.max(1,Math.min(size-1,row+1)-Math.max(0,row-1))*spacing);
+    const n=[-dx*exaggeration,1,-dz*exaggeration],length=Math.hypot(n[0],n[1],n[2])||1;
+    return [n[0]/length,n[1]/length,n[2]/length];
+  }
+  function native360CreateEmptyMesh(){
+    return {positions:[],colors:[],uvs:[],alphas:[],normals:[]};
+  }
+  function native360AddTerrainMesh(mesh,grid,exaggeration){
+    const size=grid.size,spacing=grid.spacing,ref=grid.referenceElevationM;
+    for(let row=0;row<size-1;row++)for(let col=0;col<size-1;col++){
+      const indices=[row*size+col,row*size+col+1,(row+1)*size+col+1,(row+1)*size+col];
+      const hs=indices.map(index=>Number(grid.heights[index]));
+      if(!hs.every(Number.isFinite))continue;
+      const points=[
+        [grid.originX+col*spacing,(hs[0]-ref)*exaggeration,grid.originZ+row*spacing],
+        [grid.originX+(col+1)*spacing,(hs[1]-ref)*exaggeration,grid.originZ+row*spacing],
+        [grid.originX+(col+1)*spacing,(hs[2]-ref)*exaggeration,grid.originZ+(row+1)*spacing],
+        [grid.originX+col*spacing,(hs[3]-ref)*exaggeration,grid.originZ+(row+1)*spacing]
+      ];
+      const normals=[
+        native360TerrainNormal(grid,row,col,exaggeration),
+        native360TerrainNormal(grid,row,col+1,exaggeration),
+        native360TerrainNormal(grid,row+1,col+1,exaggeration),
+        native360TerrainNormal(grid,row+1,col,exaggeration)
+      ];
+      const mean=(hs[0]+hs[1]+hs[2]+hs[3])/4-ref;
+      const colour=mean<-.6?[.12,.24,.23]:mean>.6?[.20,.29,.31]:[.15,.26,.25];
+      native360AddSmoothQuad(mesh,points[0],points[1],points[2],points[3],colour,normals[0],normals[1],normals[2],normals[3]);
     }
+  }
+  function native360AddScaleReferences(mesh,grid,exaggeration){
+    const at=(x,z)=>native360TerrainSample(grid,x,z);
+    const addBox=(target,x,z,width,depth,height,colour)=>{
+      const g=at(x,z);if(!Number.isFinite(g))return;
+      const y=(g-grid.referenceElevationM)*exaggeration;
+      const p=[
+        [x-width/2,y,z-depth/2],[x+width/2,y,z-depth/2],[x+width/2,y,z+depth/2],[x-width/2,y,z+depth/2],
+        [x-width/2,y+height*exaggeration,z-depth/2],[x+width/2,y+height*exaggeration,z-depth/2],
+        [x+width/2,y+height*exaggeration,z+depth/2],[x-width/2,y+height*exaggeration,z+depth/2]
+      ];
+      const faces=[[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]];
+      faces.forEach(face=>{
+        const a=p[face[0]],b=p[face[1]],c=p[face[2]],d=p[face[3]],n=native360VectorNormal(a,b,c);
+        native360AddSmoothQuad(target,a,b,c,d,colour,n,n,n,n);
+      });
+    };
+    // A compact 1.7 m human-scale proxy with horizontal ankle and knee guide bars.
+    const hx=0,hz=10,ground=at(hx,hz);
+    if(Number.isFinite(ground)){
+      const base=(ground-grid.referenceElevationM)*exaggeration;
+      const bodyColour=[.48,.78,.88],headColour=[.78,.87,.89];
+      const addPrism=(y0,y1,width,depth,colour)=>{
+        const halfW=width/2,halfD=depth/2;
+        const p=[
+          [hx-halfW,y0,hz-halfD],[hx+halfW,y0,hz-halfD],[hx+halfW,y0,hz+halfD],[hx-halfW,y0,hz+halfD],
+          [hx-halfW,y1,hz-halfD],[hx+halfW,y1,hz-halfD],[hx+halfW,y1,hz+halfD],[hx-halfW,y1,hz+halfD]
+        ];
+        [[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]].forEach(face=>{
+          const a=p[face[0]],b=p[face[1]],c=p[face[2]],d=p[face[3]],n=native360VectorNormal(a,b,c);
+          native360AddSmoothQuad(mesh,a,b,c,d,colour,n,n,n,n);
+        });
+      };
+      addPrism(base+.48*exaggeration,base+1.42*exaggeration,.42,.30,bodyColour);
+      const headY=base+1.52*exaggeration,headRadius=.12*exaggeration;
+      for(let segment=0;segment<10;segment++){
+        const a=segment*Math.PI*2/10,b=(segment+1)*Math.PI*2/10;
+        const p0=[Math.cos(a)*headRadius,headY+Math.sin(a)*headRadius,hz];
+        const p1=[Math.cos(b)*headRadius,headY+Math.sin(b)*headRadius,hz];
+        const top=[0,headY+headRadius,hz],n=native360VectorNormal(top,p0,p1);
+        native360AddSmoothTriangle(mesh,top,p0,p1,headColour,n,n,n);
+      }
+      [0.10,0.50].forEach(level=>{
+        const y=base+level*exaggeration,x0=-.45,x1=.45,z0=hz;
+        const n=[0,1,0];
+        native360AddSmoothQuad(mesh,[x0,y,z0-.035],[x1,y,z0-.035],[x1,y+.015,z0+.035],[x0,y+.015,z0+.035],[.91,.70,.31],n,n,n,n);
+      });
+    }
+    // Approximate two-wheeler proxy: paired wheels and a simple frame.
+    const bikeX=-7,bikeZ=18,bikeGround=at(bikeX,bikeZ);
+    if(Number.isFinite(bikeGround)){
+      const base=(bikeGround-grid.referenceElevationM)*exaggeration,r=.34*exaggeration;
+      for(const wx of [bikeX-1,bikeX+1]){
+        for(let i=0;i<12;i++){
+          const a=i*Math.PI/6,b=(i+1)*Math.PI/6;
+          const p0=[wx,base+.22*exaggeration+Math.cos(a)*r,bikeZ+Math.sin(a)*r];
+          const p1=[wx,base+.22*exaggeration+Math.cos(b)*r,bikeZ+Math.sin(b)*r];
+          const centre=[wx,base+.22*exaggeration,bikeZ],n=[1,0,0];
+          native360AddSmoothTriangle(mesh,centre,p0,p1,[.12,.15,.18],n,n,n);
+        }
+      }
+      native360AddSmoothQuad(mesh,[bikeX-1,base+.22*exaggeration,bikeZ],[bikeX,base+.72*exaggeration,bikeZ+.12],[bikeX+1,base+.22*exaggeration,bikeZ],[bikeX,base+.22*exaggeration,bikeZ+.03],[.62,.73,.78],[0,1,0],[0,1,0],[0,1,0],[0,1,0]);
+      native360AddSmoothQuad(mesh,[bikeX-.35,base+.72*exaggeration,bikeZ],[bikeX+.40,base+.72*exaggeration,bikeZ],[bikeX+.25,base+.82*exaggeration,bikeZ+.15],[bikeX-.35,base+.82*exaggeration,bikeZ+.15],[.10,.15,.19],[0,1,0],[0,1,0],[0,1,0],[0,1,0]);
+    }
+    // Approximate small car proxy with a visible door-sill marker near 30 cm.
+    addBox(mesh,8,30,2.6,4.6,1.35,[.50,.64,.70]);
+    const carBase=at(8,30);
+    if(Number.isFinite(carBase)){
+      const y=(carBase-grid.referenceElevationM)*exaggeration+.30*exaggeration;
+      native360AddSmoothQuad(mesh,[6.65,y,28],[9.35,y,28],[9.35,y+.025,32],[6.65,y+.025,32],[.96,.72,.32],[0,1,0],[0,1,0],[0,1,0],[0,1,0]);
+    }
+  }
+  function native360SceneMesh(data,center,options={}){
+    const mesh=native360CreateEmptyMesh(),waterMesh=native360CreateEmptyMesh(),rainMesh=native360CreateEmptyMesh(),skyMesh=native360CreateEmptyMesh();
+    mesh.waterMesh=waterMesh;mesh.rainMesh=rainMesh;mesh.skyMesh=skyMesh;
+    const grid=options.terrainGrid||state.waterloggingTerrainGrid;
+    if(!grid||!Array.isArray(grid.heights)||grid.heights.length!==441){mesh.terrainUnavailable=true;return mesh;}
+    const exaggeration=[1,3,5].includes(Number(options.verticalExaggeration))?Number(options.verticalExaggeration):state.waterloggingVerticalExaggeration||3;
+    const fill=Number(options.waterDepthMm)>0.05?window.FORECASTRA_WATER_REALISM?.buildWaterFill(grid,Number(options.waterDepthMm)):null;
+    const waterEnabled=options.waterEnabled!==false&&Boolean(fill&&fill.maxDepthM>0.005);
+    state.waterloggingWaterFill=fill;
+    state.waterloggingWaterLevelM=fill?.levelM??null;
+    const cameraElevationM=native360TerrainSample(grid,0,0);
+    state.waterloggingCameraDepthM=fill&&Number.isFinite(cameraElevationM)?Math.max(0,fill.levelM-cameraElevationM):0;
+    state.waterloggingCameraElevationM=cameraElevationM;
+    native360AddTerrainMesh(mesh,grid,exaggeration);
+    const roadColours={motorway:[.28,.37,.40],primary:[.30,.37,.39],secondary:[.32,.39,.41],local:[.24,.31,.32]};
     (data.roads||[]).slice(0,380).forEach(road=>{
-      // Keep out-of-bounds points as breaks; never join two road sections across a missing gap.
       const points=(road.geometry||[]).map(point=>native360LocalPoint(point,center));
       if(points.filter(Boolean).length<2)return;
       const tags=road.tags||{},kind=String(tags.highway||'').toLowerCase();
       const width=/motorway|trunk/.test(kind)?13:/primary|secondary/.test(kind)?9:/tertiary/.test(kind)?7:5;
-      const color=roadColors[road.terrainBand]||roadColors.unknown;
-      const terrainFactor=road.terrainBand==='low'?1:road.terrainBand==='mid'?.86:.72;
-      const connectedWaterNodes=new Set();
+      const roadColour=/motorway|trunk/.test(kind)?roadColours.motorway:/primary/.test(kind)?roadColours.primary:/secondary|tertiary/.test(kind)?roadColours.secondary:roadColours.local;
       for(let i=1;i<points.length;i++){
-        const a=points[i-1],b=points[i];
-        if(!a||!b)continue;
-        const dx=b[0]-a[0],dz=b[2]-a[2],length=Math.hypot(dx,dz);
-        if(length<.2)continue;
+        const a=points[i-1],b=points[i];if(!a||!b)continue;
+        const ha=native360TerrainSample(grid,a[0],a[2]),hb=native360TerrainSample(grid,b[0],b[2]);
+        if(!Number.isFinite(ha)||!Number.isFinite(hb))continue;
+        const dx=b[0]-a[0],dz=b[2]-a[2],length=Math.hypot(dx,dz);if(length<.2)continue;
         const nx=dz/length,nz=-dx/length,ox=nx*width/2,oz=nz*width/2;
-        native360AddQuad(mesh,[a[0]+ox,.015,a[2]+oz],[b[0]+ox,.015,b[2]+oz],[b[0]-ox,.015,b[2]-oz],[a[0]-ox,.015,a[2]-oz],color);
-        if(showWater){
-          // Road water is a scenario surface aligned to mapped road ribbons, not a screen overlay.
-          // Road widths are class estimates; OSM does not provide measured kerbs or ponding.
-          const waterWidth=width*(.46+depthSignal*.20),half=waterWidth/2;
-          const waterAlpha=Math.min(.64,(.19+depthSignal*.34)*terrainFactor),lift=.052;
-          const wa=[a[0]+nx*half,lift,a[2]+nz*half],wb=[b[0]+nx*half,lift,b[2]+nz*half];
-          const wc=[b[0]-nx*half,lift,b[2]-nz*half],wd=[a[0]-nx*half,lift,a[2]-nz*half];
-          native360AddQuad(mesh,wa,wb,wc,wd,[.035,.43,.68],waterAlpha);
-          const glintHalf=Math.max(.045,waterWidth*.035),glintOffset=waterWidth*.19;
-          const ga=[a[0]+nx*(glintOffset+glintHalf),lift+.002,a[2]+nz*(glintOffset+glintHalf)];
-          const gb=[b[0]+nx*(glintOffset+glintHalf),lift+.002,b[2]+nz*(glintOffset+glintHalf)];
-          const gc=[b[0]+nx*(glintOffset-glintHalf),lift+.002,b[2]+nz*(glintOffset-glintHalf)];
-          const gd=[a[0]+nx*(glintOffset-glintHalf),lift+.002,a[2]+nz*(glintOffset-glintHalf)];
-          native360AddQuad(mesh,ga,gb,gc,gd,[.64,.91,1],Math.min(.34,waterAlpha*.52));
-          connectedWaterNodes.add(i-1);connectedWaterNodes.add(i);
-        }
-      }
-      if(showWater&&connectedWaterNodes.size){
-        // Round node joins close the small gaps created where mapped road segments bend.
-        const waterWidth=width*(.46+depthSignal*.20),radius=waterWidth/2;
-        const alpha=Math.min(.64,(.19+depthSignal*.34)*terrainFactor);
-        connectedWaterNodes.forEach(index=>{
-          const point=points[index];if(!point)return;
-          const centerPoint=[point[0],.0535,point[2]],steps=10;
-          for(let step=0;step<steps;step++){
-            const angleA=(step/steps)*Math.PI*2,angleB=((step+1)/steps)*Math.PI*2;
-            const a=[point[0]+Math.cos(angleA)*radius,.0535,point[2]+Math.sin(angleA)*radius];
-            const b=[point[0]+Math.cos(angleB)*radius,.0535,point[2]+Math.sin(angleB)*radius];
-            native360AddTriangle(mesh,centerPoint,a,b,[.035,.43,.68],[0,0],[0,0],[0,0],alpha);
-          }
-        });
+        const lift=.06*exaggeration,pa=[a[0]+ox,(ha-grid.referenceElevationM)*exaggeration+lift,a[2]+oz];
+        const pb=[b[0]+ox,(hb-grid.referenceElevationM)*exaggeration+lift,b[2]+oz];
+        const pc=[b[0]-ox,(hb-grid.referenceElevationM)*exaggeration+lift,b[2]-oz];
+        const pd=[a[0]-ox,(ha-grid.referenceElevationM)*exaggeration+lift,a[2]-oz];
+        const normalA=native360TerrainNormal(grid,Math.max(0,Math.min(20,Math.round((a[2]-grid.originZ)/grid.spacing))),Math.max(0,Math.min(20,Math.round((a[0]-grid.originX)/grid.spacing))),exaggeration);
+        const normalB=native360TerrainNormal(grid,Math.max(0,Math.min(20,Math.round((b[2]-grid.originZ)/grid.spacing))),Math.max(0,Math.min(20,Math.round((b[0]-grid.originX)/grid.spacing))),exaggeration);
+        native360AddSmoothQuad(mesh,pa,pb,pc,pd,roadColour,normalA,normalB,normalB,normalA);
       }
     });
     (data.buildings||[]).slice(0,320).forEach(building=>{
-      const ring=(building.geometry||[]).map(point=>native360LocalPoint(point,center)).filter(Boolean);
-      if(ring.length<3)return;
+      const ring=(building.geometry||[]).map(point=>native360LocalPoint(point,center));
+      if(ring.filter(Boolean).length<3)return;
+      if(ring.some(point=>!point))return;
       if(Math.hypot(ring[0][0]-ring[ring.length-1][0],ring[0][2]-ring[ring.length-1][2])<.5)ring.pop();
       if(ring.length<3)return;
-      const tags=building.tags||{};
-      const tagged=Number.parseFloat(String(tags.height||'').replace(/[^0-9.]/g,'')),levels=Number.parseFloat(tags['building:levels']||'');
+      const tags=building.tags||{},tagged=Number.parseFloat(String(tags.height||'').replace(/[^0-9.]/g,'')),levels=Number.parseFloat(tags['building:levels']||'');
       const height=Number.isFinite(tagged)&&tagged>=2&&tagged<=180?tagged:Number.isFinite(levels)&&levels>0&&levels<=50?levels*3:7;
-      const wall=[0.25,0.35,0.43],roof=[0.4,0.53,0.61];
-      const roofCenter=ring.reduce((out,p)=>[out[0]+p[0]/ring.length,out[1],out[2]+p[2]/ring.length],[0,height,0]);
+      const bases=ring.map(point=>native360TerrainSample(grid,point[0],point[2]));
+      if(!bases.every(Number.isFinite))return;
+      const wall=[.24,.33,.39],roof=[.38,.48,.54];
+      const roofPoints=ring.map((point,index)=>[point[0],(bases[index]-grid.referenceElevationM)*exaggeration+height*exaggeration,point[2]]);
+      const groundPoints=ring.map((point,index)=>[point[0],(bases[index]-grid.referenceElevationM)*exaggeration,point[2]]);
+      const centre=roofPoints.reduce((out,p)=>[out[0]+p[0]/roofPoints.length,out[1]+p[1]/roofPoints.length,out[2]+p[2]/roofPoints.length],[0,0,0]);
       for(let i=0;i<ring.length;i++){
-        const a=ring[i],b=ring[(i+1)%ring.length];
-        native360AddQuad(mesh,[a[0],.02,a[2]],[b[0],.02,b[2]],[b[0],height,b[2]],[a[0],height,a[2]],wall);
-        native360AddTriangle(mesh,[a[0],height,a[2]],[b[0],height,b[2]],roofCenter,roof);
+        const next=(i+1)%ring.length,a=groundPoints[i],b=groundPoints[next],c=roofPoints[next],d=roofPoints[i],n=native360VectorNormal(a,b,c);
+        native360AddSmoothQuad(mesh,a,b,c,d,wall,n,n,n,n);
+        const roofNormal=[0,1,0];
+        native360AddSmoothTriangle(mesh,roofPoints[i],roofPoints[next],centre,roof,roofNormal,roofNormal,roofNormal);
       }
     });
+    native360AddScaleReferences(mesh,grid,exaggeration);
+    if(waterEnabled){
+      const levelY=(fill.levelM-grid.referenceElevationM)*exaggeration,span=500;
+      const n=[0,1,0],a=[-span,levelY,-span],b=[span,levelY,-span],c=[span,levelY,span],d=[-span,levelY,span];
+      native360AddSmoothQuad(waterMesh,a,b,c,d,[.32,.44,.45],n,n,n,n,.8);
+    }
+    const rainRate=Math.max(0,Number(options.rainMmH??state.waterloggingCurrentHourRainMm)||0);
+    if(rainRate>0){
+      const count=Math.min(280,Math.max(24,Math.round(rainRate*7))),colour=[.70,.84,.94],normal=[0,0,1];
+      for(let i=0;i<count;i++){
+        const x=Math.sin(i*91.73)*470,z=Math.cos(i*37.11)*470,y=8+(i%13)*3.1;
+        const length=1.0+Math.min(4,rainRate*.12),width=.025;
+        native360AddSmoothQuad(rainMesh,[x,y,z],[x+width,y,z],[x+width,y-length,z],[x,y-length,z],colour,normal,normal,normal,normal,.54);
+      }
+    }
+    const radius=590,rings=16,segments=32;
+    for(let row=0;row<rings;row++)for(let col=0;col<segments;col++){
+      const phi0=row/rings*Math.PI,phi1=(row+1)/rings*Math.PI,t0=col/segments*Math.PI*2,t1=(col+1)/segments*Math.PI*2;
+      const point=(phi,theta)=>[radius*Math.sin(phi)*Math.sin(theta),radius*Math.cos(phi),radius*Math.sin(phi)*Math.cos(theta)];
+      const a=point(phi0,t0),b=point(phi1,t0),c=point(phi1,t1),d=point(phi0,t1);
+      const colour=y=>y>.4?[.08,.27,.42]:y>-.2?[.055,.17,.27]:[.025,.07,.12];
+      const ca=colour(a[1]/radius),cb=colour(b[1]/radius),cc=colour(c[1]/radius),cd=colour(d[1]/radius);
+      const na=native360Normalize(a),nb=native360Normalize(b),nc=native360Normalize(c),nd=native360Normalize(d);
+      native360AddSmoothTriangle(skyMesh,a,b,c,ca,na,nb,nc);
+      native360AddSmoothTriangle(skyMesh,a,c,d,ca,na,nc,nd);
+    }
     return mesh;
   }
   function native360UploadMesh(gl,mesh){
