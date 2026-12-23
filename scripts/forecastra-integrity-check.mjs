@@ -95,7 +95,7 @@ assert.match(app, /function loadGoogleStreetViewForSelectedLocation\(/, 'the opt
 assert.match(app, /new StreetViewPanorama\(/, 'the Street View mode must use the official StreetViewPanorama');
 assert.match(app, /radius:100/, 'Street View lookup must be restricted to 100 metres');
 assert.match(app, /StreetViewSource\?\.OUTDOOR/, 'Street View lookup must request outdoor imagery only');
-assert.match(app, /FORECASTRA_SV_WATER\.attach\(panorama,container\)/, 'the separate FORECASTRA overlay must attach to the Google panorama');
+assert.match(app, /const overlay=overlayApi\.attach\(panorama,container\)/, 'the separate FORECASTRA overlay must attach to the Google panorama');
 assert.match(app, /Scenario water drawn over Google Street View — not observed flooding\. Depth from the FORECASTRA model\./, 'Google Street View must display the fixed modelled-water disclaimer');
 assert.match(app, /Water above camera height — visual not available/, 'water above the 2.4 m camera-height threshold must be hidden and labelled');
 assert.match(app, /maxDistM:22/, 'Street View water overlay must be limited to the requested 22 m view distance');
