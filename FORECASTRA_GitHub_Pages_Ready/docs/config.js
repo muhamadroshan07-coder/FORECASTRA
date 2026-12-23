@@ -15,7 +15,9 @@ window.FORECASTRA_CONFIG = {
   mapillaryAccessToken: 'MLY|40763222886658963|4cbd49680369d01e6d40f41a588f7777',
   // Optional Maps JavaScript API key for the in-app Google Street View option.
   // Leave blank to hide the Street View option. This browser-visible key MUST be restricted
-  // in Google Cloud to HTTP referrers for the published FORECASTRA website and to Maps JavaScript API.
+  // in Google Cloud to Maps JavaScript API and these HTTP referrers:
+  // https://forecastra.pages.dev/* and https://ux-redesign.forecastra.pages.dev/*
+  // Add any final custom production domain there as well. Never commit an unrestricted key.
   // Do not reuse the Map Tiles API key below unless it has its own separate, verified restrictions.
   GOOGLE_MAPS_KEY: '',
   // Optional Google Maps Platform Map Tiles API key. This is visible in the browser:
