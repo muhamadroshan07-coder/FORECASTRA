@@ -1117,6 +1117,14 @@
         image.alt='';
         image.referrerPolicy='no-referrer';
         image.loading='lazy';
+        image.addEventListener('error',()=>{
+          if(!image.isConnected)return;
+          const fallback=document.createElement('span');
+          fallback.className='account-avatar-fallback';
+          fallback.setAttribute('aria-hidden','true');
+          fallback.innerHTML='<svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c.6-3.6 3.1-5.5 7.2-5.5s6.6 1.9 7.2 5.5"/></svg>';
+          image.replaceWith(fallback);
+        },{once:true});
         button.appendChild(image);
       }else{
         const fallback=document.createElement('span');
