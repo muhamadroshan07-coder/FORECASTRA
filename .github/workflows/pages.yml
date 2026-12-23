@@ -36,6 +36,12 @@ jobs:
           grep -q 'OSM_MAP_DATA_UNAVAILABLE' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingNative360RetryScene' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'app.js?v=20261222-overpass-xml-fix-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'icon.svg?v=20261223-forecastra-intel-globe-v5' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'class="topbar-leading"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'class="topbar-utilities"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'viewBox="0 0 512 512"' FORECASTRA_GitHub_Pages_Ready/docs/icon.svg
+          grep -q 'topbar-leading' FORECASTRA_GitHub_Pages_Ready/docs/styles.css
+          grep -q 'topbar-utilities' FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           grep -q 'loadStoredNative360Panorama(showReference=false)' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingNative360SceneButton' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingNative360HomePhoto' FORECASTRA_GitHub_Pages_Ready/docs/app.js

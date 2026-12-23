@@ -12,6 +12,7 @@ const root = new URL('../FORECASTRA_GitHub_Pages_Ready/', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
 
 const html = read('docs/index.html');
+const icon = read('docs/icon.svg');
 const app = read('docs/app.js');
 const css = read('docs/styles.css');
 const waterDepthCss = read('docs/waterlogging-human-depth.css');
@@ -25,6 +26,17 @@ const readiness = read('DATA_SOURCE_READINESS.md');
 const ownerPreviewMigration = read('supabase/migrations/20261210160328_forecastra_workspace_owner_preview_allowlist.sql');
 const quotaRefundMigration = read('supabase/migrations/20261215062300_forecastra_daily_quota_refund_uses_charge_date.sql');
 
+assert.match(html, /icon\.svg\?v=20261223-forecastra-intel-globe-v5/, 'the application, browser tab and PWA must use the refreshed FORECASTRA icon');
+assert.match(icon, /viewBox="0 0 512 512"/, 'the FORECASTRA mark must remain a scalable square icon asset');
+assert.match(icon, /id="ocean"/, 'the icon must retain its environmental globe treatment');
+assert.match(html, /class="topbar-leading"/, 'the topbar must group navigation and the current page title');
+assert.match(html, /class="topbar-utilities"/, 'the topbar utilities must be aligned as one compact group');
+assert.match(html, /id="locationSearch"/, 'the location search must remain available in the topbar');
+assert.match(html, /id="languageSwitcher"/, 'English, Tamil and Hindi controls must remain available');
+assert.match(css, /\.topbar-leading/, 'the topbar title group must have dedicated responsive styling');
+assert.match(css, /\.topbar-utilities/, 'the compact topbar utilities must have dedicated responsive styling');
+assert.match(css, /\.brand-icon[\s\S]*width:42px/, 'the refreshed brand icon must render at a clear sidebar size');
+assert.match(app, /button\.textContent=translateValue\(signedIn\?'Sign out':'Sign in'\)/, 'the account button must use a compact visible label while retaining its Google sign-in title');
 assert.doesNotMatch(html, /id="simpleNavigationToggle"/, 'redundant bottom Student Plus navigation toggle must stay removed');
 assert.equal((html.match(/advanced-nav-group/g) || []).length, 3, 'three remaining specialist navigation groups should be collapsible');
 assert.match(html, /data-page="Overview"/, 'the everyday navigation must include Overview');
