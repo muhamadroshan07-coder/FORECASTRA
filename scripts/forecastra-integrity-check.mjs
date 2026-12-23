@@ -149,6 +149,14 @@ assert.match(app, /id="waterloggingNative360FindOnline"/, 'the area viewer must 
 assert.doesNotMatch(app, /porurAreaPhotoArchiveMarkup|chennai3DArchiveMarkup|Porur Bypass Metro Station|Phoenix MarketCity_Chennai_Art/, 'the 360-degree viewer must not show ordinary photo galleries as panorama content');
 assert.match(css, /\.waterlogging-native360-source/, 'the viewer must show provider and distance attribution for public panoramas');
 assert.match(html, /accountAccessButton/, 'the top bar must expose Google sign in and sign out');
+assert.match(app, /queryParams:\{login_hint:'muhammadroshan07@gmail\.com'\}/, 'Google OAuth must hint the sign-in flow toward the requested owner Gmail');
+assert.match(app, /button\.classList\.toggle\('account-avatar-only',signedIn\)/, 'an authenticated Google session must use an icon-only account control');
+assert.match(app, /metadata\.avatar_url\|\|metadata\.picture\|\|metadata\.photo_url/, 'the account icon must use the authenticated Google profile picture when available');
+assert.match(app, /button\.setAttribute\('aria-label',translateValue\('Google account connected/, 'the account icon must remain accessible and clearly identify its sign-out action');
+assert.match(css, /\.account-avatar-image/, 'the Google profile image must have dedicated circular avatar styling');
+assert.match(css, /\.access-account-btn\.account-avatar-only/, 'the avatar-only account control must remain visible at supported widths');
+assert.ok(!app.includes("queryParams:{prompt:'select_account'}"), 'Google OAuth must not force the account chooser over the requested account hint');
+
 assert.doesNotMatch(html, /id="accessBanner"|LIMITED ACCESS|Student Plus · 5 advanced modules/, 'the persistent access upsell banner must remain removed');
 assert.match(app, /function native360Perspective\(/, 'the native camera must use a perspective projection');
 assert.match(app, /function native360Draw\(/, 'the WebGL scene must render in the page canvas');
