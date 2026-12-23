@@ -4478,9 +4478,10 @@ ${weatherInsightsMarkup('overview')}
     }
     const mapillaryOverlay=state.waterloggingMapillaryWaterOverlay;
     if(mapillaryOverlay){
-      mapillaryOverlay.set({...overlayOptions,depthM:depthForDraw});
-      if(info.depthM>=2.4)native360SetStatus('Water above camera height — visual not available. Mapillary overlay has been hidden.');
-      else if(info.depthM>0.005)native360SetStatus('FORECASTRA scenario water overlay is following Mapillary camera bearing, tilt and field of view. '+info.source);
+      const mapillaryVisible=Boolean(state.waterloggingMapillaryViewer&&state.waterloggingActiveView==='360'&&!$('waterloggingMapillaryViewer')?.hidden);
+      mapillaryOverlay.set({...overlayOptions,depthM:mapillaryVisible?depthForDraw:0});
+      if(mapillaryVisible&&info.depthM>=2.4)native360SetStatus('Water above camera height — visual not available. Mapillary overlay has been hidden.');
+      else if(mapillaryVisible&&info.depthM>0.005)native360SetStatus('FORECASTRA scenario water overlay is following Mapillary camera bearing, tilt and field of view. '+info.source);
     }
     return info;
   }
@@ -4538,6 +4539,7 @@ ${weatherInsightsMarkup('overview')}
     const adapter=waterloggingCreateMapillaryPovAdapter(viewer,container);
     state.waterloggingMapillaryWaterAdapter=adapter;
     adapter.refresh().then(()=>{
+      if(state.waterloggingMapillaryViewer!==viewer)return;
       try{
         const overlay=overlayApi.attach(adapter,container);
         state.waterloggingMapillaryWaterOverlay=overlay;
@@ -4558,6 +4560,10 @@ ${weatherInsightsMarkup('overview')}
     if(!key||!host||!container)return false;
     const requestToken=(state.waterloggingStreetViewRequestToken||0)+1;
     state.waterloggingStreetViewRequestToken=requestToken;
+    try{state.waterloggingStreetViewOverlay?.destroy();}catch{}
+    state.waterloggingStreetViewOverlay=null;
+    try{state.waterloggingStreetViewPanorama?.setVisible(false);}catch{}
+    state.waterloggingStreetViewPanorama=null;
     host.hidden=false;container.hidden=false;if(empty)empty.hidden=true;
     if(status)status.textContent='Loading Google Maps Street View for '+state.location.name+'…';
     try{
@@ -4615,6 +4621,13 @@ ${weatherInsightsMarkup('overview')}
       return true;
     }catch(error){
       if(requestToken!==state.waterloggingStreetViewRequestToken)return false;
+      const noPanorama=String(error?.code||error?.message||'').toUpperCase().includes('ZERO_RESULTS');
+      if(noPanorama){
+        container.hidden=true;
+        if(empty)empty.hidden=false;
+        if(status)status.textContent='No Google Street View within 100 m';
+        return false;
+      }
       if(status)status.textContent='Google Street View unavailable: '+(error?.message||error);
       native360SetStatus('Google Street View could not be loaded: '+(error?.message||error),true);
       return false;
@@ -4904,6 +4917,7 @@ ${weatherInsightsMarkup('overview')}
       else if(provider==='Panoramax')openPanoramaxCaptureFromInventory(index);
     });
     const fileInput=$('waterloggingNative360File');
+    $('waterloggingStreetViewMapFallback')?.addEventListener('click',()=>setWaterloggingMapView('street'));
     $('waterloggingNative360SceneButton')?.addEventListener('click',()=>loadStoredNative360Panorama(false));
     $('waterloggingNative360RetryScene')?.addEventListener('click',()=>{
       const button=$('waterloggingNative360RetryScene');
