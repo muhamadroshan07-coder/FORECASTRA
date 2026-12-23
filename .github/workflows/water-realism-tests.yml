@@ -1,0 +1,67 @@
+name: FORECASTRA water realism validation
+
+on:
+  push:
+    branches:
+      - water-realism
+    paths:
+      - 'FORECASTRA_GitHub_Pages_Ready/docs/**'
+      - 'scripts/test-waterlogging-model.mjs'
+      - 'scripts/test-waterlogging-realism.mjs'
+      - 'scripts/validate-waterlogging-shaders.mjs'
+      - '.github/workflows/water-realism-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forecastra-water-realism-validation
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate water realism code, model and shaders
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out water-realism branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install GLSL compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y glslang-tools
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
+          node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-realism.js
+          node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.js
+          node --check scripts/test-waterlogging-realism.mjs
+          node --check scripts/validate-waterlogging-shaders.mjs
+
+      - name: Run existing water-balance tests
+        run: node scripts/test-waterlogging-model.mjs
+
+      - name: Test terrain fill volume conservation
+        run: node scripts/test-waterlogging-realism.mjs
+
+      - name: Compile scene and panorama WebGL1 shaders
+        run: node scripts/validate-waterlogging-shaders.mjs
+
+      - name: Verify realism integration and honesty labels
+        run: |
+          grep -Fq 'waterlogging-realism.js' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -Fq 'api.open-meteo.com/v1/elevation' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -Fq 'waterloggingVerticalExaggeration' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -Fq 'waterloggingPlayTimeline' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -Fq 'waterloggingCameraDepthValue' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -Fq 'uHasMask' FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-realism.js
+          grep -Fq 'Scenario visual based on the FORECASTRA model' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -Fq 'Terrain: Copernicus GLO-90 via Open-Meteo' FORECASTRA_GitHub_Pages_Ready/docs/app.js
