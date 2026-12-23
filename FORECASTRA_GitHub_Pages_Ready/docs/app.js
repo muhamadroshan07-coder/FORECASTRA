@@ -1097,9 +1097,49 @@
     const button=$('accountAccessButton');if(!button)return;
     const sessionUser=state.authSession?.user||null;
     const signedIn=Boolean(sessionUser?.id||state.ownerPreviewAuthEmail);
-    button.textContent=translateValue(signedIn?'Sign out':'Sign in');
-    button.title=signedIn?translateValue('Signed in with Google · click to sign out'):translateValue('Sign in with Google to link daily Research AI usage to your account');
+    button.replaceChildren();
     button.classList.toggle('is-signed-in',signedIn);
+    button.classList.toggle('account-avatar-only',signedIn);
+    if(signedIn){
+      const metadata=sessionUser?.user_metadata||{};
+      const candidate=metadata.avatar_url||metadata.picture||metadata.photo_url||'';
+      let pictureUrl='';
+      if(typeof candidate==='string'&&candidate){
+        try{
+          const parsed=new URL(candidate);
+          if(parsed.protocol==='https:')pictureUrl=parsed.href;
+        }catch{}
+      }
+      if(pictureUrl){
+        const image=document.createElement('img');
+        image.className='account-avatar-image';
+        image.src=pictureUrl;
+        image.alt='';
+        image.referrerPolicy='no-referrer';
+        image.loading='lazy';
+        image.addEventListener('error',()=>{
+          if(!image.isConnected)return;
+          const fallback=document.createElement('span');
+          fallback.className='account-avatar-fallback';
+          fallback.setAttribute('aria-hidden','true');
+          fallback.innerHTML='<svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c.6-3.6 3.1-5.5 7.2-5.5s6.6 1.9 7.2 5.5"/></svg>';
+          image.replaceWith(fallback);
+        },{once:true});
+        button.appendChild(image);
+      }else{
+        const fallback=document.createElement('span');
+        fallback.className='account-avatar-fallback';
+        fallback.setAttribute('aria-hidden','true');
+        fallback.innerHTML='<svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c.6-3.6 3.1-5.5 7.2-5.5s6.6 1.9 7.2 5.5"/></svg>';
+        button.appendChild(fallback);
+      }
+      button.title=translateValue('Google account connected · click to sign out');
+      button.setAttribute('aria-label',translateValue('Google account connected. Click to sign out.'));
+    }else{
+      button.textContent=translateValue('Sign in');
+      button.title=translateValue('Sign in with your Google account. Your preferred account will be preselected.');
+      button.setAttribute('aria-label',translateValue('Sign in with Google'));
+    }
   }
   function freeUsageDayKey() {
     const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
@@ -1208,7 +1248,9 @@
           // Normalize GitHub Pages paths (including accidental duplicate slashes)
           // so the OAuth callback always returns to the canonical app URL.
           redirectTo:new URL(normalizedPath,window.location.origin).href,
-          queryParams:{prompt:'select_account'}
+          // Hint Google's account picker toward the FORECASTRA owner account.
+          // Google still performs the real authentication and the user must approve access.
+          queryParams:{login_hint:'muhammadroshan07@gmail.com'}
         }
       });
       if(error)throw error;
