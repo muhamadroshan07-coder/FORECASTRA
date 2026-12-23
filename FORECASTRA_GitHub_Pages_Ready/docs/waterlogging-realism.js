@@ -275,7 +275,7 @@ void main() {
     vec3 reflection = mix(uSkyColor, vec3(0.42, 0.59, 0.66), 0.35 + ripple * 0.08);
     vec3 shallow = mix(mud, vec3(0.15, 0.31, 0.35), clamp(uWaterDepthM * 2.4, 0.0, 0.55));
     vec3 waterColor = mix(shallow, reflection, fresnel);
-    float opacity = clamp(0.28 + uWaterDepthM * 0.34, 0.28, 0.88);
+    float opacity = clamp(vAlpha, 0.24, 0.90);
     gl_FragColor = vec4(waterColor, opacity);
     return;
   }
