@@ -3289,10 +3289,19 @@ ${weatherInsightsMarkup('overview')}
     });
     native360AddScaleReferences(mesh,grid,exaggeration);
     if(waterEnabled){
-      const levelY=(fill.levelM-grid.referenceElevationM)*exaggeration,span=500;
-      const n=[0,1,0],a=[-span,levelY,-span],b=[span,levelY,-span],c=[span,levelY,span],d=[-span,levelY,span];
-      native360AddSmoothQuad(waterMesh,a,b,c,d,[.32,.44,.45],n,n,n,n,.8);
+      // Tessellated pieces share one exact water elevation. Terrain depth testing
+      // cuts the plane; alpha is derived from the local terrain-fill depth.
+      const levelY=(fill.levelM-grid.referenceElevationM)*exaggeration,spacing=grid.spacing,n=[0,1,0];
+      for(let row=0;row<grid.size-1;row++)for(let col=0;col<grid.size-1;col++){
+        const index=row*(grid.size-1)+col,localDepthM=Math.max(0,Number(fill.depths[index])||0);
+        if(localDepthM<=0.005)continue;
+        const x0=grid.originX+col*spacing,x1=x0+spacing,z0=grid.originZ+row*spacing,z1=z0+spacing;
+        const alpha=Math.max(.24,Math.min(.90,.24+localDepthM*.66));
+        native360AddSmoothQuad(waterMesh,[x0,levelY,z0],[x1,levelY,z0],[x1,levelY,z1],[x0,levelY,z1],[.32,.44,.45],n,n,n,n,alpha);
+      }
     }
+    const triangles=(mesh.positions.length+waterMesh.positions.length+rainMesh.positions.length+skyMesh.positions.length)/9;
+    if(triangles>150000)throw new Error('The water realism scene exceeds the 150,000-triangle performance budget ('+Math.round(triangles)+').');
     const rainRate=Math.max(0,Number(options.rainMmH??state.waterloggingCurrentHourRainMm)||0);
     if(rainRate>0){
       const count=Math.min(280,Math.max(24,Math.round(rainRate*7))),colour=[.70,.84,.94],normal=[0,0,1];
