@@ -3859,3 +3859,82 @@ body.simple-navigation .nav-advanced-details[open] .advanced-nav-group{display:b
   .waterlogging-ai-depth-heading{align-items:stretch!important;flex-direction:column}
   .waterlogging-ai-depth-heading button{width:100%}
 }
+
+
+/* FORECASTRA water-realism controls and camera-point scale HUD. */
+.waterlogging-realism-controls{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px 14px;
+  padding:11px 13px;
+  border:1px solid rgba(80,177,203,.22);
+  border-radius:11px;
+  background:linear-gradient(145deg,rgba(8,30,46,.92),rgba(5,19,31,.96));
+}
+.waterlogging-realism-controls>label{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  color:var(--muted);
+  font-size:10px;
+  font-weight:650;
+}
+.waterlogging-realism-controls select,
+.waterlogging-realism-controls input[type="number"]{
+  min-height:32px;
+  padding:5px 8px;
+  border:1px solid var(--line);
+  border-radius:7px;
+  background:#0b1d2c;
+  color:var(--text);
+  font-size:11px;
+}
+.waterlogging-hour-control{min-width:min(280px,100%);flex:1 1 240px}
+.waterlogging-hour-control input[type="range"]{width:100%;min-width:100px;accent-color:var(--cyan)}
+.waterlogging-hour-label{color:#b8eaf4;font:600 10px "IBM Plex Mono",monospace;white-space:nowrap}
+.waterlogging-realism-controls button{min-height:32px;padding:6px 12px}
+.waterlogging-camera-advanced{position:relative;color:var(--muted);font-size:10px}
+.waterlogging-camera-advanced summary{cursor:pointer;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.025)}
+.waterlogging-camera-advanced label{display:grid;gap:5px;margin-top:7px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#081827}
+.waterlogging-terrain-status{flex:1 1 100%;color:#86b2c5;font-size:9px;line-height:1.45}
+.waterlogging-realism-camera-hud{
+  position:absolute;
+  z-index:14;
+  left:14px;
+  bottom:14px;
+  display:grid;
+  gap:5px;
+  width:min(260px,calc(100% - 28px));
+  padding:11px 13px;
+  border:1px solid rgba(92,210,231,.42);
+  border-radius:11px;
+  background:linear-gradient(145deg,rgba(5,24,41,.94),rgba(4,17,31,.92));
+  box-shadow:0 9px 26px rgba(0,0,0,.28);
+  backdrop-filter:blur(12px);
+  pointer-events:none;
+}
+.waterlogging-realism-camera-hud strong{
+  color:#98e7f1;
+  font:700 9px "IBM Plex Mono",monospace;
+  letter-spacing:.12em;
+}
+.waterlogging-realism-camera-hud>span{
+  color:#f5fbfd;
+  font:700 23px "IBM Plex Mono",monospace;
+  line-height:1.1;
+}
+.waterlogging-realism-camera-hud small{color:#b2c9d9;font-size:9px;line-height:1.45}
+.waterlogging-native360-water-badge{max-width:min(272px,calc(100% - 28px))}
+.waterlogging-depth-interpretation p{margin:7px 0 0;line-height:1.65}
+.waterlogging-human-depth-guide[hidden]{display:none!important}
+@media(max-width:760px){
+  .waterlogging-realism-controls{gap:8px;padding:9px}
+  .waterlogging-realism-controls>label{flex:1 1 100%;justify-content:space-between}
+  .waterlogging-realism-controls select{min-width:120px}
+  .waterlogging-hour-control{flex:1 1 100%}
+  .waterlogging-hour-label{white-space:normal}
+  .waterlogging-realism-camera-hud{left:8px;bottom:8px;width:min(220px,calc(100% - 16px));padding:8px 10px}
+  .waterlogging-realism-camera-hud>span{font-size:19px}
+  .waterlogging-realism-camera-hud small{font-size:8px}
+}
