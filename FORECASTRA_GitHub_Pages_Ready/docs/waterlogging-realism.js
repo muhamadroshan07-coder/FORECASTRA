@@ -212,8 +212,94 @@ void main(){
   gl_FragColor = vec4(mix(photo.rgb, water, a * deepOpacity), 1.0);
 }\`;
 
+  const SCENE_VERTEX_SHADER = \`#version 100
+attribute vec3 aPosition;
+attribute vec3 aColor;
+attribute vec2 aUv;
+attribute float aAlpha;
+attribute vec3 aNormal;
+uniform mat4 uMvp;
+uniform float uTime;
+uniform float uRainMmH;
+uniform float uRenderMode;
+varying vec3 vColor;
+varying vec2 vUv;
+varying float vAlpha;
+varying vec3 vNormal;
+varying vec3 vWorld;
+void main() {
+  vec3 position = aPosition;
+  if (uRenderMode > 2.5 && uRainMmH > 0.0) {
+    position.y = mod(position.y - uTime * (5.0 + uRainMmH * 0.3) + 50.0, 50.0) - 25.0;
+  }
+  vWorld = position;
+  vColor = aColor;
+  vUv = aUv;
+  vAlpha = aAlpha;
+  vNormal = aNormal;
+  gl_Position = uMvp * vec4(position, 1.0);
+}\`;
+
+  const SCENE_FRAGMENT_SHADER = \`#version 100
+precision mediump float;
+uniform float uRenderMode;
+uniform float uTime;
+uniform float uWaterDepthM;
+uniform float uRainMmH;
+uniform vec3 uSunDirection;
+uniform vec3 uFogColor;
+uniform vec3 uSkyColor;
+varying vec3 vColor;
+varying vec2 vUv;
+varying float vAlpha;
+varying vec3 vNormal;
+varying vec3 vWorld;
+void main() {
+  if (uRenderMode > 2.5) {
+    float density = clamp(uRainMmH / 30.0, 0.0, 1.0);
+    gl_FragColor = vec4(vec3(0.60, 0.82, 0.94), vAlpha * density);
+    return;
+  }
+  if (uRenderMode > 1.5) {
+    gl_FragColor = vec4(vColor, 1.0);
+    return;
+  }
+  if (uRenderMode > 0.5) {
+    float waveA = sin(vWorld.x * 0.075 + uTime * 1.35);
+    float waveB = sin(vWorld.z * 0.11 - uTime * 0.92);
+    float ripple = (waveA + waveB) * 0.5;
+    vec3 normal = normalize(vec3(-waveA * 0.045, 1.0, -waveB * 0.045));
+    vec3 viewDirection = normalize(vec3(0.0, 1.7, 0.0) - vWorld);
+    float fresnel = 0.04 + 0.72 * pow(1.0 - max(dot(normal, viewDirection), 0.0), 4.0);
+    vec3 mud = vec3(0.34, 0.31, 0.24);
+    vec3 reflection = mix(uSkyColor, vec3(0.42, 0.59, 0.66), 0.35 + ripple * 0.08);
+    vec3 shallow = mix(mud, vec3(0.15, 0.31, 0.35), clamp(uWaterDepthM * 2.4, 0.0, 0.55));
+    vec3 waterColor = mix(shallow, reflection, fresnel);
+    float opacity = clamp(0.28 + uWaterDepthM * 0.34, 0.28, 0.88);
+    gl_FragColor = vec4(waterColor, opacity);
+    return;
+  }
+  vec3 n = normalize(vNormal);
+  float diffuse = max(dot(n, normalize(uSunDirection)), 0.0);
+  float lighting = 0.42 + diffuse * 0.68;
+  vec3 litColor = vColor * lighting;
+  float fog = smoothstep(260.0, 720.0, length(vWorld));
+  gl_FragColor = vec4(mix(litColor, uFogColor, fog), 1.0);
+}\`;
+
+  const PANORAMA_VERTEX_SHADER = \`#version 100
+attribute vec3 aPosition;
+attribute vec2 aUv;
+uniform mat4 uMvp;
+varying vec2 vUv;
+void main() {
+  vUv = aUv;
+  gl_Position = uMvp * vec4(aPosition, 1.0);
+}\`;
+
   root.FORECASTRA_WATER_REALISM = Object.freeze({
     fillToVolume, interpolateGridHeight, buildWaterFill,
-    decodeMapillaryDetectionGeometry, createRoadMaskCanvas, PANORAMA_WATER_FRAG
+    decodeMapillaryDetectionGeometry, createRoadMaskCanvas,
+    SCENE_VERTEX_SHADER, SCENE_FRAGMENT_SHADER, PANORAMA_VERTEX_SHADER, PANORAMA_WATER_FRAG
   });
 })(typeof window !== 'undefined' ? window : globalThis);
