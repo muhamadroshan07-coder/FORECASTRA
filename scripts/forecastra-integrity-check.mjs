@@ -17,6 +17,7 @@ const css = read('docs/styles.css');
 const waterDepthCss = read('docs/waterlogging-human-depth.css');
 const humanDepthScript = read('docs/waterlogging-human-depth.js');
 const waterModelSource = read('docs/waterlogging-model.js');
+const streetViewWaterSource = read('docs/streetview-water-overlay.js');
 const config = read('docs/config.js');
 const ai = read('supabase/functions/forecastra-ai/index.ts');
 const weatherSources = read('supabase/functions/forecastra-weather-sources/index.ts');
@@ -105,7 +106,7 @@ assert.match(app, /getFieldOfView\(\)/, 'MapillaryJS camera adapter must map the
 assert.match(app, /waterloggingAttachMapillaryWaterOverlay\(viewer\)/, 'Mapillary panorama mode must attach the same FORECASTRA water overlay');
 assert.match(app, /waterloggingComputeLocalStreetDepth\(/, 'Street View water depth must be calculated at the selected terrain point');
 assert.match(app, /Uniform water-equivalent fallback — terrain-fill sample unavailable/, 'Street View must label its uniform-depth fallback when local terrain is unavailable');
-assert.doesNotMatch(app, /StreetViewPanorama[^;]*capture|capture[^;]*StreetViewPanorama/i, 'Street View imagery must not be captured by the application');
+assert.doesNotMatch(streetViewWaterSource, /(?:toDataURL|toBlob|captureStream|createImageBitmap|download|saveAs)\s*\(/i, 'the Street View overlay must not capture, export or save provider imagery');
 
 assert.match(css, /\.waterlogging-native360-empty/, 'the empty state must explain that a local photo is needed');
 assert.doesNotMatch(html, /pannellum/, 'the 360 renderer must not load a third-party panorama viewer library');
