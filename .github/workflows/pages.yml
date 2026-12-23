@@ -35,9 +35,12 @@ jobs:
           grep -q 'const body=await response.text()' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'OSM_MAP_DATA_UNAVAILABLE' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingNative360RetryScene' FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q 'app.js?v=20261222-overpass-xml-fix-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'app.js?v=20261223-owner-google-avatar-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q "login_hint:'muhammadroshan07@gmail.com'" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "account-avatar-only" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'icon.svg?v=20261223-premium-earth-v6' FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q 'styles.css?v=20261223-premium-topbar-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'styles.css?v=20261223-owner-avatar-topbar-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'account-avatar-image' FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           grep -q 'data:image/webp;base64,UklGR' FORECASTRA_GitHub_Pages_Ready/docs/icon.svg
           grep -q 'class="topbar-location-group"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'class="topbar-icon-group"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
