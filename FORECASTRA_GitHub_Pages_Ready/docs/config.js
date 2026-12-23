@@ -13,6 +13,11 @@ window.FORECASTRA_CONFIG = {
   cesiumToken: '',
   // Mapillary READ client access token. MapillaryJS uses this in the browser; it is visible to site visitors.
   mapillaryAccessToken: 'MLY|40763222886658963|4cbd49680369d01e6d40f41a588f7777',
+  // Optional Maps JavaScript API key for the in-app Google Street View option.
+  // Leave blank to hide the Street View option. This browser-visible key MUST be restricted
+  // in Google Cloud to HTTP referrers for the published FORECASTRA website and to Maps JavaScript API.
+  // Do not reuse the Map Tiles API key below unless it has its own separate, verified restrictions.
+  GOOGLE_MAPS_KEY: '',
   // Optional Google Maps Platform Map Tiles API key. This is visible in the browser:
   // restrict it to the FORECASTRA GitHub Pages referrer and the Map Tiles API only.
   // Photorealistic 3D Tiles requires Google billing and may incur usage charges.
