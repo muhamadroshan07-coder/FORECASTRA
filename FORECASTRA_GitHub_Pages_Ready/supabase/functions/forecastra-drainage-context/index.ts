@@ -1,11 +1,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isAllowedOrigin, withOriginCors } from "./_shared/cors.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2.120.0/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const ORIGIN = "https://muhamadroshan07-coder.github.io";
 const HEADERS = {
   ...corsHeaders,
-  "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Headers": corsHeaders["Access-Control-Allow-Headers"] + ", x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
@@ -21,30 +20,19 @@ function getPublishableKeys(): string[] {
   if (raw) {
     try {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        return parsed.filter((value): value is string => typeof value === "string" && value.length > 0);
-      }
-      if (parsed && typeof parsed === "object") {
-        return Object.values(parsed).filter((value): value is string =>
-          typeof value === "string" && value.length > 0
-        );
-      }
+      if (Array.isArray(parsed)) return parsed.filter((value): value is string => typeof value === "string" && value.length > 0);
+      if (parsed && typeof parsed === "object") return Object.values(parsed).filter((value): value is string => typeof value === "string" && value.length > 0);
     } catch {
       console.error("Could not parse SUPABASE_PUBLISHABLE_KEYS.");
     }
   }
-  return [
-    Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "",
-    Deno.env.get("SUPABASE_ANON_KEY") || "",
-  ].filter(Boolean);
+  return [Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "", Deno.env.get("SUPABASE_ANON_KEY") || ""].filter(Boolean);
 }
 
 function constantTimeMatch(candidate: string, expected: string): boolean {
   if (!candidate || candidate.length !== expected.length) return false;
   let difference = 0;
-  for (let index = 0; index < candidate.length; index++) {
-    difference |= candidate.charCodeAt(index) ^ expected.charCodeAt(index);
-  }
+  for (let index = 0; index < candidate.length; index++) difference |= candidate.charCodeAt(index) ^ expected.charCodeAt(index);
   return difference === 0;
 }
 
@@ -68,14 +56,10 @@ function getDb() {
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !serviceKey) throw new Error("Server database configuration is missing.");
-  return createClient(url, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  return createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
 async function consumeLimit(db: ReturnType<typeof createClient>, request: Request) {
-  // Use an edge-provided client address, not a client-supplied session token,
-  // so rotating a custom header cannot bypass the hourly request quota.
   const clientIp = request.headers.get("cf-connecting-ip") ||
     request.headers.get("x-real-ip") ||
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
@@ -89,21 +73,22 @@ async function consumeLimit(db: ReturnType<typeof createClient>, request: Reques
   return data === true;
 }
 
-Deno.serve(async (request: Request) => {
+Deno.serve((request: Request) => withOriginCors(request, async () => {
   const origin = request.headers.get("origin");
   if (request.method === "OPTIONS") {
-    if (origin && origin !== ORIGIN) return new Response("Origin is not allowed.", { status: 403 });
+    if (origin && !isAllowedOrigin(origin)) return new Response("Origin is not allowed.", { status: 403 });
     return new Response(null, { status: 204, headers: HEADERS });
   }
   if (request.method !== "POST") return json({ error: "Use POST for location context requests." }, 405);
-  if (origin !== ORIGIN) return json({ error: "Origin is not allowed." }, 403);
+  if (!isAllowedOrigin(origin)) return json({ error: "Origin is not allowed." }, 403);
   if (!hasValidPublishableKey(request)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
 
   let body: Record<string, unknown>;
   try {
     const raw = await request.text();
-    if (new TextEncoder().encode(raw).length > 1_000) return json({ error: "Request is too large." }, 413);
+    if (new TextEncoder().encode(raw).length > 1_500) return json({ error: "Request is too large." }, 413);
     body = raw ? JSON.parse(raw) : {};
+    if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("Expected an object.");
   } catch {
     return json({ error: "The request body must be valid JSON." }, 400);
   }
@@ -111,11 +96,15 @@ Deno.serve(async (request: Request) => {
   const lat = finite(body.lat);
   const lon = finite(body.lon);
   const radius = body.radius_m === undefined ? 1_000 : finite(body.radius_m);
+  const districtName = typeof body.district_name === "string" ? body.district_name.trim() : "";
   if (lat === null || lon === null || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
     return json({ error: "Supply valid latitude and longitude coordinates." }, 400);
   }
   if (radius === null || !Number.isInteger(radius) || radius < 100 || radius > 2_000) {
     return json({ error: "Radius must be an integer between 100 and 2,000 metres." }, 400);
+  }
+  if (districtName && (districtName.length < 2 || districtName.length > 100 || /[<>\u0000-\u001f]/.test(districtName))) {
+    return json({ error: "The administrative district name is invalid." }, 400);
   }
 
   try {
@@ -128,11 +117,31 @@ Deno.serve(async (request: Request) => {
     });
     if (error) {
       console.error("Drainage context lookup failed:", error.message);
-      return json({ error: "Nearby drainage inventory is temporarily unavailable." }, 502);
+      return json({ error: "Nearby spatial inventory is temporarily unavailable." }, 502);
     }
-    return json({ ok: true, checkedAt: new Date().toISOString(), data });
+
+    let district = null;
+    let districtError: string | null = null;
+    if (districtName) {
+      const result = await db.rpc("forecastra_district_flood_context", { p_district_name: districtName });
+      if (result.error) {
+        console.error("District flood context lookup failed:", result.error.message);
+        districtError = "District-level historical summary is temporarily unavailable.";
+      } else {
+        district = result.data;
+      }
+    }
+
+    return json({
+      ok: true,
+      checkedAt: new Date().toISOString(),
+      data,
+      district,
+      districtName: districtName || null,
+      districtError,
+    });
   } catch (error) {
     console.error("forecastra-drainage-context:", error instanceof Error ? error.message : "Unknown error");
     return json({ error: "Location context request could not be completed." }, 502);
   }
-});
+}));
