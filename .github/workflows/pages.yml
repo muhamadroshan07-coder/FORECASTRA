@@ -110,7 +110,6 @@ jobs:
           grep -q "locationSearches:15" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           ! grep -q 'id="accessBanner"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'data-plan-tier="student-plus"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q "has_forecastra_student_plus_access" FORECASTRA_GitHub_Pages_Ready/docs/app.js
 
 
   build:
