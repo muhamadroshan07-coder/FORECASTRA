@@ -104,5 +104,8 @@ const depthUpdater = extractFunction('updateWaterloggingNative360Depth');
 assert.match(depthUpdater, /toggle\.disabled=false/, 'The water preview toggle must remain available when the model returns zero');
 assert.match(depthUpdater, /waterPreview:!modelledRoadSurface/, 'No-depth and unmapped-road states must request the illustrative preview');
 assert.match(depthUpdater, /ILLUSTRATIVE WATER PREVIEW/, 'The visual-only preview must be labelled distinctly from modelled water');
+assert.match(depthUpdater, /calibratedPointFit/, 'A positive water-equivalent result must not be presented as a point-depth estimate without local calibration');
+assert.match(depthUpdater, /CALIBRATED POINT DEPTH · SCHEMATIC/, 'A calibrated point fit must remain explicitly schematic in the mapped 3D scene');
+assert.match(depthUpdater, /mappedRoadsAvailable&&calibratedPointFit/, 'Mapped road geometry alone must never activate a calibrated depth overlay');
 
 console.log('FORECASTRA 3D water-view tests passed.');
