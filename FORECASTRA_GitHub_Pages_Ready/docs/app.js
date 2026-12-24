@@ -4131,7 +4131,7 @@ ${weatherInsightsMarkup('overview')}
     const hasEstimate=Boolean(state.waterloggingWaterModelResult&&Number.isFinite(depth));
     const hasWater=hasEstimate&&depth>0.05;
     const node=$('waterloggingNative360WaterBadge');
-    const mappedRoadsAvailable=Boolean(state.waterloggingStreetData?.roads?.length);
+    const mappedRoadsAvailable=Boolean(state.waterloggingStreetData?.roads?.length&&state.waterloggingStreetDataLocationKey===native360LocationKey());
     const modelledRoadSurface=hasWater&&mappedRoadsAvailable;
     if(node){
       const heading=node.querySelector('strong');
