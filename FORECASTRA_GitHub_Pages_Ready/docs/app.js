@@ -3424,7 +3424,7 @@ ${weatherInsightsMarkup('overview')}
     const ground=[0.045,0.105,0.12],roadColors={low:[0.05,0.57,0.68],mid:[0.64,0.43,0.18],high:[0.27,0.38,0.47],unknown:[0.18,0.27,0.34]};
     const waterDepthMm=Math.max(0,Number(options.waterDepthMm)||0);
     const showWater=options.waterEnabled!==false&&waterDepthMm>0.05;
-    const depthSignal=Math.max(0,Math.min(1,waterDepthMm/400));
+    const depthSignal=Math.max(0,Math.min(1,waterDepthMm/200));
     native360AddQuad(mesh,[-550,-0.08,-550],[550,-0.08,-550],[550,-0.08,550],[-550,-0.08,550],ground);
     for(let line=-500;line<=500;line+=50){
       const color=[0.075,0.15,0.17],w=.18;
@@ -3450,17 +3450,17 @@ ${weatherInsightsMarkup('overview')}
         if(showWater){
           // Road water is a scenario surface aligned to mapped road ribbons, not a screen overlay.
           // Road widths are class estimates; OSM does not provide measured kerbs or ponding.
-          const waterWidth=width*(.46+depthSignal*.20),half=waterWidth/2;
-          const waterAlpha=Math.min(.64,(.19+depthSignal*.34)*terrainFactor),lift=.052;
+          const waterWidth=width*(.68+depthSignal*.16),half=waterWidth/2;
+          const waterAlpha=Math.min(.76,(.34+depthSignal*.38)*terrainFactor),lift=.052;
           const wa=[a[0]+nx*half,lift,a[2]+nz*half],wb=[b[0]+nx*half,lift,b[2]+nz*half];
           const wc=[b[0]-nx*half,lift,b[2]-nz*half],wd=[a[0]-nx*half,lift,a[2]-nz*half];
-          native360AddQuad(mesh,wa,wb,wc,wd,[.035,.43,.68],waterAlpha);
-          const glintHalf=Math.max(.045,waterWidth*.035),glintOffset=waterWidth*.19;
+          native360AddQuad(mesh,wa,wb,wc,wd,[.015,.48,.78],waterAlpha);
+          const glintHalf=Math.max(.08,waterWidth*.045),glintOffset=waterWidth*.16;
           const ga=[a[0]+nx*(glintOffset+glintHalf),lift+.002,a[2]+nz*(glintOffset+glintHalf)];
           const gb=[b[0]+nx*(glintOffset+glintHalf),lift+.002,b[2]+nz*(glintOffset+glintHalf)];
           const gc=[b[0]+nx*(glintOffset-glintHalf),lift+.002,b[2]+nz*(glintOffset-glintHalf)];
           const gd=[a[0]+nx*(glintOffset-glintHalf),lift+.002,a[2]+nz*(glintOffset-glintHalf)];
-          native360AddQuad(mesh,ga,gb,gc,gd,[.64,.91,1],Math.min(.34,waterAlpha*.52));
+          native360AddQuad(mesh,ga,gb,gc,gd,[.70,.94,1],Math.min(.42,waterAlpha*.62));
           connectedWaterNodes.add(i-1);connectedWaterNodes.add(i);
         }
       }
@@ -3585,7 +3585,7 @@ ${weatherInsightsMarkup('overview')}
     }
     try{
       const program=native360MakeProgram(gl),renderer={
-        canvas,gl,program,mode:'scene',yaw:0,pitch:-.04,fov:68,autoRotate:false,frame:0,drag:null,
+        canvas,gl,program,mode:'scene',yaw:0,pitch:-.14,fov:68,autoRotate:false,frame:0,drag:null,
         sceneBuffers:null,sphereBuffers:native360UploadMesh(gl,native360BuildSphere()),texture:null,textureUrl:null,sceneKey:''
       };
       state.waterloggingNative360=renderer;
@@ -4579,7 +4579,7 @@ ${weatherInsightsMarkup('overview')}
     });
     $('waterloggingNative360Reset')?.addEventListener('click',()=>{
       const renderer=state.waterloggingNative360;if(!renderer)return;
-      renderer.yaw=0;renderer.pitch=0;renderer.fov=75;native360RequestDraw();
+      renderer.yaw=0;renderer.pitch=-.14;renderer.fov=68;native360RequestDraw();
     });
     $('waterloggingNative360Auto')?.addEventListener('click',()=>{
       const renderer=state.waterloggingNative360;if(!renderer)return;
@@ -4649,7 +4649,10 @@ ${weatherInsightsMarkup('overview')}
     $('refreshWaterloggingLocalEvidence')?.addEventListener('click',()=>loadWaterloggingLocalEvidence(true));
     loadWaterloggingLocalEvidence().catch(error=>console.warn('Local waterlogging evidence unavailable:',error));
     runWaterloggingRainfallModel();
-    updateWaterloggingNative360Depth();
+    loadStoredNative360Panorama(false).catch(error=>{
+      console.warn('Native 3D water scene could not initialise:',error);
+      native360SetStatus('The 3D water scenario could not finish loading: '+(error?.message||error)+'. Use Retry map data to try again.',true);
+    });
   }
   function getManualTrafficObservations() {
     try {
