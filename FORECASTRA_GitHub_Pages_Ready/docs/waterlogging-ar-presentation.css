@@ -1,0 +1,477 @@
+/* FORECASTRA · Waterlogging AR presentation HUD
+   Screen-space context only. Depth markers activate only for an eligible
+   point-specific calibration; the 3D road scene remains a schematic. */
+.waterlogging-native360-stage.waterlogging-ar-hud-enhanced{
+  min-height:470px;
+  height:clamp(480px,66vh,650px);
+  border-color:rgba(69,203,246,.48);
+  background:#041321;
+}
+.waterlogging-native360-stage.waterlogging-ar-hud-enhanced #waterloggingNative360Canvas{
+  min-height:470px;
+}
+.waterlogging-native360-stage.waterlogging-ar-hud-enhanced .waterlogging-native360-water-badge,
+.waterlogging-native360-stage.waterlogging-ar-hud-enhanced .waterlogging-native360-hint,
+.waterlogging-native360-stage.waterlogging-ar-hud-enhanced #waterloggingHumanDepthGuide{
+  display:none!important;
+}
+.waterlogging-ar-hud [hidden]{display:none!important;}
+.waterlogging-ar-hud{
+  position:absolute;
+  z-index:18;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+  color:#effaff;
+  font-family:"DM Sans",system-ui,sans-serif;
+}
+.waterlogging-ar-topline{
+  position:absolute;
+  top:12px;
+  left:12px;
+  right:12px;
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+}
+.waterlogging-ar-location,
+.waterlogging-ar-metrics,
+.waterlogging-ar-human-card,
+.waterlogging-ar-bottom{
+  border:1px solid rgba(89,211,249,.52);
+  background:linear-gradient(145deg,rgba(4,29,49,.94),rgba(3,17,33,.91));
+  box-shadow:0 10px 30px rgba(0,0,0,.33),inset 0 1px 0 rgba(230,250,255,.1);
+  -webkit-backdrop-filter:blur(14px) saturate(145%);
+  backdrop-filter:blur(14px) saturate(145%);
+}
+.waterlogging-ar-location{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  max-width:min(360px,55%);
+  padding:9px 13px;
+  border-radius:999px;
+}
+.waterlogging-ar-pin{
+  display:grid;
+  place-items:center;
+  flex:0 0 30px;
+  width:30px;
+  height:30px;
+  border:1px solid rgba(93,224,255,.65);
+  border-radius:50%;
+  background:rgba(27,159,207,.2);
+  color:#7fe4ff;
+  font-size:17px;
+  box-shadow:0 0 18px rgba(44,192,245,.18);
+}
+.waterlogging-ar-location-copy{min-width:0}
+.waterlogging-ar-location-copy strong{
+  display:block;
+  overflow:hidden;
+  color:#f4fcff;
+  font-size:14px;
+  font-weight:700;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.waterlogging-ar-location-copy small{
+  display:block;
+  margin-top:2px;
+  color:#9fc1d3;
+  font:500 9px "IBM Plex Mono",monospace;
+  letter-spacing:.04em;
+}
+.waterlogging-ar-metrics{
+  display:grid;
+  grid-template-columns:minmax(84px,1fr) minmax(84px,1fr);
+  align-items:center;
+  gap:0;
+  min-width:250px;
+  max-width:320px;
+  padding:9px 12px 8px;
+  border-radius:15px;
+}
+.waterlogging-ar-metric{
+  min-width:0;
+  padding:0 10px;
+}
+.waterlogging-ar-metric:first-child{border-right:1px solid rgba(90,211,246,.42)}
+.waterlogging-ar-metric span{
+  display:block;
+  margin-bottom:4px;
+  color:#a9d2e3;
+  font:600 8px "IBM Plex Mono",monospace;
+  letter-spacing:.075em;
+  text-transform:uppercase;
+}
+.waterlogging-ar-metric strong{
+  display:block;
+  overflow:hidden;
+  color:#f4fcff;
+  font-size:clamp(15px,1.6vw,21px);
+  font-weight:750;
+  letter-spacing:-.03em;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.waterlogging-ar-metric small{
+  display:block;
+  margin-top:3px;
+  color:#8bb0c4;
+  font-size:8px;
+  line-height:1.35;
+}
+.waterlogging-ar-evidence-state{
+  grid-column:1/-1;
+  margin:7px 2px 0;
+  padding-top:6px;
+  border-top:1px solid rgba(126,201,226,.18);
+  color:#b8d5e2;
+  font-size:9px;
+  line-height:1.35;
+  text-align:right;
+}
+.waterlogging-ar-depth-layer{
+  position:absolute;
+  inset:0;
+  transition:opacity .2s ease;
+}
+.waterlogging-ar-ruler{
+  position:absolute;
+  top:24%;
+  bottom:25%;
+  left:60%;
+  width:72px;
+  border-left:2px solid rgba(135,229,255,.84);
+  filter:drop-shadow(0 0 7px rgba(50,194,242,.4));
+}
+.waterlogging-ar-ruler::before{
+  content:"";
+  position:absolute;
+  inset:0 auto 0 -7px;
+  width:12px;
+  background:repeating-linear-gradient(to bottom,rgba(178,240,255,.84) 0 1px,transparent 1px 9.5%);
+  opacity:.76;
+}
+.waterlogging-ar-ruler-label{
+  position:absolute;
+  left:12px;
+  color:#e5f8ff;
+  font:600 11px "IBM Plex Mono",monospace;
+  white-space:nowrap;
+  text-shadow:0 2px 6px rgba(0,0,0,.8);
+}
+.waterlogging-ar-ruler-label.top{top:-7px}
+.waterlogging-ar-ruler-label.mid-high{top:17%}
+.waterlogging-ar-ruler-label.mid{top:45%}
+.waterlogging-ar-ruler-label.low{top:72%}
+.waterlogging-ar-ruler-label.bottom{bottom:-7px}
+.waterlogging-ar-level-marker{
+  position:absolute;
+  left:-7px;
+  right:0;
+  bottom:0;
+  height:2px;
+  background:#69e5ff;
+  box-shadow:0 0 0 1px rgba(24,154,214,.38),0 0 16px rgba(54,211,255,.88);
+}
+.waterlogging-ar-level-marker::after{
+  content:"";
+  position:absolute;
+  left:-5px;
+  top:-4px;
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#e7fbff;
+  box-shadow:0 0 12px #44d8ff;
+}
+.waterlogging-ar-callout{
+  position:absolute;
+  right:calc(100% + 20px);
+  bottom:0;
+  width:min(210px,26vw);
+  padding:9px 12px;
+  border:1px solid rgba(67,213,255,.86);
+  border-radius:12px;
+  background:linear-gradient(135deg,rgba(3,36,61,.96),rgba(4,25,44,.94));
+  color:#f2fcff;
+  font-size:12px;
+  font-weight:700;
+  line-height:1.4;
+  text-align:center;
+  box-shadow:0 0 24px rgba(32,177,235,.24),0 10px 26px rgba(0,0,0,.25);
+  transform:translateY(50%);
+}
+.waterlogging-ar-callout::after{
+  content:"";
+  position:absolute;
+  top:50%;
+  left:100%;
+  width:20px;
+  height:1px;
+  background:linear-gradient(90deg,#5be0ff,rgba(91,224,255,.2));
+}
+.waterlogging-ar-callout small{
+  display:block;
+  margin-top:3px;
+  color:#a9d2e4;
+  font-size:9px;
+  font-weight:500;
+}
+.waterlogging-ar-human-card{
+  position:absolute;
+  top:20%;
+  right:12px;
+  width:min(258px,24vw);
+  padding:13px 13px 11px;
+  border-radius:17px;
+}
+.waterlogging-ar-card-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding-bottom:9px;
+  border-bottom:1px solid rgba(114,205,235,.22);
+  color:#c4f2ff;
+  font:700 9px "IBM Plex Mono",monospace;
+  letter-spacing:.07em;
+}
+.waterlogging-ar-info{
+  display:grid;
+  place-items:center;
+  flex:0 0 21px;
+  width:21px;
+  height:21px;
+  border:1px solid rgba(91,214,255,.48);
+  border-radius:50%;
+  color:#8ce8ff;
+  font:700 12px "DM Sans",sans-serif;
+}
+.waterlogging-ar-human-body{
+  display:grid;
+  grid-template-columns:82px minmax(0,1fr);
+  gap:9px;
+  align-items:center;
+  min-height:204px;
+  padding:8px 0 7px;
+}
+.waterlogging-ar-human-svg{
+  width:82px;
+  height:196px;
+  overflow:visible;
+  filter:drop-shadow(0 0 10px rgba(44,194,246,.26));
+}
+.waterlogging-ar-human-svg .human-outline{
+  fill:rgba(44,176,226,.16);
+  stroke:#a9edff;
+  stroke-width:2.1;
+  stroke-linejoin:round;
+}
+.waterlogging-ar-human-svg .human-wire{
+  fill:none;
+  stroke:rgba(127,224,255,.54);
+  stroke-width:1;
+}
+.waterlogging-ar-human-svg .human-joint{
+  fill:#d6f8ff;
+  stroke:#31c9fb;
+  stroke-width:1.5;
+}
+.waterlogging-ar-human-ticks{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  height:188px;
+  padding:4px 0;
+}
+.waterlogging-ar-human-ticks span{
+  position:relative;
+  display:block;
+  padding-left:13px;
+  color:#e0f6ff;
+  font:600 10px "IBM Plex Mono",monospace;
+  white-space:nowrap;
+}
+.waterlogging-ar-human-ticks span::before{
+  content:"";
+  position:absolute;
+  top:50%;
+  right:calc(100% - 7px);
+  width:12px;
+  height:1px;
+  background:#55d6ff;
+  box-shadow:0 0 6px rgba(55,206,255,.6);
+}
+.waterlogging-ar-human-waterline{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:0;
+  height:2px;
+  background:#7beaff;
+  box-shadow:0 0 10px rgba(75,211,255,.85);
+}
+.waterlogging-ar-human-waterline::before{
+  content:"";
+  position:absolute;
+  left:-1px;
+  top:-3px;
+  width:100%;
+  height:7px;
+  border-top:1px solid rgba(128,238,255,.8);
+  border-radius:50%;
+  opacity:.8;
+}
+.waterlogging-ar-human-state{
+  margin:0;
+  padding:8px 10px;
+  border:1px solid rgba(68,204,247,.52);
+  border-radius:999px;
+  background:rgba(16,112,154,.23);
+  color:#c8f4ff;
+  font-size:11px;
+  font-weight:750;
+  line-height:1.4;
+  text-align:center;
+}
+.waterlogging-ar-human-note{
+  display:block;
+  margin-top:7px;
+  color:#a9c7d5;
+  font-size:8px;
+  line-height:1.45;
+}
+.waterlogging-ar-photo-note{
+  position:absolute;
+  left:50%;
+  top:52%;
+  display:none;
+  width:min(440px,70%);
+  padding:12px 16px;
+  border:1px solid rgba(125,220,247,.48);
+  border-radius:11px;
+  background:rgba(3,22,39,.85);
+  color:#d9f4ff;
+  font-size:11px;
+  line-height:1.5;
+  text-align:center;
+  transform:translate(-50%,-50%);
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
+}
+.waterlogging-ar-bottom{
+  position:absolute;
+  left:10px;
+  right:10px;
+  bottom:10px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:43px;
+  padding:7px 12px;
+  border-radius:13px;
+}
+.waterlogging-ar-safety{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  color:#c6dce8;
+  font-size:9px;
+  line-height:1.45;
+}
+.waterlogging-ar-shield{
+  display:grid;
+  place-items:center;
+  flex:0 0 21px;
+  width:21px;
+  height:21px;
+  border:1px solid rgba(91,220,255,.5);
+  border-radius:6px;
+  color:#84e8ff;
+  font-size:13px;
+}
+.waterlogging-ar-controls{
+  flex:0 0 auto;
+  color:#8fe7ff;
+  font:600 9px "IBM Plex Mono",monospace;
+  text-align:right;
+  white-space:nowrap;
+}
+.waterlogging-native360-stage[data-water-view="photo"] .waterlogging-ar-depth-layer,
+.waterlogging-native360-stage[data-water-view="photo"] .waterlogging-ar-human-card{
+  display:none!important;
+}
+.waterlogging-native360-stage[data-water-view="photo"] .waterlogging-ar-photo-note{
+  display:block;
+}
+@media(max-width:900px){
+  .waterlogging-ar-human-card{width:min(235px,27vw);right:9px;padding:10px}
+  .waterlogging-ar-human-body{grid-template-columns:66px minmax(0,1fr);min-height:178px}
+  .waterlogging-ar-human-svg{width:66px;height:170px}
+  .waterlogging-ar-human-ticks{height:164px}
+  .waterlogging-ar-human-ticks span{font-size:8px}
+  .waterlogging-ar-callout{width:170px;font-size:10px}
+  .waterlogging-ar-ruler{left:57%}
+}
+@media(max-width:650px){
+  .waterlogging-native360-stage.waterlogging-ar-hud-enhanced{
+    height:580px;
+    min-height:520px;
+  }
+  .waterlogging-native360-stage.waterlogging-ar-hud-enhanced #waterloggingNative360Canvas{min-height:520px}
+  .waterlogging-ar-topline{top:8px;left:8px;right:8px}
+  .waterlogging-ar-location{max-width:48%;padding:7px 9px;gap:7px}
+  .waterlogging-ar-pin{width:25px;height:25px;flex-basis:25px;font-size:14px}
+  .waterlogging-ar-location-copy strong{font-size:11px}
+  .waterlogging-ar-location-copy small{font-size:7px}
+  .waterlogging-ar-metrics{min-width:0;width:52%;padding:7px 4px;border-radius:12px}
+  .waterlogging-ar-metric{padding:0 6px}
+  .waterlogging-ar-metric span{font-size:6px}
+  .waterlogging-ar-metric strong{font-size:14px}
+  .waterlogging-ar-metric small{font-size:6px}
+  .waterlogging-ar-evidence-state{font-size:7px}
+  .waterlogging-ar-human-card{
+    top:auto;
+    right:8px;
+    bottom:66px;
+    width:min(220px,56%);
+    padding:9px;
+  }
+  .waterlogging-ar-card-head{font-size:7px;padding-bottom:6px}
+  .waterlogging-ar-human-body{grid-template-columns:55px minmax(0,1fr);min-height:144px;padding:5px 0}
+  .waterlogging-ar-human-svg{width:55px;height:138px}
+  .waterlogging-ar-human-ticks{height:132px}
+  .waterlogging-ar-human-ticks span{font-size:7px;padding-left:9px}
+  .waterlogging-ar-human-ticks span::before{width:8px}
+  .waterlogging-ar-human-state{font-size:9px;padding:6px 7px}
+  .waterlogging-ar-human-note{font-size:7px}
+  .waterlogging-ar-ruler{top:31%;bottom:27%;left:54%;width:54px}
+  .waterlogging-ar-ruler-label{font-size:8px}
+  .waterlogging-ar-callout{right:48%;width:min(150px,42%);padding:7px 8px;font-size:8px}
+  .waterlogging-ar-callout small{font-size:7px}
+  .waterlogging-ar-bottom{left:7px;right:7px;bottom:7px;min-height:42px;padding:6px 8px}
+  .waterlogging-ar-safety{font-size:7px;gap:5px}
+  .waterlogging-ar-controls{font-size:7px}
+  .waterlogging-ar-photo-note{width:calc(100% - 40px);top:51%;font-size:9px}
+}
+@media(max-width:390px){
+  .waterlogging-ar-location{max-width:43%}
+  .waterlogging-ar-metrics{width:57%}
+  .waterlogging-ar-human-card{width:59%}
+  .waterlogging-ar-ruler{left:48%}
+  .waterlogging-ar-callout{right:54%;width:38%}
+  .waterlogging-ar-bottom{align-items:flex-start}
+  .waterlogging-ar-controls{max-width:112px;white-space:normal}
+}
+@media(prefers-reduced-motion:reduce){
+  .waterlogging-ar-depth-layer{transition:none}
+}
