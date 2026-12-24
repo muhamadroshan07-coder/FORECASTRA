@@ -12,7 +12,7 @@
     trafficLastResult: null,
     trafficContext:null,trafficHistory:null,trafficContextLoading:false,trafficContextLocationKey:null,trafficContextError:null,trafficHistoryError:null,trafficFetchedAt:null,trafficRouteResult:null,
     trafficIndiaMap:null,trafficIndiaLayers:null,trafficIndiaCityData:[],trafficIndiaCityDataFetchedAt:null,trafficLocationDetails:null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingCycloneEvent:'latest', waterloggingRainMode:'forecast', waterloggingRainModeFallback:false, waterloggingRainDurationHours:4, waterloggingRainIntensityMmHr:5, waterloggingRunoffCoefficient:0.65, waterloggingInfiltrationCapacityMmPerHour:5, waterloggingDrainageCapacityMmPerHour:5, waterloggingInitialWaterDepthMm:0, waterloggingPondedDepthMm:0, waterloggingWaterModelResult:null, waterloggingDepthAnalysis:null, waterloggingLocalEvidence:null, waterloggingLocalEvidenceBusy:false, waterloggingLocalEvidenceRequestToken:0, waterloggingLocalEvidenceLocationKey:null, waterloggingVisualWaterEnabled:true, waterloggingAIAnalysisBusy:false, waterloggingFloodSimulationEnabled:true, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
+    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingCycloneEvent:'latest', waterloggingRainMode:'forecast', waterloggingRainModeFallback:false, waterloggingRainDurationHours:4, waterloggingRainIntensityMmHr:5, waterloggingRunoffCoefficient:0.65, waterloggingInfiltrationCapacityMmPerHour:5, waterloggingDrainageCapacityMmPerHour:5, waterloggingInitialWaterDepthMm:0, waterloggingPondedDepthMm:0, waterloggingWaterModelResult:null, waterloggingDepthAnalysis:null, waterloggingCalibrationResult:null, waterloggingCalibrationLocationKey:null, waterloggingLocalEvidence:null, waterloggingLocalEvidenceBusy:false, waterloggingLocalEvidenceRequestToken:0, waterloggingLocalEvidenceLocationKey:null, waterloggingVisualWaterEnabled:true, waterloggingAIAnalysisBusy:false, waterloggingFloodSimulationEnabled:true, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false, dailyUsage: null, responseDepth: 'standard', dailyUsageRequestId: 0, studentPlusAccess:false,
@@ -2605,7 +2605,7 @@ ${weatherInsightsMarkup('overview')}
       '<div><span>RAIN THAT FALLS</span><strong id="waterloggingRainfallTotal">—</strong><small id="waterloggingRainfallSource">Waiting for local forecast…</small></div>'+
       '<div><span>WATER FLOWING OVER GROUND</span><strong id="waterloggingRunoffTotal">—</strong><small>Estimated surface runoff</small></div>'+
       '<div><span>WATER REMOVED BY DRAINS</span><strong id="waterloggingDrainageTotal">—</strong><small>Based on the selected drain setting</small></div>'+
-      '<div class="waterlogging-rain-result"><span>WATER-EQUIVALENT REMAINING</span><strong id="waterloggingPondedDepth">—</strong><small>Uniform surface balance after the selected time</small></div></div>'+
+      '<div class="waterlogging-rain-result"><span id="waterloggingPondedDepthLabel">UNCALIBRATED WATER EQUIVALENT</span><strong id="waterloggingPondedDepth">—</strong><small id="waterloggingPondedDepthNote">Uniform balance · not actual street depth</small></div></div>'+
       '<section class="waterlogging-ai-depth-panel waterlogging-ai-assessment-panel" aria-labelledby="waterloggingAIDepthTitle">'+
       '<div class="waterlogging-ai-depth-heading"><div><span class="api-overline">FORECASTRA · AI WATERLOGGING ASSESSMENT</span><h4 id="waterloggingAIDepthTitle">Local runoff-pressure assessment</h4><p>Combines the selected hourly rainfall window, a transparent water-balance model, available antecedent rainfall and modelled soil-moisture context.</p></div><button type="button" class="primary-btn" id="runWaterloggingAIAnalysis" disabled>Generate AI assessment</button></div>'+
       '<div class="waterlogging-assessment-overview">'+
@@ -2621,7 +2621,7 @@ ${weatherInsightsMarkup('overview')}
       '<p id="waterloggingLocalEvidenceDetails" class="waterlogging-local-evidence-details">The terrain result is a coarse DEM routing proxy, not a road-level slope or complete catchment model. Archived inventory and gauge records are not live condition sensors.</p></section>'+
 
       '<div class="waterlogging-ai-depth-summary">'+
-      '<div class="waterlogging-ai-depth-primary"><span>RETAINED WATER EQUIVALENT</span><strong id="waterloggingAIDepthValue">—</strong><small>Uniform balance result · not actual street depth</small></div>'+
+      '<div class="waterlogging-ai-depth-primary"><span id="waterloggingAIDepthLabel">UNCALIBRATED WATER EQUIVALENT</span><strong id="waterloggingAIDepthValue">—</strong><small id="waterloggingAIDepthNote">Uniform balance · not actual street depth</small></div>'+
       '<div><span>DRAINAGE SENSITIVITY</span><strong id="waterloggingAIDepthRange">—</strong><small>Range across the 1–15 mm/hour drainage cases</small></div>'+
       '<div><span>HIGHEST MODELLED LEVEL</span><strong id="waterloggingAIPeakDepth">—</strong><small>Highest point during this scenario</small></div></div>'+
       '<details class="waterlogging-ai-depth-compare"><summary>Compare different drainage settings</summary><div class="waterlogging-ai-depth-scenarios">'+
@@ -2629,10 +2629,10 @@ ${weatherInsightsMarkup('overview')}
       '<div><span>Your selected setting</span><strong id="waterloggingDepthSelected">—</strong></div>'+
       '<div><span>Improved drainage · 15 mm/h</span><strong id="waterloggingDepthImproved">—</strong></div></div></details>'+
       '<div id="waterloggingAIResult" class="waterlogging-ai-result" role="status" aria-live="polite">The local screening assessment will update when the rainfall calculation is ready. Generate an AI assessment to receive a scientific interpretation of its results.</div>'+
-      '<p class="waterlogging-ai-depth-footnote">The index is a provisional rule-based screening aid, not a calibrated model or flood probability. The water-balance values are uniform water-equivalents, not measured street-water depth. This assessment cannot determine whether a road is flooded or safe; mapped drains, catchment routing, road shape and field water measurements are not yet available.</p></section>'+
+      '<p class="waterlogging-ai-depth-footnote">The screening index remains a provisional heuristic, not a calibrated score or flood probability. Without local field records, the water balance is an uncalibrated water-equivalent—not street depth. Even after point calibration it is not a 1D/2D hydraulic model or street-wide flood map, and must not be used to decide whether a road is safe.</p></section>'+waterloggingCalibrationMarkup()+
       '<div class="waterlogging-hydrograph-wrap"><div class="waterlogging-hydrograph-heading"><strong>RETAINED WATER EQUIVALENT OVER TIME</strong><span id="waterloggingHydrographCaption">Hourly water-balance estimate · mm equivalent</span></div><canvas id="waterloggingHydrograph" role="img" aria-label="Modelled retained water-equivalent depth by hour"></canvas></div>'+
       '<p id="waterloggingRainfallModelStatus" class="waterlogging-rain-model-status" role="status" aria-live="polite">Checking the local hourly forecast…</p>'+
-      '<details class="waterlogging-rain-explanation"><summary>How this estimate works and what it cannot tell you</summary><p>For each hour, the model separates rainfall into water absorbed by the ground and water flowing across the surface. It then subtracts the selected drainage amount. The result is a uniform water-equivalent scenario. It does not include upstream catchment inflow, slope routing, drain-network hydraulics, blocked inlets or street-level pooling. The calculation is not calibrated against live measurements and must not be used to decide whether a road is safe.</p></details></section>';
+      '<details class="waterlogging-rain-explanation"><summary>How this estimate works and what it cannot tell you</summary><p>The screening model partitions rainfall using assumed runoff and infiltration settings, then subtracts an effective drainage rate. A local empirical fit can adjust runoff response and drainage using traceable field measurements and surveyed marks with separate hold-out events. It still does not resolve upstream catchments, road cross-sections, drain-network hydraulics, blocked inlets or spatial street pooling; it must not be used to decide whether a road is safe.</p></details></section>';
   }
   function drawWaterloggingHydrograph(result){
     const canvas=$('waterloggingHydrograph');if(!canvas||!result)return;
@@ -2681,9 +2681,126 @@ ${weatherInsightsMarkup('overview')}
     syncWaterloggingRainModeUI();
     runWaterloggingRainfallModel();
   }
-  function waterloggingDepthDisplay(valueMm){
+  function waterloggingCalibrationLocationKey(){
+    const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
+    return Number.isFinite(lat)&&Number.isFinite(lon)?lat.toFixed(5)+','+lon.toFixed(5):null;
+  }
+  function readWaterloggingCalibrationStore(){
+    const key=waterloggingCalibrationLocationKey();
+    try{
+      const saved=key?JSON.parse(localStorage.getItem('forecastra-water-depth-calibration-v1:'+key)||'null'):null;
+      return {
+        observations:Array.isArray(saved?.observations)?saved.observations.slice(-100):[],
+        infiltrationCapacityMmPerHour:Number.isFinite(Number(saved?.infiltrationCapacityMmPerHour))
+          ?Math.max(0,Math.min(100,Number(saved.infiltrationCapacityMmPerHour)))
+          :Math.max(0,Math.min(100,Number(state.waterloggingInfiltrationCapacityMmPerHour)||5))
+      };
+    }catch{return {observations:[],infiltrationCapacityMmPerHour:5};}
+  }
+  function saveWaterloggingCalibrationStore(store){
+    const key=waterloggingCalibrationLocationKey();if(!key)return false;
+    try{
+      localStorage.setItem('forecastra-water-depth-calibration-v1:'+key,JSON.stringify({
+        version:1,observations:(store.observations||[]).slice(-100),
+        infiltrationCapacityMmPerHour:store.infiltrationCapacityMmPerHour
+      }));
+      return true;
+    }catch(error){console.warn('Could not save water-depth calibration:',error);return false;}
+  }
+  function evaluateWaterloggingCalibration(){
+    const store=readWaterloggingCalibrationStore(),engine=window.FORECASTRA_WATER_MODEL;
+    if(!engine?.calibrateRainfallWaterLevel)return {store,result:null,error:'Calibration engine unavailable.'};
+    try{
+      const result=engine.calibrateRainfallWaterLevel(store.observations,{
+        infiltrationCapacityMmPerHour:store.infiltrationCapacityMmPerHour
+      });
+      return {store,result,error:null};
+    }catch(error){return {store,result:null,error:error?.message||'Calibration requirements are not met.'};}
+  }
+  function waterloggingCalibrationMarkup(){
+    const evaluation=evaluateWaterloggingCalibration(),rows=evaluation.store.observations||[];
+    const eligible=rows.filter(row=>row.sourceQuality==='field_measurement'||row.sourceQuality==='surveyed_mark');
+    const fit=eligible.filter(row=>row.role==='calibration').length,holdout=eligible.filter(row=>row.role==='validation').length;
+    const result=evaluation.result;
+    const status=result
+      ?'LOCAL FIT READY · '+result.observationsUsed.calibration+' fit events · '+result.observationsUsed.validation+' hold-out event · validation MAE '+num(result.validation.maeMm/10,2)+' cm'
+      :'NOT CALIBRATED · '+fit+'/3 eligible fit events · '+holdout+'/1 eligible hold-out event. '+escapeHTML(evaluation.error||'Add separate field measurements or surveyed flood marks.');
+    const recordRows=rows.length?rows.map((row,index)=>
+      '<div class="waterlogging-calibration-row"><span><b>'+escapeHTML(row.eventDate||'Undated')+'</b> · '+escapeHTML(row.role||'')+' · '+num(Number(row.observedDepthMm)/10,1)+' cm · '+escapeHTML(row.sourceQuality||'')+' · '+escapeHTML(row.sourceReference||'')+'</span><button type="button" class="small-btn" data-waterlogging-calibration-remove="'+index+'">Remove</button></div>'
+    ).join(''):'<p class="waterlogging-assessment-empty">No observations saved for this selected point.</p>';
+    return '<section class="content-card waterlogging-calibration-panel" id="waterloggingCalibrationPanel">'+
+      '<div class="waterlogging-local-evidence-head"><div><span class="api-overline">POINT-SPECIFIC DEPTH CALIBRATION</span><h4>Calibrate against real flood-depth observations</h4><p>Use rainfall measured by a gauge and water depth measured at this same coordinate during the same event.</p></div></div>'+
+      '<p id="waterloggingCalibrationStatus" class="waterlogging-rain-model-status">'+status+'</p>'+
+      '<div id="waterloggingCalibrationMetrics" class="waterlogging-calibration-metrics">'+(result
+        ?'<div><span>FITTED RUNOFF</span><strong>'+num(result.runoffCoefficient,3)+'</strong></div><div><span>FITTED DRAINAGE</span><strong>'+num(result.drainageCapacityMmPerHour,1)+' mm/h</strong></div><div><span>VALIDATION MAE</span><strong>'+num(result.validation.maeMm/10,2)+' cm</strong></div><div><span>VALIDATION RMSE</span><strong>'+num(result.validation.rmseMm/10,2)+' cm</strong></div>'
+        :'<div><span>SAVED RECORDS</span><strong>'+rows.length+'</strong></div><div><span>FIT EVENTS</span><strong>'+fit+'/3</strong></div><div><span>HOLD-OUT EVENTS</span><strong>'+holdout+'/1</strong></div><div><span>EXCLUDED REPORTS</span><strong>'+Math.max(0,rows.length-eligible.length)+'</strong></div>')+'</div>'+
+      '<details class="waterlogging-rain-advanced"><summary>Add a real observation</summary><div class="waterlogging-rain-controls waterlogging-rain-advanced-grid">'+
+      '<label>Event date<input id="waterloggingCalibrationDate" type="date" required></label>'+
+      '<label>Use for<select id="waterloggingCalibrationRole"><option value="calibration">Calibration · fit model</option><option value="validation">Validation · held out</option></select></label>'+
+      '<label>Measured hourly rainfall <span class="waterlogging-control-unit">mm · comma-separated</span><input id="waterloggingCalibrationRainfall" type="text" placeholder="12, 28, 16, 4" autocomplete="off"></label>'+
+      '<label>Observed water depth at end <span class="waterlogging-control-unit">cm</span><input id="waterloggingCalibrationDepth" type="number" min="0" max="500" step="0.1" value="0"></label>'+
+      '<label>Water depth at start <span class="waterlogging-control-unit">cm · 0 if dry</span><input id="waterloggingCalibrationInitialDepth" type="number" min="0" max="500" step="0.1" value="0"></label>'+
+      '<label>Site infiltration assumption <span class="waterlogging-control-unit">mm/hour · fixed per point</span><select id="waterloggingCalibrationInfiltration" '+(rows.length?'disabled':'')+'><option value="0" '+(evaluation.store.infiltrationCapacityMmPerHour===0?'selected':'')+'>0 · very low</option><option value="2" '+(evaluation.store.infiltrationCapacityMmPerHour===2?'selected':'')+'>2 · low</option><option value="5" '+(evaluation.store.infiltrationCapacityMmPerHour===5?'selected':'')+'>5 · medium</option><option value="15" '+(evaluation.store.infiltrationCapacityMmPerHour===15?'selected':'')+'>15 · high</option></select></label>'+
+      '<label>Evidence type<select id="waterloggingCalibrationQuality"><option value="field_measurement">Direct field measurement / gauge</option><option value="surveyed_mark">Surveyed flood mark</option><option value="photo_estimate">Photo-derived estimate · context only</option><option value="community_report">Community report · context only</option></select></label>'+
+      '<label>Source URL or record ID<input id="waterloggingCalibrationReference" type="text" placeholder="Field log, gauge record, survey ID"></label></div>'+
+      '<p class="waterlogging-rain-examples-note">Use observed hourly rain, not forecast rain. Only direct field measurements and surveyed flood marks can calibrate. Photo estimates and community reports are saved as context but excluded from fitting. Each event must refer to this exact map point.</p>'+
+      '<button type="button" class="primary-btn" id="addWaterloggingCalibrationObservation">Add observation</button></details>'+
+      '<div id="waterloggingCalibrationObservations" class="waterlogging-calibration-observations">'+recordRows+'</div>'+
+      '<div class="waterlogging-calibration-actions"><span>Saved in this browser for '+escapeHTML(waterloggingCalibrationLocationKey()||'no selected point')+'</span><button type="button" class="small-btn" id="clearWaterloggingCalibrationObservations" '+(rows.length?'':'disabled')+'>Clear point records</button></div>'+
+      '<p class="waterlogging-rain-examples-note">A fit requires at least 3 independent field/survey calibration events on separate dates and 1 separate field/survey validation event. This produces a point-specific empirical estimate, not a street-wide 1D/2D hydraulic flood map.</p></section>';
+  }
+  function renderWaterloggingCalibrationPanel(){
+    const evaluation=evaluateWaterloggingCalibration(),rows=evaluation.store.observations||[],result=evaluation.result;
+    state.waterloggingCalibrationResult=result;
+    state.waterloggingCalibrationLocationKey=waterloggingCalibrationLocationKey();
+    const eligible=rows.filter(row=>row.sourceQuality==='field_measurement'||row.sourceQuality==='surveyed_mark');
+    const fit=eligible.filter(row=>row.role==='calibration').length,holdout=eligible.filter(row=>row.role==='validation').length;
+    const status=$('waterloggingCalibrationStatus'),metrics=$('waterloggingCalibrationMetrics'),list=$('waterloggingCalibrationObservations');
+    if(status)status.textContent=result
+      ?'LOCAL EMPIRICAL FIT · '+result.observationsUsed.calibration+' fit events · '+result.observationsUsed.validation+' hold-out event · validation MAE '+num(result.validation.maeMm/10,2)+' cm'+(result.parameterBoundaryHit?' · fitted parameter reached a search bound':'')+'. Point-specific only.'
+      :'NOT CALIBRATED · '+fit+'/3 eligible fit events · '+holdout+'/1 eligible hold-out event. '+(evaluation.error||'Add separate field measurements or surveyed flood marks.');
+    if(metrics)metrics.innerHTML=result
+      ?'<div><span>FITTED RUNOFF</span><strong>'+num(result.runoffCoefficient,3)+'</strong></div><div><span>FITTED DRAINAGE</span><strong>'+num(result.drainageCapacityMmPerHour,1)+' mm/h</strong></div><div><span>VALIDATION MAE</span><strong>'+num(result.validation.maeMm/10,2)+' cm</strong></div><div><span>VALIDATION RMSE</span><strong>'+num(result.validation.rmseMm/10,2)+' cm</strong></div>'
+      :'<div><span>SAVED RECORDS</span><strong>'+rows.length+'</strong></div><div><span>FIT EVENTS</span><strong>'+fit+'/3</strong></div><div><span>HOLD-OUT EVENTS</span><strong>'+holdout+'/1</strong></div><div><span>EXCLUDED REPORTS</span><strong>'+Math.max(0,rows.length-eligible.length)+'</strong></div>';
+    if(list)list.innerHTML=rows.length?rows.map((row,index)=>'<div class="waterlogging-calibration-row"><span><b>'+escapeHTML(row.eventDate||'Undated')+'</b> · '+escapeHTML(row.role||'')+' · '+num(Number(row.observedDepthMm)/10,1)+' cm · '+escapeHTML(row.sourceQuality||'')+' · '+escapeHTML(row.sourceReference||'')+'</span><button type="button" class="small-btn" data-waterlogging-calibration-remove="'+index+'">Remove</button></div>').join(''):'<p class="waterlogging-assessment-empty">No observations saved for this selected point.</p>';
+    list?.querySelectorAll('[data-waterlogging-calibration-remove]').forEach(button=>button.addEventListener('click',()=>{
+      const index=Number(button.dataset.waterloggingCalibrationRemove),store=readWaterloggingCalibrationStore();
+      if(!Number.isInteger(index)||index<0||index>=store.observations.length)return;
+      store.observations.splice(index,1);saveWaterloggingCalibrationStore(store);renderWaterloggingCalibrationPanel();runWaterloggingRainfallModel();
+    }));
+    const clear=$('clearWaterloggingCalibrationObservations');if(clear)clear.disabled=!rows.length;
+    const infiltration=$('waterloggingCalibrationInfiltration');if(infiltration){infiltration.disabled=rows.length>0;infiltration.value=String(evaluation.store.infiltrationCapacityMmPerHour);}
+  }
+  function addWaterloggingCalibrationObservation(){
+    const date=$('waterloggingCalibrationDate')?.value||'',rainText=$('waterloggingCalibrationRainfall')?.value||'';
+    const rainfallByHourMm=rainText.split(/[,;|\\s]+/).filter(Boolean).map(Number);
+    const observedCm=Number($('waterloggingCalibrationDepth')?.value),initialCm=Number($('waterloggingCalibrationInitialDepth')?.value||0);
+    const sourceQuality=$('waterloggingCalibrationQuality')?.value||'community_report';
+    const sourceReference=String($('waterloggingCalibrationReference')?.value||'').trim();
+    const role=$('waterloggingCalibrationRole')?.value==='validation'?'validation':'calibration';
+    if(!date||!Number.isFinite(new Date(date+'T00:00:00').getTime())||new Date(date+'T00:00:00')>new Date())return statusToast('Choose a valid past or current event date.',true);
+    if(!rainfallByHourMm.length||rainfallByHourMm.length>24||rainfallByHourMm.some(value=>!Number.isFinite(value)||value<0||value>1000))return statusToast('Enter 1–24 measured hourly rainfall values from 0 to 1,000 mm.',true);
+    if(!Number.isFinite(observedCm)||observedCm<0||observedCm>500||!Number.isFinite(initialCm)||initialCm<0||initialCm>500)return statusToast('Enter valid observed and starting depths from 0 to 500 cm.',true);
+    if(!sourceReference)return statusToast('Add a source URL or field-record ID for this observation.',true);
+    const store=readWaterloggingCalibrationStore();
+    if(!store.observations.length)store.infiltrationCapacityMmPerHour=Number($('waterloggingCalibrationInfiltration')?.value??5);
+    store.observations.push({id:String(Date.now()),eventDate:date,role,rainfallByHourMm,observedDepthMm:observedCm*10,initialWaterDepthMm:initialCm*10,sourceQuality,sourceReference});
+    if(!saveWaterloggingCalibrationStore(store))return statusToast('Could not save the local calibration record in this browser.',true);
+    const rainInput=$('waterloggingCalibrationRainfall'),depthInput=$('waterloggingCalibrationDepth'),referenceInput=$('waterloggingCalibrationReference');
+    if(rainInput)rainInput.value='';if(depthInput)depthInput.value='0';if(referenceInput)referenceInput.value='';
+    renderWaterloggingCalibrationPanel();runWaterloggingRainfallModel();
+    statusToast('Observation saved for this exact point. Calibration status has been updated.');
+  }
+  function clearWaterloggingCalibrationObservations(){
+    const key=waterloggingCalibrationLocationKey();if(!key)return;
+    if(!confirm('Clear all water-depth calibration records for this exact point from this browser?'))return;
+    try{localStorage.removeItem('forecastra-water-depth-calibration-v1:'+key);}catch{}
+    state.waterloggingCalibrationResult=null;state.waterloggingCalibrationLocationKey=null;
+    renderWaterloggingCalibrationPanel();runWaterloggingRainfallModel();
+  }
+  function waterloggingDepthDisplay(valueMm,calibrated=false){
     const value=Math.max(0,Number(valueMm)||0);
-    return num(value,1)+' mm eq. · '+num(value/10,2)+' cm eq.';
+    return calibrated?num(value,1)+' mm · '+num(value/10,2)+' cm':num(value,1)+' mm eq. · '+num(value/10,2)+' cm eq.';
   }
   function waterloggingLocalEvidenceCard(label,value,detail,kind=''){
     return '<article class="waterlogging-local-evidence-card '+escapeHTML(kind)+'"><span>'+escapeHTML(label)+'</span><strong>'+escapeHTML(value)+'</strong><small>'+escapeHTML(detail)+'</small></article>';
@@ -2990,12 +3107,15 @@ ${weatherInsightsMarkup('overview')}
     const scenarioDepths=[restricted.finalWaterDepthMm,selected.finalWaterDepthMm,improved.finalWaterDepthMm];
     const minimum=Math.min(...scenarioDepths),maximum=Math.max(...scenarioDepths);
     const peak=Math.max(config.initialWaterDepthMm,...result.hourly.map(row=>Number(row.waterEquivalentDepthMm??row.waterDepthMm)||0));
-    set('waterloggingAIDepthValue',waterloggingDepthDisplay(result.finalWaterDepthMm));
-    set('waterloggingAIDepthRange',num(minimum,1)+'–'+num(maximum,1)+' mm eq.');
-    set('waterloggingAIPeakDepth',waterloggingDepthDisplay(peak));
-    set('waterloggingDepthRestricted',waterloggingDepthDisplay(restricted.finalWaterDepthMm));
-    set('waterloggingDepthSelected',waterloggingDepthDisplay(selected.finalWaterDepthMm));
-    set('waterloggingDepthImproved',waterloggingDepthDisplay(improved.finalWaterDepthMm));
+    const locallyCalibrated=Boolean(result.calibration?.calibrated);
+    set('waterloggingAIDepthLabel',locallyCalibrated?'LOCALLY CALIBRATED POINT-DEPTH ESTIMATE':'UNCALIBRATED WATER EQUIVALENT');
+    set('waterloggingAIDepthNote',locallyCalibrated?'Empirical fit at this coordinate · hold-out MAE '+num(result.calibration.validation.maeMm/10,2)+' cm':'Uniform rainfall-runoff balance · not actual street depth');
+    set('waterloggingAIDepthValue',waterloggingDepthDisplay(result.finalWaterDepthMm,locallyCalibrated));
+    set('waterloggingAIDepthRange',num(minimum,1)+'–'+num(maximum,1)+(locallyCalibrated?' mm':' mm eq.'));
+    set('waterloggingAIPeakDepth',waterloggingDepthDisplay(peak,locallyCalibrated));
+    set('waterloggingDepthRestricted',waterloggingDepthDisplay(restricted.finalWaterDepthMm,locallyCalibrated));
+    set('waterloggingDepthSelected',waterloggingDepthDisplay(selected.finalWaterDepthMm,locallyCalibrated));
+    set('waterloggingDepthImproved',waterloggingDepthDisplay(improved.finalWaterDepthMm,locallyCalibrated));
 
     const weather=state.weather||{},hourly=weather.hourly||{};
     const currentIndex=currentHourlyIndex(weather);
@@ -3035,6 +3155,7 @@ ${weatherInsightsMarkup('overview')}
       selectedFinalWaterEquivalentDepthMm:result.finalWaterEquivalentDepthMm??result.finalWaterDepthMm,
       selectedPeakHourlyWaterEquivalentDepthMm:peak,
       assumptions:{runoffCoefficient:config.runoffCoefficient,infiltrationCapacityMmPerHour:config.infiltrationCapacityMmPerHour,selectedDrainageCapacityMmPerHour:config.drainageCapacityMmPerHour},
+      calibration:result.calibration?{runoffCoefficient:result.calibration.runoffCoefficient,drainageCapacityMmPerHour:result.calibration.drainageCapacityMmPerHour,infiltrationCapacityMmPerHour:result.calibration.infiltrationCapacityMmPerHour,fitEvents:result.calibration.observationsUsed.calibration,validationEvents:result.calibration.observationsUsed.validation,validationMaeCm:result.calibration.validation.maeMm/10,validationRmseCm:result.calibration.validation.rmseMm/10}:null,
       drainageSensitivity,
       antecedentRainfall24hMm,
       soilMoisture:screening.soilMoisture,
@@ -3093,7 +3214,7 @@ ${weatherInsightsMarkup('overview')}
     const question=[
       'Produce a FORECASTRA AI waterlogging assessment from the supplied structured evidence.',
       'Start with the supplied experimental screening classification and explain the most important drivers: rainfall amount, peak hourly intensity, retained water-equivalent balance, previous 24-hour rainfall when supplied, and drainage sensitivity.',
-      'Treat the 0–100 index and its bands as provisional dashboard screening heuristics only. It is not calibrated, is not a probability, and is not an official warning.',
+      'Treat the 0–100 index and its bands as provisional dashboard screening heuristics only; it is not a calibrated score, probability or official warning. If local depth calibration is present, report its separate held-out MAE/RMSE and describe it only as a point-specific empirical fit, not a complete hydraulic model.',
       'Never call water-equivalent depth actual street-water depth. Do not claim that water is observed or currently present. Do not say a road is safe or unsafe, and do not invent drains, catchments, terrain gradients, blockages, measurements, historical events or local impacts.',
       'Describe modelled soil moisture only as weather-model context, not a ground sensor or universal saturation percentage. Distinguish a user-entered rainfall scenario from an Open-Meteo forecast-grid scenario.',
       'Use localSpatialEvidence, localTerrain and localDistrictEvidence only as supporting context, never as calibrated score contributions. State whether each spatial inventory lies inside its dataset extent before interpreting counts. Treat mapped STATUS and WATER_FLOW as imported inventory attributes, not live drain operation, capacity or blockage. For river records, mention distance, observation age and quality flags; do not call stale or datum-flagged gauge values current. Explain that the India event inventory cannot be point-matched while geocoded_records is zero. District aggregate flooded-area figures are administrative context only: explicitly state their source period is unspecified and never treat them as this street or neighbourhood risk. District-referenced event records are not coordinate-matched to the selected point. Explain the DEM routing result as a clipped 90 m D8 proxy without depression filling, not a complete catchment or road-level slope. State the most important missing evidence, especially field water-depth observations, surveyed drain/culvert capacity and road cross-sections. Keep the answer clear and practical in 5–7 sentences, in the selected response language.'
@@ -3115,6 +3236,8 @@ ${weatherInsightsMarkup('overview')}
   function runWaterloggingRainfallModel(){
     const duration=Math.max(1,Math.min(12,Number($('waterloggingRainDuration')?.value||state.waterloggingRainDurationHours||4)));
     state.waterloggingRainDurationHours=duration;
+    const calibrationEvaluation=evaluateWaterloggingCalibration(),calibration=calibrationEvaluation.result;
+    state.waterloggingCalibrationResult=calibration;state.waterloggingCalibrationLocationKey=waterloggingCalibrationLocationKey();
     let rainfallByHourMm=[],sourceLabel='';
     if(state.waterloggingRainMode!=='custom'){
       const hourly=state.weather?.hourly||{};
@@ -3147,28 +3270,31 @@ ${weatherInsightsMarkup('overview')}
       rainfallByHourMm=Array.from({length:duration},()=>rate);
       sourceLabel='User-entered rainfall scenario · '+num(rate,1)+' mm/hour × '+duration+' hours';
     }
-    const runoffCoefficient=Number($('waterloggingRunoffSurface')?.value??state.waterloggingRunoffCoefficient??0.65);
-    const infiltrationCapacityMmPerHour=Number($('waterloggingInfiltrationCapacity')?.value??state.waterloggingInfiltrationCapacityMmPerHour??5);
-    const drainageCapacityMmPerHour=Number($('waterloggingDrainageCapacity')?.value??state.waterloggingDrainageCapacityMmPerHour??5);
-    state.waterloggingRunoffCoefficient=runoffCoefficient;state.waterloggingInfiltrationCapacityMmPerHour=infiltrationCapacityMmPerHour;state.waterloggingDrainageCapacityMmPerHour=drainageCapacityMmPerHour;
+    const runoffCoefficient=calibration?calibration.runoffCoefficient:Number($('waterloggingRunoffSurface')?.value??state.waterloggingRunoffCoefficient??0.65);
+    const infiltrationCapacityMmPerHour=calibration?calibration.infiltrationCapacityMmPerHour:Number($('waterloggingInfiltrationCapacity')?.value??state.waterloggingInfiltrationCapacityMmPerHour??5);
+    const drainageCapacityMmPerHour=calibration?calibration.drainageCapacityMmPerHour:Number($('waterloggingDrainageCapacity')?.value??state.waterloggingDrainageCapacityMmPerHour??5);
+    if(!calibration){state.waterloggingRunoffCoefficient=runoffCoefficient;state.waterloggingInfiltrationCapacityMmPerHour=infiltrationCapacityMmPerHour;state.waterloggingDrainageCapacityMmPerHour=drainageCapacityMmPerHour;}
     try{
       const model=window.FORECASTRA_WATER_MODEL;
       if(!model?.simulateRainfallWaterLevel)throw new Error('The rainfall water-balance model did not load. Refresh the page and try again.');
       const initialWaterDepthMm=Math.max(0,Math.min(5000,Number($('waterloggingInitialDepth')?.value??state.waterloggingInitialWaterDepthMm??0)));
       state.waterloggingInitialWaterDepthMm=initialWaterDepthMm;
       const result=model.simulateRainfallWaterLevel({rainfallByHourMm,durationHours:duration,runoffCoefficient,infiltrationCapacityMmPerHour,drainageCapacityMmPerHour,initialWaterDepthMm});
+      if(calibration){result.calibration=calibration;result.modelType='site_empirically_calibrated_water_balance';result.interpretation='Point-specific empirical fit; not a spatially distributed hydraulic model.';}
       state.waterloggingWaterModelResult=result;state.waterloggingPondedDepthMm=result.finalWaterDepthMm;
       const set=(id,value)=>{const node=$(id);if(node)node.textContent=value;};
       set('waterloggingRainfallTotal',num(result.rainfallTotalMm,1)+' mm');
       set('waterloggingInfiltrationTotal',num(result.infiltrationTotalMm,1)+' mm');
       set('waterloggingRunoffTotal',num(result.runoffGeneratedMm,1)+' mm');
       set('waterloggingDrainageTotal',num(result.drainageRemovedMm,1)+' mm');
-      set('waterloggingPondedDepth',num(result.finalWaterDepthMm,1)+' mm · '+num(result.finalWaterDepthMm/10,2)+' cm');
+      set('waterloggingPondedDepthLabel',calibration?'LOCALLY CALIBRATED POINT-DEPTH ESTIMATE':'UNCALIBRATED WATER EQUIVALENT');
+      set('waterloggingPondedDepthNote',calibration?'Point-specific empirical fit · hold-out MAE '+num(calibration.validation.maeMm/10,2)+' cm':'Uniform balance only · not actual street depth');
+      set('waterloggingPondedDepth',waterloggingDepthDisplay(result.finalWaterDepthMm,Boolean(calibration)));
       set('waterloggingRainfallSource',sourceLabel);
       set('waterloggingHydrographCaption',duration+'-hour scenario · mm');
-      set('waterloggingRainfallModelStatus',state.waterloggingRainMode==='custom'
+      set('waterloggingRainfallModelStatus',(state.waterloggingRainMode==='custom'
         ?sourceLabel+' = '+num(result.rainfallTotalMm,1)+' mm total rainfall. This is a user-created scenario, not a forecast or rain-gauge measurement.'
-        :sourceLabel+' for '+state.location.name+'. This is a forecast-grid estimate, not a rain-gauge measurement.');
+        :sourceLabel+' for '+state.location.name+'. This is a forecast-grid estimate, not a rain-gauge measurement.')+(calibration?' Local fit applied; hold-out validation MAE '+num(calibration.validation.maeMm/10,2)+' cm.':' No local depth calibration is active; this value is water-equivalent only.'));
       drawWaterloggingHydrograph(result);
       updateWaterloggingAIDepthPanel(result,{runoffCoefficient,infiltrationCapacityMmPerHour,drainageCapacityMmPerHour,initialWaterDepthMm});
       updateWaterloggingFloodSimulation();
@@ -4132,15 +4258,16 @@ ${weatherInsightsMarkup('overview')}
     const hasWater=hasEstimate&&depth>0.05;
     const node=$('waterloggingNative360WaterBadge');
     const mappedRoadsAvailable=Boolean(state.waterloggingStreetData?.roads?.length&&state.waterloggingStreetDataLocationKey===native360LocationKey());
-    const modelledRoadSurface=hasWater&&mappedRoadsAvailable;
+    const calibratedPointFit=Boolean(state.waterloggingCalibrationResult?.calibrated&&state.waterloggingCalibrationLocationKey===native360LocationKey());
+    const modelledRoadSurface=hasWater&&mappedRoadsAvailable&&calibratedPointFit;
     if(node){
       const heading=node.querySelector('strong');
-      if(heading)heading.textContent=modelledRoadSurface?'MODELLED ROAD-WATER LEVEL':'ILLUSTRATIVE WATER PREVIEW';
+      if(heading)heading.textContent=modelledRoadSurface?'CALIBRATED POINT DEPTH · SCHEMATIC':'ILLUSTRATIVE WATER PREVIEW';
       const value=node.querySelector('[data-native-water-depth]');
-      if(value)value.textContent=modelledRoadSurface?num(depth,1)+' mm eq. · '+num(depthCm,2)+' cm eq.':hasEstimate?num(depth,1)+' mm eq. · preview only':tr('Preview only · no estimate');
+      if(value)value.textContent=modelledRoadSurface?num(depth,1)+' mm · '+num(depthCm,2)+' cm':hasEstimate?num(depth,1)+' mm eq. · preview only':tr('Preview only · no estimate');
       const sub=node.querySelector('[data-native-water-label]');
       if(sub)sub.textContent=modelledRoadSurface
-        ?tr('Uniform water-balance result follows mapped road geometry; it is not a measured street depth.')
+        ?tr('Point-specific empirical depth fit; the blue road layer is a schematic visual and not a measured street-wide flood extent.')
         :hasEstimate&&hasWater
           ?tr('Blue surface is illustrative because local road geometry is unavailable; this is not a mapped water depth.')
           :hasEstimate
@@ -4205,7 +4332,7 @@ ${weatherInsightsMarkup('overview')}
       const depth=Math.max(0,Number(state.waterloggingPondedDepthMm)||0);
       const hasWater=Boolean(state.waterloggingWaterModelResult&&depth>0.05);
       const roadsAvailable=Boolean(state.waterloggingStreetData.roads?.length);
-      const modelled=hasWater&&roadsAvailable;
+      const modelled=hasWater&&roadsAvailable&&Boolean(state.waterloggingCalibrationResult?.calibrated&&state.waterloggingCalibrationLocationKey===key);
       native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon},{
         waterDepthMm:modelled?depth:0,
         waterEnabled:state.waterloggingVisualWaterEnabled!==false,
@@ -4229,7 +4356,7 @@ ${weatherInsightsMarkup('overview')}
       const depth=Math.max(0,Number(state.waterloggingPondedDepthMm)||0);
       const hasWater=Boolean(state.waterloggingWaterModelResult&&depth>0.05);
       const roadsAvailable=Boolean(state.waterloggingStreetData.roads?.length);
-      const modelled=hasWater&&roadsAvailable;
+      const modelled=hasWater&&roadsAvailable&&Boolean(state.waterloggingCalibrationResult?.calibrated&&state.waterloggingCalibrationLocationKey===key);
       native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon},{
         waterDepthMm:modelled?depth:0,
         waterEnabled:state.waterloggingVisualWaterEnabled!==false,
@@ -4672,6 +4799,8 @@ ${weatherInsightsMarkup('overview')}
     syncWaterloggingRainModeUI();
     document.querySelectorAll('[data-waterlogging-rain-mode]').forEach(button=>button.addEventListener('click',()=>setWaterloggingRainMode(button.dataset.waterloggingRainMode)));
     $('waterloggingRainDuration')?.addEventListener('change',()=>runWaterloggingRainfallModel());
+    $('addWaterloggingCalibrationObservation')?.addEventListener('click',addWaterloggingCalibrationObservation);
+    $('clearWaterloggingCalibrationObservations')?.addEventListener('click',clearWaterloggingCalibrationObservations);
     $('waterloggingRainIntensity')?.addEventListener('input',event=>{
       if(event.currentTarget.value.trim()===''){
         const status=$('waterloggingRainfallModelStatus');
@@ -4694,6 +4823,7 @@ ${weatherInsightsMarkup('overview')}
     $('runWaterloggingAIAnalysis')?.addEventListener('click',runWaterloggingAIAnalysis);
     $('refreshWaterloggingLocalEvidence')?.addEventListener('click',()=>loadWaterloggingLocalEvidence(true));
     loadWaterloggingLocalEvidence().catch(error=>console.warn('Local waterlogging evidence unavailable:',error));
+    renderWaterloggingCalibrationPanel();
     runWaterloggingRainfallModel();
     loadStoredNative360Panorama(false).catch(error=>{
       console.warn('Native 3D water scene could not initialise:',error);
