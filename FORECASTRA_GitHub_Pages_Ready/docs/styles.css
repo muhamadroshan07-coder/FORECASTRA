@@ -4039,3 +4039,29 @@ body.simple-navigation .nav-advanced-details[open] .advanced-nav-group{display:b
  .waterlogging-assessment-pressure-card{grid-column:auto}
  .waterlogging-assessment-factors{grid-template-columns:1fr}
 }
+
+/* Local spatial and terrain evidence supporting the waterlogging screen. */
+.waterlogging-local-evidence{margin:12px 0 14px;padding:13px;border:1px solid rgba(65,177,202,.24);border-radius:10px;background:rgba(3,16,28,.46)}
+.waterlogging-local-evidence-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:9px}
+.waterlogging-local-evidence-head h5{margin:4px 0;color:var(--text);font-size:12px}
+.waterlogging-local-evidence-head p{margin:3px 0 0;max-width:590px;color:var(--muted);font-size:10px;line-height:1.5}
+.waterlogging-local-evidence-head button{flex:none;min-height:34px;font-size:10px}
+.waterlogging-local-evidence-status{margin:8px 0;padding:8px 10px;border-left:2px solid rgba(72,193,220,.55);background:rgba(40,158,185,.055);color:var(--muted);font-size:10px;line-height:1.5}
+.waterlogging-local-evidence-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.waterlogging-local-evidence-card{min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:rgba(5,17,29,.65)}
+.waterlogging-local-evidence-card>span{display:block;color:var(--muted);font-size:9px;font-weight:750;letter-spacing:.055em;text-transform:uppercase}
+.waterlogging-local-evidence-card>strong{display:block;margin:6px 0 5px;color:var(--text);font:650 13px 'IBM Plex Mono',monospace;line-height:1.35;overflow-wrap:anywhere}
+.waterlogging-local-evidence-card>small{display:block;color:var(--muted);font-size:9px;line-height:1.55;overflow-wrap:anywhere}
+.waterlogging-local-evidence-card.waterlogging-evidence-unavailable{border-style:dashed;background:rgba(95,116,132,.045)}
+.waterlogging-local-evidence-card.waterlogging-evidence-unavailable>strong{color:#c6d3dd;font:650 11px 'DM Sans',sans-serif}
+.waterlogging-local-evidence-card.waterlogging-evidence-terrain{border-color:rgba(67,198,228,.35);background:rgba(17,88,109,.11)}
+.waterlogging-local-evidence-details{margin:9px 0 0;color:var(--muted);font-size:9px;line-height:1.6}
+.waterlogging-local-evidence-empty{grid-column:1/-1;padding:10px;border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:10px}
+@media(max-width:760px){
+ .waterlogging-local-evidence-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .waterlogging-local-evidence-head{flex-direction:column}
+ .waterlogging-local-evidence-head button{width:100%}
+}
+@media(max-width:440px){
+ .waterlogging-local-evidence-grid{grid-template-columns:1fr}
+}
