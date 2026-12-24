@@ -155,7 +155,7 @@
       steepestAdjacentReliefPercent: targetSteepestSlopePercent,
       localFlowAccumulationCells,
       localFlowAccumulationAreaKm2: localFlowAccumulationCells * cellSpacingM * cellSpacingM / 1000000,
-      interpretation: 'Terrain-only D8 routing proxy inside this sampled window. It is clipped at the grid edge, does not fill depressions, and does not include channels, culverts, drains, buildings or field checks.',
+      interpretation: 'Terrain-only D8 routing proxy inside this sampled window; not a hydrologically conditioned catchment. It is clipped at the grid edge, does not fill depressions, and does not include channels, culverts, drains, buildings or field checks.',
       notSuitableFor: ['street-level water depth', 'a complete upstream catchment boundary', 'drain capacity', 'flood probability', 'road-safety decisions']
     };
   }
