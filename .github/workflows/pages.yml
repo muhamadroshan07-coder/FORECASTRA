@@ -34,10 +34,12 @@ jobs:
           grep -q 'aAlpha' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingHumanDepthGuide' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'MODELLED ROAD-WATER LEVEL' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'ILLUSTRATIVE WATER PREVIEW' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'waterPreview:true' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'const body=await response.text()' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'OSM_MAP_DATA_UNAVAILABLE' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingNative360RetryScene' FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q 'app.js?v=20261224-waterlogging-blue-water-visibility-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'app.js?v=20261224-always-visible-water-preview-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterlogging-assessment.js?v=20261224-waterlogging-ai-assessment-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterlogging-terrain.js?v=20261224-waterlogging-local-evidence-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterloggingLocalEvidenceGrid' FORECASTRA_GitHub_Pages_Ready/docs/app.js

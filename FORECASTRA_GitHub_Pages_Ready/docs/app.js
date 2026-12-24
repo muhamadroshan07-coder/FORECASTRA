@@ -3226,10 +3226,10 @@ ${weatherInsightsMarkup('overview')}
       '<div class="waterlogging-native360-actions"><button type="button" class="primary-btn active" id="waterloggingNative360SceneButton">3D water scenario</button><button type="button" class="small-btn" id="waterloggingNative360RetryScene">Retry map data</button><button type="button" class="small-btn" id="waterloggingNative360HomePhoto">Saved Home 360°</button><button type="button" class="small-btn" id="waterloggingNative360FindOnline">Find 360° reference</button><button type="button" class="small-btn" id="waterloggingNative360GoogleMaps">Google Street View</button><button type="button" class="small-btn '+(state.waterloggingVisualWaterEnabled===false?'':'active')+'" id="waterloggingWaterOverlayToggle" aria-pressed="'+(state.waterloggingVisualWaterEnabled===false?'false':'true')+'">Water surface · '+(state.waterloggingVisualWaterEnabled===false?'OFF':'ON')+'</button><button type="button" class="small-btn" id="waterloggingNative360Upload">Add a 360° photo</button><details class="waterlogging-viewer-more"><summary>More tools</summary><div class="waterlogging-viewer-more-items"><button type="button" class="small-btn" id="waterloggingNative360Reset">Reset view</button><button type="button" class="small-btn" id="waterloggingNative360Auto">Auto rotate</button><button type="button" class="small-btn" id="waterloggingNative360Fullscreen">Fullscreen</button><button type="button" class="small-btn" id="waterloggingNative360Remove">Remove photo</button></div></details></div></div>'+
       '<div class="waterlogging-360-capture-picker"><label for="waterlogging360CaptureSelect">Choose a nearby 360° image</label><select id="waterlogging360CaptureSelect" hidden aria-label="Choose a verified 360 degree panorama"></select></div>'+
       '<input id="waterloggingNative360File" type="file" accept="image/jpeg,image/png,image/webp" hidden>'+
-      '<div id="waterloggingNative360Stage" class="waterlogging-native360-stage" data-water-view="scene"><canvas id="waterloggingNative360Canvas" aria-label="Interactive mapped 3D road-water scenario. Use Saved Home 360 or Find 360 reference for photographs." tabindex="0"></canvas><div id="waterloggingMapillaryViewer" class="waterlogging-mapillary-viewer" hidden aria-label="Mapillary interactive street panorama"></div><div id="waterloggingPanoramaxCaptureFrameWrap" class="waterlogging-panoramax-capture-frame-wrap" hidden><iframe id="waterloggingPanoramaxCaptureFrame" title="Panoramax verified 360 degree street panorama" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><iframe id="waterloggingHomeStreetViewFrame" class="waterlogging-home-streetview-frame" title="Saved Home Google Maps Street View 360-degree panorama" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" hidden></iframe><div id="waterloggingNative360WaterOverlay" class="waterlogging-native360-water-overlay" aria-hidden="true" hidden></div><div id="waterloggingHumanDepthGuide" class="waterlogging-human-depth-guide" hidden aria-label="Approximate adult human height comparison"><div class="waterlogging-human-guide-head"><strong>HUMAN-HEIGHT REFERENCE</strong><span id="waterloggingHumanDepthValue">—</span></div><div class="waterlogging-human-guide-body"><svg class="waterlogging-human-silhouette" viewBox="0 0 64 172" role="img" aria-label="170 centimetre adult height reference"><circle cx="32" cy="11" r="8" fill="#bcefff" stroke="#e4fbff" stroke-width="1.5"></circle><path d="M24 24 Q32 20 40 24 L45 63 Q46 70 39 73 L38 85 L44 157 Q44 164 37 164 L32 106 L27 164 Q20 164 20 157 L26 85 L25 73 Q18 70 19 63 Z" fill="#8cdbf7" fill-opacity=".88" stroke="#e0faff" stroke-width="1.8" stroke-linejoin="round"></path><path d="M23 30 L12 72 M41 30 L52 72" fill="none" stroke="#c9f4ff" stroke-width="5.5" stroke-linecap="round"></path><path d="M23 30 L12 72 M41 30 L52 72" fill="none" stroke="#75c8ee" stroke-width="2" stroke-linecap="round"></path></svg><div class="waterlogging-human-ruler"><span class="human-tick human-head">170 cm · head</span><span class="human-tick human-chest">120 cm · chest</span><span class="human-tick human-waist">90 cm · waist</span><span class="human-tick human-knee">45 cm · knee</span><span class="human-tick human-ankle">5 cm · ankle</span><div class="human-water-fill" id="waterloggingHumanDepthFill"></div><div class="human-water-marker" id="waterloggingHumanDepthMarker"></div></div></div><strong class="waterlogging-human-guide-level" id="waterloggingHumanDepthLevel">Waiting for model estimate</strong><small>170 cm adult-height reference only · the water-equivalent result is not actual depth around a person.</small></div><div id="waterloggingNative360Empty" class="waterlogging-native360-empty"><strong>No nearby 360° image is available yet</strong><span>FORECASTRA only displays real 360° images from public contributors. If there is no matching image nearby, it will say so instead of showing an ordinary photo. You can search another area or add your own 360° image.</span><div class="waterlogging-native360-empty-actions"><button type="button" class="primary-btn" id="waterloggingNative360EmptyFind">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyGoogle">Open Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyUpload">Choose panorama</button></div></div><div class="waterlogging-native360-water-badge" id="waterloggingNative360WaterBadge"><strong>MODELLED ROAD-WATER LEVEL</strong><span data-native-water-depth>—</span><small data-native-water-label>Rainfall scenario estimate · not a live street measurement</small></div><div class="waterlogging-native360-hint">DRAG TO LOOK AROUND · SCROLL TO ZOOM</div></div>'+
+      '<div id="waterloggingNative360Stage" class="waterlogging-native360-stage" data-water-view="scene"><canvas id="waterloggingNative360Canvas" aria-label="Interactive mapped 3D road-water scenario. Use Saved Home 360 or Find 360 reference for photographs." tabindex="0"></canvas><div id="waterloggingMapillaryViewer" class="waterlogging-mapillary-viewer" hidden aria-label="Mapillary interactive street panorama"></div><div id="waterloggingPanoramaxCaptureFrameWrap" class="waterlogging-panoramax-capture-frame-wrap" hidden><iframe id="waterloggingPanoramaxCaptureFrame" title="Panoramax verified 360 degree street panorama" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><iframe id="waterloggingHomeStreetViewFrame" class="waterlogging-home-streetview-frame" title="Saved Home Google Maps Street View 360-degree panorama" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" hidden></iframe><div id="waterloggingNative360WaterOverlay" class="waterlogging-native360-water-overlay" aria-hidden="true" hidden></div><div id="waterloggingHumanDepthGuide" class="waterlogging-human-depth-guide" hidden aria-label="Approximate adult human height comparison"><div class="waterlogging-human-guide-head"><strong>HUMAN-HEIGHT REFERENCE</strong><span id="waterloggingHumanDepthValue">—</span></div><div class="waterlogging-human-guide-body"><svg class="waterlogging-human-silhouette" viewBox="0 0 64 172" role="img" aria-label="170 centimetre adult height reference"><circle cx="32" cy="11" r="8" fill="#bcefff" stroke="#e4fbff" stroke-width="1.5"></circle><path d="M24 24 Q32 20 40 24 L45 63 Q46 70 39 73 L38 85 L44 157 Q44 164 37 164 L32 106 L27 164 Q20 164 20 157 L26 85 L25 73 Q18 70 19 63 Z" fill="#8cdbf7" fill-opacity=".88" stroke="#e0faff" stroke-width="1.8" stroke-linejoin="round"></path><path d="M23 30 L12 72 M41 30 L52 72" fill="none" stroke="#c9f4ff" stroke-width="5.5" stroke-linecap="round"></path><path d="M23 30 L12 72 M41 30 L52 72" fill="none" stroke="#75c8ee" stroke-width="2" stroke-linecap="round"></path></svg><div class="waterlogging-human-ruler"><span class="human-tick human-head">170 cm · head</span><span class="human-tick human-chest">120 cm · chest</span><span class="human-tick human-waist">90 cm · waist</span><span class="human-tick human-knee">45 cm · knee</span><span class="human-tick human-ankle">5 cm · ankle</span><div class="human-water-fill" id="waterloggingHumanDepthFill"></div><div class="human-water-marker" id="waterloggingHumanDepthMarker"></div></div></div><strong class="waterlogging-human-guide-level" id="waterloggingHumanDepthLevel">Waiting for model estimate</strong><small>170 cm adult-height reference only · the water-equivalent result is not actual depth around a person.</small></div><div id="waterloggingNative360Empty" class="waterlogging-native360-empty"><strong>No nearby 360° image is available yet</strong><span>FORECASTRA only displays real 360° images from public contributors. If there is no matching image nearby, it will say so instead of showing an ordinary photo. You can search another area or add your own 360° image.</span><div class="waterlogging-native360-empty-actions"><button type="button" class="primary-btn" id="waterloggingNative360EmptyFind">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyGoogle">Open Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyUpload">Choose panorama</button></div></div><div class="waterlogging-native360-water-badge" id="waterloggingNative360WaterBadge"><strong>ILLUSTRATIVE WATER PREVIEW</strong><span data-native-water-depth>Preview only · no estimate</span><small data-native-water-label>Visual-only blue surface while the rainfall estimate loads. Not an observation or flood prediction.</small></div><div class="waterlogging-native360-hint">DRAG TO LOOK AROUND · SCROLL TO ZOOM</div></div>'+
       '<div id="waterloggingNative360Source" class="waterlogging-native360-source" hidden></div>'+
       '<div id="waterloggingNative360Status" class="waterlogging-native360-status" role="status" aria-live="polite">Building the mapped 3D road-water scenario for the selected location.</div>'+
-      '<div class="waterlogging-depth-interpretation" role="note" aria-label="How to read this water view"><strong>HOW TO READ THIS WATER VIEW</strong><p>The blue surface is a modelled layer drawn along mapped roads. Its level comes from the selected rainfall scenario; the 170 cm figure is a visual scale reference. It does not detect water in photographs or measure real street flooding. Use the separate 360° photo controls for unmodified street imagery.</p></div>'+
+      '<div class="waterlogging-depth-interpretation" role="note" aria-label="How to read this water view"><strong>HOW TO READ THIS WATER VIEW</strong><p>A blue water surface stays visible in the 3D scene as an illustrative preview, including before a rainfall estimate is ready or when the selected scenario predicts zero retained water. When a positive estimate and mapped roads are both available, the surface follows those road shapes and the human-height guide shows the modelled water-equivalent. The preview is not a measurement, a live flood extent or a street-level prediction. Use the separate 360° photo controls for unmodified street imagery.</p></div>'+
       '</section>'+
       waterloggingRainfallModelMarkup()+
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Native 360° viewer ready. Search public captures for the selected coordinates.</div>'+
@@ -3423,8 +3423,10 @@ ${weatherInsightsMarkup('overview')}
     const mesh={positions:[],colors:[],uvs:[],alphas:[]};
     const ground=[0.045,0.105,0.12],roadColors={low:[0.05,0.57,0.68],mid:[0.64,0.43,0.18],high:[0.27,0.38,0.47],unknown:[0.18,0.27,0.34]};
     const waterDepthMm=Math.max(0,Number(options.waterDepthMm)||0);
-    const showWater=options.waterEnabled!==false&&waterDepthMm>0.05;
-    const depthSignal=Math.max(0,Math.min(1,waterDepthMm/200));
+    const previewWater=options.waterPreview===true;
+    const showWater=options.waterEnabled!==false&&(previewWater||waterDepthMm>0.05);
+    const depthSignal=previewWater ? 0.08 : Math.max(0,Math.min(1,waterDepthMm/200));
+    let roadSegmentCount=0;
     native360AddQuad(mesh,[-550,-0.08,-550],[550,-0.08,-550],[550,-0.08,550],[-550,-0.08,550],ground);
     for(let line=-500;line<=500;line+=50){
       const color=[0.075,0.15,0.17],w=.18;
@@ -3445,13 +3447,14 @@ ${weatherInsightsMarkup('overview')}
         if(!a||!b)continue;
         const dx=b[0]-a[0],dz=b[2]-a[2],length=Math.hypot(dx,dz);
         if(length<.2)continue;
+        roadSegmentCount+=1;
         const nx=dz/length,nz=-dx/length,ox=nx*width/2,oz=nz*width/2;
         native360AddQuad(mesh,[a[0]+ox,.015,a[2]+oz],[b[0]+ox,.015,b[2]+oz],[b[0]-ox,.015,b[2]-oz],[a[0]-ox,.015,a[2]-oz],color);
         if(showWater){
           // Road water is a scenario surface aligned to mapped road ribbons, not a screen overlay.
           // Road widths are class estimates; OSM does not provide measured kerbs or ponding.
           const waterWidth=width*(.68+depthSignal*.16),half=waterWidth/2;
-          const waterAlpha=Math.min(.76,(.34+depthSignal*.38)*terrainFactor),lift=.052;
+          const waterAlpha=Math.min(.76,(previewWater ? .42 : .34+depthSignal*.38)*terrainFactor),lift=.052;
           const wa=[a[0]+nx*half,lift,a[2]+nz*half],wb=[b[0]+nx*half,lift,b[2]+nz*half];
           const wc=[b[0]-nx*half,lift,b[2]-nz*half],wd=[a[0]-nx*half,lift,a[2]-nz*half];
           native360AddQuad(mesh,wa,wb,wc,wd,[.015,.48,.78],waterAlpha);
@@ -3466,8 +3469,8 @@ ${weatherInsightsMarkup('overview')}
       }
       if(showWater&&connectedWaterNodes.size){
         // Round node joins close the small gaps created where mapped road segments bend.
-        const waterWidth=width*(.46+depthSignal*.20),radius=waterWidth/2;
-        const alpha=Math.min(.64,(.19+depthSignal*.34)*terrainFactor);
+        const waterWidth=width*(.68+depthSignal*.16),radius=waterWidth/2;
+        const alpha=Math.min(.76,(previewWater ? .42 : .34+depthSignal*.38)*terrainFactor);
         connectedWaterNodes.forEach(index=>{
           const point=points[index];if(!point)return;
           const centerPoint=[point[0],.0535,point[2]],steps=10;
@@ -3475,11 +3478,29 @@ ${weatherInsightsMarkup('overview')}
             const angleA=(step/steps)*Math.PI*2,angleB=((step+1)/steps)*Math.PI*2;
             const a=[point[0]+Math.cos(angleA)*radius,.0535,point[2]+Math.sin(angleA)*radius];
             const b=[point[0]+Math.cos(angleB)*radius,.0535,point[2]+Math.sin(angleB)*radius];
-            native360AddTriangle(mesh,centerPoint,a,b,[.035,.43,.68],[0,0],[0,0],[0,0],alpha);
+            native360AddTriangle(mesh,centerPoint,a,b,[.015,.48,.78],[0,0],[0,0],[0,0],alpha);
           }
         });
       }
     });
+    if(showWater&&roadSegmentCount===0){
+      // Always provide a visible, explicitly illustrative surface when map roads
+      // are absent or unavailable. This is not claimed to be road-matched water.
+      const center=[0,.028,34],radiusX=10.5,radiusZ=27,steps=40;
+      for(let step=0;step<steps;step+=1){
+        const angleA=step/steps*Math.PI*2,angleB=(step+1)/steps*Math.PI*2;
+        const rippleA=1+.035*Math.sin(step*2.7),rippleB=1+.035*Math.sin((step+1)*2.7);
+        const a=[Math.cos(angleA)*radiusX*rippleA,.028,center[2]+Math.sin(angleA)*radiusZ*rippleA];
+        const b=[Math.cos(angleB)*radiusX*rippleB,.028,center[2]+Math.sin(angleB)*radiusZ*rippleB];
+        native360AddTriangle(mesh,center,a,b,[.015,.48,.78],[0,0],[0,0],[0,0],.62);
+      }
+      for(let ripple=0;ripple<5;ripple+=1){
+        const z=13+ripple*8,ratio=Math.max(0,1-((z-center[2])/radiusZ)**2);
+        const halfWidth=radiusX*Math.sqrt(ratio)*.76;
+        if(halfWidth<.5)continue;
+        native360AddQuad(mesh,[-halfWidth,.032,z-.075],[halfWidth,.032,z-.075],[halfWidth,.032,z+.075],[-halfWidth,.032,z+.075],[.70,.94,1],.28);
+      }
+    }
     (data.buildings||[]).slice(0,320).forEach(building=>{
       const ring=(building.geometry||[]).map(point=>native360LocalPoint(point,center)).filter(Boolean);
       if(ring.length<3)return;
@@ -4110,11 +4131,21 @@ ${weatherInsightsMarkup('overview')}
     const hasEstimate=Boolean(state.waterloggingWaterModelResult&&Number.isFinite(depth));
     const hasWater=hasEstimate&&depth>0.05;
     const node=$('waterloggingNative360WaterBadge');
+    const mappedRoadsAvailable=Boolean(state.waterloggingStreetData?.roads?.length&&state.waterloggingStreetDataLocationKey===native360LocationKey());
+    const modelledRoadSurface=hasWater&&mappedRoadsAvailable;
     if(node){
+      const heading=node.querySelector('strong');
+      if(heading)heading.textContent=modelledRoadSurface?'MODELLED ROAD-WATER LEVEL':'ILLUSTRATIVE WATER PREVIEW';
       const value=node.querySelector('[data-native-water-depth]');
-      if(value)value.textContent=hasEstimate?num(depth,1)+' mm eq. · '+num(depthCm,2)+' cm eq.':tr('No estimate yet');
+      if(value)value.textContent=modelledRoadSurface?num(depth,1)+' mm eq. · '+num(depthCm,2)+' cm eq.':hasEstimate?num(depth,1)+' mm eq. · preview only':tr('Preview only · no estimate');
       const sub=node.querySelector('[data-native-water-label]');
-      if(sub)sub.textContent=hasEstimate?(hasWater?tr('Uniform water-balance result—not a measured road depth.'):tr('No ponding predicted by this scenario.')):tr('Choose forecast data or create a rainfall scenario first.');
+      if(sub)sub.textContent=modelledRoadSurface
+        ?tr('Uniform water-balance result follows mapped road geometry; it is not a measured street depth.')
+        :hasEstimate&&hasWater
+          ?tr('Blue surface is illustrative because local road geometry is unavailable; this is not a mapped water depth.')
+          :hasEstimate
+            ?tr('The selected scenario predicts zero retained water. The blue surface remains as a visual-only preview.')
+            :tr('Visual-only blue water preview while the rainfall estimate loads. Not an observation or flood prediction.');
     }
     const renderer=state.waterloggingNative360,canvas=$('waterloggingNative360Canvas');
     const nativeScene=Boolean(canvas&&!canvas.hidden&&renderer?.mode==='scene'&&state.waterloggingStreetData&&state.waterloggingStreetDataLocationKey===native360LocationKey());
@@ -4122,7 +4153,7 @@ ${weatherInsightsMarkup('overview')}
     const overlay=$('waterloggingNative360WaterOverlay');
     if(overlay){overlay.hidden=true;overlay.setAttribute('aria-hidden','true');}
     const guide=$('waterloggingHumanDepthGuide');
-    if(guide)guide.hidden=!(nativeScene&&hasWater&&enabled);
+    if(guide)guide.hidden=!(nativeScene&&modelledRoadSurface&&enabled);
     const value=$('waterloggingHumanDepthValue'),level=$('waterloggingHumanDepthLevel');
     const fill=$('waterloggingHumanDepthFill'),marker=$('waterloggingHumanDepthMarker');
     if(value)value.textContent=hasWater?num(depthCm,2)+' cm eq.':hasEstimate?'0.00 cm eq.':'—';
@@ -4131,11 +4162,11 @@ ${weatherInsightsMarkup('overview')}
     if(fill)fill.style.height=percent+'%';
     if(marker)marker.style.bottom=percent+'%';
     if(nativeScene&&renderer){
-      const signature=[state.waterloggingStreetDataLocationKey,hasWater?depth.toFixed(2):'none',enabled?'on':'off'].join('|');
+      const signature=[state.waterloggingStreetDataLocationKey,modelledRoadSurface?depth.toFixed(2):'preview',enabled?'on':'off'].join('|');
       if(renderer.waterVisualSignature!==signature){
         const lat=Number(state.location.lat),lon=Number(state.location.lon);
         native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon},{
-          waterDepthMm:hasWater?depth:0,waterEnabled:enabled&&hasWater
+          waterDepthMm:modelledRoadSurface?depth:0,waterEnabled:enabled,waterPreview:!modelledRoadSurface
         }));
         renderer.waterVisualSignature=signature;
         native360RequestDraw();
@@ -4143,13 +4174,12 @@ ${weatherInsightsMarkup('overview')}
     }
     const toggle=$('waterloggingWaterOverlayToggle');
     if(toggle){
-      toggle.disabled=!hasWater;
-      toggle.textContent=!hasEstimate?tr('Water scenario · awaiting estimate')
-        :!hasWater?tr('No ponding predicted')
-        :nativeScene?(tr('Water surface')+' · '+(enabled?tr('ON'):tr('OFF')))
-        :tr('Switch to 3D water scenario');
-      toggle.classList.toggle('active',enabled&&hasWater&&nativeScene);
-      toggle.setAttribute('aria-pressed',String(enabled&&hasWater&&nativeScene));
+      toggle.disabled=false;
+      toggle.textContent=nativeScene
+        ?tr('Water surface')+' · '+(enabled?(modelledRoadSurface?tr('MODELLED'):tr('PREVIEW')):tr('OFF'))
+        :tr('Open 3D water scenario');
+      toggle.classList.toggle('active',enabled&&nativeScene);
+      toggle.setAttribute('aria-pressed',String(enabled&&nativeScene));
       toggle.title=tr('Open the mapped 3D road scene, then show or hide its illustrative water surface. This is not a measured flood extent.');
     }
   }
@@ -4172,9 +4202,14 @@ ${weatherInsightsMarkup('overview')}
     if(!Number.isFinite(lat)||!Number.isFinite(lon)){native360SetStatus('Choose a valid map location first.',true);return;}
     const key=lat.toFixed(5)+','+lon.toFixed(5);
     if(!force&&state.waterloggingStreetDataLocationKey===key&&state.waterloggingStreetData){
+      const depth=Math.max(0,Number(state.waterloggingPondedDepthMm)||0);
+      const hasWater=Boolean(state.waterloggingWaterModelResult&&depth>0.05);
+      const roadsAvailable=Boolean(state.waterloggingStreetData.roads?.length);
+      const modelled=hasWater&&roadsAvailable;
       native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon},{
-        waterDepthMm:state.waterloggingWaterModelResult?state.waterloggingPondedDepthMm:0,
-        waterEnabled:state.waterloggingVisualWaterEnabled!==false&&Boolean(state.waterloggingWaterModelResult)
+        waterDepthMm:modelled?depth:0,
+        waterEnabled:state.waterloggingVisualWaterEnabled!==false,
+        waterPreview:!modelled
       }));
       renderer.sceneKey=key;
       const label=$('waterloggingNative360ModeLabel');if(label)label.textContent='NATIVE 3D RECONSTRUCTION · '+(state.waterloggingStreetData.roads?.length||0)+' ROADS · '+(state.waterloggingStreetData.buildings?.length||0)+' BUILDINGS';
@@ -4191,9 +4226,14 @@ ${weatherInsightsMarkup('overview')}
       const roads=ways.filter(item=>item.tags?.highway).map(item=>({id:item.id,tags:item.tags||{},geometry:item.geometry.map(point=>({lat:Number(point.lat),lon:Number(point.lon)}))}));
       const buildings=ways.filter(item=>item.tags?.building||item.tags?.['building:part']).map(item=>({id:item.id,tags:item.tags||{},geometry:item.geometry.map(point=>({lat:Number(point.lat),lon:Number(point.lon)}))}));
       state.waterloggingStreetData={roads,buildings};state.waterloggingStreetDataLocationKey=key;
+      const depth=Math.max(0,Number(state.waterloggingPondedDepthMm)||0);
+      const hasWater=Boolean(state.waterloggingWaterModelResult&&depth>0.05);
+      const roadsAvailable=Boolean(state.waterloggingStreetData.roads?.length);
+      const modelled=hasWater&&roadsAvailable;
       native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon},{
-        waterDepthMm:state.waterloggingWaterModelResult?state.waterloggingPondedDepthMm:0,
-        waterEnabled:state.waterloggingVisualWaterEnabled!==false&&Boolean(state.waterloggingWaterModelResult)
+        waterDepthMm:modelled?depth:0,
+        waterEnabled:state.waterloggingVisualWaterEnabled!==false,
+        waterPreview:!modelled
       }));
       renderer.sceneKey=key;
       if(state.waterloggingStreetMap)renderWaterloggingStreetMap();
@@ -4219,7 +4259,13 @@ ${weatherInsightsMarkup('overview')}
         ?'The street-map service is temporarily returning an invalid response. The 3D base view is open without road geometry. Select “Retry map data” to try the providers again.'
         :'The local 3D road view could not finish loading. The 3D base view is still open; try the map-data retry.',true);
       if(modeLabel)modeLabel.textContent='3D BASE VIEW · ROAD DATA UNAVAILABLE';
-      native360ReplaceSceneBuffers(renderer,native360SceneMesh({roads:[],buildings:[]},{lat,lon},{waterDepthMm:0,waterEnabled:false}));
+      state.waterloggingStreetData={roads:[],buildings:[]};
+      state.waterloggingStreetDataLocationKey=key;
+      native360ReplaceSceneBuffers(renderer,native360SceneMesh(state.waterloggingStreetData,{lat,lon},{
+        waterDepthMm:0,
+        waterEnabled:state.waterloggingVisualWaterEnabled!==false,
+        waterPreview:true
+      }));
       renderer.waterVisualSignature=null;
       native360RequestDraw();
     }
