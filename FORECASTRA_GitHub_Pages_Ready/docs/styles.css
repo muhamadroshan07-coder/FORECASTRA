@@ -4068,3 +4068,17 @@ body.simple-navigation .nav-advanced-details[open] .advanced-nav-group{display:b
 
 .waterlogging-local-evidence-card.waterlogging-evidence-district{border-color:rgba(81,183,211,.38);background:linear-gradient(145deg,rgba(14,61,79,.23),rgba(5,17,29,.72))}
 .waterlogging-local-evidence-card.waterlogging-evidence-district>strong{color:#a7e9f4}
+
+/* Local water-depth calibration panel */
+.waterlogging-calibration-panel{margin:14px 0;padding:16px;border:1px solid rgba(65,177,202,.28);border-radius:12px;background:linear-gradient(145deg,rgba(8,28,44,.72),rgba(6,18,31,.92))}
+.waterlogging-calibration-panel h4{margin:5px 0;color:var(--text);font-size:14px}
+.waterlogging-calibration-panel p{font-size:11px;line-height:1.55;color:var(--muted)}
+.waterlogging-calibration-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.waterlogging-calibration-metrics>div{min-width:0;padding:9px;border:1px solid var(--line);border-radius:8px;background:rgba(4,15,27,.48)}
+.waterlogging-calibration-metrics span{display:block;color:var(--muted);font-size:9px;letter-spacing:.06em}
+.waterlogging-calibration-metrics strong{display:block;margin-top:5px;color:var(--text);font-size:14px;overflow-wrap:anywhere}
+.waterlogging-calibration-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:10px;color:var(--muted)}
+.waterlogging-calibration-row>span{min-width:0;overflow-wrap:anywhere}
+.waterlogging-calibration-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;color:var(--muted);font-size:10px}
+.waterlogging-calibration-panel button:focus-visible,.waterlogging-calibration-panel input:focus-visible,.waterlogging-calibration-panel select:focus-visible,.waterlogging-calibration-panel summary:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+@media(max-width:620px){.waterlogging-calibration-panel{padding:12px}.waterlogging-calibration-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.waterlogging-calibration-actions{align-items:flex-start;flex-direction:column}.waterlogging-calibration-row{align-items:flex-start;flex-direction:column}}
