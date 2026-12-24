@@ -33,13 +33,15 @@ jobs:
           grep -q 'waterVisualSignature' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'aAlpha' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingHumanDepthGuide' FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q 'MODELLED ROAD-WATER LEVEL' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'CALIBRATED POINT DEPTH · SCHEMATIC' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'calibratedPointFit' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'calibrateRainfallWaterLevel' FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
           grep -q 'ILLUSTRATIVE WATER PREVIEW' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterPreview:true' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'const body=await response.text()' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'OSM_MAP_DATA_UNAVAILABLE' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingNative360RetryScene' FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q 'app.js?v=20261224-always-visible-water-preview-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'app.js?v=20261224-local-depth-fit-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterlogging-assessment.js?v=20261224-waterlogging-ai-assessment-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterlogging-terrain.js?v=20261224-waterlogging-local-evidence-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterloggingLocalEvidenceGrid' FORECASTRA_GitHub_Pages_Ready/docs/app.js
@@ -51,7 +53,7 @@ jobs:
           grep -q 'forecastra_district_flood_context' FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-drainage-context/index.ts
           grep -q 'forecastra_district_flood_context' FORECASTRA_GitHub_Pages_Ready/supabase/migrations/20261224133000_add_district_flood_context_rpc.sql
           grep -q 'local D8' FORECASTRA_GitHub_Pages_Ready/FLOOD_SCREENING_METHODOLOGY.md
-          grep -q 'styles.css?v=20261224-waterlogging-local-evidence-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'styles.css?v=20261224-water-depth-calibration-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterloggingAssessmentClass' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'Generate AI assessment' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'FORECASTRA_WATER_ASSESSMENT' FORECASTRA_GitHub_Pages_Ready/docs/app.js
