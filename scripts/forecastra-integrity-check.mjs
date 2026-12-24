@@ -311,7 +311,8 @@ assert.match(app, /returned XML instead of JSON/, 'XML error responses from map 
 assert.match(app, /OSM_MAP_DATA_UNAVAILABLE/, 'all failed map providers must produce a controlled unavailable status');
 assert.match(app, /overpass\.private\.coffee\/api\/interpreter/, 'the scene must have an additional public Overpass fallback');
 assert.match(app, /id="waterloggingNative360RetryScene"/, 'the user must be able to retry map geometry without reloading the page');
-assert.match(app, /HOW TO READ THIS WATER VIEW/, 'the water scenario note must explain the visual and measurement limits clearly');
+assert.match(app, /waterlogging-depth-interpretation-compact/, 'the water scenario note must remain compact');
+assert.match(app, /Water levels are model estimates, not street surveys\\. Real 360° photos are never altered\\./, 'the compact note must preserve the model-versus-survey distinction and real-photo integrity');
 assert.match(app, /function setWaterloggingMapView\(viewName\)/, 'the area explorer must switch between map and native local 360° photos');
 assert.match(app, /function updateWaterloggingNative360Depth\(/, 'rainfall calculations must update the native scene depth badge');
 assert.match(app, /data-waterlogging-region="tn"/, 'area explorer must provide a Tamil Nadu map preset');
