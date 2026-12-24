@@ -217,7 +217,8 @@ assert.match(app, /dataLimits:/, 'AI water-depth context must disclose missing l
 assert.match(app, /state\.weather\?\.hourly/, 'the simulator must use the selected location hourly forecast');
 assert.match(app, /waterloggingPondedDepthMm/, 'the calculated standing-water depth must drive the panorama overlay');
 assert.match(app, /id="waterloggingNative360WaterBadge"/, 'the calculated water depth must be visible beside the local panorama');
-assert.match(app, /MODELLED ROAD-WATER LEVEL/, 'the in-scene water badge must label the result as a modelled road-water equivalent');
+assert.match(app, /CALIBRATED POINT DEPTH · SCHEMATIC/, 'the in-scene badge must label only an observation-fitted point depth as calibrated');
+assert.match(app, /ILLUSTRATIVE WATER PREVIEW/, 'the in-scene badge must identify uncalibrated water as illustrative');
 assert.match(app, /saved in this browser for/, 'the app must confirm when a local 360° photo has been saved');
 assert.match(css, /\.waterlogging-rain-model/, 'rainfall model controls and metrics must be styled');
 assert.match(css, /\.waterlogging-native360-water-badge/, 'the native 360 viewer must show the calculated water estimate');
