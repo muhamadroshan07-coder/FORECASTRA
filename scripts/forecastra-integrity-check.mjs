@@ -25,6 +25,10 @@ const visualCrossing = read('supabase/functions/forecastra-visual-crossing/index
 const readiness = read('DATA_SOURCE_READINESS.md');
 const ownerPreviewMigration = read('supabase/migrations/20261210160328_forecastra_workspace_owner_preview_allowlist.sql');
 const quotaRefundMigration = read('supabase/migrations/20261215062300_forecastra_daily_quota_refund_uses_charge_date.sql');
+assert.ok(app.includes('hasMatchingPrivateHomeStreetView'), 'Saved Home 360° should be offered only when a panorama is saved for the selected point');
+assert.ok(app.includes('waterlogging-depth-interpretation-compact'), 'Waterlogging guidance should stay compact');
+assert.ok(app.includes('RAINFALL SCENARIO'), 'The rainfall scenario section should use the simplified label');
+
 
 assert.match(html, /icon\.svg\?v=20261223-premium-earth-v6/, 'the app, browser tab and PWA must use the premium FORECASTRA Earth icon');
 assert.match(icon, /viewBox="0 0 512 512"/, 'the FORECASTRA mark must remain a scalable square icon asset');
