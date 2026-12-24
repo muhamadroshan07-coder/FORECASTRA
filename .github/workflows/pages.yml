@@ -28,7 +28,11 @@ jobs:
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-assessment.js
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-terrain.js
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.js
+          node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-ar-presentation.js
           grep -q 'waterlogging-depth-interpretation' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'waterlogging-ar-hud-enhanced' FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-ar-presentation.css
+          grep -q 'CALIBRATED POINT DEPTH' FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-ar-presentation.js
+          grep -q 'no water overlay is applied' FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-ar-presentation.js
           grep -q 'function native360SceneMesh(data,center,options={})' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterVisualSignature' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'aAlpha' FORECASTRA_GitHub_Pages_Ready/docs/app.js
@@ -91,6 +95,8 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.css
+          test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-ar-presentation.css
+          test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-ar-presentation.js
           grep -q 'waterlogging-human-depth.css?v=20261222-water-human-theme-v5' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterlogging-human-depth.js?v=20261222-water-human-v3' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           ! grep -q 'waterlogging-world-human.js' FORECASTRA_GitHub_Pages_Ready/docs/index.html
