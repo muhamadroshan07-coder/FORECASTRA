@@ -123,3 +123,32 @@ Open-Meteo soil-moisture values and point elevation may be shown as supporting c
 The **Generate AI assessment** action sends the structured calculation, index components and data gaps to the existing secure `forecastra-ai` Edge Function for a natural-language interpretation. The local screening panel updates without an AI call; if the AI provider or network is unavailable, the deterministic result remains visible. The model is instructed not to invent drain conditions, catchment routing, water observations, flood probabilities, or safety conclusions.
 
 Evidence still required for a local waterlogging model includes mapped and capacity-rated drains/inlets, hydrologically conditioned terrain and road cross-sections, upstream catchment connectivity, quality-controlled rainfall observations, and geolocated flood observations/depths for independent hindcast validation.
+
+
+## Local spatial evidence and district-history context
+
+The Waterlogging workspace now retrieves supporting evidence for the selected coordinate. These layers are displayed separately from the 0–100 rainfall/runoff screening index and are included in the AI context only for interpretation.
+
+### Terrain proxy
+
+The client samples a 17 × 17 elevation grid around the selected point, with 90 m spacing (about 1.44 km across). It requests the 289 Copernicus DEM GLO-90 elevations from the Open-Meteo Elevation API in batches of no more than 100 points, then computes a local D8 steepest-downhill routing proxy and a relative contributing-cell count. The API documents the Copernicus DEM 2021 GLO-90 90 m source and the 100-coordinate request limit: https://open-meteo.com/en/docs/elevation-api.
+
+This is **not** a hydrologically conditioned catchment. It uses a clipped window, does not fill depressions, and does not include surveyed road crowns, kerbs, building barriers, drains, culverts, channel capacities or verified upstream boundaries. A 90 m elevation grid cannot resolve a street cross-section. The routing proxy is displayed as terrain context and is not added to the experimental index.
+
+### Drainage and water-network inventory
+
+The point-context service checks mapped drainage features within 1 km, mapped waterway and water-body features within 1 km, and archived river-gauge stations within 30 km. Every inventory result is accompanied by its source extent and a coverage flag. A count of zero is interpreted as **no matching records in the returned inventory**, not as proof that no real-world feature exists.
+
+The current drainage infrastructure import contains 10,256 geocoded features from one Chennai-area source file, imported on 14 November 2026. Its spatial extent is limited to the Chennai region; it is not a nationwide drain register. STATUS and WATER_FLOW are imported inspection fields, not current telemetry, hydraulic capacity or a live blockage check. The mapped waterways and water-body layers have their own separate geographic extents and are not treated as discharge measurements.
+
+Archived river records are shown with station identity, distance, observation time, age and quality flags. They are not called current merely because a row exists. Water level alone does not establish discharge or a flood-danger threshold.
+
+### District-level historical context
+
+Where reverse geocoding explicitly resolves an administrative district, the app can show the imported IIT Delhi district flooded-area summary and matching district-referenced event rows. The aggregate flooded-area source period and the mean-duration unit are not specified in the imported table metadata. These values therefore remain labelled as district context, not a date-specific trend or a prediction for the selected neighbourhood.
+
+The India Flood Inventory currently has 6,876 records, but zero rows with latitude/longitude in the imported table. District-referenced event records can be displayed with their dates and source, but cannot be placed on the selected street or used as coordinate-matched local training labels. The district aggregate and event records are not included in the 0–100 score.
+
+### Validation still required
+
+A calibrated local flood assessment still needs hydrologically corrected terrain extending to the true upstream catchment, surveyed road and drain geometry, capacity and condition records, time-aligned rainfall observations, water-level or depth measurements collected by responsible agencies, and georeferenced flood extents with non-event periods. Any field data collection must be carried out by authorised personnel using safe methods; nobody should enter or approach floodwater to obtain a measurement. Independent hindcast validation is required before describing an output as flood probability or a street-depth forecast.
