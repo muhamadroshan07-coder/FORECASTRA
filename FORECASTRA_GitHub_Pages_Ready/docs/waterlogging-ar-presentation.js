@@ -12,7 +12,7 @@
 
   function readText(id) {
     const node = document.getElementById(id);
-    return node ? String(node.textContent || "").replace(/\\s+/g, " ").trim() : "";
+    return node ? String(node.textContent || "").replace(/\s+/g, " ").trim() : "";
   }
 
   function setText(node, value) {
@@ -43,7 +43,7 @@
           '<span class="waterlogging-ar-ruler-label low">0.45 m</span>' +
           '<span class="waterlogging-ar-ruler-label bottom">0 m</span>' +
           '<div class="waterlogging-ar-level-marker" data-ar-level-marker hidden></div>' +
-          '<div class="waterlogging-ar-callout" data-ar-callout>AI water-equivalent estimate<small>Verify using field measurements</small></div>' +
+          '<div class="waterlogging-ar-callout" data-ar-callout><span data-ar-callout-label>AI water-equivalent estimate</span><small>Verify using field measurements</small></div>' +
         '</div>' +
       '</div>' +
       '<aside class="waterlogging-ar-human-card" data-ar-human-card aria-label="Human-scale depth guide">' +
@@ -72,7 +72,7 @@
   }
 
   function parseMillimetres(value) {
-    const match = String(value || "").match(/(-?\\d+(?:\\.\\d+)?)\\s*mm/i);
+    const match = String(value || "").match(/(-?\d+(?:\.\d+)?)\s*mm/i);
     if (!match) return null;
     const number = Number(match[1]);
     return Number.isFinite(number) && number >= 0 ? number : null;
@@ -99,7 +99,7 @@
     setText(hud.querySelector("[data-ar-evidence]"), calibrated
       ? "Point-specific fit · schematic visualization, not a street-wide survey"
       : "Model estimate only — not a survey");
-    setText(hud.querySelector("[data-ar-callout]"), calibrated
+    setText(hud.querySelector("[data-ar-callout-label]"), calibrated
       ? "Point-specific depth fit"
       : "AI water-equivalent estimate");
     const calloutSmall = hud.querySelector("[data-ar-callout] small");
