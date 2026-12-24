@@ -26,6 +26,7 @@ jobs:
           node --check FORECASTRA_GitHub_Pages_Ready/docs/app.js
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-assessment.js
+          node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-terrain.js
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.js
           grep -q 'waterlogging-depth-interpretation' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'function native360SceneMesh(data,center,options={})' FORECASTRA_GitHub_Pages_Ready/docs/app.js
@@ -36,16 +37,21 @@ jobs:
           grep -q 'const body=await response.text()' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'OSM_MAP_DATA_UNAVAILABLE' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingNative360RetryScene' FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q 'app.js?v=20261224-waterlogging-ai-assessment-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'app.js?v=20261224-waterlogging-local-evidence-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterlogging-assessment.js?v=20261224-waterlogging-ai-assessment-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q 'styles.css?v=20261224-waterlogging-ai-assessment-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'waterlogging-terrain.js?v=20261224-waterlogging-local-evidence-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'waterloggingLocalEvidenceGrid' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'loadWaterloggingLocalEvidence' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'localSpatialEvidence' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'localFlowAccumulationCells' FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-terrain.js
+          grep -q 'styles.css?v=20261224-waterlogging-local-evidence-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterloggingAssessmentClass' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'Generate AI assessment' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'FORECASTRA_WATER_ASSESSMENT' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "login_hint:'muhammadroshan07@gmail.com'" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "account-avatar-only" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'icon.svg?v=20261223-premium-earth-v6' FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q 'styles.css?v=20261224-waterlogging-ai-assessment-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'styles.css?v=20261224-waterlogging-local-evidence-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'account-avatar-image' FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           grep -q 'data:image/webp;base64,UklGR' FORECASTRA_GitHub_Pages_Ready/docs/icon.svg
           grep -q 'class="topbar-location-group"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
@@ -67,6 +73,7 @@ jobs:
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-additional-360-sources.js
           node scripts/test-waterlogging-model.mjs
           node scripts/test-waterlogging-assessment.mjs
+          node scripts/test-waterlogging-terrain.mjs
           node --check FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/policy.js
           node scripts/forecastra-integrity-check.mjs
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
