@@ -440,3 +440,30 @@
     min-height:210px;
   }
 }
+
+/* Compact the water-view disclaimer so it does not compete with the viewer. */
+.waterlogging-depth-interpretation-compact{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:7px 0 0;
+  padding:7px 10px;
+  border:0;
+  border-left:2px solid rgba(67,198,228,.62);
+  border-radius:0 7px 7px 0;
+  background:rgba(7,28,46,.28);
+}
+.waterlogging-depth-interpretation-compact strong{
+  flex:0 0 auto;
+  font-size:8px;
+  letter-spacing:.07em;
+}
+.waterlogging-depth-interpretation-compact p{
+  margin:0;
+  font-size:9px;
+  line-height:1.4;
+}
+@media(max-width:560px){
+  .waterlogging-depth-interpretation-compact{align-items:flex-start;flex-direction:column;gap:3px;padding:7px 9px}
+  .waterlogging-depth-interpretation-compact p{font-size:8px}
+}

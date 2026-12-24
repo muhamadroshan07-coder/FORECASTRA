@@ -45,7 +45,10 @@ jobs:
           grep -q 'const body=await response.text()' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'OSM_MAP_DATA_UNAVAILABLE' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingNative360RetryScene' FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q 'app.js?v=20261224-local-depth-fit-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'hasMatchingPrivateHomeStreetView' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'waterlogging-depth-interpretation-compact' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'RAINFALL SCENARIO' FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q 'app.js?v=20261224-waterlogging-clean-ui-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterlogging-assessment.js?v=20261224-waterlogging-ai-assessment-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterlogging-terrain.js?v=20261224-waterlogging-local-evidence-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterloggingLocalEvidenceGrid' FORECASTRA_GitHub_Pages_Ready/docs/app.js
@@ -97,7 +100,7 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.css
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-ar-presentation.css
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-ar-presentation.js
-          grep -q 'waterlogging-human-depth.css?v=20261222-water-human-theme-v5' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'waterlogging-human-depth.css?v=20261224-waterlogging-clean-ui-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterlogging-human-depth.js?v=20261222-water-human-v3' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           ! grep -q 'waterlogging-world-human.js' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "function fetchKartaView360Photos" FORECASTRA_GitHub_Pages_Ready/docs/app.js

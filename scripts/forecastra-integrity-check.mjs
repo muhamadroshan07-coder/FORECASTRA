@@ -25,6 +25,10 @@ const visualCrossing = read('supabase/functions/forecastra-visual-crossing/index
 const readiness = read('DATA_SOURCE_READINESS.md');
 const ownerPreviewMigration = read('supabase/migrations/20261210160328_forecastra_workspace_owner_preview_allowlist.sql');
 const quotaRefundMigration = read('supabase/migrations/20261215062300_forecastra_daily_quota_refund_uses_charge_date.sql');
+assert.ok(app.includes('hasMatchingPrivateHomeStreetView'), 'Saved Home 360° should be offered only when a panorama is saved for the selected point');
+assert.ok(app.includes('waterlogging-depth-interpretation-compact'), 'Waterlogging guidance should stay compact');
+assert.ok(app.includes('RAINFALL SCENARIO'), 'The rainfall scenario section should use the simplified label');
+
 
 assert.match(html, /icon\.svg\?v=20261223-premium-earth-v6/, 'the app, browser tab and PWA must use the premium FORECASTRA Earth icon');
 assert.match(icon, /viewBox="0 0 512 512"/, 'the FORECASTRA mark must remain a scalable square icon asset');
@@ -307,7 +311,8 @@ assert.match(app, /returned XML instead of JSON/, 'XML error responses from map 
 assert.match(app, /OSM_MAP_DATA_UNAVAILABLE/, 'all failed map providers must produce a controlled unavailable status');
 assert.match(app, /overpass\.private\.coffee\/api\/interpreter/, 'the scene must have an additional public Overpass fallback');
 assert.match(app, /id="waterloggingNative360RetryScene"/, 'the user must be able to retry map geometry without reloading the page');
-assert.match(app, /HOW TO READ THIS WATER VIEW/, 'the water scenario note must explain the visual and measurement limits clearly');
+assert.match(app, /waterlogging-depth-interpretation-compact/, 'the water scenario note must remain compact');
+assert.ok(app.includes('Water levels are model estimates, not street surveys. Real 360° photos are never altered.'), 'the compact note must preserve the model-versus-survey distinction and real-photo integrity');
 assert.match(app, /function setWaterloggingMapView\(viewName\)/, 'the area explorer must switch between map and native local 360° photos');
 assert.match(app, /function updateWaterloggingNative360Depth\(/, 'rainfall calculations must update the native scene depth badge');
 assert.match(app, /data-waterlogging-region="tn"/, 'area explorer must provide a Tamil Nadu map preset');
