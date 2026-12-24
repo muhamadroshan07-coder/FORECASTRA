@@ -103,3 +103,23 @@ Validation should report event detection, missed events, false alarms, lead time
 - IMD *SOP for Weather Forecasting and Warning*: https://mausam.imd.gov.in/imd_latest/contents/pdf/forecasting_sop.pdf
 - Central Water Commission flood forecast portal: https://ffs.india-water.gov.in/
 - Chennai Flood Forecasting and Decision Support System overview: https://www.chennaifloodmonitor.tn.gov.in/Master/AboutUs
+
+
+## Waterlogging assessment panel — experimental implementation
+
+The Waterlogging workspace now adds a separate **runoff-pressure screening index** and an on-demand AI interpretation. It uses the selected 1–12 hour rainfall window and the deterministic water-balance result; it does not silently replace the underlying water-balance model.
+
+The 0–100 screening index is a provisional, rule-based dashboard aid. Its component weights are:
+
+- Selected-window rainfall total: 30%.
+- Peak hourly rainfall: 25%.
+- Peak retained water-equivalent depth in the selected balance scenario: 30%.
+- Complete preceding 24-hour rainfall total: 15%.
+
+Each component is mapped to 0–100 with piecewise-linear anchors in `docs/waterlogging-assessment.js`. If a complete preceding 24-hour rainfall window is unavailable, that component is omitted and the remaining weights are renormalised. The display bands (0–19 Low, 20–39 Moderate, 40–59 Elevated, 60–79 High, 80–100 Very High) are experimental interface labels only. They have not been fitted to observed flood events, independently validated, or calibrated to local impacts. The index is **not** a flood probability, official alert, measured street-water level, or road-safety determination.
+
+Open-Meteo soil-moisture values and point elevation may be shown as supporting context when present. They are not scored: soil-moisture interpretation needs local soil properties and field-capacity calibration, while one elevation value cannot describe a road gradient or drainage path. A user-entered rainfall case is explicitly labelled as a scenario, not a forecast.
+
+The **Generate AI assessment** action sends the structured calculation, index components and data gaps to the existing secure `forecastra-ai` Edge Function for a natural-language interpretation. The local screening panel updates without an AI call; if the AI provider or network is unavailable, the deterministic result remains visible. The model is instructed not to invent drain conditions, catchment routing, water observations, flood probabilities, or safety conclusions.
+
+Evidence still required for a local waterlogging model includes mapped and capacity-rated drains/inlets, hydrologically conditioned terrain and road cross-sections, upstream catchment connectivity, quality-controlled rainfall observations, and geolocated flood observations/depths for independent hindcast validation.
