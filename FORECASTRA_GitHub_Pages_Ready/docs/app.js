@@ -73,6 +73,16 @@
     const frame=$('waterloggingHomeStreetViewFrame');
     if(frame){frame.hidden=true;frame.removeAttribute('src');}
   }
+  function hasMatchingPrivateHomeStreetView(){
+    const home=state.homeLocation||readPrivateHomeLocation();
+    if(!home)return false;
+    let panorama=null;
+    try{panorama=JSON.parse(localStorage.getItem(FORECASTRA_HOME_STREETVIEW_KEY)||'null');}catch{}
+    if(!panorama?.embedUrl)return false;
+    const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
+    if(!Number.isFinite(lat)||!Number.isFinite(lon))return false;
+    return waterloggingDistanceMeters({lat,lon},{lat:Number(home.lat),lon:Number(home.lon)})<=100;
+  }
   function loadPrivateHomeStreetView(expectedKey=native360LocationKey()){
     const home=state.homeLocation;
     let panorama=null;
@@ -2585,8 +2595,8 @@ ${weatherInsightsMarkup('overview')}
     const durationOptions=[1,2,3,4,6,8,12].map(hours=>'<option value="'+hours+'" '+(hours===Number(state.waterloggingRainDurationHours)?'selected':'')+'>'+hours+' hour'+(hours===1?'':'s')+'</option>').join('');
     const rate=num(state.waterloggingRainIntensityMmHr,1);
     return '<section class="content-card waterlogging-rain-model">'+
-      '<div class="waterlogging-rain-model-heading"><div><span class="api-overline">RAIN → WATER ON THE GROUND</span><h3>Estimate how much water rain could leave here</h3><p>Use the local forecast, or try your own rainfall amount. The estimate updates when you change an input.</p></div><span class="status-pill">MODEL ESTIMATE</span></div>'+
-      '<div class="waterlogging-rain-steps" aria-label="How to use this estimate"><span><b>1</b> Choose a rainfall source</span><span><b>2</b> Choose how long it rains</span><span><b>3</b> Read the estimated water</span></div>'+
+      '<div class="waterlogging-rain-model-heading"><div><span class="api-overline">RAINFALL SCENARIO</span><h3>Estimate water retained after rain</h3><p>Use the local forecast or enter your own rainfall and duration. Results are water-balance estimates, not measured street depth.</p></div><span class="status-pill">MODEL ESTIMATE</span></div>'+
+      '<div class="waterlogging-rain-steps" aria-label="How to use this estimate"><span><b>1</b> Select rainfall</span><span><b>2</b> Set duration</span><span><b>3</b> Review the estimate</span></div>'+
       '<div class="waterlogging-rain-controls waterlogging-rain-controls-simple">'+
       '<div class="waterlogging-rain-mode" role="group" aria-label="Choose where rainfall data comes from"><button type="button" class="waterlogging-rain-mode-btn '+(state.waterloggingRainMode==='forecast'?'active':'')+'" data-waterlogging-rain-mode="forecast" aria-pressed="'+(state.waterloggingRainMode==='forecast'?'true':'false')+'">Local forecast</button><button type="button" class="waterlogging-rain-mode-btn '+(state.waterloggingRainMode==='custom'?'active':'')+'" data-waterlogging-rain-mode="custom" aria-pressed="'+(state.waterloggingRainMode==='custom'?'true':'false')+'">Try a rainfall scenario</button></div>'+
       '<label class="waterlogging-rain-duration-label">How long should it rain?<select id="waterloggingRainDuration">'+durationOptions+'</select></label>'+
@@ -3354,6 +3364,7 @@ ${weatherInsightsMarkup('overview')}
   }
   function waterloggingPage(){
     const lat=Number(state.location.lat),lon=Number(state.location.lon),coords=lat.toFixed(5)+','+lon.toFixed(5);
+    const home360Button=hasMatchingPrivateHomeStreetView()?''+home360Button+'':'';
     return pageHeading('Explore Your Area','Assess local runoff pressure with rainfall, antecedent wetness and a transparent AI-assisted waterlogging screening.',''+(state.homeLocation?'<button class="small-btn" id="useWaterloggingHome">⌂ &nbsp;Home</button>':'')+'<button class="small-btn" id="useWaterloggingMyLocation">◎ &nbsp;Use my location</button><button class="small-btn" id="refreshWaterloggingStreetMap">↻ &nbsp;Refresh area</button>')+
       '<div class="waterlogging-start-here" role="note"><strong>Start here</strong><span><b>1</b> Choose your area</span><span><b>2</b> Search for a real 360° image</span><span><b>3</b> Try the rainfall estimate below</span></div>'+
       '<section class="content-card waterlogging-lens-card" style="margin-top:12px">'+
@@ -3368,7 +3379,7 @@ ${weatherInsightsMarkup('overview')}
       '<div id="waterloggingNative360Stage" class="waterlogging-native360-stage" data-water-view="scene"><canvas id="waterloggingNative360Canvas" aria-label="Interactive mapped 3D road-water scenario. Use Saved Home 360 or Find 360 reference for photographs." tabindex="0"></canvas><div id="waterloggingMapillaryViewer" class="waterlogging-mapillary-viewer" hidden aria-label="Mapillary interactive street panorama"></div><div id="waterloggingPanoramaxCaptureFrameWrap" class="waterlogging-panoramax-capture-frame-wrap" hidden><iframe id="waterloggingPanoramaxCaptureFrame" title="Panoramax verified 360 degree street panorama" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><iframe id="waterloggingHomeStreetViewFrame" class="waterlogging-home-streetview-frame" title="Saved Home Google Maps Street View 360-degree panorama" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" hidden></iframe><div id="waterloggingNative360WaterOverlay" class="waterlogging-native360-water-overlay" aria-hidden="true" hidden></div><div id="waterloggingHumanDepthGuide" class="waterlogging-human-depth-guide" hidden aria-label="Approximate adult human height comparison"><div class="waterlogging-human-guide-head"><strong>HUMAN-HEIGHT REFERENCE</strong><span id="waterloggingHumanDepthValue">—</span></div><div class="waterlogging-human-guide-body"><svg class="waterlogging-human-silhouette" viewBox="0 0 64 172" role="img" aria-label="170 centimetre adult height reference"><circle cx="32" cy="11" r="8" fill="#bcefff" stroke="#e4fbff" stroke-width="1.5"></circle><path d="M24 24 Q32 20 40 24 L45 63 Q46 70 39 73 L38 85 L44 157 Q44 164 37 164 L32 106 L27 164 Q20 164 20 157 L26 85 L25 73 Q18 70 19 63 Z" fill="#8cdbf7" fill-opacity=".88" stroke="#e0faff" stroke-width="1.8" stroke-linejoin="round"></path><path d="M23 30 L12 72 M41 30 L52 72" fill="none" stroke="#c9f4ff" stroke-width="5.5" stroke-linecap="round"></path><path d="M23 30 L12 72 M41 30 L52 72" fill="none" stroke="#75c8ee" stroke-width="2" stroke-linecap="round"></path></svg><div class="waterlogging-human-ruler"><span class="human-tick human-head">170 cm · head</span><span class="human-tick human-chest">120 cm · chest</span><span class="human-tick human-waist">90 cm · waist</span><span class="human-tick human-knee">45 cm · knee</span><span class="human-tick human-ankle">5 cm · ankle</span><div class="human-water-fill" id="waterloggingHumanDepthFill"></div><div class="human-water-marker" id="waterloggingHumanDepthMarker"></div></div></div><strong class="waterlogging-human-guide-level" id="waterloggingHumanDepthLevel">Waiting for model estimate</strong><small>170 cm adult-height reference only · the water-equivalent result is not actual depth around a person.</small></div><div id="waterloggingNative360Empty" class="waterlogging-native360-empty"><strong>No nearby 360° image is available yet</strong><span>FORECASTRA only displays real 360° images from public contributors. If there is no matching image nearby, it will say so instead of showing an ordinary photo. You can search another area or add your own 360° image.</span><div class="waterlogging-native360-empty-actions"><button type="button" class="primary-btn" id="waterloggingNative360EmptyFind">Find public 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyGoogle">Open Google Maps 360°</button><button type="button" class="small-btn" id="waterloggingNative360EmptyUpload">Choose panorama</button></div></div><div class="waterlogging-native360-water-badge" id="waterloggingNative360WaterBadge"><strong>ILLUSTRATIVE WATER PREVIEW</strong><span data-native-water-depth>Preview only · no estimate</span><small data-native-water-label>Visual-only blue surface while the rainfall estimate loads. Not an observation or flood prediction.</small></div><div class="waterlogging-native360-hint">DRAG TO LOOK AROUND · SCROLL TO ZOOM</div></div>'+
       '<div id="waterloggingNative360Source" class="waterlogging-native360-source" hidden></div>'+
       '<div id="waterloggingNative360Status" class="waterlogging-native360-status" role="status" aria-live="polite">Building the mapped 3D road-water scenario for the selected location.</div>'+
-      '<div class="waterlogging-depth-interpretation" role="note" aria-label="How to read this water view"><strong>HOW TO READ THIS WATER VIEW</strong><p>A blue water surface stays visible in the 3D scene as an illustrative preview, including before a rainfall estimate is ready or when the selected scenario predicts zero retained water. When a positive estimate and mapped roads are both available, the surface follows those road shapes and the human-height guide shows the modelled water-equivalent. The preview is not a measurement, a live flood extent or a street-level prediction. Use the separate 360° photo controls for unmodified street imagery.</p></div>'+
+      '<div class="waterlogging-depth-interpretation waterlogging-depth-interpretation-compact" role="note" aria-label="Water view status"><strong>PREVIEW ONLY</strong><p>Water levels are model estimates, not street surveys. Real 360° photos are never altered.</p></div>'+
       '</section>'+
       waterloggingRainfallModelMarkup()+
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Native 360° viewer ready. Search public captures for the selected coordinates.</div>'+
@@ -4737,7 +4748,7 @@ ${weatherInsightsMarkup('overview')}
     });
     $('waterloggingNative360HomePhoto')?.addEventListener('click',()=>{
       const opened=loadPrivateHomeStreetView(native360LocationKey());
-      if(!opened)native360SetStatus('No saved Home 360° panorama matches this selected location. Use Find 360° reference to search public street imagery.',true);
+      if(!opened)native360SetStatus('No Home panorama is saved for this spot. Use Find 360° reference to search public imagery.',false);
     });
     $('waterloggingNative360FindOnline')?.addEventListener('click',()=>loadPublic360Panorama());
     $('waterlogging360CaptureSelect')?.addEventListener('change',event=>{
