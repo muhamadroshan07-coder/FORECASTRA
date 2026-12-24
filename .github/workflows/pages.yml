@@ -37,7 +37,7 @@ jobs:
           grep -q 'const body=await response.text()' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'OSM_MAP_DATA_UNAVAILABLE' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingNative360RetryScene' FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q 'app.js?v=20261224-waterlogging-local-evidence-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'app.js?v=20261224-waterlogging-blue-water-visibility-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterlogging-assessment.js?v=20261224-waterlogging-ai-assessment-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterlogging-terrain.js?v=20261224-waterlogging-local-evidence-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterloggingLocalEvidenceGrid' FORECASTRA_GitHub_Pages_Ready/docs/app.js
@@ -79,6 +79,7 @@ jobs:
           node scripts/test-waterlogging-model.mjs
           node scripts/test-waterlogging-assessment.mjs
           node scripts/test-waterlogging-terrain.mjs
+          node scripts/test-waterlogging-viewer.mjs
           node --check FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/policy.js
           node scripts/forecastra-integrity-check.mjs
           test -f FORECASTRA_GitHub_Pages_Ready/docs/index.html
