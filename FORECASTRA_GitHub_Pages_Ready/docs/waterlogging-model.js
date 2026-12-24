@@ -123,5 +123,143 @@
     };
   }
 
-  root.FORECASTRA_WATER_MODEL = Object.freeze({ simulateRainfallWaterLevel });
+function summarizeDepthMetrics(observations, runoffCoefficient, infiltrationCapacityMmPerHour, drainageCapacityMmPerHour) {
+    const errors = observations.map(observation => {
+      const prediction = simulateRainfallWaterLevel({
+        rainfallByHourMm: observation.rainfallByHourMm,
+        durationHours: observation.rainfallByHourMm.length,
+        runoffCoefficient,
+        infiltrationCapacityMmPerHour,
+        drainageCapacityMmPerHour,
+        initialWaterDepthMm: observation.initialWaterDepthMm
+      }).finalWaterDepthMm;
+      return { observedMm: observation.observedDepthMm, predictedMm: prediction, errorMm: prediction - observation.observedDepthMm };
+    });
+    const mean = errors.reduce((sum, row) => sum + row.errorMm, 0) / errors.length;
+    return {
+      sampleCount: errors.length,
+      maeMm: errors.reduce((sum, row) => sum + Math.abs(row.errorMm), 0) / errors.length,
+      rmseMm: Math.sqrt(errors.reduce((sum, row) => sum + row.errorMm * row.errorMm, 0) / errors.length),
+      biasMm: mean,
+      observedMeanMm: errors.reduce((sum, row) => sum + row.observedMm, 0) / errors.length,
+      predictions: errors
+    };
+  }
+
+  function calibrateRainfallWaterLevel(observations, options = {}) {
+    if (!Array.isArray(observations)) throw new TypeError('Calibration observations must be an array.');
+    const infiltrationCapacityMmPerHour = readNumber(
+      options.infiltrationCapacityMmPerHour, 5, 'Calibration infiltration capacity', 0, 100
+    );
+    const normalized = observations.map((row, index) => {
+      if (!row || typeof row !== 'object') throw new TypeError('Observation ' + (index + 1) + ' is invalid.');
+      if (!Array.isArray(row.rainfallByHourMm) || row.rainfallByHourMm.length < 1 || row.rainfallByHourMm.length > 24) {
+        throw new RangeError('Observation ' + (index + 1) + ' must contain 1–24 hourly measured rainfall values.');
+      }
+      const rainfallByHourMm = row.rainfallByHourMm.map((value, hour) =>
+        readNumber(value, NaN, 'Observation ' + (index + 1) + ' rainfall hour ' + (hour + 1), 0, 1000)
+      );
+      const role = row.role === 'calibration' || row.role === 'validation' ? row.role : '';
+      if (!role) throw new RangeError('Every observation must be marked calibration or validation.');
+      const sourceQuality = ['field_measurement', 'surveyed_mark', 'photo_estimate', 'community_report'].includes(row.sourceQuality)
+        ? row.sourceQuality : 'unknown';
+      return {
+        eventDate: String(row.eventDate || '').trim(),
+        role,
+        rainfallByHourMm,
+        observedDepthMm: readNumber(row.observedDepthMm, NaN, 'Observed water depth', 0, 5000),
+        initialWaterDepthMm: readNumber(row.initialWaterDepthMm, 0, 'Initial water depth', 0, 5000),
+        sourceQuality,
+        sourceReference: String(row.sourceReference || '').trim()
+      };
+    });
+
+    const eligible = normalized.filter(row =>
+      row.sourceQuality === 'field_measurement' || row.sourceQuality === 'surveyed_mark'
+    );
+    const calibration = eligible.filter(row => row.role === 'calibration');
+    const validation = eligible.filter(row => row.role === 'validation');
+    if (calibration.length < 3 || validation.length < 1) {
+      throw new RangeError('Calibration needs at least 3 independent field/survey events plus 1 separate field/survey validation event.');
+    }
+    if (normalized.some(row => !row.eventDate || !row.sourceReference)) {
+      throw new RangeError('Each observation needs an event date and a traceable source reference.');
+    }
+    if (new Set(calibration.map(row => row.eventDate)).size < 3) {
+      throw new RangeError('Use at least 3 different event dates for independent calibration events.');
+    }
+    const calibrationDates = new Set(calibration.map(row => row.eventDate));
+    if (validation.some(row => calibrationDates.has(row.eventDate))) {
+      throw new RangeError('Keep validation events separate from calibration event dates.');
+    }
+    const rainfallSignatures = new Set(calibration.map(row => row.rainfallByHourMm.map(value => value.toFixed(2)).join('|')));
+    if (rainfallSignatures.size < 2 || calibration.every(row => row.observedDepthMm <= 0)) {
+      throw new RangeError('Calibration events need varied rainfall patterns and at least one measured positive water depth.');
+    }
+
+    const loss = (runoffCoefficient, drainageCapacityMmPerHour) => {
+      let total = 0;
+      for (const row of calibration) {
+        const prediction = simulateRainfallWaterLevel({
+          rainfallByHourMm: row.rainfallByHourMm,
+          durationHours: row.rainfallByHourMm.length,
+          runoffCoefficient,
+          infiltrationCapacityMmPerHour,
+          drainageCapacityMmPerHour,
+          initialWaterDepthMm: row.initialWaterDepthMm
+        }).finalWaterDepthMm;
+        const error = prediction - row.observedDepthMm;
+        total += error * error;
+      }
+      return total / calibration.length;
+    };
+
+    let best = { loss: Infinity, runoffCoefficient: 0.65, drainageCapacityMmPerHour: 5 };
+    // Coarse bounded grid search avoids unstable hand-picked coefficients.
+    for (let runoffIndex = 0; runoffIndex <= 40; runoffIndex += 1) {
+      const runoffCoefficient = runoffIndex / 40;
+      for (let drainageIndex = 0; drainageIndex <= 60; drainageIndex += 1) {
+        const drainageCapacityMmPerHour = drainageIndex;
+        const score = loss(runoffCoefficient, drainageCapacityMmPerHour);
+        if (score < best.loss) best = { loss: score, runoffCoefficient, drainageCapacityMmPerHour };
+      }
+    }
+
+    // Refine around the best coarse candidate.
+    const coarseBest = { ...best };
+    for (let runoffIndex = -15; runoffIndex <= 15; runoffIndex += 1) {
+      const runoffCoefficient = Math.max(0, Math.min(1, coarseBest.runoffCoefficient + runoffIndex * 0.002));
+      for (let drainageIndex = -20; drainageIndex <= 20; drainageIndex += 1) {
+        const drainageCapacityMmPerHour = Math.max(0, Math.min(60, coarseBest.drainageCapacityMmPerHour + drainageIndex * 0.1));
+        const score = loss(runoffCoefficient, drainageCapacityMmPerHour);
+        if (score < best.loss) best = { loss: score, runoffCoefficient, drainageCapacityMmPerHour };
+      }
+    }
+
+    const trainingMetrics = summarizeDepthMetrics(
+      calibration, best.runoffCoefficient, infiltrationCapacityMmPerHour, best.drainageCapacityMmPerHour
+    );
+    const validationMetrics = summarizeDepthMetrics(
+      validation, best.runoffCoefficient, infiltrationCapacityMmPerHour, best.drainageCapacityMmPerHour
+    );
+    return {
+      modelType: 'site_empirically_calibrated_water_balance',
+      calibrated: true,
+      interpretation: 'Empirical point-depth fit to independent field measurements or surveyed flood marks at one location. It is not a 1D/2D hydraulic model or a street-wide inundation map.',
+      runoffCoefficient: best.runoffCoefficient,
+      infiltrationCapacityMmPerHour,
+      drainageCapacityMmPerHour: best.drainageCapacityMmPerHour,
+      observationsUsed: { calibration: calibration.length, validation: validation.length, excludedLowerConfidence: normalized.length - eligible.length },
+      training: trainingMetrics,
+      validation: validationMetrics,
+      parameterBoundaryHit: best.runoffCoefficient <= 0.002 || best.runoffCoefficient >= 0.998
+        || best.drainageCapacityMmPerHour <= 0.01 || best.drainageCapacityMmPerHour >= 59.99,
+      parameterBounds: { runoffCoefficient: [0, 1], drainageCapacityMmPerHour: [0, 60] }
+    };
+  }
+
+  root.FORECASTRA_WATER_MODEL = Object.freeze({
+    simulateRainfallWaterLevel,
+    calibrateRainfallWaterLevel
+  });
 })(typeof window !== 'undefined' ? window : globalThis);
