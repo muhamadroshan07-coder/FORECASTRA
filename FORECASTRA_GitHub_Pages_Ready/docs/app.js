@@ -2761,11 +2761,51 @@ ${weatherInsightsMarkup('overview')}
 
     const flood=inventory.historical_flood_inventory||{};
     cards.push(waterloggingLocalEvidenceCard(
-      'Historical flood inventory',
+      'India flood-event inventory',
       Number(flood.total_records||0).toLocaleString(languageLocale())+' records · '+Number(flood.geocoded_records||0)+' geocoded',
       flood.point_match_available===true?'Only coordinate-verified rows can be matched to this point.':'Current archive rows have no coordinates, so they cannot be spatially matched or used as local training labels.',
       'waterlogging-evidence-unavailable'
     ));
+
+    const district=evidence.district;
+    const areaSummary=district?.flooded_area_summary?.[0];
+    const impactSummary=district?.flood_impact_summary?.[0];
+    if(district&&areaSummary){
+      const corrected=Number(areaSummary.corrected_percent_flooded_area);
+      const raw=Number(areaSummary.percent_flooded_area);
+      const permanent=Number(areaSummary.permanent_water_percent);
+      const areaValue=Number.isFinite(corrected)?num(corrected,2)+'% corrected':'Source summary available';
+      const areaDetail=(Number.isFinite(raw)?num(raw,2)+'% total mapped flooded area':'Total area unavailable')+
+        (Number.isFinite(permanent)?' · '+num(permanent,2)+'% permanent water':'')+
+        '. IIT Delhi district aggregate, imported '+(areaSummary.imported_at?new Date(areaSummary.imported_at).toLocaleDateString(languageLocale()):'date unavailable')+'; source time period not specified. Not a neighbourhood estimate.';
+      cards.push(waterloggingLocalEvidenceCard('District flooded-area summary · '+(evidence.districtName||district.district_name),areaValue,areaDetail,'waterlogging-evidence-district'));
+      if(impactSummary){
+        const duration=Number(impactSummary.mean_flood_duration);
+        cards.push(waterloggingLocalEvidenceCard(
+          'District flood-duration context',
+          Number.isFinite(duration)?num(duration,1)+' source units':'Not reported',
+          'IIT Delhi district aggregate. Duration unit and period are unspecified in the table metadata; not a current-event duration or point-level prediction.',
+          'waterlogging-evidence-unavailable'
+        ));
+      }
+    }else{
+      cards.push(waterloggingLocalEvidenceCard(
+        'District historical context',
+        evidence.districtName||'District not resolved',
+        evidence.districtError||'No district aggregate could be matched. District context is omitted rather than inferred from a city or neighbourhood name.',
+        'waterlogging-evidence-unavailable'
+      ));
+    }
+    if(district){
+      const events=district.historical_events||[];
+      const latest=events[0];
+      cards.push(waterloggingLocalEvidenceCard(
+        'District-referenced historical events',
+        Number(district.event_inventory_total||0)+' events · '+Number(district.geocoded_event_count||0)+' geocoded',
+        latest?'Most recent listed: '+String(latest.start_date||'date unavailable')+' · '+String(latest.main_cause||'cause unavailable')+' · '+String(latest.source||'source unavailable')+'. District records have no precise coordinates.':'No district event rows returned for this administrative name.',
+        'waterlogging-evidence-unavailable'
+      ));
+    }
 
     const terrain=evidence.terrain;
     if(terrain){
@@ -2784,12 +2824,14 @@ ${weatherInsightsMarkup('overview')}
 
     const sources=[];
     if(evidence.inventory)sources.push('Spatial database checked');
+    if(evidence.district)sources.push('District context: '+(evidence.districtName||'resolved'));
+    if(evidence.districtError)sources.push('District context unavailable');
     if(evidence.terrain)sources.push('Copernicus GLO-90 terrain sampled');
     if(evidence.inventoryError)sources.push('Spatial database unavailable');
     if(evidence.terrainError)sources.push('Terrain service unavailable');
     status.textContent=(sources.length?sources.join(' · '):'No supporting source responded')+' · '+(evidence.checkedAt?new Date(evidence.checkedAt).toLocaleString(languageLocale()):'check time unavailable');
     if(details){
-      details.textContent='Terrain grid: '+(terrain?terrain.gridSize+' × '+terrain.gridSize+' samples at '+terrain.cellSpacingM+' m spacing (about '+num(terrain.gridWidthM/1000,2)+' km across). The local D8 flow count is clipped to this grid, has no depression filling, and excludes drains, buildings and culverts. The historical event inventory is not point-matchable. None of these supporting layers is used to increase or decrease the experimental 0–100 rainfall index.';
+      details.textContent='Terrain grid: '+(terrain?terrain.gridSize+' × '+terrain.gridSize+' samples at '+terrain.cellSpacingM+' m spacing (about '+num(terrain.gridWidthM/1000,2)+' km across). The local D8 flow count is clipped to this grid, has no depression filling, and excludes drains, buildings and culverts. District flood-area and event summaries are administrative context only; source aggregate period is unspecified and inventory event coordinates are missing. None of these supporting layers is used to increase or decrease the experimental 0–100 rainfall index.';
       if(evidence.inventoryError||evidence.terrainError)details.textContent+=' Some supporting evidence could not be retrieved: '+[evidence.inventoryError,evidence.terrainError].filter(Boolean).join(' · ');
     }
     if(state.waterloggingDepthAnalysis){
@@ -2809,6 +2851,22 @@ ${weatherInsightsMarkup('overview')}
       button.textContent='Generate AI assessment';
     }
   }
+  async function resolveWaterloggingDistrictName(lat,lon){
+    try{
+      const reverse=await getJSON('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&localityLanguage=en');
+      const administrative=Array.isArray(reverse?.localityInfo?.administrative)?reverse.localityInfo.administrative:[];
+      const described=administrative.find(item=>/district/i.test(String(item?.description||''))&&String(item?.name||'').trim());
+      const adminLevelFive=administrative.find(item=>Number(item?.adminLevel)===5&&String(item?.name||'').trim());
+      const selected=described||adminLevelFive||null;
+      if(!selected)return {name:null,source:'District not explicitly identified by reverse-geocoding metadata.'};
+      return {
+        name:String(selected.name).trim(),
+        source:described?'BigDataCloud administrative description':'BigDataCloud admin level 5'
+      };
+    }catch(error){
+      return {name:null,source:error?.message||'Reverse geocoding unavailable.'};
+    }
+  }
   async function loadWaterloggingLocalEvidence(force=false){
     const lat=Number(state.location?.lat),lon=Number(state.location?.lon);
     if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;
@@ -2826,11 +2884,13 @@ ${weatherInsightsMarkup('overview')}
     if(status)status.textContent='Checking mapped drains, water features, archived river stations and the 90 m terrain grid for '+state.location.name+'…';
     if(button){button.disabled=true;button.textContent='Checking…';}
     if(aiButton){aiButton.disabled=true;aiButton.textContent='Loading local evidence…';}
+    const districtTask=resolveWaterloggingDistrictName(lat,lon);
     const inventoryTask=(async()=>{
       if(!state.supabase?.functions?.invoke)throw new Error('The spatial evidence service is not connected.');
-      const {data,error}=await state.supabase.functions.invoke('forecastra-drainage-context',{
-        body:{lat,lon,radius_m:1000}
-      });
+      const district=await districtTask;
+      const requestBody={lat,lon,radius_m:1000};
+      if(district?.name)requestBody.district_name=district.name;
+      const {data,error}=await state.supabase.functions.invoke('forecastra-drainage-context',{body:requestBody});
       if(error){
         let detail='';
         try{
@@ -2843,18 +2903,35 @@ ${weatherInsightsMarkup('overview')}
         throw new Error(detail||error.message||'The spatial evidence service request failed.');
       }
       if(!data?.ok||!data?.data)throw new Error(data?.error||'The spatial evidence service returned no context.');
-      return data.data;
+      return {
+        context:data.data,
+        district:data.district||null,
+        districtName:data.districtName||district?.name||null,
+        districtError:data.districtError||null,
+        districtResolver:district?.source||null
+      };
     })();
     const terrainTask=(async()=>{
       if(!window.FORECASTRA_TERRAIN_CONTEXT?.getLocalTerrainContext)throw new Error('The terrain module did not load.');
       return window.FORECASTRA_TERRAIN_CONTEXT.getLocalTerrainContext(lat,lon,{force});
     })();
-    const [inventoryResult,terrainResult]=await Promise.allSettled([inventoryTask,terrainTask]);
-    if(requestToken!==state.waterloggingLocalEvidenceRequestToken||locationKey!==Number(state.location.lat).toFixed(5)+','+Number(state.location.lon).toFixed(5))return null;
+    const [inventoryResult,terrainResult,districtResult]=await Promise.allSettled([inventoryTask,terrainTask,districtTask]);
+    if(requestToken!==state.waterloggingLocalEvidenceRequestToken)return null;
+    if(locationKey!==Number(state.location.lat).toFixed(5)+','+Number(state.location.lon).toFixed(5)){
+      state.waterloggingLocalEvidenceBusy=false;
+      if(button){button.disabled=false;button.textContent='Refresh evidence';}
+      return null;
+    }
+    const inventoryPayload=inventoryResult.status==='fulfilled'?inventoryResult.value:null;
+    const districtPayload=districtResult.status==='fulfilled'?districtResult.value:null;
     state.waterloggingLocalEvidence={
       locationKey,
       checkedAt:new Date().toISOString(),
-      inventory:inventoryResult.status==='fulfilled'?inventoryResult.value:null,
+      inventory:inventoryPayload?.context||null,
+      district:inventoryPayload?.district||null,
+      districtName:inventoryPayload?.districtName||districtPayload?.name||null,
+      districtError:inventoryPayload?.districtError||(districtPayload?.name?null:districtPayload?.source)||null,
+      districtResolver:inventoryPayload?.districtResolver||districtPayload?.source||null,
       terrain:terrainResult.status==='fulfilled'?terrainResult.value:null,
       inventoryError:inventoryResult.status==='rejected'?(inventoryResult.reason?.message||'Spatial evidence unavailable.'):null,
       terrainError:terrainResult.status==='rejected'?(terrainResult.reason?.message||'Terrain evidence unavailable.'):null
@@ -2953,13 +3030,17 @@ ${weatherInsightsMarkup('overview')}
       elevationPointM:screening.elevationPointM,
       screening,
       localSpatialEvidence:state.waterloggingLocalEvidence?.locationKey===Number(state.location.lat).toFixed(5)+','+Number(state.location.lon).toFixed(5)?state.waterloggingLocalEvidence.inventory:null,
+      localDistrictEvidence:state.waterloggingLocalEvidence?.locationKey===Number(state.location.lat).toFixed(5)+','+Number(state.location.lon).toFixed(5)?state.waterloggingLocalEvidence.district:null,
+      localDistrictName:state.waterloggingLocalEvidence?.districtName||null,
       localTerrain:state.waterloggingLocalEvidence?.locationKey===Number(state.location.lat).toFixed(5)+','+Number(state.location.lon).toFixed(5)?state.waterloggingLocalEvidence.terrain:null,
       localEvidenceCheckedAt:state.waterloggingLocalEvidence?.checkedAt||null,
       dataLimits:[
         ...screening.dataGaps,
         'Local DEM routing is a clipped 90 m D8 proxy, not a hydrologically conditioned upstream catchment.',
         'Mapped drainage records are static inventory attributes, not live flow or verified hydraulic capacity.',
-        'The current historical flood inventory has no point-matchable coordinates.'
+        'The current historical flood inventory has no point-matchable coordinates.',
+        'IIT Delhi district flooded-area and impact summaries do not declare a source period in the imported table metadata.',
+        'District-referenced historical events are administrative records, not geocoded neighbourhood flood observations.'
       ]
     };
 
@@ -3004,7 +3085,7 @@ ${weatherInsightsMarkup('overview')}
       'Treat the 0–100 index and its bands as provisional dashboard screening heuristics only. It is not calibrated, is not a probability, and is not an official warning.',
       'Never call water-equivalent depth actual street-water depth. Do not claim that water is observed or currently present. Do not say a road is safe or unsafe, and do not invent drains, catchments, terrain gradients, blockages, measurements, historical events or local impacts.',
       'Describe modelled soil moisture only as weather-model context, not a ground sensor or universal saturation percentage. Distinguish a user-entered rainfall scenario from an Open-Meteo forecast-grid scenario.',
-      'Use localSpatialEvidence and localTerrain only as supporting context, never as calibrated score contributions. State whether each inventory lies inside its dataset extent before interpreting counts. Treat mapped STATUS and WATER_FLOW as old inventory attributes, not live drain operation, capacity or blockage. For river records, mention distance, observation age and quality flags; do not call stale or datum-flagged gauge values current. Explain that the historical flood inventory cannot be point-matched while geocoded_records is zero. Explain the DEM routing result as a clipped 90 m D8 terrain proxy without depression filling, not a complete catchment or road-level slope. State the most important missing evidence, especially field water-depth observations, surveyed drain/culvert capacity and road cross-sections. Keep the answer clear and practical in 4–6 sentences, in the selected response language.'
+      'Use localSpatialEvidence, localTerrain and localDistrictEvidence only as supporting context, never as calibrated score contributions. State whether each spatial inventory lies inside its dataset extent before interpreting counts. Treat mapped STATUS and WATER_FLOW as imported inventory attributes, not live drain operation, capacity or blockage. For river records, mention distance, observation age and quality flags; do not call stale or datum-flagged gauge values current. Explain that the India event inventory cannot be point-matched while geocoded_records is zero. District aggregate flooded-area figures are administrative context only: explicitly state their source period is unspecified and never treat them as this street or neighbourhood risk. District-referenced event records are not coordinate-matched to the selected point. Explain the DEM routing result as a clipped 90 m D8 proxy without depression filling, not a complete catchment or road-level slope. State the most important missing evidence, especially field water-depth observations, surveyed drain/culvert capacity and road cross-sections. Keep the answer clear and practical in 5–7 sentences, in the selected response language.'
     ].join(' ');
     try{
       const data=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
