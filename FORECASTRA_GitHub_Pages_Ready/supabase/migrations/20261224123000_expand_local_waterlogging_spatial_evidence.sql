@@ -83,7 +83,7 @@ begin
     select
       coalesce(feature_id, 'source-row:' || source_row_number::text) as feature_key,
       max(feature_id) as feature_id,
-      max(natural) as natural,
+      max("natural") as natural,
       max(water) as water,
       max(name) as name,
       min(ST_Distance(geom::geography, v_point)) as distance_m
