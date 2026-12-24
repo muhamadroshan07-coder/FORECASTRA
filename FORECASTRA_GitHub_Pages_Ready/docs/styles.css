@@ -4082,3 +4082,14 @@ body.simple-navigation .nav-advanced-details[open] .advanced-nav-group{display:b
 .waterlogging-calibration-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;color:var(--muted);font-size:10px}
 .waterlogging-calibration-panel button:focus-visible,.waterlogging-calibration-panel input:focus-visible,.waterlogging-calibration-panel select:focus-visible,.waterlogging-calibration-panel summary:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 @media(max-width:620px){.waterlogging-calibration-panel{padding:12px}.waterlogging-calibration-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.waterlogging-calibration-actions{align-items:flex-start;flex-direction:column}.waterlogging-calibration-row{align-items:flex-start;flex-direction:column}}
+
+/* Chennai flood-data sources in the local depth calibration panel */
+.waterlogging-calibration-sources{margin:12px 0 14px;padding:13px;border:1px solid rgba(65,177,202,.22);border-radius:10px;background:rgba(4,16,29,.45)}
+.waterlogging-calibration-sources-heading{margin-bottom:9px}
+.waterlogging-calibration-sources-heading p,.waterlogging-calibration-source p,.waterlogging-calibration-source-note{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.55}
+.waterlogging-calibration-source{padding:10px 0;border-top:1px solid var(--line)}
+.waterlogging-calibration-source strong{display:block;color:var(--text);font-size:11px}
+.waterlogging-calibration-source a{display:inline-block;margin-top:6px;color:var(--cyan);font-size:10px;font-weight:650;text-decoration:none}
+.waterlogging-calibration-source a:hover{text-decoration:underline}
+.waterlogging-source-separator{margin:0 7px;color:var(--muted);font-size:10px}
+.waterlogging-calibration-source-note{padding-top:8px;border-top:1px solid var(--line)}
