@@ -54,6 +54,11 @@ const dryMesh = buildMesh({ roads, buildings: [] }, { lat: 0, lon: 0 }, {
   waterDepthMm: 0,
   waterEnabled: true
 });
+const previewMesh = buildMesh({ roads, buildings: [] }, { lat: 0, lon: 0 }, {
+  waterDepthMm: 0,
+  waterEnabled: true,
+  waterPreview: true
+});
 const wetMesh = buildMesh({ roads, buildings: [] }, { lat: 0, lon: 0 }, {
   waterDepthMm: 25,
   waterEnabled: true
@@ -62,21 +67,42 @@ const disabledMesh = buildMesh({ roads, buildings: [] }, { lat: 0, lon: 0 }, {
   waterDepthMm: 25,
   waterEnabled: false
 });
+const emptySceneMesh = buildMesh({ roads: [], buildings: [] }, { lat: 0, lon: 0 }, {
+  waterDepthMm: 0,
+  waterEnabled: true
+});
+const noRoadPreviewMesh = buildMesh({ roads: [], buildings: [] }, { lat: 0, lon: 0 }, {
+  waterDepthMm: 0,
+  waterEnabled: true,
+  waterPreview: true
+});
+const disabledPreviewMesh = buildMesh({ roads: [], buildings: [] }, { lat: 0, lon: 0 }, {
+  waterDepthMm: 0,
+  waterEnabled: false,
+  waterPreview: true
+});
 
+assert.ok(previewMesh.positions.length > dryMesh.positions.length, 'Zero model depth must still show an explicitly illustrative blue road-water preview');
 assert.ok(wetMesh.positions.length > dryMesh.positions.length, 'A positive water estimate must add visible road-surface geometry');
-assert.equal(disabledMesh.positions.length, dryMesh.positions.length, 'Turning the water surface off must remove only its visual geometry');
-let blueVertices = 0;
-let visibleWaterAlpha = 0;
-for (let index = 0; index < wetMesh.colors.length; index += 3) {
-  const isBlue = Math.abs(wetMesh.colors[index] - 0.015) < 1e-6
-    && Math.abs(wetMesh.colors[index + 1] - 0.48) < 1e-6
-    && Math.abs(wetMesh.colors[index + 2] - 0.78) < 1e-6;
-  if (isBlue) {
-    blueVertices += 1;
-    visibleWaterAlpha = Math.max(visibleWaterAlpha, wetMesh.alphas[index / 3]);
+assert.equal(disabledMesh.positions.length, dryMesh.positions.length, 'Turning the water surface off must remove its visual geometry');
+assert.ok(noRoadPreviewMesh.positions.length > emptySceneMesh.positions.length, 'A visible blue preview puddle must be generated when map road data is unavailable');
+assert.equal(disabledPreviewMesh.positions.length, emptySceneMesh.positions.length, 'The water toggle must also hide the no-road preview');
+const hasBlueSurface = mesh => {
+  for (let index = 0; index < mesh.colors.length; index += 3) {
+    if (Math.abs(mesh.colors[index] - 0.015) < 1e-6
+      && Math.abs(mesh.colors[index + 1] - 0.48) < 1e-6
+      && Math.abs(mesh.colors[index + 2] - 0.78) < 1e-6
+      && mesh.alphas[index / 3] >= 0.3) return true;
   }
-}
-assert.ok(blueVertices >= 6, 'Positive water estimate must create the blue surface triangles');
-assert.ok(visibleWaterAlpha >= 0.3, 'Blue surface must remain visually legible for small positive estimates');
+  return false;
+};
+assert.ok(hasBlueSurface(previewMesh), 'The no-depth preview must use visible blue surface triangles');
+assert.ok(hasBlueSurface(noRoadPreviewMesh), 'The fallback preview must remain blue without mapped roads');
+assert.ok(hasBlueSurface(wetMesh), 'Positive model depth must create blue road-surface triangles');
+
+const depthUpdater = extractFunction('updateWaterloggingNative360Depth');
+assert.match(depthUpdater, /toggle\.disabled=false/, 'The water preview toggle must remain available when the model returns zero');
+assert.match(depthUpdater, /waterPreview:!modelledRoadSurface/, 'No-depth and unmapped-road states must request the illustrative preview');
+assert.match(depthUpdater, /ILLUSTRATIVE WATER PREVIEW/, 'The visual-only preview must be labelled distinctly from modelled water');
 
 console.log('FORECASTRA 3D water-view tests passed.');
