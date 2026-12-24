@@ -191,7 +191,8 @@ assert.match(app, /function native360SceneMesh\(data,center,options=\{\}\)/, 'th
 assert.match(app, /waterVisualSignature/, 'changes to the water scenario must rebuild the road-water mesh');
 assert.match(app, /aAlpha/, 'the native 3D renderer must support translucent water surfaces');
 assert.match(app, /waterloggingHumanDepthGuide/, 'the human-height comparison must be independent of the old panorama overlay');
-assert.match(app, /MODELLED ROAD-WATER LEVEL/, 'the primary viewer must identify the modelled road-water level');
+assert.match(app, /CALIBRATED POINT DEPTH · SCHEMATIC/, 'the primary viewer must distinguish a local point fit from an illustrative preview');
+assert.match(app, /mappedRoadsAvailable&&calibratedPointFit/, 'road geometry alone must not imply calibrated street depth');
 assert.match(app, /function loadStoredNative360Panorama\(showReference=false\)/, 'the mapped 3D water scenario must be the default view and photos must be opt-in');
 assert.match(app, /id="waterloggingNative360SceneButton"/, 'users must be able to return to the 3D water scenario');
 assert.match(app, /id="waterloggingNative360HomePhoto"/, 'the saved Home panorama must have a separate explicit photo control');
