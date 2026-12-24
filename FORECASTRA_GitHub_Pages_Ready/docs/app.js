@@ -2605,8 +2605,14 @@ ${weatherInsightsMarkup('overview')}
       '<div><span>WATER FLOWING OVER GROUND</span><strong id="waterloggingRunoffTotal">—</strong><small>Estimated surface runoff</small></div>'+
       '<div><span>WATER REMOVED BY DRAINS</span><strong id="waterloggingDrainageTotal">—</strong><small>Based on the selected drain setting</small></div>'+
       '<div class="waterlogging-rain-result"><span>WATER-EQUIVALENT REMAINING</span><strong id="waterloggingPondedDepth">—</strong><small>Uniform surface balance after the selected time</small></div></div>'+
-      '<section class="waterlogging-ai-depth-panel" aria-labelledby="waterloggingAIDepthTitle">'+
-      '<div class="waterlogging-ai-depth-heading"><div><span class="api-overline">FORECASTRA · WATER-BALANCE MODEL</span><h4 id="waterloggingAIDepthTitle">How much water-equivalent could remain?</h4><p>This is a uniform water-balance result based on the selected rainfall and assumptions—not a prediction of street-level ponding.</p></div><button type="button" class="secondary-btn" id="runWaterloggingAIAnalysis">Explain this estimate</button></div>'+
+      '<section class="waterlogging-ai-depth-panel waterlogging-ai-assessment-panel" aria-labelledby="waterloggingAIDepthTitle">'+
+      '<div class="waterlogging-ai-depth-heading"><div><span class="api-overline">FORECASTRA · AI WATERLOGGING ASSESSMENT</span><h4 id="waterloggingAIDepthTitle">Local runoff-pressure assessment</h4><p>Combines the selected hourly rainfall window, a transparent water-balance model, available antecedent rainfall and modelled soil-moisture context.</p></div><button type="button" class="primary-btn" id="runWaterloggingAIAnalysis" disabled>Generate AI assessment</button></div>'+
+      '<div class="waterlogging-assessment-overview">'+
+      '<div class="waterlogging-assessment-pressure-card"><span>MODELLED RUNOFF PRESSURE</span><strong id="waterloggingAssessmentClass" data-level="pending">—</strong><div class="waterlogging-assessment-meter" role="progressbar" aria-label="Experimental runoff pressure index" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="waterloggingAssessmentScoreBar"></i></div><small>Experimental screening class · not a probability</small></div>'+
+      '<div class="waterlogging-assessment-score-card"><span>SCREENING INDEX</span><strong id="waterloggingAssessmentScore">—</strong><small>0–100 heuristic index</small></div>'+
+      '<div class="waterlogging-assessment-evidence-card"><span>EVIDENCE COMPLETENESS</span><strong id="waterloggingAssessmentEvidence">—</strong><small>Point weather-grid + assumptions</small></div></div>'+
+      '<div id="waterloggingAssessmentFactors" class="waterlogging-assessment-factors"><div class="waterlogging-assessment-empty">A complete rainfall window is needed before an assessment can be calculated.</div></div>'+
+      '<p id="waterloggingAssessmentEvidenceNote" class="waterlogging-assessment-evidence-note">Waiting for a complete local rainfall window.</p>'+
       '<div class="waterlogging-ai-depth-summary">'+
       '<div class="waterlogging-ai-depth-primary"><span>RETAINED WATER EQUIVALENT</span><strong id="waterloggingAIDepthValue">—</strong><small>Uniform balance result · not actual street depth</small></div>'+
       '<div><span>DRAINAGE SENSITIVITY</span><strong id="waterloggingAIDepthRange">—</strong><small>Range across the 1–15 mm/hour drainage cases</small></div>'+
@@ -2615,8 +2621,8 @@ ${weatherInsightsMarkup('overview')}
       '<div><span>Restricted drainage · 1 mm/h</span><strong id="waterloggingDepthRestricted">—</strong></div>'+
       '<div><span>Your selected setting</span><strong id="waterloggingDepthSelected">—</strong></div>'+
       '<div><span>Improved drainage · 15 mm/h</span><strong id="waterloggingDepthImproved">—</strong></div></div></details>'+
-      '<div id="waterloggingAIResult" class="waterlogging-ai-result" role="status" aria-live="polite">Choose a rainfall source to calculate an estimate. You can ask FORECASTRA to explain the result in everyday language.</div>'+
-      '<p class="waterlogging-ai-depth-footnote">Actual street depth depends on the contributing catchment area, road elevation and cross-section, flow paths, inlet and pipe capacity, blockages and field measurements. This uniform water-equivalent calculation cannot determine how deep water is at this road or at a particular point.</p></section>'+
+      '<div id="waterloggingAIResult" class="waterlogging-ai-result" role="status" aria-live="polite">The local screening assessment will update when the rainfall calculation is ready. Generate an AI assessment to receive a scientific interpretation of its results.</div>'+
+      '<p class="waterlogging-ai-depth-footnote">The index is a provisional rule-based screening aid, not a calibrated model or flood probability. The water-balance values are uniform water-equivalents, not measured street-water depth. This assessment cannot determine whether a road is flooded or safe; mapped drains, catchment routing, road shape and field water measurements are not yet available.</p></section>'+
       '<div class="waterlogging-hydrograph-wrap"><div class="waterlogging-hydrograph-heading"><strong>RETAINED WATER EQUIVALENT OVER TIME</strong><span id="waterloggingHydrographCaption">Hourly water-balance estimate · mm equivalent</span></div><canvas id="waterloggingHydrograph" role="img" aria-label="Modelled retained water-equivalent depth by hour"></canvas></div>'+
       '<p id="waterloggingRainfallModelStatus" class="waterlogging-rain-model-status" role="status" aria-live="polite">Checking the local hourly forecast…</p>'+
       '<details class="waterlogging-rain-explanation"><summary>How this estimate works and what it cannot tell you</summary><p>For each hour, the model separates rainfall into water absorbed by the ground and water flowing across the surface. It then subtracts the selected drainage amount. The result is a uniform water-equivalent scenario. It does not include upstream catchment inflow, slope routing, drain-network hydraulics, blocked inlets or street-level pooling. The calculation is not calibrated against live measurements and must not be used to decide whether a road is safe.</p></details></section>';
@@ -2677,12 +2683,21 @@ ${weatherInsightsMarkup('overview')}
     const output=$('waterloggingAIResult'),button=$('runWaterloggingAIAnalysis');
     if(!result){
       state.waterloggingDepthAnalysis=null;
-      ['waterloggingAIDepthValue','waterloggingAIDepthRange','waterloggingAIPeakDepth','waterloggingDepthRestricted','waterloggingDepthSelected','waterloggingDepthImproved'].forEach(id=>set(id,'—'));
-      if(output)output.textContent=tr('No estimate yet. Choose the local forecast when available, or switch to a rainfall scenario.');
-      if(button)button.disabled=true;
+      ['waterloggingAIDepthValue','waterloggingAIDepthRange','waterloggingAIPeakDepth','waterloggingDepthRestricted','waterloggingDepthSelected','waterloggingDepthImproved','waterloggingAssessmentClass','waterloggingAssessmentScore','waterloggingAssessmentEvidence'].forEach(id=>set(id,'—'));
+      const factors=$('waterloggingAssessmentFactors');if(factors)factors.innerHTML='<div class="waterlogging-assessment-empty">A complete rainfall window is needed before an assessment can be calculated.</div>';
+      const note=$('waterloggingAssessmentEvidenceNote');if(note)note.textContent='Waiting for a complete local rainfall window.';
+      const bar=$('waterloggingAssessmentScoreBar');if(bar)bar.style.width='0%';
+      if(output)output.textContent='No assessment yet. Select a complete local forecast window or enter a rainfall scenario.';
+      if(button){button.disabled=true;button.textContent='Generate AI assessment';}
       return;
     }
     const model=window.FORECASTRA_WATER_MODEL;
+    const assessmentEngine=window.FORECASTRA_WATER_ASSESSMENT;
+    if(!model?.simulateRainfallWaterLevel||!assessmentEngine?.assessWaterloggingScenario){
+      if(output)output.textContent='The assessment modules did not load. Refresh the page and try again.';
+      if(button)button.disabled=true;
+      return;
+    }
     const config=settings||{
       runoffCoefficient:state.waterloggingRunoffCoefficient,
       infiltrationCapacityMmPerHour:state.waterloggingInfiltrationCapacityMmPerHour,
@@ -2707,6 +2722,32 @@ ${weatherInsightsMarkup('overview')}
     set('waterloggingDepthRestricted',waterloggingDepthDisplay(restricted.finalWaterDepthMm));
     set('waterloggingDepthSelected',waterloggingDepthDisplay(selected.finalWaterDepthMm));
     set('waterloggingDepthImproved',waterloggingDepthDisplay(improved.finalWaterDepthMm));
+
+    const weather=state.weather||{},hourly=weather.hourly||{};
+    const currentIndex=currentHourlyIndex(weather);
+    const precipitationSeries=Array.isArray(hourly.precipitation)?hourly.precipitation:(Array.isArray(hourly.rain)?hourly.rain:[]);
+    const antecedentWindow=precipitationSeries.slice(Math.max(0,currentIndex-24),currentIndex);
+    const antecedentComplete=antecedentWindow.length===24&&antecedentWindow.every(value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value)));
+    const antecedentRainfall24hMm=antecedentComplete?antecedentWindow.reduce((sum,value)=>sum+Number(value),0):null;
+    const soilIndex=Math.max(0,Math.min(currentIndex,Math.max(0,(hourly.time||[]).length-1)));
+    const soilTop=hourly.soil_moisture_0_to_7cm?.[soilIndex];
+    const soilSub=hourly.soil_moisture_7_to_28cm?.[soilIndex];
+    const screening=assessmentEngine.assessWaterloggingScenario({
+      waterBalanceResult:result,
+      sourceType:state.waterloggingRainMode==='custom'?'user-scenario':'forecast-grid',
+      locationLabel:state.location?.name||'Selected map point',
+      antecedentRainfall24hMm,
+      soilMoistureTopM3m3:soilTop,
+      soilMoistureSubM3m3:soilSub,
+      elevationPointM:state.elevation,
+      weatherRetrievedAt:state.weatherFetchedAt,
+      weatherCacheUsed:state.weatherCacheUsed===true
+    });
+    const drainageSensitivity=[
+      {case:'restricted drainage',drainageCapacityMmPerHour:1,finalDepthMm:restricted.finalWaterDepthMm},
+      {case:'selected drainage',drainageCapacityMmPerHour:config.drainageCapacityMmPerHour,finalDepthMm:selected.finalWaterDepthMm},
+      {case:'improved drainage',drainageCapacityMmPerHour:15,finalDepthMm:improved.finalWaterDepthMm}
+    ];
     state.waterloggingDepthAnalysis={
       locationLabel:state.location?.name||'Selected map point',
       rainfallSource:state.waterloggingRainMode==='custom'?'User-entered rainfall scenario':'Open-Meteo hourly forecast',
@@ -2720,15 +2761,38 @@ ${weatherInsightsMarkup('overview')}
       selectedFinalWaterEquivalentDepthMm:result.finalWaterEquivalentDepthMm??result.finalWaterDepthMm,
       selectedPeakHourlyWaterEquivalentDepthMm:peak,
       assumptions:{runoffCoefficient:config.runoffCoefficient,infiltrationCapacityMmPerHour:config.infiltrationCapacityMmPerHour,selectedDrainageCapacityMmPerHour:config.drainageCapacityMmPerHour},
-      drainageSensitivity:[
-        {case:'restricted drainage',drainageCapacityMmPerHour:1,finalDepthMm:restricted.finalWaterDepthMm},
-        {case:'selected drainage',drainageCapacityMmPerHour:config.drainageCapacityMmPerHour,finalDepthMm:selected.finalWaterDepthMm},
-        {case:'improved drainage',drainageCapacityMmPerHour:15,finalDepthMm:improved.finalWaterDepthMm}
-      ],
-      dataLimits:['No street-level water sensor reading supplied','No verified drain-network capacity or blockage data supplied','No upstream catchment or street cross-section routing in this calculation','No local field calibration supplied']
+      drainageSensitivity,
+      antecedentRainfall24hMm,
+      soilMoisture:screening.soilMoisture,
+      elevationPointM:screening.elevationPointM,
+      screening,
+      dataLimits:screening.dataGaps
     };
-    if(output)output.textContent='Inputs updated. The water-equivalent balance and drainage sensitivity are recalculated; run Explain with AI for an interpretation of these exact values.';
-    if(button)button.disabled=false;
+
+    const assessmentClass=$('waterloggingAssessmentClass');
+    if(assessmentClass){assessmentClass.textContent=screening.classification;assessmentClass.dataset.level=screening.classificationKey;}
+    set('waterloggingAssessmentScore',screening.index+' / 100');
+    set('waterloggingAssessmentEvidence',screening.evidenceCompleteness);
+    const scoreBar=$('waterloggingAssessmentScoreBar');
+    if(scoreBar){scoreBar.style.width=screening.index+'%';scoreBar.setAttribute('aria-valuenow',String(screening.index));}
+    const factors=$('waterloggingAssessmentFactors');
+    if(factors){
+      factors.innerHTML=screening.components.map(component=>
+        '<div class="waterlogging-assessment-factor"><span>'+escapeHTML(component.label)+'</span><strong>'+num(component.value,1)+' '+escapeHTML(component.unit)+'</strong><div class="waterlogging-assessment-factor-track"><i style="width:'+Math.max(0,Math.min(100,component.score))+'%"></i></div><small>Component score '+component.score+'/100 · index contribution '+num(component.contribution,1)+'</small></div>'
+      ).join('');
+    }
+    const evidenceNote=$('waterloggingAssessmentEvidenceNote');
+    if(evidenceNote){
+      const soilParts=[];
+      if(screening.soilMoisture.topM3m3!==null)soilParts.push('topsoil model estimate '+num(screening.soilMoisture.topM3m3,3)+' m³/m³');
+      if(screening.soilMoisture.subsoilM3m3!==null)soilParts.push('subsoil model estimate '+num(screening.soilMoisture.subsoilM3m3,3)+' m³/m³');
+      if(screening.elevationPointM!==null)soilParts.push('point elevation '+num(screening.elevationPointM,1)+' m');
+      evidenceNote.textContent=screening.evidenceNote+(soilParts.length?' Context available: '+soilParts.join(' · ')+'.':'')+(screening.weatherCacheUsed?' Forecast context is from the browser’s cached weather response.':'');
+    }
+    if(output){
+      output.textContent='Local screening updated: '+screening.classification.toLowerCase()+' for the selected rainfall window (prototype index '+screening.index+'/100). This is not a flood probability or a measured street condition. Select “Generate AI assessment” for an AI interpretation of the supplied evidence.';
+    }
+    if(button){button.disabled=false;button.textContent='Generate AI assessment';}
   }
   async function runWaterloggingAIAnalysis(){
     const output=$('waterloggingAIResult'),button=$('runWaterloggingAIAnalysis');
@@ -2737,21 +2801,28 @@ ${weatherInsightsMarkup('overview')}
       if(output&&!analysis)output.textContent='Calculate a complete rainfall scenario first.';
       return;
     }
-    state.waterloggingAIAnalysisBusy=true;if(button)button.disabled=true;
-    if(output)output.textContent='FORECASTRA Research AI is interpreting the calculated water-level scenarios…';
-    const question='Explain the supplied FORECASTRA water-balance result in clear everyday language. The deterministic model has already calculated the water-equivalent values: do not recalculate, change, round differently, or invent any numeric result. Explain how the supplied hourly rainfall, runoff coefficient, infiltration cap, starting water and drainage setting produce the final uniform water-equivalent depth. Compare the restricted, selected and improved drainage assumptions. State clearly that water-equivalent depth is not measured ponding depth on this road and cannot be converted into a street-level flood depth without catchment, road geometry, flow-routing, drain-network and field data. If the selected result is zero, explain only that the selected assumptions drain the modelled runoff during the period; this does not prove that real-world waterlogging cannot occur. Do not invent drain condition, upstream inflow, street geometry, local water readings or flood probability. Mention the missing evidence supplied in dataLimits. Keep the answer concise (about 90–140 words) and use the selected response language.';
+    state.waterloggingAIAnalysisBusy=true;if(button){button.disabled=true;button.textContent='Assessing…';}
+    if(output)output.textContent='FORECASTRA AI is assessing the selected rainfall, runoff balance, antecedent rainfall and available soil-moisture context…';
+    const question=[
+      'Produce a FORECASTRA AI waterlogging assessment from the supplied structured evidence.',
+      'Start with the supplied experimental screening classification and explain the most important drivers: rainfall amount, peak hourly intensity, retained water-equivalent balance, previous 24-hour rainfall when supplied, and drainage sensitivity.',
+      'Treat the 0–100 index and its bands as provisional dashboard screening heuristics only. It is not calibrated, is not a probability, and is not an official warning.',
+      'Never call water-equivalent depth actual street-water depth. Do not claim that water is observed or currently present. Do not say a road is safe or unsafe, and do not invent drains, catchments, terrain gradients, blockages, measurements, historical events or local impacts.',
+      'Describe modelled soil moisture only as weather-model context, not a ground sensor or universal saturation percentage. Distinguish a user-entered rainfall scenario from an Open-Meteo forecast-grid scenario.',
+      'State the most important missing evidence and what measurements or datasets would improve this assessment. Keep the answer clear and practical in 3–5 sentences, in the selected response language.'
+    ].join(' ');
     try{
       const data=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
         question,context:analysis,history:[],language:currentLanguage(),responseDepth:'standard',requestType:'research_ai'
       })});
-      const answer=String(data?.answer||'The AI service returned no explanation.');
+      const answer=String(data?.answer||'The AI service returned no assessment.');
       if(output)output.textContent=answer;
-      if(button)button.textContent='Refresh AI explanation';
+      if(button)button.textContent='Refresh AI assessment';
     }catch(error){
-      if(output)output.textContent='AI explanation unavailable: '+String(error?.message||error)+'. The calculated depth and drainage scenarios above remain available.';
+      if(output)output.textContent='AI assessment could not be generated: '+String(error?.message||error)+'. The local screening index and evidence factors above remain available.';
     }finally{
       state.waterloggingAIAnalysisBusy=false;
-      if(button)button.disabled=!state.waterloggingDepthAnalysis;
+      if(button){button.disabled=!state.waterloggingDepthAnalysis;button.textContent=button.textContent==='Assessing…'?'Generate AI assessment':button.textContent;}
     }
   }
   function runWaterloggingRainfallModel(){
@@ -2857,7 +2928,7 @@ ${weatherInsightsMarkup('overview')}
   }
   function waterloggingPage(){
     const lat=Number(state.location.lat),lon=Number(state.location.lon),coords=lat.toFixed(5)+','+lon.toFixed(5);
-    return pageHeading('Explore Your Area','Find real 360° street imagery and try a clearly labelled rainfall-to-water estimate for this area.',''+(state.homeLocation?'<button class="small-btn" id="useWaterloggingHome">⌂ &nbsp;Home</button>':'')+'<button class="small-btn" id="useWaterloggingMyLocation">◎ &nbsp;Use my location</button><button class="small-btn" id="refreshWaterloggingStreetMap">↻ &nbsp;Refresh area</button>')+
+    return pageHeading('Explore Your Area','Assess local runoff pressure with rainfall, antecedent wetness and a transparent AI-assisted waterlogging screening.',''+(state.homeLocation?'<button class="small-btn" id="useWaterloggingHome">⌂ &nbsp;Home</button>':'')+'<button class="small-btn" id="useWaterloggingMyLocation">◎ &nbsp;Use my location</button><button class="small-btn" id="refreshWaterloggingStreetMap">↻ &nbsp;Refresh area</button>')+
       '<div class="waterlogging-start-here" role="note"><strong>Start here</strong><span><b>1</b> Choose your area</span><span><b>2</b> Search for a real 360° image</span><span><b>3</b> Try the rainfall estimate below</span></div>'+
       '<section class="content-card waterlogging-lens-card" style="margin-top:12px">'+
       '<div class="waterlogging-lens-heading"><div><span class="api-overline">CURRENT AREA</span><h2 id="waterloggingSelectedArea">'+escapeHTML(state.location.name)+'</h2><p>Street-level panorama search · only verified 360° captures are displayed.</p></div><span class="status-pill">'+escapeHTML(coords)+'</span></div>'+
