@@ -3995,3 +3995,47 @@ body.simple-navigation .nav-advanced-details[open] .advanced-nav-group{display:b
     min-height:26px;
   }
 }
+
+/* AI-assisted waterlogging screening dashboard. */
+.waterlogging-ai-assessment-panel{border-color:rgba(57,190,220,.42);background:linear-gradient(145deg,rgba(7,31,48,.96),rgba(5,18,31,.98))}
+.waterlogging-ai-assessment-panel .waterlogging-ai-depth-heading{align-items:flex-start}
+.waterlogging-ai-assessment-panel .waterlogging-ai-depth-heading p{max-width:650px}
+.waterlogging-ai-assessment-panel .waterlogging-ai-depth-heading button{min-height:40px;white-space:nowrap}
+.waterlogging-assessment-overview{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(130px,.72fr) minmax(160px,.9fr);gap:9px;margin:12px 0}
+.waterlogging-assessment-overview>div{min-width:0;padding:13px;border:1px solid var(--line);border-radius:10px;background:rgba(4,15,27,.72)}
+.waterlogging-assessment-overview span{display:block;color:var(--muted);font-size:9px;font-weight:750;letter-spacing:.075em}
+.waterlogging-assessment-overview strong{display:block;margin-top:8px;color:var(--text);font:700 20px 'IBM Plex Mono',monospace;overflow-wrap:anywhere}
+.waterlogging-assessment-pressure-card{border-color:rgba(67,198,228,.42)!important;background:linear-gradient(145deg,rgba(22,89,112,.24),rgba(4,15,27,.82))!important}
+.waterlogging-assessment-pressure-card strong{font-size:clamp(16px,2vw,21px)}
+.waterlogging-assessment-pressure-card strong[data-level="low"]{color:#8de6cb}
+.waterlogging-assessment-pressure-card strong[data-level="moderate"]{color:#b9df93}
+.waterlogging-assessment-pressure-card strong[data-level="elevated"]{color:#f1d27d}
+.waterlogging-assessment-pressure-card strong[data-level="high"]{color:#ffb078}
+.waterlogging-assessment-pressure-card strong[data-level="very-high"]{color:#ff9292}
+.waterlogging-assessment-pressure-card small,.waterlogging-assessment-score-card small,.waterlogging-assessment-evidence-card small{display:block;margin-top:6px;color:var(--muted);font-size:10px;line-height:1.45}
+.waterlogging-assessment-meter{height:7px;margin-top:10px;overflow:hidden;border-radius:99px;background:rgba(142,178,200,.16)}
+.waterlogging-assessment-meter i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#48d6bf,#5bc3e8,#f0bf69,#ed7b73);transition:width .25s ease}
+.waterlogging-assessment-score-card strong{color:#8ae9f3}
+.waterlogging-assessment-evidence-card strong{font-size:15px;color:#efcf86}
+.waterlogging-assessment-factors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:9px 0}
+.waterlogging-assessment-factor{min-width:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:rgba(5,17,29,.55)}
+.waterlogging-assessment-factor>span{display:block;min-height:28px;color:var(--muted);font-size:9px;font-weight:700;line-height:1.45}
+.waterlogging-assessment-factor>strong{display:block;margin:5px 0;color:var(--text);font:700 14px 'IBM Plex Mono',monospace;overflow-wrap:anywhere}
+.waterlogging-assessment-factor-track{height:5px;margin:7px 0;border-radius:99px;background:rgba(142,178,200,.14);overflow:hidden}
+.waterlogging-assessment-factor-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#35a8cf,#75e1ea)}
+.waterlogging-assessment-factor small{display:block;color:var(--muted);font-size:9px;line-height:1.4}
+.waterlogging-assessment-evidence-note{margin:8px 0 12px;padding:10px 11px;border-left:2px solid rgba(87,196,219,.7);border-radius:5px;background:rgba(36,145,174,.07);color:var(--muted);font-size:10px;line-height:1.55}
+.waterlogging-assessment-empty{grid-column:1/-1;padding:12px;border:1px dashed var(--line);border-radius:9px;color:var(--muted);font-size:11px}
+.waterlogging-ai-assessment-panel .waterlogging-ai-depth-footnote{padding-top:9px;border-top:1px solid rgba(120,160,190,.14)}
+@media(max-width:740px){
+ .waterlogging-assessment-overview{grid-template-columns:1fr 1fr}
+ .waterlogging-assessment-pressure-card{grid-column:1/-1}
+ .waterlogging-assessment-factors{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .waterlogging-ai-assessment-panel .waterlogging-ai-depth-heading{flex-direction:column}
+ .waterlogging-ai-assessment-panel .waterlogging-ai-depth-heading button{width:100%}
+}
+@media(max-width:420px){
+ .waterlogging-assessment-overview{grid-template-columns:1fr}
+ .waterlogging-assessment-pressure-card{grid-column:auto}
+ .waterlogging-assessment-factors{grid-template-columns:1fr}
+}
