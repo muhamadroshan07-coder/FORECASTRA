@@ -2697,9 +2697,12 @@ ${weatherInsightsMarkup('overview')}
       return;
     }
     const cards=[];
+    const hasInventory=!!evidence.inventory;
     const inventory=evidence.inventory||{};
     const drainage=inventory.drainage_inventory||{};
-    if(drainage.within_dataset_extent===true){
+    if(!hasInventory){
+      cards.push(waterloggingLocalEvidenceCard('Mapped drainage inventory','Unavailable',evidence.inventoryError||'Spatial inventory request failed.','waterlogging-evidence-unavailable'));
+    }else if(drainage.within_dataset_extent===true){
       const importDate=drainage.latest_import_at?new Date(drainage.latest_import_at).toLocaleDateString(languageLocale(),{year:'numeric',month:'short',day:'numeric'}):'date unavailable';
       cards.push(waterloggingLocalEvidenceCard(
         'Mapped drainage inventory',
@@ -2710,35 +2713,39 @@ ${weatherInsightsMarkup('overview')}
     }else{
       cards.push(waterloggingLocalEvidenceCard(
         'Mapped drainage inventory',
-        'Outside current data extent',
-        'No local drain count is available from this inventory. This does not mean there are no drains at this location.',
+        drainage.within_dataset_extent===false?'Outside current data extent':'Coverage not reported',
+        drainage.within_dataset_extent===false?'This inventory does not cover the selected coordinate. This does not mean that real-world drains are absent.':'The database did not return a definite coverage flag for this layer.',
         'waterlogging-evidence-unavailable'
       ));
     }
 
     const waterways=inventory.mapped_waterways||{};
-    const waterwayValue=waterways.within_dataset_extent===true
+    const waterwayValue=!hasInventory?'Unavailable':waterways.within_dataset_extent===true
       ?Number(waterways.feature_count_in_radius||0)+' mapped features'
-      :'Outside current data extent';
-    const waterwayDetail=waterways.within_dataset_extent===true
-      ?(Array.isArray(waterways.nearest_features)&&waterways.nearest_features.length
-        ?'Nearest: '+(waterways.nearest_features[0].name||waterways.nearest_features[0].type||'unnamed feature')+' · '+num(waterways.nearest_features[0].distance_m,0)+' m. Map data, not measured channel flow.'
-        :'No mapped waterway feature returned within 1 km; dataset coverage is not proof of complete mapping.')
-      :'No local waterway count is available from this dataset extent.';
-    cards.push(waterloggingLocalEvidenceCard('Mapped waterways',waterwayValue,waterwayDetail,waterways.within_dataset_extent?'':'waterlogging-evidence-unavailable'));
+      :waterways.within_dataset_extent===false?'Outside current data extent':'Coverage not reported';
+    const waterwayDetail=!hasInventory?(evidence.inventoryError||'Spatial database unavailable.')
+      :waterways.within_dataset_extent===true
+        ?(Array.isArray(waterways.nearest_features)&&waterways.nearest_features.length
+          ?'Nearest: '+(waterways.nearest_features[0].name||waterways.nearest_features[0].type||'unnamed feature')+' · '+num(waterways.nearest_features[0].distance_m,0)+' m. Map data, not measured channel flow.'
+          :'No mapped waterway feature returned within 1 km; dataset coverage is not proof of complete mapping.')
+        :'No local waterway count is available from a confirmed inventory extent.';
+    cards.push(waterloggingLocalEvidenceCard('Mapped waterways',waterwayValue,waterwayDetail,!hasInventory||waterways.within_dataset_extent!==true?'waterlogging-evidence-unavailable':''));
 
     const waterbodies=inventory.mapped_waterbodies||{};
-    const waterbodyValue=waterbodies.within_dataset_extent===true
+    const waterbodyValue=!hasInventory?'Unavailable':waterbodies.within_dataset_extent===true
       ?Number(waterbodies.feature_count_in_radius||0)+' mapped features'
-      :'Outside current data extent';
+      :waterbodies.within_dataset_extent===false?'Outside current data extent':'Coverage not reported';
     const nearestWaterbody=waterbodies.nearest_features?.[0];
-    const waterbodyDetail=waterbodies.within_dataset_extent===true
-      ?(nearestWaterbody?'Nearest mapped feature: '+(nearestWaterbody.name||nearestWaterbody.water||nearestWaterbody.natural||'unnamed')+' · '+num(nearestWaterbody.distance_m,0)+' m. Current level and connectivity are unknown.':'No mapped water-body feature returned within 1 km.')
-      :'No local water-body count is available from this dataset extent.';
-    cards.push(waterloggingLocalEvidenceCard('Mapped water bodies',waterbodyValue,waterbodyDetail,waterbodies.within_dataset_extent?'':'waterlogging-evidence-unavailable'));
+    const waterbodyDetail=!hasInventory?(evidence.inventoryError||'Spatial database unavailable.')
+      :waterbodies.within_dataset_extent===true
+        ?(nearestWaterbody?'Nearest mapped feature: '+(nearestWaterbody.name||nearestWaterbody.water||nearestWaterbody.natural||'unnamed')+' · '+num(nearestWaterbody.distance_m,0)+' m. Current level and connectivity are unknown.':'No mapped water-body feature returned within 1 km.')
+        :'No local water-body count is available from a confirmed inventory extent.';
+    cards.push(waterloggingLocalEvidenceCard('Mapped water bodies',waterbodyValue,waterbodyDetail,!hasInventory||waterbodies.within_dataset_extent!==true?'waterlogging-evidence-unavailable':''));
 
     const gauges=inventory.archived_river_gauges?.nearest_stations||[];
-    if(gauges.length){
+    if(!hasInventory){
+      cards.push(waterloggingLocalEvidenceCard('Archived river gauge','Unavailable',evidence.inventoryError||'Spatial database unavailable.','waterlogging-evidence-unavailable'));
+    }else if(gauges.length){
       const gauge=gauges[0],age=Number(gauge.age_hours);
       const recency=Number.isFinite(age)?(age>72?'Archived / stale · '+num(age/24,1)+' days old':'Recent archive entry · '+num(age,0)+' hours old'):'Observation age unavailable';
       const flags=gauge.quality_review_flags?' Review flags: '+gauge.quality_review_flags+'.':'';
@@ -2762,8 +2769,8 @@ ${weatherInsightsMarkup('overview')}
     const flood=inventory.historical_flood_inventory||{};
     cards.push(waterloggingLocalEvidenceCard(
       'India flood-event inventory',
-      Number(flood.total_records||0).toLocaleString(languageLocale())+' records · '+Number(flood.geocoded_records||0)+' geocoded',
-      flood.point_match_available===true?'Only coordinate-verified rows can be matched to this point.':'Current archive rows have no coordinates, so they cannot be spatially matched or used as local training labels.',
+      !hasInventory?'Unavailable':Number(flood.total_records||0).toLocaleString(languageLocale())+' records · '+Number(flood.geocoded_records||0)+' geocoded',
+      !hasInventory?(evidence.inventoryError||'Spatial database unavailable.'):flood.point_match_available===true?'Only coordinate-verified rows can be matched to this point.':'Current archive rows have no coordinates, so they cannot be spatially matched or used as local training labels.',
       'waterlogging-evidence-unavailable'
     ));
 
