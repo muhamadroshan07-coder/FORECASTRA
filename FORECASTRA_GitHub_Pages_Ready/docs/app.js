@@ -2838,7 +2838,7 @@ ${weatherInsightsMarkup('overview')}
     if(evidence.terrainError)sources.push('Terrain service unavailable');
     status.textContent=(sources.length?sources.join(' · '):'No supporting source responded')+' · '+(evidence.checkedAt?new Date(evidence.checkedAt).toLocaleString(languageLocale()):'check time unavailable');
     if(details){
-      details.textContent='Terrain grid: '+(terrain?terrain.gridSize+' × '+terrain.gridSize+' samples at '+terrain.cellSpacingM+' m spacing (about '+num(terrain.gridWidthM/1000,2)+' km across). The local D8 flow count is clipped to this grid, has no depression filling, and excludes drains, buildings and culverts. District flood-area and event summaries are administrative context only; source aggregate period is unspecified and inventory event coordinates are missing. None of these supporting layers is used to increase or decrease the experimental 0–100 rainfall index.';
+      details.textContent='Terrain grid: '+(terrain?terrain.gridSize+' × '+terrain.gridSize+' samples at '+terrain.cellSpacingM+' m spacing (about '+num(terrain.gridWidthM/1000,2)+' km across':'unavailable')+'. The local D8 flow count is clipped to this grid, has no depression filling, and excludes drains, buildings and culverts. District flood-area and event summaries are administrative context only; source aggregate period is unspecified and inventory event coordinates are missing. None of these supporting layers is used to increase or decrease the experimental 0–100 rainfall index.';
       if(evidence.inventoryError||evidence.terrainError)details.textContent+=' Some supporting evidence could not be retrieved: '+[evidence.inventoryError,evidence.terrainError].filter(Boolean).join(' · ');
     }
     if(state.waterloggingDepthAnalysis){
