@@ -2836,13 +2836,17 @@ ${weatherInsightsMarkup('overview')}
     }
     if(state.waterloggingDepthAnalysis){
       state.waterloggingDepthAnalysis.localSpatialEvidence=inventory||null;
+      state.waterloggingDepthAnalysis.localDistrictEvidence=evidence.district||null;
+      state.waterloggingDepthAnalysis.localDistrictName=evidence.districtName||null;
       state.waterloggingDepthAnalysis.localTerrain=terrain||null;
       state.waterloggingDepthAnalysis.localEvidenceCheckedAt=evidence.checkedAt||null;
       state.waterloggingDepthAnalysis.dataLimits=Array.from(new Set([
         ...(state.waterloggingDepthAnalysis.dataLimits||[]),
         'Local DEM routing is a clipped 90 m D8 proxy, not a hydrologically conditioned upstream catchment.',
         'Mapped drainage features and STATUS/WATER_FLOW attributes are static inventory records, not live flow or verified capacity.',
-        'Historical flood inventory currently has no point-matchable coordinates.'
+        'Historical flood inventory currently has no point-matchable coordinates.',
+        'District flood-area aggregates have no confirmed source period and are not neighbourhood-level observations.',
+        'District historical event records have no point coordinates and cannot be matched to this street.'
       ]));
     }
     const button=$('runWaterloggingAIAnalysis');
