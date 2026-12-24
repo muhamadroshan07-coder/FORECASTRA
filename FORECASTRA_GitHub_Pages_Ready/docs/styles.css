@@ -4065,3 +4065,6 @@ body.simple-navigation .nav-advanced-details[open] .advanced-nav-group{display:b
 @media(max-width:440px){
  .waterlogging-local-evidence-grid{grid-template-columns:1fr}
 }
+
+.waterlogging-local-evidence-card.waterlogging-evidence-district{border-color:rgba(81,183,211,.38);background:linear-gradient(145deg,rgba(14,61,79,.23),rgba(5,17,29,.72))}
+.waterlogging-local-evidence-card.waterlogging-evidence-district>strong{color:#a7e9f4}
