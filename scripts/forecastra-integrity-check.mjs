@@ -220,9 +220,9 @@ assert.match(app, /id="waterloggingNative360WaterBadge"/, 'the calculated water 
 assert.match(app, /CALIBRATED POINT DEPTH · SCHEMATIC/, 'the in-scene badge must label only an observation-fitted point depth as calibrated');
 assert.match(app, /ILLUSTRATIVE WATER PREVIEW/, 'the in-scene badge must identify uncalibrated water as illustrative');
 assert.match(app, /waterlogging-calibration-sources/, 'the calibration workflow must show source references for Chennai evidence');
-assert.match(app, /https:\\/\\/chennaifloodmonitor\\.tn\\.gov\\.in\\/HomePage\\/Index/, 'the Chennai official flood monitor dashboard must be linked');
-assert.match(app, /https:\\/\\/chennaifloodmonitor\\.tn\\.gov\\.in\\/Master\\/AboutUs/, 'the official flood system sensor and model description must be linked');
-assert.match(app, /https:\\/\\/crowdwater\\.idf-iitmadras\\.in\\/Home\\/Index/, 'IIT Madras CrowdWater must be linked as a community report source');
+assert.ok(app.includes('https://chennaifloodmonitor.tn.gov.in/HomePage/Index'), 'the Chennai official flood monitor dashboard must be linked');
+assert.ok(app.includes('https://chennaifloodmonitor.tn.gov.in/Master/AboutUs'), 'the official flood system sensor and model description must be linked');
+assert.ok(app.includes('https://crowdwater.idf-iitmadras.in/Home/Index'), 'IIT Madras CrowdWater must be linked as a community report source');
 assert.match(app, /do not automatically import or verify observations/, 'source links must not imply automatic data ingestion or verification');
 assert.match(app, /crowd-sourced and are not automatically verified measurements/, 'CrowdWater reports must retain their community-data caveat');
 assert.match(app, /saved in this browser for/, 'the app must confirm when a local 360° photo has been saved');
