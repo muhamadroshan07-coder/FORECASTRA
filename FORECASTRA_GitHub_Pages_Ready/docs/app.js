@@ -2770,10 +2770,19 @@ ${weatherInsightsMarkup('overview')}
     }));
     const clear=$('clearWaterloggingCalibrationObservations');if(clear)clear.disabled=!rows.length;
     const infiltration=$('waterloggingCalibrationInfiltration');if(infiltration){infiltration.disabled=rows.length>0;infiltration.value=String(evaluation.store.infiltrationCapacityMmPerHour);}
+    const mainInfiltration=$('waterloggingInfiltrationCapacity');if(mainInfiltration){mainInfiltration.disabled=rows.length>0;mainInfiltration.value=String(evaluation.store.infiltrationCapacityMmPerHour);}
+    const fittedOption=(id,value,label,fallback)=>{
+      const select=$(id);if(!select)return;
+      select.querySelectorAll('option[data-waterlogging-fitted]').forEach(option=>option.remove());
+      if(result){const option=document.createElement('option');option.value=String(value);option.textContent=label;option.dataset.waterloggingFitted='true';select.appendChild(option);select.value=option.value;select.disabled=true;}
+      else{select.disabled=false;select.value=String(fallback);}
+    };
+    fittedOption('waterloggingRunoffSurface',result?.runoffCoefficient,'Locally fitted · '+num(result?.runoffCoefficient,3),state.waterloggingRunoffCoefficient);
+    fittedOption('waterloggingDrainageCapacity',result?.drainageCapacityMmPerHour,'Locally fitted · '+num(result?.drainageCapacityMmPerHour,1)+' mm/h',state.waterloggingDrainageCapacityMmPerHour);
   }
   function addWaterloggingCalibrationObservation(){
     const date=$('waterloggingCalibrationDate')?.value||'',rainText=$('waterloggingCalibrationRainfall')?.value||'';
-    const rainfallByHourMm=rainText.split(/[,;|\\s]+/).filter(Boolean).map(Number);
+    const rainfallByHourMm=rainText.split(/[,;|\s]+/).filter(Boolean).map(Number);
     const observedCm=Number($('waterloggingCalibrationDepth')?.value),initialCm=Number($('waterloggingCalibrationInitialDepth')?.value||0);
     const sourceQuality=$('waterloggingCalibrationQuality')?.value||'community_report';
     const sourceReference=String($('waterloggingCalibrationReference')?.value||'').trim();
@@ -4269,7 +4278,7 @@ ${weatherInsightsMarkup('overview')}
       if(sub)sub.textContent=modelledRoadSurface
         ?tr('Point-specific empirical depth fit; the blue road layer is a schematic visual and not a measured street-wide flood extent.')
         :hasEstimate&&hasWater
-          ?tr('Blue surface is illustrative because local road geometry is unavailable; this is not a mapped water depth.')
+          ?tr('Blue surface is illustrative until a point-specific depth calibration is available. Mapped roads are geometry only, not flood measurements.')
           :hasEstimate
             ?tr('The selected scenario predicts zero retained water. The blue surface remains as a visual-only preview.')
             :tr('Visual-only blue water preview while the rainfall estimate loads. Not an observation or flood prediction.');
