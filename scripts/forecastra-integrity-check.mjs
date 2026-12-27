@@ -54,6 +54,11 @@ assert.doesNotMatch(html, /id="simpleNavigationToggle"/, 'redundant bottom Stude
 assert.equal((html.match(/advanced-nav-group/g) || []).length, 3, 'three remaining specialist navigation groups should be collapsible');
 assert.match(html, /data-page="Overview"/, 'the everyday navigation must include Overview');
 for (const page of ['Weather','Rainfall','Flood Intelligence','Waterlogging &amp; Stagnant Water','Cyclone Tracking','Ocean &amp; Tsunami','Disaster Monitoring','Notification','Research AI','Plans &amp; Access','Settings']) {
+  if (page === 'Research AI') {
+    assert.ok(html.includes('<span>FORECASTRA AI</span>'), 'the Research AI navigation label must display FORECASTRA AI');
+    assert.ok(app.includes('<strong>FORECASTRA AI</strong>'), 'the assistant header must display FORECASTRA AI');
+    assert.ok(app.includes("state.page==='Research AI'?'FORECASTRA AI':state.page"), 'the page title must display FORECASTRA AI while preserving the internal route key');
+  }
   assert.ok(html.includes('data-page="' + page + '"'), 'everyday navigation is missing ' + page);
 }
 for (const page of ['Thermal Satellite','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports','Research Projects']) {
