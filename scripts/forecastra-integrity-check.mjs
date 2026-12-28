@@ -25,7 +25,18 @@ const visualCrossing = read('supabase/functions/forecastra-visual-crossing/index
 const readiness = read('DATA_SOURCE_READINESS.md');
 const ownerPreviewMigration = read('supabase/migrations/20261210160328_forecastra_workspace_owner_preview_allowlist.sql');
 const quotaRefundMigration = read('supabase/migrations/20261215062300_forecastra_daily_quota_refund_uses_charge_date.sql');
+const districtFloodRpcMigration = read('supabase/migrations/20261224133000_add_district_flood_context_rpc.sql');
+const spatialRpcSecurityMigration = read('supabase/migrations/20261228041503_revoke_public_spatial_rpc_execution.sql');
+const drainageContextFunction = read('supabase/functions/forecastra-drainage-context/index.ts');
 assert.ok(app.includes('hasMatchingPrivateHomeStreetView'), 'Saved Home 360° should be offered only when a panorama is saved for the selected point');
+assert.match(districtFloodRpcMigration, /grant execute on function public\\.forecastra_district_flood_context\\(text\\) to service_role/i, 'district flood context RPC must be server-role only on fresh installs');
+assert.doesNotMatch(districtFloodRpcMigration, /to anon, authenticated/i, 'district flood context RPC must not grant direct public API access');
+assert.match(spatialRpcSecurityMigration, /revoke all on function public\\.forecastra_location_drainage_context[\\s\\S]*from public, anon, authenticated/i, 'location drainage RPC must revoke public and user-role execution');
+assert.match(spatialRpcSecurityMigration, /revoke all on function public\\.forecastra_district_flood_context[\\s\\S]*from public, anon, authenticated/i, 'district flood RPC must revoke public and user-role execution');
+assert.match(spatialRpcSecurityMigration, /grant execute on function public\\.forecastra_location_drainage_context[\\s\\S]*to service_role/i, 'location drainage RPC must remain available to the backend service role');
+assert.match(spatialRpcSecurityMigration, /grant execute on function public\\.forecastra_district_flood_context[\\s\\S]*to service_role/i, 'district flood RPC must remain available to the backend service role');
+assert.match(drainageContextFunction, /SUPABASE_SERVICE_ROLE_KEY/, 'the spatial RPC caller must use the server-only service key');
+assert.match(drainageContextFunction, /p_limit: 20/, 'the spatial RPC caller must remain behind its request limit');
 assert.ok(app.includes('waterlogging-depth-interpretation-compact'), 'Waterlogging guidance should stay compact');
 assert.ok(app.includes('RAINFALL SCENARIO'), 'The rainfall scenario section should use the simplified label');
 
