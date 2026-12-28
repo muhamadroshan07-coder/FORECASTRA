@@ -103,7 +103,10 @@ assert.match(app, /value=\"10000\"|value=\\'10000\\'/, 'the imagery explorer mus
 assert.match(app, /value=\"25000\"|value=\\'25000\\'/, 'the imagery explorer must offer a 25 km search option');
 assert.match(app, /function fetchKartaView360Photos\(/, 'the viewer must search public street imagery for 360-degree captures');
 assert.match(app, /nwLat:/, 'KartaView must use its geographic bounding-box search');
-const kartaViewFetchBlock = app.match(/async function fetchKartaView360Photos\([\\s\\S]*?(?=\\n  async function displayKartaView360Candidate)/)?.[0] || '';
+const kartaViewStart = app.indexOf('async function fetchKartaView360Photos(');
+const kartaViewEnd = app.indexOf('async function displayKartaView360Candidate(', kartaViewStart);
+const kartaViewFetchBlock = kartaViewStart >= 0 && kartaViewEnd > kartaViewStart
+  ? app.slice(kartaViewStart, kartaViewEnd) : '';
 assert.ok(kartaViewFetchBlock, 'KartaView search implementation must be available for API-parameter checks');
 assert.doesNotMatch(kartaViewFetchBlock, /radius:'2500'/, 'KartaView must not send a radius larger than its documented API limit');
 assert.match(app, /fieldOfView:'360'/, 'the public imagery request must ask for 360-degree captures');
