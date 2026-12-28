@@ -49,6 +49,8 @@ jobs:
           grep -q 'waterlogging-depth-interpretation-compact' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'RAINFALL SCENARIO' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'app.js?v=20261228-fatal-reliability-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'styles.css?v=20261228-professional-forecast-ui-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'FORECASTRA professional forecasting workspace' FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           grep -q 'waterlogging-model.js?v=20261228-independent-holdout-gate-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterlogging-assessment.js?v=20261224-waterlogging-ai-assessment-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterlogging-terrain.js?v=20261224-waterlogging-local-evidence-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
