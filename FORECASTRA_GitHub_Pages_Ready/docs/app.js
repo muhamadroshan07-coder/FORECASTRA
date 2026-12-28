@@ -2040,6 +2040,7 @@ function renderNoaaRawReportCharts(station) {
     if(state.page==='Waterlogging & Stagnant Water'){
       runWaterloggingRainfallModel();
       await loadWaterloggingStreetLens(true);
+      await searchWaterlogging360CaptureInventory();
       updateWaterloggingNative360Depth();
     }else{
       await loadSelectedLocationImpact();
