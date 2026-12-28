@@ -149,6 +149,7 @@ jobs:
           NODE
 
       - name: Probe free public 360 imagery coverage in Chennai
+        if: github.event_name == 'workflow_dispatch'
         run: node scripts/test-waterlogging-imagery.mjs
 
 
