@@ -23,3 +23,5 @@ jobs:
         run: node --check scripts/forecastra-integrity-check.mjs
       - name: Verify project guardrails and integrations
         run: node scripts/forecastra-integrity-check.mjs
+      - name: Verify canonical frontend and repository structure
+        run: node scripts/check-structure.mjs
