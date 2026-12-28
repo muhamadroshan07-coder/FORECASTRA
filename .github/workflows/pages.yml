@@ -2,7 +2,7 @@ name: Deploy FORECASTRA to GitHub Pages
 
 on:
   push:
-    branches: ['main']
+    branches: ['ux-redesign']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -91,7 +91,7 @@ jobs:
 
   deploy:
     name: Deploy GitHub Pages
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/ux-redesign' && github.event_name != 'pull_request'
     needs: [validate, build]
     environment:
       name: github-pages
