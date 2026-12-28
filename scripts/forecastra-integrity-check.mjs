@@ -391,6 +391,6 @@ assert.match(app, /Mapillary tile unavailable:/, 'partial Mapillary tile failure
 assert.match(app, /kartaResult\.failures/, 'KartaView provider failures must be reported alongside capture results');
 assert.match(imageryDiagnostic, /Sholinganallur/, 'the public imagery diagnostic must sample Chennai southern suburbs');
 assert.match(read('../neon/migrations/20261228_panoramax_india_captures.sql'), /panoramax_india_captures/, 'the Neon migration must define the India Panoramax metadata index');
-assert.match(read('../scripts/sync-panoramax-india.py'), /data\\/geoparquet\\/panoramax.parquet/, 'the importer must use the official Panoramax GeoParquet export');
+assert.ok(read('../scripts/sync-panoramax-india.py').includes('https://api.panoramax.xyz/data/geoparquet/panoramax.parquet'), 'the importer must use the official Panoramax GeoParquet export');
 assert.match(read('../.github/workflows/panoramax-india-sync.yml'), /schedule:/, 'the India Panoramax metadata index must have a scheduled refresh');
 assert.match(imageryDiagnostic, /Madhavaram/, 'the public imagery diagnostic must sample Chennai northern suburbs');
