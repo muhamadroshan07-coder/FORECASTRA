@@ -29,6 +29,11 @@ const districtFloodRpcMigration = read('supabase/migrations/20261224133000_add_d
 const spatialRpcSecurityMigration = read('supabase/migrations/20261228041503_revoke_public_spatial_rpc_execution.sql');
 const drainageContextFunction = read('supabase/functions/forecastra-drainage-context/index.ts');
 assert.ok(app.includes('hasMatchingPrivateHomeStreetView'), 'Saved Home 360° should be offered only when a panorama is saved for the selected point');
+assert.match(css, /FORECASTRA professional forecasting workspace/, 'professional dashboard refinement layer must be present');
+assert.match(css, /\.weather-hero[\s\S]*border-radius:17px/, 'weather hero must use the refined forecasting dashboard treatment');
+assert.match(css, /@media\(max-width:560px\)[\s\S]*\.overview-forecast-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/, 'weather outlook must remain responsive on narrow screens');
+assert.match(html, /styles\.css\?v=20261228-professional-forecast-ui-v1/, 'professional UI must use a fresh stylesheet cache key');
+
 assert.match(districtFloodRpcMigration, /grant execute on function public\.forecastra_district_flood_context\(text\) to service_role/i, 'district flood context RPC must be server-role only on fresh installs');
 assert.doesNotMatch(districtFloodRpcMigration, /to anon, authenticated/i, 'district flood context RPC must not grant direct public API access');
 assert.match(spatialRpcSecurityMigration, /revoke all on function public\.forecastra_location_drainage_context[\s\S]*from public, anon, authenticated/i, 'location drainage RPC must revoke public and user-role execution');
