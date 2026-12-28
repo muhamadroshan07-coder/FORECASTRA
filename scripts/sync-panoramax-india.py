@@ -136,8 +136,8 @@ def main():
       SELECT
         id AS picture_id,
         collection AS collection_id,
-        ST_X(ST_GeomFromWKB(geometry))::DOUBLE AS longitude,
-        ST_Y(ST_GeomFromWKB(geometry))::DOUBLE AS latitude,
+        ST_X(geometry)::DOUBLE AS longitude,
+        ST_Y(geometry)::DOUBLE AS latitude,
         CAST(datetime AS VARCHAR) AS captured_at,
         CAST(created AS VARCHAR) AS uploaded_at,
         CAST(updated AS VARCHAR) AS updated_at,
@@ -162,7 +162,7 @@ def main():
         AND bbox.ymax >= 6.0
         AND ST_Intersects(
           (SELECT geom FROM india_boundary),
-          ST_GeomFromWKB(geometry)
+          geometry
         )
     """
     print("Querying the official weekly Panoramax GeoParquet export for India…", flush=True)
