@@ -35,7 +35,7 @@ jobs:
           grep -q 'const body=await response.text()' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'OSM_MAP_DATA_UNAVAILABLE' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingNative360RetryScene' FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q 'app.js?v=20261228-neon-chennai-archive-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'app.js?v=20261228-chennai-360-coverage-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'loadStoredNative360Panorama(showReference=false)' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingNative360SceneButton' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingNative360HomePhoto' FORECASTRA_GitHub_Pages_Ready/docs/app.js
@@ -44,6 +44,7 @@ jobs:
           grep -q '170 cm adult-height reference only' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterlogging-depth-interpretation' FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.css
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-additional-360-sources.js
+          node --check scripts/test-waterlogging-imagery.mjs
           node scripts/test-waterlogging-model.mjs
           node --check FORECASTRA_GitHub_Pages_Ready/supabase/functions/forecastra-ai/policy.js
           node scripts/forecastra-integrity-check.mjs
