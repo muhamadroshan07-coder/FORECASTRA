@@ -3864,3 +3864,28 @@ body.simple-navigation .nav-advanced-details[open] .advanced-nav-group{display:b
   .waterlogging-ai-depth-heading{align-items:stretch!important;flex-direction:column}
   .waterlogging-ai-depth-heading button{width:100%}
 }
+
+
+/* Chennai-wide public 360° coverage browser. */
+.waterlogging-city-coverage-panel{
+  margin-top:14px;
+  padding:12px;
+  border:1px solid rgba(67,198,228,.28);
+  border-radius:12px;
+  background:rgba(3,14,25,.76);
+}
+.waterlogging-city-coverage-panel[hidden]{display:none!important}
+#waterloggingChennaiPanoramaxFrame{
+  display:block;
+  width:100%;
+  height:min(68vh,620px);
+  min-height:420px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:#071321;
+}
+@media(max-width:760px){
+  #waterloggingChennaiPanoramaxFrame{height:62vh;min-height:360px}
+  .waterlogging-capture-explorer-actions{width:100%}
+  .waterlogging-capture-explorer-actions button{flex:1 1 145px}
+}
