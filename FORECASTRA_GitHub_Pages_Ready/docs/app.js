@@ -4299,7 +4299,7 @@ ${weatherInsightsMarkup('overview')}
       const context=Number.isFinite(openedDistance)&&openedDistance>25000
         ?' This is a regional reference, not an image of the selected street itself.'
         :'';
-      native360SetStatus('Opened the nearest loadable verified '+openedProvider+' 360° panorama for '+state.location.name+' · '+distanceLabel+'.'+context+' The capture list also shows other available views.');
+      native360SetStatus('A real 360° panorama is open in the viewer for '+state.location.name+' · nearest loadable '+openedProvider+' capture '+distanceLabel+'.'+context+' The capture list also shows other available views.');
     }else if(candidates.length){
       native360SetStatus('360° records were found, but the closest viewer could not load them. Choose another “Open 360°” result below.',true);
     }else{
