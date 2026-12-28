@@ -3521,6 +3521,12 @@ ${weatherInsightsMarkup('overview')}
     const lat=Number(state.location?.lat),lon=Number(state.location?.lon),token=waterloggingMapillaryToken();
     if(!expectedKey||!Number.isFinite(lat)||!Number.isFinite(lon)||!token)return false;
     const radiusM=waterloggingCaptureSearchRadiusMeters(),radiusLabel=Math.round(radiusM/1000)+' km';
+    if(radiusM>25000){
+      const label=$('waterloggingNative360ModeLabel');
+      if(label)label.textContent='WIDE SEARCH · MAPILLARY SKIPPED';
+      native360SetStatus('Mapillary is limited to 25 km searches because its API requires many small map tiles. Checking KartaView and Panoramax across the selected '+radiusLabel+' radius.');
+      return false;
+    }
     const requestToken=(state.waterloggingMapillaryRequestToken||0)+1;
     state.waterloggingMapillaryRequestToken=requestToken;
     const label=$('waterloggingNative360ModeLabel'),empty=$('waterloggingNative360Empty'),sourceNode=$('waterloggingNative360Source');
