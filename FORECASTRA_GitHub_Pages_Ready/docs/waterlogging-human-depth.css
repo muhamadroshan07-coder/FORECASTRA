@@ -442,7 +442,7 @@
 }
 
 
-/* Photo-real human reference: the matching alpha mask keeps modelled water
+/* Faceless 3D human reference: the matching alpha mask keeps modelled water
    inside the person's silhouette rather than tinting a rectangular cutout. */
 .forecastra-human-depth-model{
   width:clamp(145px,15vw,205px);
