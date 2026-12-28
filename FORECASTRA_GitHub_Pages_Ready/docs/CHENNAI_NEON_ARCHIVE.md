@@ -38,4 +38,4 @@ This is a historical KML archive. Polygon classes and return-period layers are t
 
 ## Deployment branch
 
-Frontend changes are committed on `feature/neon-chennai-flood-archive`, based on `ux-redesign`. They have not been merged to `main`.
+The Chennai Neon archive integration is merged into `ux-redesign`. GitHub Pages is configured to publish this branch through the repository's Pages workflow. The `main` application code remains unchanged. The browser reaches Neon only through the Supabase Edge Function; Neon credentials are never placed in frontend files.
