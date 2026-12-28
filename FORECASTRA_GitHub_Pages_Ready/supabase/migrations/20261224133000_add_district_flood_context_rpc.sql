@@ -99,4 +99,4 @@ end;
 $$;
 
 revoke all on function public.forecastra_district_flood_context(text) from public;
-grant execute on function public.forecastra_district_flood_context(text) to anon, authenticated;
+grant execute on function public.forecastra_district_flood_context(text) to service_role;
