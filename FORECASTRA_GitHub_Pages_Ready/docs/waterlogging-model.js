@@ -179,16 +179,20 @@ function summarizeDepthMetrics(observations, runoffCoefficient, infiltrationCapa
     );
     const calibration = eligible.filter(row => row.role === 'calibration');
     const validation = eligible.filter(row => row.role === 'validation');
-    if (calibration.length < 3 || validation.length < 1) {
-      throw new RangeError('Calibration needs at least 3 independent field/survey events plus 1 separate field/survey validation event.');
+    if (calibration.length < 5 || validation.length < 10) {
+      throw new RangeError('Calibration needs at least 5 independent field/survey calibration events plus 10 independent field/survey hold-out validation events.');
     }
     if (normalized.some(row => !row.eventDate || !row.sourceReference)) {
       throw new RangeError('Each observation needs an event date and a traceable source reference.');
     }
-    if (new Set(calibration.map(row => row.eventDate)).size < 3) {
-      throw new RangeError('Use at least 3 different event dates for independent calibration events.');
+    if (new Set(calibration.map(row => row.eventDate)).size < 5) {
+      throw new RangeError('Use at least 5 different event dates for independent calibration events.');
     }
     const calibrationDates = new Set(calibration.map(row => row.eventDate));
+    const validationDates = new Set(validation.map(row => row.eventDate));
+    if (validationDates.size < 10) {
+      throw new RangeError('Use at least 10 different event dates for independent hold-out validation.');
+    }
     if (validation.some(row => calibrationDates.has(row.eventDate))) {
       throw new RangeError('Keep validation events separate from calibration event dates.');
     }
@@ -242,6 +246,20 @@ function summarizeDepthMetrics(observations, runoffCoefficient, infiltrationCapa
     const validationMetrics = summarizeDepthMetrics(
       validation, best.runoffCoefficient, infiltrationCapacityMmPerHour, best.drainageCapacityMmPerHour
     );
+    const parameterBoundaryHit = best.runoffCoefficient <= 0.002 || best.runoffCoefficient >= 0.998
+      || best.drainageCapacityMmPerHour <= 0.01 || best.drainageCapacityMmPerHour >= 59.99;
+    const validationZeroBaselineMaeMm = validation.reduce(
+      (sum, row) => sum + Math.abs(row.observedDepthMm), 0
+    ) / validation.length;
+    const validationSkillVsZero = validationZeroBaselineMaeMm > 0
+      ? 1 - validationMetrics.maeMm / validationZeroBaselineMaeMm
+      : 0;
+    if (parameterBoundaryHit) {
+      throw new RangeError('The fitted parameters reached a search boundary. Do not treat this fit as calibrated; review the site assumptions and measurements.');
+    }
+    if (!(validationSkillVsZero > 0)) {
+      throw new RangeError('Hold-out validation does not outperform a zero-depth baseline. This point is not calibrated.');
+    }
     return {
       modelType: 'site_empirically_calibrated_water_balance',
       calibrated: true,
@@ -252,8 +270,9 @@ function summarizeDepthMetrics(observations, runoffCoefficient, infiltrationCapa
       observationsUsed: { calibration: calibration.length, validation: validation.length, excludedLowerConfidence: normalized.length - eligible.length },
       training: trainingMetrics,
       validation: validationMetrics,
-      parameterBoundaryHit: best.runoffCoefficient <= 0.002 || best.runoffCoefficient >= 0.998
-        || best.drainageCapacityMmPerHour <= 0.01 || best.drainageCapacityMmPerHour >= 59.99,
+      validationZeroBaselineMaeMm,
+      validationSkillVsZero,
+      parameterBoundaryHit,
       parameterBounds: { runoffCoefficient: [0, 1], drainageCapacityMmPerHour: [0, 60] }
     };
   }

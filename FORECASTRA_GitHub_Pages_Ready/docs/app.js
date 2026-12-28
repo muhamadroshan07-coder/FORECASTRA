@@ -2733,8 +2733,8 @@ ${weatherInsightsMarkup('overview')}
     const fit=eligible.filter(row=>row.role==='calibration').length,holdout=eligible.filter(row=>row.role==='validation').length;
     const result=evaluation.result;
     const status=result
-      ?'LOCAL FIT READY · '+result.observationsUsed.calibration+' fit events · '+result.observationsUsed.validation+' hold-out event · validation MAE '+num(result.validation.maeMm/10,2)+' cm'
-      :'NOT CALIBRATED · '+fit+'/3 eligible fit events · '+holdout+'/1 eligible hold-out event. '+escapeHTML(evaluation.error||'Add separate field measurements or surveyed flood marks.');
+      ?'LOCAL FIT PASSES HOLD-OUT GATE · '+result.observationsUsed.calibration+' fit events · '+result.observationsUsed.validation+' independent hold-out events · validation MAE '+num(result.validation.maeMm/10,2)+' cm'
+      :'NOT CALIBRATED · '+fit+'/5 eligible fit events · '+holdout+'/10 eligible hold-out events. '+escapeHTML(evaluation.error||'Add separate field measurements or surveyed flood marks.');
     const recordRows=rows.length?rows.map((row,index)=>
       '<div class="waterlogging-calibration-row"><span><b>'+escapeHTML(row.eventDate||'Undated')+'</b> · '+escapeHTML(row.role||'')+' · '+num(Number(row.observedDepthMm)/10,1)+' cm · '+escapeHTML(row.sourceQuality||'')+' · '+escapeHTML(row.sourceReference||'')+'</span><button type="button" class="small-btn" data-waterlogging-calibration-remove="'+index+'">Remove</button></div>'
     ).join(''):'<p class="waterlogging-assessment-empty">No observations saved for this selected point.</p>';
@@ -2761,7 +2761,7 @@ ${weatherInsightsMarkup('overview')}
       '<button type="button" class="primary-btn" id="addWaterloggingCalibrationObservation">Add observation</button></details>'+
       '<div id="waterloggingCalibrationObservations" class="waterlogging-calibration-observations">'+recordRows+'</div>'+
       '<div class="waterlogging-calibration-actions"><span>Saved in this browser for '+escapeHTML(waterloggingCalibrationLocationKey()||'no selected point')+'</span><button type="button" class="small-btn" id="clearWaterloggingCalibrationObservations" '+(rows.length?'':'disabled')+'>Clear point records</button></div>'+
-      '<p class="waterlogging-rain-examples-note">A fit requires at least 3 independent field/survey calibration events on separate dates and 1 separate field/survey validation event. This produces a point-specific empirical estimate, not a street-wide 1D/2D hydraulic flood map.</p></section>';
+      '<p class="waterlogging-rain-examples-note">A fit requires at least 5 independent field/survey calibration events and 10 independent hold-out validation events on separate dates. The hold-out fit must beat a zero-depth baseline and avoid parameter search boundaries. This is a point-specific empirical water-balance fit, not a street-wide 1D/2D hydraulic flood map.</p></section>';
   }
   function renderWaterloggingCalibrationPanel(){
     const evaluation=evaluateWaterloggingCalibration(),rows=evaluation.store.observations||[],result=evaluation.result;
@@ -2771,8 +2771,8 @@ ${weatherInsightsMarkup('overview')}
     const fit=eligible.filter(row=>row.role==='calibration').length,holdout=eligible.filter(row=>row.role==='validation').length;
     const status=$('waterloggingCalibrationStatus'),metrics=$('waterloggingCalibrationMetrics'),list=$('waterloggingCalibrationObservations');
     if(status)status.textContent=result
-      ?'LOCAL EMPIRICAL FIT · '+result.observationsUsed.calibration+' fit events · '+result.observationsUsed.validation+' hold-out event · validation MAE '+num(result.validation.maeMm/10,2)+' cm'+(result.parameterBoundaryHit?' · fitted parameter reached a search bound':'')+'. Point-specific only.'
-      :'NOT CALIBRATED · '+fit+'/3 eligible fit events · '+holdout+'/1 eligible hold-out event. '+(evaluation.error||'Add separate field measurements or surveyed flood marks.');
+      ?'LOCAL EMPIRICAL FIT PASSED HOLD-OUT GATE · '+result.observationsUsed.calibration+' fit events · '+result.observationsUsed.validation+' independent hold-out events · validation MAE '+num(result.validation.maeMm/10,2)+' cm'+(result.parameterBoundaryHit?' · fitted parameter reached a search bound':'')+'. Point-specific only.'
+      :'NOT CALIBRATED · '+fit+'/5 eligible fit events · '+holdout+'/10 eligible hold-out events. '+(evaluation.error||'Add separate field measurements or surveyed flood marks.');
     if(metrics)metrics.innerHTML=result
       ?'<div><span>FITTED RUNOFF</span><strong>'+num(result.runoffCoefficient,3)+'</strong></div><div><span>FITTED DRAINAGE</span><strong>'+num(result.drainageCapacityMmPerHour,1)+' mm/h</strong></div><div><span>VALIDATION MAE</span><strong>'+num(result.validation.maeMm/10,2)+' cm</strong></div><div><span>VALIDATION RMSE</span><strong>'+num(result.validation.rmseMm/10,2)+' cm</strong></div>'
       :'<div><span>SAVED RECORDS</span><strong>'+rows.length+'</strong></div><div><span>FIT EVENTS</span><strong>'+fit+'/3</strong></div><div><span>HOLD-OUT EVENTS</span><strong>'+holdout+'/1</strong></div><div><span>EXCLUDED REPORTS</span><strong>'+Math.max(0,rows.length-eligible.length)+'</strong></div>';
