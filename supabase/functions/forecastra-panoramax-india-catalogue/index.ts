@@ -211,6 +211,8 @@ Deno.serve((request:Request)=>withOriginCors(request,async()=>{
           ROUND(ST_Distance(geom,ST_SetSRID(ST_MakePoint(${lon},${lat}),4326)::geography)::numeric,1)::float8 AS distance_m
         FROM forecastra_archive.panoramax_india_captures
         WHERE is_full_sphere=true
+          AND latitude BETWEEN 6 AND 38
+          AND longitude BETWEEN 68 AND 98
           AND ST_DWithin(geom,ST_SetSRID(ST_MakePoint(${lon},${lat}),4326)::geography,${radiusM})
         ORDER BY ST_Distance(geom,ST_SetSRID(ST_MakePoint(${lon},${lat}),4326)::geography)
         LIMIT ${limit}
