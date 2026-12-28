@@ -31,3 +31,7 @@ jobs:
         run: node scripts/test-waterlogging-viewer.mjs
       - name: Verify project guardrails and integrations
         run: node scripts/forecastra-integrity-check.mjs
+      - name: Verify canonical frontend and repository structure
+        run: node scripts/check-structure.mjs
+      - name: Check all Supabase Edge Function entrypoints
+        run: node scripts/check-edge-functions.mjs
