@@ -3409,20 +3409,32 @@ ${weatherInsightsMarkup('overview')}
       .map(image=>({image,id:String(image.id),distance:waterloggingMapillaryDistance(image,lat,lon)}))
       .filter(item=>item.distance!==null&&item.distance<=radiusMeters)
       .sort((a,b)=>a.distance-b.distance);
-    // Nine overlapping boxes keep each Mapillary request bounded while
-    // adapting the search footprint to the user's selected radius.
+    // Mapillary limits each bounding-box query to an area below 0.01 square
+    // degrees. Use fixed 8 km cells and tile the selected search radius.
     const cosLat=Math.max(.2,Math.cos(lat*Math.PI/180));
-    const latHalf=radiusMeters/(2*111320),lonHalf=radiusMeters/(2*111320*cosLat);
-    const latStep=latHalf*2,lonStep=lonHalf*2,offsets=[-1,0,1],boxes=[];
-    offsets.forEach(north=>offsets.forEach(east=>{
-      const centerLat=lat+north*latStep,centerLon=lon+east*lonStep;
+    const tileHalfMeters=4000;
+    const latHalf=tileHalfMeters/111320;
+    const lonHalf=tileHalfMeters/(111320*cosLat);
+    const tileStepMeters=tileHalfMeters*2,offsets=[];
+    for(let offset=-radiusMeters+tileHalfMeters;offset<=radiusMeters+tileHalfMeters;offset+=tileStepMeters){
+      offsets.push(offset);
+    }
+    const boxes=[];
+    offsets.forEach(northMeters=>offsets.forEach(eastMeters=>{
+      const centerLat=lat+northMeters/111320;
+      const centerLon=lon+eastMeters/(111320*cosLat);
       boxes.push([
         (centerLon-lonHalf).toFixed(6),(centerLat-latHalf).toFixed(6),
         (centerLon+lonHalf).toFixed(6),(centerLat+latHalf).toFixed(6)
       ]);
     }));
-    const settled=await Promise.allSettled(boxes.map(bbox=>requestImages(bbox)));
-    if(requestToken!==state.waterloggingMapillaryRequestToken)return [];
+    const settled=[];
+    // Keep only nine API requests concurrent to avoid bursts against the free service.
+    for(let start=0;start<boxes.length;start+=9){
+      const batch=await Promise.allSettled(boxes.slice(start,start+9).map(bbox=>requestImages(bbox)));
+      settled.push(...batch);
+      if(requestToken!==state.waterloggingMapillaryRequestToken)return [];
+    }
     const combined=new Map(),failures=[];
     settled.forEach(result=>{
       if(result.status==='rejected'){failures.push(result.reason);return;}

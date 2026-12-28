@@ -95,6 +95,8 @@ assert.match(app, /const isPanorama=image=>image\?\.is_pano===true/, 'Mapillary 
 assert.match(app, /function loadMapillary360Panorama\(/, 'the viewer must render Mapillary panoramas through MapillaryJS');
 assert.match(app, /new library\.Viewer\(\{accessToken:token,container,imageId:null,trackResize:true\}\)/, 'MapillaryJS must receive the client token and selected image ID navigation');
 assert.match(app, /bboxParams=new URLSearchParams\(/, 'Mapillary must retry using a bounded area query when its radius result has no panorama');
+assert.match(app, /const tileHalfMeters=4000/, 'Mapillary searches must use fixed small tiles that respect API bounding-box limits');
+assert.match(app, /for\(let start=0;start<boxes\.length;start\+=9\)/, 'Mapillary larger-radius searches must be safely batched');
 assert.match(app, /is_pano:'true'/, 'the Mapillary area retry must filter for panorama captures at the API');
 assert.match(app, /async function loadPublic360Panorama\(/, 'public 360 search must try Mapillary, KartaView and Panoramax');
 assert.match(app, /return loadPanoramax360Panorama\(expectedKey\)/, 'Panoramax must be the final automatic 360 panorama fallback');
