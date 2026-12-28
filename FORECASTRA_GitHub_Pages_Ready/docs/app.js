@@ -4283,7 +4283,7 @@ ${weatherInsightsMarkup('overview')}
     kartaview.forEach((item,index)=>candidates.push({provider:'KartaView',index,distance:Number(item.distance)}));
     panoramax.forEach((item,index)=>candidates.push({provider:'Panoramax',index,distance:Number(item.distance)}));
     candidates.sort((a,b)=>(a.distance??Infinity)-(b.distance??Infinity));
-    let opened=false;
+    let opened=false,openedDistance=null,openedProvider=null;
     for(const candidate of candidates.slice(0,8)){
       try{
         if(candidate.provider==='Mapillary')opened=await openMapillaryCaptureFromInventory(candidate.index);
@@ -4292,10 +4292,14 @@ ${weatherInsightsMarkup('overview')}
       }catch(error){
         console.warn('Could not open nearby '+candidate.provider+' panorama:',error?.message||error);
       }
-      if(opened)break;
+      if(opened){openedDistance=candidate.distance;openedProvider=candidate.provider;break;}
     }
     if(opened){
-      native360SetStatus('A real 360° panorama is open in the viewer for '+state.location.name+'. The capture list below also shows other nearby views.');
+      const distanceLabel=Number.isFinite(openedDistance)?(openedDistance/1000).toFixed(1)+' km away':'distance unavailable';
+      const context=Number.isFinite(openedDistance)&&openedDistance>25000
+        ?' This is a regional reference, not an image of the selected street itself.'
+        :'';
+      native360SetStatus('Opened the nearest loadable verified '+openedProvider+' 360° panorama for '+state.location.name+' · '+distanceLabel+'.'+context+' The capture list also shows other available views.');
     }else if(candidates.length){
       native360SetStatus('360° records were found, but the closest viewer could not load them. Choose another “Open 360°” result below.',true);
     }else{
