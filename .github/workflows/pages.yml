@@ -147,6 +147,9 @@ jobs:
           console.log(`Live Neon archive verified: ${totalFeatures} features, ${totalDatasets} datasets, ${matches} nearby matches, ${returned} returned.`);
           NODE
 
+      - name: Probe free public 360 imagery coverage in Chennai
+        run: node scripts/test-waterlogging-imagery.mjs
+
 
   build:
     name: Package GitHub Pages artifact

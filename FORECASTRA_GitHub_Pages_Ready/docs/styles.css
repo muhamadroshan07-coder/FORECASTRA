@@ -2905,6 +2905,11 @@ textarea:focus-visible {
 .waterlogging-capture-explorer-head h3{margin:5px 0;font-size:1.02rem;color:var(--text)}
 .waterlogging-capture-explorer-head p{margin:0;max-width:580px;color:var(--muted);font-size:.82rem;line-height:1.5}
 .waterlogging-capture-explorer-actions{display:flex;gap:8px;flex-wrap:wrap}
+.waterlogging-capture-radius-picker{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 2px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:rgba(65,140,170,.045)}
+.waterlogging-capture-radius-picker label{font:600 9px "IBM Plex Mono",monospace;letter-spacing:.08em;color:var(--muted)}
+.waterlogging-capture-radius-picker select{min-width:190px;max-width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:#0b1d2c;color:var(--text);font:500 11px "DM Sans",sans-serif}
+.waterlogging-capture-radius-picker span{color:var(--muted);font-size:.72rem;line-height:1.45}
+@media(max-width:560px){.waterlogging-capture-radius-picker{align-items:flex-start;flex-direction:column;gap:7px}.waterlogging-capture-radius-picker select{width:100%}}
 .waterlogging-capture-inventory-status{margin:13px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(65,140,170,.07);color:var(--muted);font-size:.78rem;line-height:1.5}
 .waterlogging-capture-provider-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:10px 0 12px}
 .waterlogging-capture-stat{min-width:0;padding:11px;border:1px solid var(--line);border-radius:10px;background:rgba(96,148,177,.06)}
