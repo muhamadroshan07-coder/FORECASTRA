@@ -68,10 +68,15 @@ async function isTrustedGithubIngest(token:string){
       issuer:"https://token.actions.githubusercontent.com",
       audience:"forecastra-panoramax-india"
     });
-    return payload.repository==="muhamadroshan07-coder/FORECASTRA" &&
-      payload.ref==="refs/heads/ux-redesign" &&
+    const event=String(payload.event_name||"");
+    const isUxRedesignWorkflow = payload.ref==="refs/heads/ux-redesign" &&
       payload.workflow_ref==="muhamadroshan07-coder/FORECASTRA/.github/workflows/panoramax-india-sync.yml@refs/heads/ux-redesign" &&
-      ["push","workflow_dispatch","schedule"].includes(String(payload.event_name||""));
+      ["push","workflow_dispatch","schedule"].includes(event);
+    const isDefaultBranchSchedule = payload.ref==="refs/heads/main" &&
+      payload.workflow_ref==="muhamadroshan07-coder/FORECASTRA/.github/workflows/panoramax-india-sync.yml@refs/heads/main" &&
+      ["schedule","workflow_dispatch"].includes(event);
+    return payload.repository==="muhamadroshan07-coder/FORECASTRA" &&
+      (isUxRedesignWorkflow || isDefaultBranchSchedule);
   }catch(error){
     console.warn("GitHub Actions OIDC validation failed:",error instanceof Error?error.message:"invalid token");
     return false;
