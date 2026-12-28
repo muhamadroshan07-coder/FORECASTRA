@@ -4049,7 +4049,7 @@ ${weatherInsightsMarkup('overview')}
     ];
     const total=counts.reduce((sum,item)=>sum+item.count,0);
     stats.innerHTML=counts.map(item=>'<div class="waterlogging-capture-stat"><span>'+escapeHTML(item.name)+'</span><strong>'+item.count+'</strong><small>verified 360° records</small></div>').join('')+
-      '<div class="waterlogging-capture-stat waterlogging-capture-stat-total"><span>Combined</span><strong>'+total+'</strong><small>catalogue entries · not loaded</small></div>';
+      '<div class="waterlogging-capture-stat waterlogging-capture-stat-total"><span>Combined</span><strong>'+total+'</strong><small>returned capture records</small></div>';
     const failures=sources.failures||[];
     status.textContent=total
       ? total+' verified 360° record(s) found within '+radiusLabel+' of '+state.location.name+'. These are contributor captures, not guaranteed coverage of every street. Select “Open 360°” to view a panorama.'
@@ -4083,11 +4083,18 @@ ${weatherInsightsMarkup('overview')}
       rows.push({provider:'Panoramax',index,distance:candidate.distance,date:waterloggingCaptureDate(candidate.properties?.datetime||candidate.properties?.datetimetz),title:'Panoramax equirectangular capture',detail:'Federated public panorama · '+candidate.id+' · '+license});
     });
     rows.sort((a,b)=>(a.distance??Infinity)-(b.distance??Infinity));
-    const shown=rows.slice(0,150);
+    const pageSize=150;
+    const page=Math.max(1,Number(state.waterloggingCaptureInventoryPage||1));
+    const shown=rows.slice(0,page*pageSize);
     list.innerHTML=shown.length?shown.map(row=>
       '<article class="waterlogging-capture-row"><div class="waterlogging-capture-row-main"><strong>'+escapeHTML(row.provider)+' · '+escapeHTML(row.title)+'</strong><span>'+escapeHTML(row.date)+' · '+(Number.isFinite(row.distance)?Math.round(row.distance)+' m away':'distance unavailable')+'</span><small>'+escapeHTML(row.detail)+'</small></div><button type="button" class="small-btn" data-open-waterlogging-capture="'+escapeHTML(row.provider)+'" data-capture-index="'+row.index+'">Open 360°</button></article>'
     ).join(''):'<div class="waterlogging-capture-empty">No verified full-sphere public capture was returned by the providers that responded. Ordinary photos are deliberately excluded.</div>';
-    if(rows.length>shown.length)list.insertAdjacentHTML('beforeend','<p class="metric-foot">Showing the nearest '+shown.length+' of '+rows.length+' returned capture records.</p>');
+    if(rows.length>shown.length){
+      const remaining=rows.length-shown.length;
+      list.insertAdjacentHTML('beforeend','<p class="metric-foot">Showing '+shown.length+' of '+rows.length+' returned captures.</p><button type="button" class="small-btn" data-load-more-captures="true">Load next '+Math.min(pageSize,remaining)+' captures</button>');
+    }else if(rows.length){
+      list.insertAdjacentHTML('beforeend','<p class="metric-foot">Showing all '+rows.length+' returned captures.</p>');
+    }
   }
   async function searchWaterlogging360CaptureInventory(){
     const status=$('waterloggingCaptureInventoryStatus'),list=$('waterloggingCaptureInventoryList');
@@ -4095,6 +4102,7 @@ ${weatherInsightsMarkup('overview')}
     if(!Number.isFinite(lat)||!Number.isFinite(lon)){if(status)status.textContent='Select a valid location before searching 360° captures.';return;}
     const radiusM=waterloggingCaptureSearchRadiusMeters();
     state.waterloggingCaptureRadiusMeters=radiusM;
+    state.waterloggingCaptureInventoryPage=1;
     const requestToken=(state.waterloggingCaptureInventoryRequestToken||0)+1;
     state.waterloggingCaptureInventoryRequestToken=requestToken;
     const mapillaryToken=(state.waterloggingMapillaryRequestToken||0)+1;
@@ -4120,6 +4128,7 @@ ${weatherInsightsMarkup('overview')}
     if(tasks[0].status==='rejected')failures.push('Mapillary: '+(tasks[0].reason?.message||'unavailable'));
     if(tasks[1].status==='rejected')failures.push('KartaView: '+(tasks[1].reason?.message||'unavailable'));
     if(tasks[2].status==='rejected')failures.push('Panoramax: '+(tasks[2].reason?.message||'unavailable'));
+    state.waterloggingCaptureInventoryFailures=failures;
     renderWaterloggingCaptureInventory({mapillary,kartaview,panoramax,failures});
   }
   async function openMapillaryCaptureFromInventory(index){
@@ -4199,6 +4208,17 @@ ${weatherInsightsMarkup('overview')}
     $('waterloggingCaptureIndia')?.addEventListener('click',openWaterloggingIndiaCoverage);
     $('waterloggingCloseIndiaCoverage')?.addEventListener('click',closeWaterloggingIndiaCoverage);
     $('waterloggingCaptureInventoryList')?.addEventListener('click',event=>{
+      const moreButton=event.target.closest('[data-load-more-captures]');
+      if(moreButton){
+        state.waterloggingCaptureInventoryPage=Math.max(1,Number(state.waterloggingCaptureInventoryPage||1))+1;
+        renderWaterloggingCaptureInventory({
+          mapillary:state.waterloggingMapillaryCandidates||[],
+          kartaview:state.waterloggingKarta360Candidates||[],
+          panoramax:state.waterloggingPanoramaxCandidates||[],
+          failures:state.waterloggingCaptureInventoryFailures||[]
+        });
+        return;
+      }
       const button=event.target.closest('[data-open-waterlogging-capture]');
       if(!button)return;
       const provider=button.dataset.openWaterloggingCapture,index=Number(button.dataset.captureIndex);
