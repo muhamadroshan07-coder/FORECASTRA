@@ -382,6 +382,7 @@ console.log('FORECASTRA integrity checks passed.');
 assert.match(app, /id="waterloggingCaptureChennai"/, 'the 360 imagery explorer must offer a separate Chennai-region coverage browser');
 assert.match(app, /WATERLOGGING_CHENNAI_COVERAGE_AREAS/, 'the Chennai coverage browser must support city and suburb map focus presets');
 assert.match(app, /waterloggingChennaiPanoramaxFrame/, 'the Chennai coverage browser must embed the live Panoramax 360-only map');
+assert.match(app, /waterloggingChennaiKartaViewLink/, 'the Chennai map must link to KartaView coverage at the selected area');
 assert.match(app, /pic_type=equirectangular/, 'the coverage map must filter to actual equirectangular 360-degree photos');
 assert.match(app, /Mapillary tile unavailable:/, 'partial Mapillary tile failures must not be silently reported as zero coverage');
 assert.match(app, /kartaResult\.failures/, 'KartaView provider failures must be reported alongside capture results');
