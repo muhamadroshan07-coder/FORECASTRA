@@ -1,5 +1,5 @@
-/* FORECASTRA · photographic human-scale water-depth reference.
- * This illustrative person is an image overlay, not a detected pedestrian.
+/* FORECASTRA · faceless 3D human-scale water-depth reference.
+ * This faceless 3D figure is an illustrative scale reference, not a detected pedestrian.
  * The blue mask visualises the modelled depth; it is not a live observation.
  */
 (() => {
@@ -10,9 +10,9 @@
   let scheduled = false;
 
   function getHumanImageSource() {
-    const parts = window.FORECASTRA_HUMAN_IMAGE_PARTS;
-    if (!Array.isArray(parts) || parts.length !== 4 || parts.some(part => typeof part !== "string" || !part.length)) return "";
-    return "data:image/webp;base64," + parts.join("");
+    return typeof window.FORECASTRA_FACELESS_HUMAN_IMAGE === "string"
+      ? window.FORECASTRA_FACELESS_HUMAN_IMAGE
+      : "";
   }
 
   function createHumanReference(imageSource) {
@@ -36,7 +36,7 @@
 
     const caption = document.createElement("div");
     caption.className = "forecastra-human-depth-caption";
-    caption.append(document.createTextNode("HUMAN-SCALE REFERENCE "));
+    caption.append(document.createTextNode("FACELESS HUMAN-SCALE REFERENCE "));
     const value = document.createElement("span");
     value.className = "forecastra-human-depth-caption-value";
     value.textContent = "MODELLED WATER DEPTH";
