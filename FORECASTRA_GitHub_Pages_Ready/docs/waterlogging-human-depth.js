@@ -53,6 +53,17 @@
         '<path d="M66 483 Q75 489 85 478 L84 496 Q75 504 58 503 Q55 496 66 483Z" fill="#bcecff"/>' +
         '<path d="M96 478 Q107 489 116 483 Q127 496 123 503 Q106 504 96 496Z" fill="#bcecff"/>' +
       '</g>' +
+      '<g class="fh-human-detail">' +
+        '<path d="M66 43 Q64 20 88 19 Q111 18 115 42 L110 34 Q103 27 92 30 Q80 26 70 40 Z" fill="#173047" stroke="#9bd9ed" stroke-width="1.2"/>' +
+        '<path d="M72 48 Q78 44 84 48 M96 48 Q102 44 108 48" fill="none" stroke="#24465e" stroke-width="2.2" stroke-linecap="round"/>' +
+        '<ellipse cx="79" cy="53" rx="2.2" ry="2.8" fill="#102b42"/><ellipse cx="101" cy="53" rx="2.2" ry="2.8" fill="#102b42"/>' +
+        '<path d="M90 54 L87 64 L92 65 M82 72 Q90 77 98 72" fill="none" stroke="#5d91a8" stroke-width="1.8" stroke-linecap="round"/>' +
+        '<path d="M73 94 L89 108 L106 94 L101 87 L90 96 L78 87 Z" fill="#bcecff" stroke="#e4faff" stroke-width="1.1"/>' +
+        '<path d="M90 98 L90 271 M75 113 L84 150 M105 113 L96 150" fill="none" stroke="#a6dced" stroke-width="1.4" opacity=".7"/>' +
+        '<path d="M74 112 L64 174 M106 112 L116 174" fill="none" stroke="#8ccbe1" stroke-width="1.3" opacity=".65"/>' +
+        '<path d="M63 280 L88 285 L86 468 M92 285 L116 280 L116 468" fill="none" stroke="#8dbbd0" stroke-width="1.2" opacity=".5"/>' +
+        '<path d="M90 105 L90 260" stroke="#d5f5ff" stroke-width="1" opacity=".5"/>' +
+      '</g>' +
       '<g class="fh-person-highlight">' +
         '<path d="M74 96 Q90 103 106 96 L108 245"/><path d="M45 144 L33 194 M135 144 L147 194"/><path d="M77 296 L73 448 M103 296 L108 448"/><path d="M89 104 L89 258"/>' +
       '</g>' +
@@ -63,7 +74,7 @@
       '</g>' +
       '<path d="M90 24 C79 24 70 31 67 42" fill="none" stroke="rgba(255,255,255,.62)" stroke-width="2" stroke-linecap="round"/>' +
       '</svg>' +
-      '<div class="forecastra-human-depth-caption">170 CM SCALE <span id="forecastraHumanDepthCaption">MODEL EQUIVALENT</span></div>';
+      '<div class="forecastra-human-depth-caption">HUMAN SCALE <span id="forecastraHumanDepthCaption">MODELLED WATER DEPTH</span></div>';
     return wrap;
   }
 
