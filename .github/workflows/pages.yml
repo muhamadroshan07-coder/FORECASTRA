@@ -53,16 +53,12 @@ jobs:
           test -f FORECASTRA_GitHub_Pages_Ready/docs/styles.css
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
           test -f FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.css
-          test -f FORECASTRA_GitHub_Pages_Ready/docs/human-image-part-1.js
-          test -f FORECASTRA_GitHub_Pages_Ready/docs/human-image-part-2.js
-          test -f FORECASTRA_GitHub_Pages_Ready/docs/human-image-part-3.js
-          test -f FORECASTRA_GitHub_Pages_Ready/docs/human-image-part-4.js
+          test -f FORECASTRA_GitHub_Pages_Ready/docs/faceless-human-image.js
           grep -q 'waterlogging-human-depth.css?v=20261228-faceless-human-v8' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'waterlogging-human-depth.js?v=20261228-faceless-human-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q 'human-image-part-1.js?v=20261228-human-photo-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q 'human-image-part-2.js?v=20261228-human-photo-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q 'human-image-part-3.js?v=20261228-human-photo-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q 'human-image-part-4.js?v=20261228-human-photo-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'faceless-human-image.js?v=20261228-faceless-human-v1' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'FORECASTRA_FACELESS_HUMAN_IMAGE' FORECASTRA_GitHub_Pages_Ready/docs/faceless-human-image.js
+          grep -q 'FACELESS HUMAN-SCALE REFERENCE' FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.js
           grep -q 'forecastra-human-depth-photo' FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.js
           grep -q 'forecastra-human-depth-water-mask' FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.css
           ! grep -q 'waterlogging-world-human.js' FORECASTRA_GitHub_Pages_Ready/docs/index.html
