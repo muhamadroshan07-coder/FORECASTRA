@@ -2891,8 +2891,8 @@ ${weatherInsightsMarkup('overview')}
       waterloggingRainfallModelMarkup()+
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Native 360° viewer ready. Search public captures for the selected coordinates.</div>'+
       '<section class="waterlogging-capture-explorer content-card" aria-label="360 degree capture explorer">'+
-      '<div class="waterlogging-capture-explorer-head"><div><span class="api-overline">PUBLIC STREET IMAGERY CATALOGUE</span><h3>Find 360° street images</h3><p>Search nearby captures, browse Chennai and its suburbs, or open the India-wide catalogue.</p></div><div class="waterlogging-capture-explorer-actions"><button type="button" class="small-btn" id="waterloggingCaptureSearch">↻ &nbsp;Search this area</button><button type="button" class="primary-btn" id="waterloggingCaptureChennai">Chennai-wide 360° map</button><button type="button" class="small-btn" id="waterloggingCaptureIndia">India-wide 360° map</button></div></div>'+
-      '<div class="waterlogging-capture-radius-picker"><label for="waterloggingCaptureRadius">SEARCH RADIUS</label><select id="waterloggingCaptureRadius" aria-label="Public panorama search radius"><option value="5000" selected>5 km · nearby streets</option><option value="10000">10 km · wider area</option><option value="25000">25 km · broad coverage</option></select><span>Searches real public full 360° captures around the selected location.</span></div>'+
+      '<div class="waterlogging-capture-explorer-head"><div><span class="api-overline">PUBLIC STREET IMAGERY CATALOGUE</span><h3>Find 360° street images</h3><p>Search nearby public 360° captures. The closest verified panorama opens automatically when one is found; widen the search to 25 km for regional coverage.</p></div><div class="waterlogging-capture-explorer-actions"><button type="button" class="small-btn" id="waterloggingCaptureSearch">↻ &nbsp;Search this area</button><button type="button" class="primary-btn" id="waterloggingCaptureChennai">Chennai-wide 360° map</button><button type="button" class="small-btn" id="waterloggingCaptureIndia">India-wide 360° map</button></div></div>'+
+      '<div class="waterlogging-capture-radius-picker"><label for="waterloggingCaptureRadius">SEARCH RADIUS</label><select id="waterloggingCaptureRadius" aria-label="Public panorama search radius"><option value="5000">5 km · nearby streets</option><option value="10000" selected>10 km · nearby city coverage</option><option value="25000">25 km · broad regional coverage</option></select><span>Searches real public full 360° captures around the selected location.</span></div>'+
       '<div id="waterloggingCaptureInventoryStatus" class="waterlogging-capture-inventory-status" role="status" aria-live="polite">Ready to search Mapillary, KartaView and Panoramax around '+escapeHTML(state.location.name)+'.</div>'+
       '<div id="waterloggingCaptureProviderStats" class="waterlogging-capture-provider-stats"></div>'+
       '<div id="waterloggingCaptureInventoryList" class="waterlogging-capture-inventory-list"><p class="metric-foot">Search this area to see matching 360° images and how far away they are.</p></div>'+
@@ -3439,8 +3439,8 @@ ${weatherInsightsMarkup('overview')}
   }
   function waterloggingCaptureSearchRadiusMeters(){
     const allowed=[5000,10000,25000];
-    const value=Number($('waterloggingCaptureRadius')?.value||state.waterloggingCaptureRadiusMeters||5000);
-    return allowed.includes(value)?value:5000;
+    const value=Number($('waterloggingCaptureRadius')?.value||state.waterloggingCaptureRadiusMeters||10000);
+    return allowed.includes(value)?value:10000;
   }
   async function fetchMapillary360Photos(lat,lon,requestToken,radiusMeters=5000){
     const token=waterloggingMapillaryToken();
