@@ -380,6 +380,9 @@ console.log('FORECASTRA integrity checks passed.');
 
 
 assert.match(app, /id="waterloggingCaptureChennai"/, 'the 360 imagery explorer must offer a separate Chennai-region coverage browser');
+assert.match(app, /fetchPanoramaxIndiaIndexed360Photos/, 'the 360 panorama search must query FORECASTRA’s India Panoramax metadata index');
+assert.match(app, /waterloggingPanoramaxIndiaIndexStatus/, 'the India map must show the national metadata index count and sync status');
+assert.match(app, /forecastra-panoramax-india-catalogue/, 'the app must call the protected Panoramax India catalogue function');
 assert.match(app, /WATERLOGGING_CHENNAI_COVERAGE_AREAS/, 'the Chennai coverage browser must support city and suburb map focus presets');
 assert.match(app, /waterloggingChennaiPanoramaxFrame/, 'the Chennai coverage browser must embed the live Panoramax 360-only map');
 assert.match(app, /waterloggingChennaiKartaViewLink/, 'the Chennai map must link to KartaView coverage at the selected area');
@@ -387,4 +390,7 @@ assert.match(app, /pic_type=equirectangular/, 'the coverage map must filter to a
 assert.match(app, /Mapillary tile unavailable:/, 'partial Mapillary tile failures must not be silently reported as zero coverage');
 assert.match(app, /kartaResult\.failures/, 'KartaView provider failures must be reported alongside capture results');
 assert.match(imageryDiagnostic, /Sholinganallur/, 'the public imagery diagnostic must sample Chennai southern suburbs');
+assert.match(read('../neon/migrations/20261228_panoramax_india_captures.sql'), /panoramax_india_captures/, 'the Neon migration must define the India Panoramax metadata index');
+assert.match(read('../scripts/sync-panoramax-india.py'), /data\\/geoparquet\\/panoramax.parquet/, 'the importer must use the official Panoramax GeoParquet export');
+assert.match(read('../.github/workflows/panoramax-india-sync.yml'), /schedule:/, 'the India Panoramax metadata index must have a scheduled refresh');
 assert.match(imageryDiagnostic, /Madhavaram/, 'the public imagery diagnostic must sample Chennai northern suburbs');
