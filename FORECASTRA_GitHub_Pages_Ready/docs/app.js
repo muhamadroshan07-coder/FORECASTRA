@@ -3847,7 +3847,7 @@ ${weatherInsightsMarkup('overview')}
     const overlay=$('waterloggingNative360WaterOverlay');
     if(overlay){overlay.hidden=true;overlay.setAttribute('aria-hidden','true');}
     const guide=$('waterloggingHumanDepthGuide');
-    if(guide)guide.hidden=!(nativeScene&&hasWater&&enabled);
+    if(guide)guide.hidden=true; // Replaced by the faceless 3D human overlay.
     const value=$('waterloggingHumanDepthValue'),level=$('waterloggingHumanDepthLevel');
     const fill=$('waterloggingHumanDepthFill'),marker=$('waterloggingHumanDepthMarker');
     if(value)value.textContent=hasWater?num(depthCm,2)+' cm eq.':hasEstimate?'0.00 cm eq.':'—';
