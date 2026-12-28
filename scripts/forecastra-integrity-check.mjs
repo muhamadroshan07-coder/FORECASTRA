@@ -18,6 +18,7 @@ const waterDepthCss = read('docs/waterlogging-human-depth.css');
 const humanDepthScript = read('docs/waterlogging-human-depth.js');
 const waterModelSource = read('docs/waterlogging-model.js');
 const config = read('docs/config.js');
+const imageryDiagnostic = read('../scripts/test-waterlogging-imagery.mjs');
 const ai = read('supabase/functions/forecastra-ai/index.ts');
 const weatherSources = read('supabase/functions/forecastra-weather-sources/index.ts');
 const visualCrossing = read('supabase/functions/forecastra-visual-crossing/index.ts');
@@ -376,3 +377,13 @@ assert.match(app, /'गहन विश्लेषण'/, 'new answer-depth cont
 assert.match(app, /has_forecastra_student_plus_access/, 'Student Plus access must be verified by Supabase');
 
 console.log('FORECASTRA integrity checks passed.');
+
+
+assert.match(app, /id="waterloggingCaptureChennai"/, 'the 360 imagery explorer must offer a separate Chennai-region coverage browser');
+assert.match(app, /WATERLOGGING_CHENNAI_COVERAGE_AREAS/, 'the Chennai coverage browser must support city and suburb map focus presets');
+assert.match(app, /waterloggingChennaiPanoramaxFrame/, 'the Chennai coverage browser must embed the live Panoramax 360-only map');
+assert.match(app, /pic_type=equirectangular/, 'the coverage map must filter to actual equirectangular 360-degree photos');
+assert.match(app, /Mapillary tile unavailable:/, 'partial Mapillary tile failures must not be silently reported as zero coverage');
+assert.match(app, /kartaResult\.failures/, 'KartaView provider failures must be reported alongside capture results');
+assert.match(imageryDiagnostic, /Sholinganallur/, 'the public imagery diagnostic must sample Chennai southern suburbs');
+assert.match(imageryDiagnostic, /Madhavaram/, 'the public imagery diagnostic must sample Chennai northern suburbs');
