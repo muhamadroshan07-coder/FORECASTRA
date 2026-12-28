@@ -4033,6 +4033,9 @@ ${weatherInsightsMarkup('overview')}
         distance:Number(row.distance_m),
         properties,
         feature:{id:String(row.id),license:row.license||null,properties},
+        assets:Array.isArray(row.assets)?row.assets:[],
+        providers:Array.isArray(row.providers)?row.providers:[],
+        instance:row.instance&&typeof row.instance==='object'?row.instance:{},
         source:'FORECASTRA Neon India index'
       };
     }).filter(item=>Number.isFinite(item.distance)&&Number.isFinite(item.lat)&&Number.isFinite(item.lon));
@@ -4151,7 +4154,10 @@ ${weatherInsightsMarkup('overview')}
     });
     sources.panoramax.forEach((candidate,index)=>{
       const license=candidate.feature?.license||candidate.properties?.license||'licence shown by source';
-      rows.push({provider:'Panoramax',index,distance:candidate.distance,date:waterloggingCaptureDate(candidate.properties?.datetime||candidate.properties?.datetimetz),title:'Panoramax equirectangular capture',detail:'Federated public panorama · '+candidate.id+' · '+license});
+      const instanceName=candidate.instance?.name||candidate.properties?.instance?.name||'Panoramax instance';
+      const contributor=(candidate.providers||candidate.feature?.properties?.providers||[])
+        .find(provider=>Array.isArray(provider?.roles)&&provider.roles.includes('producer'))?.name;
+      rows.push({provider:'Panoramax',index,distance:candidate.distance,date:waterloggingCaptureDate(candidate.properties?.datetime||candidate.properties?.datetimetz),title:'Panoramax capture · '+instanceName,detail:'Federated public photo · '+candidate.id+(contributor?' · '+contributor:'')+' · '+license});
     });
     rows.sort((a,b)=>(a.distance??Infinity)-(b.distance??Infinity));
     const pageSize=150;
@@ -4234,7 +4240,14 @@ ${weatherInsightsMarkup('overview')}
     clearPrivateHomeStreetView();
     const frame=$('waterloggingPanoramaxCaptureFrame'),wrap=$('waterloggingPanoramaxCaptureFrameWrap'),canvas=$('waterloggingNative360Canvas');
     if(!frame||!wrap)return false;
-    frame.src='https://api.panoramax.xyz/?pic='+encodeURIComponent(candidate.id)+'&focus=pic';
+    const instanceValue=candidate.instance?.url||candidate.properties?.instance?.url||candidate.feature?.properties?.instance?.url||'https://api.panoramax.xyz';
+    let instanceOrigin='https://api.panoramax.xyz';
+    try{
+      const instanceUrl=new URL(String(instanceValue));
+      if(instanceUrl.protocol==='https:')instanceOrigin=instanceUrl.origin;
+    }catch{}
+    const viewerUrl=instanceOrigin+'/?pic='+encodeURIComponent(candidate.id)+'&focus=pic';
+    frame.src=viewerUrl;
     wrap.hidden=false;if(canvas)canvas.hidden=true;
     const stage=$('waterloggingNative360Stage');if(stage)stage.dataset.waterView='photo';
     const empty=$('waterloggingNative360Empty');if(empty)empty.hidden=true;
@@ -4242,11 +4255,13 @@ ${weatherInsightsMarkup('overview')}
     const label=$('waterloggingNative360ModeLabel');if(label)label.textContent='PANORAMAX VERIFIED 360°';
     const source=$('waterloggingNative360Source');
     const license=candidate.feature?.license||candidate.properties?.license||'licence shown by source';
+    const contributor=(candidate.providers||candidate.feature?.properties?.providers||[])
+      .find(provider=>Array.isArray(provider?.roles)&&provider.roles.includes('producer'))?.name||'contributor name not supplied';
     if(source){
-      source.innerHTML='Source: <a href="https://api.panoramax.xyz/?pic='+encodeURIComponent(candidate.id)+'&focus=pic" target="_blank" rel="noopener noreferrer">Panoramax federated catalogue</a> · '+Math.round(candidate.distance)+' m from selected point · '+escapeHTML(String(license))+'.';
+      source.innerHTML='Source: <a href="'+escapeHTML(viewerUrl)+'" target="_blank" rel="noopener noreferrer">Panoramax · '+escapeHTML(instanceOrigin.replace(/^https:\/\//,''))+'</a> · contributor: '+escapeHTML(String(contributor))+' · '+Math.round(candidate.distance)+' m from selected point · '+escapeHTML(String(license))+'. Original image stays on its source host.';
       source.hidden=false;
     }
-    native360SetStatus('Opened a verified Panoramax full 360° panorama. Drag inside the viewer to look around. The image stays hosted by its contributor catalogue.');
+    native360SetStatus('Opened a verified Panoramax full 360° panorama from '+instanceOrigin+'. Contributor and licence attribution are shown below the viewer.');
     return true;
   }
   function openPanoramaxCaptureFromInventory(index){
