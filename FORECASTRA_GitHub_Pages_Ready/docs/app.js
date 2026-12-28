@@ -1827,7 +1827,14 @@ function renderNoaaRawReportCharts(station) {
     }
   }
   function updateTopLocation() {
-    $('topCoordinates').textContent = `${state.location.lat.toFixed(5)}°, ${state.location.lon.toFixed(5)}°`;
+    const place=$('topLocationName');
+    const coordinates=$('topCoordinates');
+    const name=String(state.location?.name||'Selected area');
+    const value=`${state.location.lat.toFixed(5)}°, ${state.location.lon.toFixed(5)}°`;
+    if(place)place.textContent=name;
+    if(coordinates){coordinates.textContent=value;coordinates.title=value;}
+    const pill=coordinates?.closest('.coordinate-pill');
+    if(pill){pill.title=name+' · '+value;pill.setAttribute('aria-label',name+'. Coordinates '+value);}
   }
   function syncSkyTheme() {
     const current = currentData(), daily = state.weather?.daily;
@@ -1968,21 +1975,68 @@ function renderNoaaRawReportCharts(station) {
     const a=Math.sin(dLat/2)**2+Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(dLon/2)**2;
     return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
   }
+  const FORECASTRA_LOCATION_NAME_CACHE=new Map();
+  async function reverseGeocodeSelectedPlace(lat,lon){
+    const key=Number(lat).toFixed(4)+','+Number(lon).toFixed(4);
+    if(FORECASTRA_LOCATION_NAME_CACHE.has(key))return FORECASTRA_LOCATION_NAME_CACHE.get(key);
+    let place='',region='',country='';
+    try{
+      const reverse=await getJSON('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+encodeURIComponent(lat)+'&longitude='+encodeURIComponent(lon)+'&localityLanguage=en');
+      place=String(reverse?.city||reverse?.locality||'').trim();
+      region=String(reverse?.principalSubdivision||'').trim();
+      country=String(reverse?.countryName||'').trim();
+      if(!place&&Array.isArray(reverse?.localityInfo?.administrative)){
+        const locality=reverse.localityInfo.administrative.find(item=>/city|town|municipality|village/i.test(String(item?.description||''))&&String(item?.name||'').trim());
+        if(locality)place=String(locality.name).trim();
+      }
+    }catch(error){console.warn('Primary reverse geocoder unavailable:',error?.message||error);}
+    if(!place){
+      try{
+        const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=14&accept-language=en&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon);
+        const response=await fetch(url,{headers:{Accept:'application/json','Accept-Language':'en'},signal:AbortSignal.timeout(7000),cache:'no-store',credentials:'omit'});
+        if(response.ok){
+          const reverse=await response.json(),address=reverse?.address||{};
+          place=String(address.city||address.town||address.municipality||address.village||address.suburb||'').trim();
+          region=region||String(address.state||address.state_district||'').trim();
+          country=country||String(address.country||'').trim();
+          if(!place){
+            const district=String(address.county||address.state_district||'').trim();
+            if(district)place=district+' District';
+          }
+        }
+      }catch(error){console.warn('Fallback reverse geocoder unavailable:',error?.message||error);}
+    }
+    const result=[place,region,country].filter((part,index,array)=>part&&array.indexOf(part)===index).join(', ');
+    FORECASTRA_LOCATION_NAME_CACHE.set(key,result||'Selected area');
+    return result||'Selected area';
+  }
+
   async function selectGlobeLocation(lat,lon,accuracyMeters=null){
     state.locationAccuracyMeters=accuracyMeters==null?null:(Number.isFinite(Number(accuracyMeters))?Number(accuracyMeters):null);
     const isSavedHome=state.homeLocation&&waterloggingDistanceMeters({lat,lon},{lat:state.homeLocation.lat,lon:state.homeLocation.lon})<=80;
-    state.location={name:isSavedHome?'Home · Valasaravakkam, Chennai':`Selected point ${lat.toFixed(5)}°, ${lon.toFixed(5)}°`,lat,lon};
+    const requestId=(Number(state.locationNameRequestToken)||0)+1;
+    state.locationNameRequestToken=requestId;
+    state.location={name:isSavedHome?'Home · Valasaravakkam, Chennai':'Finding nearby city…',lat,lon};
     updateTopLocation();
     const query=$('locationQuery');if(query)query.value=`${lat.toFixed(5)}, ${lon.toFixed(5)}`;
     addLocationMarker();
     if(state.viewer&&window.Cesium){
       state.viewer.camera.flyTo({destination:window.Cesium.Cartesian3.fromDegrees(lon,lat,12000),duration:1.4});
     }
-    statusToast(`Selected ${lat.toFixed(5)}°, ${lon.toFixed(5)}° · neighbourhood-scale view`);
+    statusToast('Checking your location and identifying the nearby city…');
+    const placeNamePromise=isSavedHome?Promise.resolve('Home · Valasaravakkam, Chennai'):reverseGeocodeSelectedPlace(lat,lon);
     const output=$('locationImpactContent');
-    if(output)output.innerHTML='<div class="info-strip">Refreshing weather, nearby river observations, historical district evidence and cyclone-track proximity for this exact point…</div>';
+    if(output)output.innerHTML='<div class="info-strip">Identifying the city or locality and refreshing weather, nearby river observations, historical district evidence and cyclone-track proximity for this exact point…</div>';
     try{await loadWeather();}catch(error){console.warn('Selected-point weather refresh failed',error);}
+    let placeName='Selected area';
+    try{placeName=await placeNamePromise;}catch(error){console.warn('Location name lookup failed:',error);}
+    if(requestId!==state.locationNameRequestToken)return;
+    state.location={...state.location,name:placeName||'Selected area',lat,lon};
     updateTopLocation();
+    const selectedArea=$('waterloggingSelectedArea');
+    if(selectedArea)selectedArea.textContent=state.location.name;
+    const accuracyText=state.locationAccuracyMeters!==null?' · GPS accuracy about '+Math.round(state.locationAccuracyMeters)+' m':'';
+    statusToast('Location set to '+state.location.name+accuracyText+'.');
     if(state.page==='Waterlogging & Stagnant Water'){
       runWaterloggingRainfallModel();
       await loadWaterloggingStreetLens(true);
@@ -4209,10 +4263,35 @@ ${weatherInsightsMarkup('overview')}
     if(tasks[2].status==='rejected')failures.push('Panoramax: '+(tasks[2].reason?.message||'unavailable'));
     state.waterloggingCaptureInventoryFailures=failures;
     renderWaterloggingCaptureInventory({mapillary,kartaview,panoramax,failures});
+
+    // Open the closest real panorama automatically so the search does not stop at a list of coordinates.
+    const candidates=[];
+    mapillary.forEach((item,index)=>candidates.push({provider:'Mapillary',index,distance:Number(item.distance)}));
+    kartaview.forEach((item,index)=>candidates.push({provider:'KartaView',index,distance:Number(item.distance)}));
+    panoramax.forEach((item,index)=>candidates.push({provider:'Panoramax',index,distance:Number(item.distance)}));
+    candidates.sort((a,b)=>(a.distance??Infinity)-(b.distance??Infinity));
+    let opened=false;
+    for(const candidate of candidates.slice(0,8)){
+      try{
+        if(candidate.provider==='Mapillary')opened=await openMapillaryCaptureFromInventory(candidate.index);
+        else if(candidate.provider==='KartaView')opened=await openKartaViewCaptureFromInventory(candidate.index);
+        else if(candidate.provider==='Panoramax')opened=openPanoramaxCaptureCandidate(state.waterloggingPanoramaxCandidates?.[candidate.index]);
+      }catch(error){
+        console.warn('Could not open nearby '+candidate.provider+' panorama:',error?.message||error);
+      }
+      if(opened)break;
+    }
+    if(opened){
+      native360SetStatus('A real 360° panorama is open in the viewer for '+state.location.name+'. The capture list below also shows other nearby views.');
+    }else if(candidates.length){
+      native360SetStatus('360° records were found, but the closest viewer could not load them. Choose another “Open 360°” result below.',true);
+    }else{
+      native360SetStatus('No verified public 360° photo was returned within '+Math.round(radiusM/1000)+' km of '+state.location.name+'. Try a wider search radius or the India-wide coverage map.');
+    }
   }
   async function openMapillaryCaptureFromInventory(index){
     const candidate=state.waterloggingMapillaryCandidates?.[index],token=waterloggingMapillaryToken();
-    if(!candidate||!token)return;
+    if(!candidate||!token)return false;
     const library=await loadWaterloggingMapillaryLibrary();
     destroyWaterloggingMapillaryViewer();
     const container=$('waterloggingMapillaryViewer'),canvas=$('waterloggingNative360Canvas');
@@ -4225,14 +4304,21 @@ ${weatherInsightsMarkup('overview')}
     const empty=$('waterloggingNative360Empty');if(empty)empty.hidden=true;
     const label=$('waterloggingNative360ModeLabel');
     if(label)label.textContent='MAPILLARY VERIFIED 360° · '+Math.round(candidate.distance)+' M AWAY';
-    native360SetStatus('Opened the selected Mapillary full 360° capture. Drag to look around.');
+    const sourceNode=$('waterloggingNative360Source');
+    if(sourceNode){
+      const url='https://www.mapillary.com/app/?pKey='+encodeURIComponent(candidate.id);
+      sourceNode.innerHTML='Source: <a href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">Mapillary street imagery</a> · '+Math.round(candidate.distance)+' m from selected point · full 360° panorama.';
+      sourceNode.hidden=false;
+    }
+    native360SetStatus('Opened the nearest verified Mapillary full 360° panorama. Drag to look around.');
+    return true;
   }
   async function openKartaViewCaptureFromInventory(index){
     const candidate=state.waterloggingKarta360Candidates?.[index];
-    if(!candidate)return;
+    if(!candidate)return false;
     const token=(state.waterloggingKarta360RequestToken||0)+1;
     state.waterloggingKarta360RequestToken=token;
-    await displayKartaView360Candidate(candidate,index,native360LocationKey(),token);
+    return await displayKartaView360Candidate(candidate,index,native360LocationKey(),token);
   }
   function openPanoramaxCaptureCandidate(candidate){
     if(!candidate?.id)return false;
