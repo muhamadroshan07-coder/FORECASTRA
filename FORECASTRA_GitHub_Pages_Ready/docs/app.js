@@ -2837,11 +2837,12 @@ ${weatherInsightsMarkup('overview')}
       waterloggingRainfallModelMarkup()+
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Native 360° viewer ready. Search public captures for the selected coordinates.</div>'+
       '<section class="waterlogging-capture-explorer content-card" aria-label="360 degree capture explorer">'+
-      '<div class="waterlogging-capture-explorer-head"><div><span class="api-overline">PUBLIC STREET IMAGERY CATALOGUE</span><h3>Find 360° street images</h3><p>Search for public 360° images near this area, or explore the India-wide map.</p></div><div class="waterlogging-capture-explorer-actions"><button type="button" class="small-btn" id="waterloggingCaptureSearch">↻ &nbsp;Search this area</button><button type="button" class="primary-btn" id="waterloggingCaptureIndia">India-wide 360° map</button></div></div>'+
+      '<div class="waterlogging-capture-explorer-head"><div><span class="api-overline">PUBLIC STREET IMAGERY CATALOGUE</span><h3>Find 360° street images</h3><p>Search nearby captures, browse Chennai and its suburbs, or open the India-wide catalogue.</p></div><div class="waterlogging-capture-explorer-actions"><button type="button" class="small-btn" id="waterloggingCaptureSearch">↻ &nbsp;Search this area</button><button type="button" class="primary-btn" id="waterloggingCaptureChennai">Chennai-wide 360° map</button><button type="button" class="small-btn" id="waterloggingCaptureIndia">India-wide 360° map</button></div></div>'+
       '<div class="waterlogging-capture-radius-picker"><label for="waterloggingCaptureRadius">SEARCH RADIUS</label><select id="waterloggingCaptureRadius" aria-label="Public panorama search radius"><option value="5000" selected>5 km · nearby streets</option><option value="10000">10 km · wider area</option><option value="25000">25 km · broad coverage</option></select><span>Searches real public full 360° captures around the selected location.</span></div>'+
       '<div id="waterloggingCaptureInventoryStatus" class="waterlogging-capture-inventory-status" role="status" aria-live="polite">Ready to search Mapillary, KartaView and Panoramax around '+escapeHTML(state.location.name)+'.</div>'+
       '<div id="waterloggingCaptureProviderStats" class="waterlogging-capture-provider-stats"></div>'+
       '<div id="waterloggingCaptureInventoryList" class="waterlogging-capture-inventory-list"><p class="metric-foot">Search this area to see matching 360° images and how far away they are.</p></div>'+
+      '<div id="waterloggingChennaiCoveragePanel" class="waterlogging-city-coverage-panel" hidden><div class="waterlogging-india-coverage-heading"><div><strong>CHENNAI REGION · PUBLIC 360° COVERAGE</strong><p>Browse real, published equirectangular panoramas across Chennai and nearby suburbs. Pan and zoom the map; choose an area to jump to it.</p></div><button type="button" class="small-btn" id="waterloggingCloseChennaiCoverage">Close map</button></div><div class="waterlogging-capture-radius-picker"><label for="waterloggingChennaiCoverageRegion">AREA</label><select id="waterloggingChennaiCoverageRegion" aria-label="Choose a Chennai coverage area"><option value="metro">Chennai and suburbs · overview</option><option value="central">Central Chennai</option><option value="porur">Porur</option><option value="poonamallee">Poonamallee</option><option value="anna-nagar">Anna Nagar</option><option value="ambattur">Ambattur</option><option value="avadi">Avadi</option><option value="madhavaram">Madhavaram</option><option value="thiruvottiyur">Thiruvottiyur</option><option value="guindy">Guindy</option><option value="adyar">Adyar</option><option value="velachery">Velachery</option><option value="perungudi">Perungudi</option><option value="sholinganallur">Sholinganallur</option><option value="tambaram">Tambaram</option></select><span>Panoramax map is filtered to 360° equirectangular captures.</span></div><iframe id="waterloggingChennaiPanoramaxFrame" title="Chennai region public 360 degree panorama coverage map" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="waterlogging-provider-links"><a id="waterloggingChennaiMapillaryLink" target="_blank" rel="noopener noreferrer">Mapillary · 360° captures in this area</a><a href="https://kartaview.org/" target="_blank" rel="noopener noreferrer">KartaView · public imagery map</a><a id="waterloggingChennaiGoogleLink" target="_blank" rel="noopener noreferrer">Google Street View · selected area</a><a id="waterloggingChennaiAppleLink" target="_blank" rel="noopener noreferrer">Apple Maps · selected area</a></div><p class="waterlogging-india-coverage-note">The embedded map displays Panoramax catalogue captures only. Mapillary, KartaView and Google links open their own public maps. These are separate contributor/provider datasets—not proof that every road is covered. Use “Search this area” below to query nearby captures from all three free public catalogues.</p></div>'+
       '<div id="waterloggingIndiaCoveragePanel" class="waterlogging-india-coverage-panel" hidden><div class="waterlogging-india-coverage-heading"><div><strong>INDIA · PANORAMAX FEDERATED 360° CATALOGUE</strong><p>Only equirectangular 360° imagery is shown. Pan and zoom across India to select available captures.</p></div><button type="button" class="small-btn" id="waterloggingCloseIndiaCoverage">Close map</button></div><iframe id="waterloggingIndiaPanoramaxFrame" title="Panoramax India-wide 360 degree capture map" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="waterlogging-provider-links"><a id="waterloggingMapillaryIndiaLink" target="_blank" rel="noopener noreferrer">Mapillary · India 360° map</a><a href="https://kartaview.org/" target="_blank" rel="noopener noreferrer">KartaView · capture map</a><a id="waterloggingGoogleIndiaLink" target="_blank" rel="noopener noreferrer">Google Street View · selected area</a><a id="waterloggingAppleIndiaLink" target="_blank" rel="noopener noreferrer">Apple Maps · selected area</a></div><p class="waterlogging-india-coverage-note">Each provider has its own coverage. Panoramax uses its public federated catalogue; Mapillary and KartaView open their live maps. A missing capture means no matching public imagery was returned for that place.</p></div>'+
       '</section>'+
       '</section>'+
@@ -3393,16 +3394,27 @@ ${weatherInsightsMarkup('overview')}
     const fields='id,is_pano,computed_geometry,captured_at,compass_angle,sequence';
     async function requestImages(bbox){
       const bboxParams=new URLSearchParams({fields,bbox:bbox.join(','),is_pano:'true',limit:'2000'});
-      const response=await fetch('https://graph.mapillary.com/images?'+bboxParams.toString(),{
-        headers:{Accept:'application/json',Authorization:'OAuth '+token},
-        signal:AbortSignal.timeout(18000),cache:'no-store'
-      });
-      if(!response.ok){
-        let detail='';try{detail=(await response.text()).slice(0,180);}catch{}
-        throw new Error('Mapillary panorama search returned HTTP '+response.status+(detail?' · '+detail:'')+'.');
+      let lastError=null;
+      for(let attempt=0;attempt<2;attempt++){
+        try{
+          const response=await fetch('https://graph.mapillary.com/images?'+bboxParams.toString(),{
+            headers:{Accept:'application/json',Authorization:'OAuth '+token},
+            signal:AbortSignal.timeout(18000),cache:'no-store'
+          });
+          if(!response.ok){
+            let detail='';try{detail=(await response.text()).slice(0,180);}catch{}
+            throw new Error('Mapillary panorama search returned HTTP '+response.status+(detail?' · '+detail:'')+'.');
+          }
+          const payload=await response.json();
+          return Array.isArray(payload?.data)?payload.data:[];
+        }catch(error){
+          lastError=error;
+          const transient=/HTTP 429|HTTP 5\d\d|timeout|timed out|network/i.test(error?.message||'');
+          if(attempt===0&&transient){await new Promise(resolve=>setTimeout(resolve,700));continue;}
+          throw error;
+        }
       }
-      const payload=await response.json();
-      return Array.isArray(payload?.data)?payload.data:[];
+      throw lastError||new Error('Mapillary panorama request failed.');
     }
     const isPanorama=image=>image?.is_pano===true||image?.is_pano==='true'||image?.is_pano===1;
     const toCandidates=images=>images.filter(image=>image?.id&&isPanorama(image))
@@ -3443,9 +3455,12 @@ ${weatherInsightsMarkup('overview')}
         if(!previous||item.distance<previous.distance)combined.set(item.id,item);
       });
     });
-    if(combined.size)return Array.from(combined.values()).sort((a,b)=>a.distance-b.distance);
+    const partialFailures=failures.map(error=>error?.message||String(error));
+    const results=Array.from(combined.values()).sort((a,b)=>a.distance-b.distance);
+    results.providerFailures=partialFailures;
+    if(results.length)return results;
     if(failures.length===boxes.length)throw new Error(failures[0]?.message||'All Mapillary panorama search tiles failed.');
-    return [];
+    const empty=[];empty.providerFailures=partialFailures;return empty;
   }
   async function loadMapillary360Panorama(expectedKey=native360LocationKey()){
     const lat=Number(state.location?.lat),lon=Number(state.location?.lon),token=waterloggingMapillaryToken();
@@ -4125,6 +4140,8 @@ ${weatherInsightsMarkup('overview')}
     state.waterloggingKarta360Candidates=kartaview;
     state.waterloggingPanoramaxCandidates=panoramax;
     const failures=[];
+    (mapillary.providerFailures||[]).forEach(message=>failures.push('Mapillary tile unavailable: '+message));
+    (kartaResult.failures||[]).forEach(error=>failures.push('KartaView: '+(error?.message||String(error))));
     if(tasks[0].status==='rejected')failures.push('Mapillary: '+(tasks[0].reason?.message||'unavailable'));
     if(tasks[1].status==='rejected')failures.push('KartaView: '+(tasks[1].reason?.message||'unavailable'));
     if(tasks[2].status==='rejected')failures.push('Panoramax: '+(tasks[2].reason?.message||'unavailable'));
@@ -4179,7 +4196,55 @@ ${weatherInsightsMarkup('overview')}
   function openPanoramaxCaptureFromInventory(index){
     return openPanoramaxCaptureCandidate(state.waterloggingPanoramaxCandidates?.[index]);
   }
+  const WATERLOGGING_CHENNAI_COVERAGE_AREAS=Object.freeze({
+    metro:{name:'Chennai and suburbs',lat:13.045,lon:80.185,zoom:9},
+    central:{name:'Central Chennai',lat:13.0827,lon:80.2707,zoom:12},
+    porur:{name:'Porur',lat:13.0350,lon:80.1560,zoom:13},
+    poonamallee:{name:'Poonamallee',lat:13.0480,lon:80.0950,zoom:13},
+    'anna-nagar':{name:'Anna Nagar',lat:13.0850,lon:80.2100,zoom:13},
+    ambattur:{name:'Ambattur',lat:13.1143,lon:80.1548,zoom:13},
+    avadi:{name:'Avadi',lat:13.1067,lon:80.0970,zoom:13},
+    madhavaram:{name:'Madhavaram',lat:13.1485,lon:80.2314,zoom:13},
+    thiruvottiyur:{name:'Thiruvottiyur',lat:13.1594,lon:80.3000,zoom:13},
+    guindy:{name:'Guindy',lat:13.0067,lon:80.2206,zoom:13},
+    adyar:{name:'Adyar',lat:13.0067,lon:80.2570,zoom:13},
+    velachery:{name:'Velachery',lat:12.9750,lon:80.2200,zoom:13},
+    perungudi:{name:'Perungudi',lat:12.9600,lon:80.2400,zoom:13},
+    sholinganallur:{name:'Sholinganallur',lat:12.9010,lon:80.2279,zoom:13},
+    tambaram:{name:'Tambaram',lat:12.9249,lon:80.1000,zoom:13}
+  });
+  function updateWaterloggingChennaiCoverage(regionKey='metro'){
+    const region=WATERLOGGING_CHENNAI_COVERAGE_AREAS[regionKey]||WATERLOGGING_CHENNAI_COVERAGE_AREAS.metro;
+    const frame=$('waterloggingChennaiPanoramaxFrame');
+    const coordinates=region.lat.toFixed(5)+','+region.lon.toFixed(5);
+    if(frame){
+      const url='https://api.panoramax.xyz/?map='+region.zoom+'/'+region.lat.toFixed(5)+'/'+region.lon.toFixed(5)+'&pic_type=equirectangular&focus=map';
+      if(frame.src!==url)frame.src=url;
+    }
+    const mapillary=$('waterloggingChennaiMapillaryLink');
+    if(mapillary)mapillary.href='https://www.mapillary.com/app/?lat='+region.lat.toFixed(5)+'&lng='+region.lon.toFixed(5)+'&z='+region.zoom+'&panos=true';
+    const google=$('waterloggingChennaiGoogleLink');
+    if(google)google.href='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+encodeURIComponent(coordinates);
+    const apple=$('waterloggingChennaiAppleLink');
+    if(apple)apple.href='https://maps.apple.com/?ll='+region.lat.toFixed(5)+','+region.lon.toFixed(5)+'&z=17';
+    native360SetStatus('Chennai-region 360° coverage map focused on '+region.name+'. The embedded map shows published Panoramax panoramas; use the provider links for additional catalogues.');
+  }
+  function openWaterloggingChennaiCoverage(){
+    const panel=$('waterloggingChennaiCoveragePanel');
+    if(!panel)return;
+    const selector=$('waterloggingChennaiCoverageRegion');
+    closeWaterloggingIndiaCoverage();
+    panel.hidden=false;
+    updateWaterloggingChennaiCoverage(selector?.value||'metro');
+    panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }
+  function closeWaterloggingChennaiCoverage(){
+    const panel=$('waterloggingChennaiCoveragePanel'),frame=$('waterloggingChennaiPanoramaxFrame');
+    if(panel)panel.hidden=true;
+    if(frame)frame.removeAttribute('src');
+  }
   function openWaterloggingIndiaCoverage(){
+    closeWaterloggingChennaiCoverage();
     const panel=$('waterloggingIndiaCoveragePanel'),frame=$('waterloggingIndiaPanoramaxFrame');
     if(!panel||!frame)return;
     const mapUrl='https://api.panoramax.xyz/?map=5/22.9734/78.6569&pic_type=equirectangular&focus=map';
@@ -4207,6 +4272,9 @@ ${weatherInsightsMarkup('overview')}
     $('waterloggingCaptureRadius')?.addEventListener('change',()=>searchWaterlogging360CaptureInventory());
     $('waterloggingCaptureIndia')?.addEventListener('click',openWaterloggingIndiaCoverage);
     $('waterloggingCloseIndiaCoverage')?.addEventListener('click',closeWaterloggingIndiaCoverage);
+    $('waterloggingCaptureChennai')?.addEventListener('click',openWaterloggingChennaiCoverage);
+    $('waterloggingCloseChennaiCoverage')?.addEventListener('click',closeWaterloggingChennaiCoverage);
+    $('waterloggingChennaiCoverageRegion')?.addEventListener('change',event=>updateWaterloggingChennaiCoverage(event.target.value));
     $('waterloggingCaptureInventoryList')?.addEventListener('click',event=>{
       const moreButton=event.target.closest('[data-load-more-captures]');
       if(moreButton){
