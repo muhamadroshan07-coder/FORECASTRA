@@ -35,7 +35,7 @@ jobs:
           grep -q 'const body=await response.text()' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'OSM_MAP_DATA_UNAVAILABLE' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingNative360RetryScene' FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q 'app.js?v=20261228-india-only-v9' FORECASTRA_GitHub_Pages_Ready/docs/index.html
+          grep -q 'app.js?v=20261228-india-only-v10' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q 'loadStoredNative360Panorama(showReference=false)' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'waterloggingNative360SceneButton' FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'async function waterloggingLocationIsInIndia' FORECASTRA_GitHub_Pages_Ready/docs/app.js
@@ -66,10 +66,12 @@ jobs:
           grep -q 'forecastra-human-depth-photo' FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.js
           grep -q 'forecastra-human-depth-water-mask' FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.css
           ! grep -q 'waterlogging-world-human.js' FORECASTRA_GitHub_Pages_Ready/docs/index.html
-          grep -q "function fetchKartaView360Photos" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "fieldOfView:'360'" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "projection:'SPHERE'" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "waterlogging360CaptureSelect" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "async function fetchPanoramax360Photos" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "fetchPanoramaxIndiaIndexed360Photos(lat,lon,radiusMeters)" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "FORECASTRA Neon India index" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "async function waterloggingLocationIsInIndia" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          ! grep -q "graph.mapillary.com/images" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          ! grep -q "api.kartaview.org/2.0/photo/" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function kartaViewIsFullSphere" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function openGoogleMaps360ForSelectedLocation" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "map_action" FORECASTRA_GitHub_Pages_Ready/docs/app.js
