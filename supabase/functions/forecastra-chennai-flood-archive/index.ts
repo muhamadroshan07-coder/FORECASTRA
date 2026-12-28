@@ -4,10 +4,6 @@ import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { neon } from "npm:@neondatabase/serverless@1.2.2";
 
 const ALLOWED_ORIGINS = new Set([
-  "https://forecastra.pages.dev",
-  "https://ux-redesign.forecastra.pages.dev",
-  "https://feature-neon-chennai-flood-archive.forecastra.pages.dev",
-  "https://forecastra.onrender.com",
   "https://muhamadroshan07-coder.github.io",
   "http://localhost:8000",
   "http://127.0.0.1:8000",
