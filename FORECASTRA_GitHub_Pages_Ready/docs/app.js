@@ -1992,7 +1992,8 @@ function renderNoaaRawReportCharts(station) {
     lat=Number(lat);lon=Number(lon);
     if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<6||lat>38||lon<68||lon>98)return false;
     const place=await reverseGeocodeSelectedPlace(lat,lon);
-    return String(place||'').trim().toLowerCase().endsWith(', india');
+    const normalized=String(place||'').trim().toLowerCase();
+    return normalized==='india'||normalized.endsWith(', india');
   }
 
   async function selectGlobeLocation(lat,lon,accuracyMeters=null){
@@ -2881,7 +2882,6 @@ ${weatherInsightsMarkup('overview')}
       '<div id="waterloggingCaptureInventoryStatus" class="waterlogging-capture-inventory-status" role="status" aria-live="polite">Ready to search public 360° imagery around '+escapeHTML(state.location.name)+'.</div>'+
       '<div id="waterloggingCaptureProviderStats" class="waterlogging-capture-provider-stats"></div>'+
       '<div id="waterloggingCaptureInventoryList" class="waterlogging-capture-inventory-list"><p class="metric-foot">Search this area to see matching 360° images and how far away they are.</p></div>'+
-      '<div id="waterloggingChennaiCoveragePanel" class="waterlogging-city-coverage-panel" hidden><div class="waterlogging-india-coverage-heading"><div><strong>CHENNAI REGION · PUBLIC 360° COVERAGE</strong><p>Browse real, published equirectangular panoramas across Chennai and nearby suburbs. Pan and zoom the map; choose an area to jump to it.</p></div><button type="button" class="small-btn" id="waterloggingCloseChennaiCoverage">Close map</button></div><div class="waterlogging-capture-radius-picker"><label for="waterloggingChennaiCoverageRegion">AREA</label><select id="waterloggingChennaiCoverageRegion" aria-label="Choose a Chennai coverage area"><option value="metro">Chennai and suburbs · overview</option><option value="central">Central Chennai</option><option value="porur">Porur</option><option value="poonamallee">Poonamallee</option><option value="anna-nagar">Anna Nagar</option><option value="ambattur">Ambattur</option><option value="avadi">Avadi</option><option value="madhavaram">Madhavaram</option><option value="thiruvottiyur">Thiruvottiyur</option><option value="guindy">Guindy</option><option value="adyar">Adyar</option><option value="velachery">Velachery</option><option value="perungudi">Perungudi</option><option value="sholinganallur">Sholinganallur</option><option value="tambaram">Tambaram</option></select><span>Panoramax map is filtered to 360° equirectangular captures.</span></div><iframe id="waterloggingChennaiPanoramaxFrame" title="Chennai region public 360 degree panorama coverage map" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="waterlogging-provider-links"><a id="waterloggingChennaiMapillaryLink" target="_blank" rel="noopener noreferrer">Mapillary · 360° captures in this area</a><a id="waterloggingChennaiKartaViewLink" target="_blank" rel="noopener noreferrer">KartaView · capture coverage map</a><a id="waterloggingChennaiGoogleLink" target="_blank" rel="noopener noreferrer">Google Street View · selected area</a><a id="waterloggingChennaiAppleLink" target="_blank" rel="noopener noreferrer">Apple Maps · selected area</a></div><p class="waterlogging-india-coverage-note">The embedded map displays Panoramax catalogue captures only. Mapillary, KartaView and Google links open their own public maps. These are separate contributor/provider datasets—not proof that every road is covered. Use “Search this area” below to query nearby captures from all three free public catalogues.</p></div>'+
       '<div id="waterloggingIndiaCoveragePanel" class="waterlogging-india-coverage-panel" hidden><div class="waterlogging-india-coverage-heading"><div><strong>INDIA · PANORAMAX PUBLIC PHOTO CATALOGUE</strong><p>Browse public Panoramax captures across India. FORECASTRA also maintains a searchable metadata index with the capture date, contributor, licence and original host.</p><div id="waterloggingPanoramaxIndiaIndexStatus" class="waterlogging-capture-inventory-status" role="status" aria-live="polite">Checking the FORECASTRA India metadata index…</div></div><button type="button" class="small-btn" id="waterloggingCloseIndiaCoverage">Close map</button></div><div class="waterlogging-india-coverage-note"><strong>India-only public imagery is enabled.</strong><p>FORECASTRA opens only captures returned by its India-filtered Panoramax index. Worldwide provider maps and non-India imagery are disabled in this mode.</p></div><p class="waterlogging-india-coverage-note">Only records in FORECASTRA’s India-filtered Panoramax index are used for public 360° search. Source photographs remain on their original Panoramax instances and retain licence and contributor attribution.</p></div>'+
       '</section>'+
       '</section>'+
@@ -3601,7 +3601,7 @@ ${weatherInsightsMarkup('overview')}
       if(!candidates.length){
         if(label)label.textContent='NO PANORAMAX 360° CAPTURE FOUND';
         if(empty)empty.hidden=false;
-        native360SetStatus('No verified Panoramax full 360° capture was returned within '+radiusLabel+'. Public coverage depends on contributor uploads.');
+        native360SetStatus('No verified public 360° image from India was found for '+state.location.name+' within '+radiusLabel+'. FORECASTRA checked its India-only Panoramax index; there may be no contributor imagery in this area.');
         return false;
       }
       return openPanoramaxCaptureCandidate(candidates[0]);
@@ -3759,6 +3759,10 @@ ${weatherInsightsMarkup('overview')}
       if(empty)empty.hidden=true;
       await buildWaterloggingNativeScene(false);
       updateWaterloggingNative360Depth();
+      return false;
+    }
+    if(!await waterloggingLocationIsInIndia()){
+      native360SetStatus('Saved and public 360° imagery is available only for locations confirmed inside India.',true);
       return false;
     }
     if(loadPrivateHomeStreetView(key))return true;
@@ -4108,6 +4112,7 @@ ${weatherInsightsMarkup('overview')}
     // India-only mode: fail closed to the locally indexed India catalogue.
     // Do not fall back to Panoramax's global federated search endpoint.
     if(requestToken!==state.waterloggingCaptureInventoryRequestToken)return [];
+    if(!await waterloggingLocationIsInIndia(lat,lon))return [];
     const indexed=await fetchPanoramaxIndiaIndexed360Photos(lat,lon,radiusMeters);
     if(requestToken!==state.waterloggingCaptureInventoryRequestToken)return [];
     return indexed.filter(item=>
@@ -4321,23 +4326,8 @@ ${weatherInsightsMarkup('overview')}
     sholinganallur:{name:'Sholinganallur',lat:12.9010,lon:80.2279,zoom:13},
     tambaram:{name:'Tambaram',lat:12.9249,lon:80.1000,zoom:13}
   });
-  function updateWaterloggingChennaiCoverage(regionKey='metro'){
-    const region=WATERLOGGING_CHENNAI_COVERAGE_AREAS[regionKey]||WATERLOGGING_CHENNAI_COVERAGE_AREAS.metro;
-    const frame=$('waterloggingChennaiPanoramaxFrame');
-    const coordinates=region.lat.toFixed(5)+','+region.lon.toFixed(5);
-    if(frame){
-      const url='https://api.panoramax.xyz/?map='+region.zoom+'/'+region.lat.toFixed(5)+'/'+region.lon.toFixed(5)+'&pic_type=equirectangular&focus=map';
-      if(frame.src!==url)frame.src=url;
-    }
-    const mapillary=$('waterloggingChennaiMapillaryLink');
-    if(mapillary)mapillary.href='https://www.mapillary.com/app/?lat='+region.lat.toFixed(5)+'&lng='+region.lon.toFixed(5)+'&z='+region.zoom+'&panos=true';
-    const kartaview=$('waterloggingChennaiKartaViewLink');
-    if(kartaview)kartaview.href='https://kartaview.org/map/@'+region.lat.toFixed(5)+','+region.lon.toFixed(5)+','+region.zoom+'z';
-    const google=$('waterloggingChennaiGoogleLink');
-    if(google)google.href='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+encodeURIComponent(coordinates);
-    const apple=$('waterloggingChennaiAppleLink');
-    if(apple)apple.href='https://maps.apple.com/?ll='+region.lat.toFixed(5)+','+region.lon.toFixed(5)+'&z=17';
-    native360SetStatus('Chennai-region 360° coverage map focused on '+region.name+'. The embedded map shows published Panoramax panoramas; use the provider links for additional catalogues.');
+  function updateWaterloggingChennaiCoverage(){
+    native360SetStatus('The former multi-provider Chennai coverage map is disabled. Use the India-only Panoramax catalogue search instead.');
   }
   function openWaterloggingChennaiCoverage(){
     native360SetStatus('The separate multi-provider Chennai map is disabled in India-only mode. Use the India-filtered catalogue search for verified captures.');
@@ -4387,9 +4377,8 @@ ${weatherInsightsMarkup('overview')}
       const button=event.target.closest('[data-open-waterlogging-capture]');
       if(!button)return;
       const provider=button.dataset.openWaterloggingCapture,index=Number(button.dataset.captureIndex);
-      if(provider==='Mapillary')openMapillaryCaptureFromInventory(index).catch(error=>native360SetStatus('Mapillary panorama could not be opened: '+(error?.message||error),true));
-      else if(provider==='KartaView')openKartaViewCaptureFromInventory(index).catch(error=>native360SetStatus('KartaView panorama could not be opened: '+(error?.message||error),true));
-      else if(provider==='Panoramax')openPanoramaxCaptureFromInventory(index);
+      if(provider==='Panoramax')openPanoramaxCaptureFromInventory(index);
+      else native360SetStatus('Only India-indexed Panoramax captures can be opened in this mode.',true);
     });
     const fileInput=$('waterloggingNative360File');
     $('waterloggingNative360SceneButton')?.addEventListener('click',()=>loadStoredNative360Panorama(false));
@@ -4401,13 +4390,7 @@ ${weatherInsightsMarkup('overview')}
       });
     });
     $('waterloggingNative360FindOnline')?.addEventListener('click',()=>loadPublic360Panorama());
-    $('waterlogging360CaptureSelect')?.addEventListener('change',event=>{
-      const index=Number(event.target.value),candidate=state.waterloggingKarta360Candidates?.[index];
-      if(!candidate)return;
-      const key=native360LocationKey(),token=(state.waterloggingKarta360RequestToken||0)+1;
-      state.waterloggingKarta360RequestToken=token;
-      displayKartaView360Candidate(candidate,index,key,token);
-    });
+    $('waterlogging360CaptureSelect')?.setAttribute('hidden','hidden');
     $('useWaterloggingHome')?.addEventListener('click',()=>{
       const home=state.homeLocation||readPrivateHomeLocation();
       if(!home){statusToast('No private Home location is saved in this browser yet.',true);return;}
