@@ -4186,22 +4186,28 @@ ${weatherInsightsMarkup('overview')}
     stats.innerHTML=counts.map(item=>'<div class="waterlogging-capture-stat"><span>'+escapeHTML(item.name)+'</span><strong>'+item.count+'</strong><small>verified 360° records</small></div>').join('')+
       '<div class="waterlogging-capture-stat waterlogging-capture-stat-total"><span>Combined</span><strong>'+total+'</strong><small>returned capture records</small></div>';
     const failures=sources.failures||[];
+    const requiredProviders=radiusM>25000?['KartaView','Panoramax']:['Mapillary','KartaView','Panoramax'];
+    const allRequiredProvidersUnavailable=requiredProviders.every(name=>
+      failures.some(message=>String(message).startsWith(name+':')||String(message).startsWith(name+' tile unavailable:'))
+    );
     status.textContent=total
       ? total+' verified 360° record(s) found within '+radiusLabel+' of '+state.location.name+'. These are contributor captures, not guaranteed coverage of every street. Select “Open 360°” to view a panorama.'
-      : 'No verified public 360° image was found for '+state.location.name+' within '+radiusLabel+'. FORECASTRA searched the available public catalogues; this area may not have contributed street panoramas.';
-    if(failures.length)status.textContent+=' Some provider searches were unavailable: '+failures.join(' · ');
+      : allRequiredProvidersUnavailable
+        ? 'FORECASTRA could not verify 360° imagery within '+radiusLabel+' of '+state.location.name+' because the relevant public catalogues were unavailable. This is not confirmation that imagery is absent.'
+        : 'No verified public 360° image was found for '+state.location.name+' within '+radiusLabel+'. FORECASTRA checked the available public catalogues; this area may not have contributed street panoramas.';
+    if(failures.length)status.textContent+=' Provider status: '+failures.join(' · ');
     const empty=$('waterloggingNative360Empty');
     if(empty&&!empty.hidden){
       const title=empty.querySelector('strong'),description=empty.querySelector('span');
       if(total){
         if(title)title.textContent='360° records found in the catalogue';
         if(description)description.textContent=total+' contributor capture(s) are available within '+radiusLabel+'. Choose “Open 360°” beside a result below to load a real panorama into the viewer.';
-      }else if(failures.length===3){
-        if(title)title.textContent='360° catalogues could not be checked';
-        if(description)description.textContent='The public imagery providers could not all be reached. This does not confirm that imagery is absent. Try the search again or browse the India-wide catalogue.';
+      }else if(allRequiredProvidersUnavailable){
+        if(title)title.textContent='360° imagery catalogues unavailable';
+        if(description)description.textContent='FORECASTRA could not check the relevant public imagery catalogues right now. No absence claim is made; retry the search when the providers are reachable.';
       }else{
-        if(title)title.textContent='No nearby 360° records found';
-        if(description)description.textContent='No verified public full-sphere captures were returned for this area. Search a wider radius or another location, browse the India-wide catalogue or add your own panorama.';
+        if(title)title.textContent='No verified 360° image in this search radius';
+        if(description)description.textContent='No verified public full-sphere panorama was found for '+state.location.name+' within '+radiusLabel+'. FORECASTRA checked the available catalogues; there may be no public 360° imagery for this area.';
       }
     }
     const rows=[];
