@@ -1,0 +1,46 @@
+name: Sync Panoramax India metadata catalogue
+
+on:
+  schedule:
+    - cron: '45 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: panoramax-india-catalogue
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Import India's public Panoramax metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out the reviewed importer revision
+        uses: actions/checkout@v4
+        with:
+          ref: 4ff819576bd954c08c2e4623a61350c3922b4ef4
+          path: forecastra-source
+          persist-credentials: false
+
+      - name: Request short-lived GitHub Actions identity
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const token = await core.getIDToken('forecastra-panoramax-india');
+            core.setSecret(token);
+            core.exportVariable('GITHUB_OIDC_TOKEN', token);
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install DuckDB
+        run: python -m pip install --disable-pip-version-check duckdb==1.4.3
+
+      - name: Query official GeoParquet and import India records to Neon
+        run: python forecastra-source/scripts/sync-panoramax-india.py
