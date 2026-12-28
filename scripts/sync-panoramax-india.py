@@ -77,7 +77,7 @@ def fetch_india_boundary():
     raise RuntimeError("The India country polygon was not present in the Natural Earth file.")
 
 
-def post_batch(endpoint: str, public_key: str, ingest_secret: str, batch: list[dict]) -> int:
+def post_batch(endpoint: str, public_key: str, github_oidc_token: str, batch: list[dict]) -> int:
     body = json.dumps({"action": "ingest", "batch": batch}, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     request = Request(
         endpoint,
@@ -87,7 +87,7 @@ def post_batch(endpoint: str, public_key: str, ingest_secret: str, batch: list[d
             "Content-Type": "application/json",
             "apikey": public_key,
             "Authorization": f"Bearer {public_key}",
-            "x-forecastra-ingest-secret": ingest_secret,
+            "x-forecastra-github-oidc": github_oidc_token,
         },
     )
     try:
@@ -109,9 +109,9 @@ def main():
     config = CONFIG_PATH.read_text(encoding="utf-8")
     supabase_url = config_value(config, "supabaseUrl").rstrip("/")
     publishable_key = config_value(config, "supabaseAnonKey")
-    ingest_secret = os.environ.get("PANORAMAX_INGEST_SECRET", "")
-    if not ingest_secret:
-        raise RuntimeError("PANORAMAX_INGEST_SECRET is not set for this workflow.")
+    github_oidc_token = os.environ.get("GITHUB_OIDC_TOKEN", "")
+    if not github_oidc_token:
+        raise RuntimeError("GITHUB_OIDC_TOKEN was not issued to this workflow.")
     endpoint = supabase_url + "/functions/v1/forecastra-panoramax-india-catalogue"
 
     boundary = fetch_india_boundary()
@@ -205,14 +205,14 @@ def main():
             batch.append(record)
             scanned += 1
             if len(batch) >= BATCH_SIZE:
-                upserted += post_batch(endpoint, publishable_key, ingest_secret, batch)
+                upserted += post_batch(endpoint, publishable_key, github_oidc_token, batch)
                 batch.clear()
         if time.monotonic() - last_report >= 5:
             print(f"Read {scanned:,} India records; indexed {upserted:,}…", flush=True)
             last_report = time.monotonic()
 
     if batch:
-        upserted += post_batch(endpoint, publishable_key, ingest_secret, batch)
+        upserted += post_batch(endpoint, publishable_key, github_oidc_token, batch)
 
     connection.close()
     print(
