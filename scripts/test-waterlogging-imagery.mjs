@@ -13,7 +13,17 @@ const radiusMeters = 5000;
 const locations = [
   { name: 'Central Chennai', lat: 13.0827, lon: 80.2707 },
   { name: 'Porur', lat: 13.0350, lon: 80.1560 },
+  { name: 'Poonamallee', lat: 13.0480, lon: 80.0950 },
+  { name: 'Anna Nagar', lat: 13.0850, lon: 80.2100 },
+  { name: 'Ambattur', lat: 13.1143, lon: 80.1548 },
+  { name: 'Avadi', lat: 13.1067, lon: 80.0970 },
+  { name: 'Madhavaram', lat: 13.1485, lon: 80.2314 },
+  { name: 'Thiruvottiyur', lat: 13.1594, lon: 80.3000 },
+  { name: 'Guindy', lat: 13.0067, lon: 80.2206 },
+  { name: 'Adyar', lat: 13.0067, lon: 80.2570 },
   { name: 'Velachery', lat: 12.9750, lon: 80.2200 },
+  { name: 'Perungudi', lat: 12.9600, lon: 80.2400 },
+  { name: 'Sholinganallur', lat: 12.9010, lon: 80.2279 },
   { name: 'Tambaram', lat: 12.9249, lon: 80.1000 }
 ];
 const rad = value => value * Math.PI / 180;
