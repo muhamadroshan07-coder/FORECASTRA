@@ -108,6 +108,8 @@ const pageScriptTags = html.split('\n').filter((line) => line.includes('<script'
 const pageScriptTag = (filename) => pageScriptTags.find((tag) => tag.includes(`./${filename}?`)) || '';
 const waterModelScriptTag = pageScriptTag('waterlogging-model.js');
 const appScriptTag = pageScriptTag('app.js');
+assert.equal(new URL(waterModelScriptTag.match(/src="([^"]+)"/)[1], 'https://forecastra.invalid/').searchParams.get('v'), '20261228-independent-holdout-gate-v1', 'the stricter calibration model must have a fresh browser cache key');
+assert.equal(new URL(appScriptTag.match(/src="([^"]+)"/)[1], 'https://forecastra.invalid/').searchParams.get('v'), '20261228-fatal-reliability-v1', 'the reliability UI must have a fresh browser cache key');
 assert.ok(waterModelScriptTag, 'index.html must load the standalone rainfall water-balance model');
 assert.ok(appScriptTag, 'index.html must load the FORECASTRA application');
 for (const [label, tag] of [['rainfall model', waterModelScriptTag], ['application', appScriptTag]]) {
