@@ -4309,34 +4309,10 @@ ${weatherInsightsMarkup('overview')}
   function openPanoramaxCaptureFromInventory(index){
     return openPanoramaxCaptureCandidate(state.waterloggingPanoramaxCandidates?.[index]);
   }
-  const WATERLOGGING_CHENNAI_COVERAGE_AREAS=Object.freeze({
-    metro:{name:'Chennai and suburbs',lat:13.045,lon:80.185,zoom:9},
-    central:{name:'Central Chennai',lat:13.0827,lon:80.2707,zoom:12},
-    porur:{name:'Porur',lat:13.0350,lon:80.1560,zoom:13},
-    poonamallee:{name:'Poonamallee',lat:13.0480,lon:80.0950,zoom:13},
-    'anna-nagar':{name:'Anna Nagar',lat:13.0850,lon:80.2100,zoom:13},
-    ambattur:{name:'Ambattur',lat:13.1143,lon:80.1548,zoom:13},
-    avadi:{name:'Avadi',lat:13.1067,lon:80.0970,zoom:13},
-    madhavaram:{name:'Madhavaram',lat:13.1485,lon:80.2314,zoom:13},
-    thiruvottiyur:{name:'Thiruvottiyur',lat:13.1594,lon:80.3000,zoom:13},
-    guindy:{name:'Guindy',lat:13.0067,lon:80.2206,zoom:13},
-    adyar:{name:'Adyar',lat:13.0067,lon:80.2570,zoom:13},
-    velachery:{name:'Velachery',lat:12.9750,lon:80.2200,zoom:13},
-    perungudi:{name:'Perungudi',lat:12.9600,lon:80.2400,zoom:13},
-    sholinganallur:{name:'Sholinganallur',lat:12.9010,lon:80.2279,zoom:13},
-    tambaram:{name:'Tambaram',lat:12.9249,lon:80.1000,zoom:13}
-  });
-  function updateWaterloggingChennaiCoverage(){
-    native360SetStatus('The former multi-provider Chennai coverage map is disabled. Use the India-only Panoramax catalogue search instead.');
-  }
   function openWaterloggingChennaiCoverage(){
     native360SetStatus('The separate multi-provider Chennai map is disabled in India-only mode. Use the India-filtered catalogue search for verified captures.');
   }
-  function closeWaterloggingChennaiCoverage(){
-    const panel=$('waterloggingChennaiCoveragePanel'),frame=$('waterloggingChennaiPanoramaxFrame');
-    if(panel)panel.hidden=true;
-    if(frame)frame.removeAttribute('src');
-  }
+  function closeWaterloggingChennaiCoverage(){}
   function openWaterloggingIndiaCoverage(){
     closeWaterloggingChennaiCoverage();
     const panel=$('waterloggingIndiaCoveragePanel');
