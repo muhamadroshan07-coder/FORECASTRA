@@ -3598,7 +3598,7 @@ ${weatherInsightsMarkup('overview')}
     const label=$('waterloggingNative360ModeLabel'),empty=$('waterloggingNative360Empty');
     if(label)label.textContent='SEARCHING PANORAMAX 360°…';
     if(empty)empty.hidden=true;
-    native360SetStatus('Searching Panoramax for full-sphere public panoramas within '+radiusLabel+' of '+state.location.name+'…');
+    native360SetStatus('Searching only the India-filtered Panoramax catalogue for full-sphere panoramas within '+radiusLabel+' of '+state.location.name+'…');
     try{
       const candidates=await fetchPanoramax360Photos(lat,lon,token,radiusM);
       if(token!==state.waterloggingCaptureInventoryRequestToken||native360LocationKey()!==expectedKey)return false;
@@ -3619,11 +3619,7 @@ ${weatherInsightsMarkup('overview')}
     }
   }
   async function loadPublic360Panorama(expectedKey=native360LocationKey()){
-    const mapillary=await loadMapillary360Panorama(expectedKey);
-    if(mapillary)return true;
-    if(native360LocationKey()!==expectedKey)return false;
-    const kartaview=await loadKartaView360Panorama(expectedKey);
-    if(kartaview)return true;
+    // Public 360° imagery is restricted to captures in FORECASTRA's India index.
     if(native360LocationKey()!==expectedKey)return false;
     return loadPanoramax360Panorama(expectedKey);
   }
@@ -4117,55 +4113,16 @@ ${weatherInsightsMarkup('overview')}
     }
   }
   async function fetchPanoramax360Photos(lat,lon,requestToken,radiusMeters=5000){
-    try{
-      const indexed=await fetchPanoramaxIndiaIndexed360Photos(lat,lon,radiusMeters);
-      if(indexed.length)return indexed;
-    }catch(error){
-      console.warn('FORECASTRA Panoramax India index unavailable; using the live Panoramax catalogue:',error?.message||error);
-    }
-    const params=new URLSearchParams({
-      place_position:lon.toFixed(6)+','+lat.toFixed(6),
-      place_distance:'0-'+String(radiusMeters),
-      filter:'field_of_view = 360',
-      sortby:'-ts',
-      limit:'100'
-    });
-    let nextUrl='https://api.panoramax.xyz/api/search?'+params.toString();
-    const unique=new Map();
-    for(let page=0;page<5&&nextUrl;page++){
-      const response=await fetch(nextUrl,{
-        headers:{Accept:'application/geo+json, application/json'},
-        signal:AbortSignal.timeout(18000),cache:'no-store',credentials:'omit'
-      });
-      if(!response.ok)throw new Error('Panoramax catalogue returned HTTP '+response.status+'.');
-      const payload=await response.json();
-      if(requestToken!==state.waterloggingCaptureInventoryRequestToken)return [];
-      const features=Array.isArray(payload?.features)?payload.features
-        :Array.isArray(payload?.items)?payload.items
-        :Array.isArray(payload?.data)?payload.data:[];
-      features.forEach(feature=>{
-        const id=String(feature?.id||'');
-        const coordinates=feature?.geometry?.coordinates;
-        const itemLat=Number(coordinates?.[1]),itemLon=Number(coordinates?.[0]);
-        if(!id||!Number.isFinite(itemLat)||!Number.isFinite(itemLon))return;
-        const properties=feature?.properties||{};
-        const orientation=properties['pers:interior_orientation']||{};
-        const fovRaw=properties.field_of_view??properties['field_of_view']??
-          properties['geovisio:field_of_view']??orientation.field_of_view??
-          properties['pers:interior_orientation.field_of_view'];
-        const fov=Number(fovRaw);
-        if(!Number.isFinite(fov)||fov<359.5)return;
-        const distance=waterloggingDistanceMeters({lat,lon},{lat:itemLat,lon:itemLon});
-        if(distance>radiusMeters)return;
-        unique.set(id,{id,feature,properties,lat:itemLat,lon:itemLon,distance});
-      });
-      const next=Array.isArray(payload?.links)?payload.links.find(link=>link?.rel==='next')?.href:null;
-      if(!next){nextUrl=null;break;}
-      const candidateUrl=new URL(next,nextUrl);
-      if(candidateUrl.protocol!=='https:'||candidateUrl.hostname!=='api.panoramax.xyz')break;
-      nextUrl=candidateUrl.toString();
-    }
-    return Array.from(unique.values()).sort((a,b)=>a.distance-b.distance);
+    // India-only mode: fail closed to the locally indexed India catalogue.
+    // Do not fall back to Panoramax's global federated search endpoint.
+    if(requestToken!==state.waterloggingCaptureInventoryRequestToken)return [];
+    const indexed=await fetchPanoramaxIndiaIndexed360Photos(lat,lon,radiusMeters);
+    if(requestToken!==state.waterloggingCaptureInventoryRequestToken)return [];
+    return indexed.filter(item=>
+      item.id&&Number.isFinite(item.lat)&&Number.isFinite(item.lon)&&
+      item.lat>=6&&item.lat<=38&&item.lon>=68&&item.lon<=98&&
+      Number(item.properties?.field_of_view)>=359.5
+    );
   }
   function waterloggingCaptureDate(value,isUnixMilliseconds=false){
     if(value===null||value===undefined||value==='')return 'Capture date unavailable';
@@ -4177,25 +4134,16 @@ ${weatherInsightsMarkup('overview')}
     if(!status||!stats||!list)return;
     const radiusM=Number(state.waterloggingCaptureRadiusMeters||waterloggingCaptureSearchRadiusMeters());
     const radiusLabel=Math.round(radiusM/1000)+' km';
-    const counts=[
-      {name:'Mapillary',count:sources.mapillary.length},
-      {name:'KartaView',count:sources.kartaview.length},
-      {name:'Panoramax',count:sources.panoramax.length}
-    ];
-    const total=counts.reduce((sum,item)=>sum+item.count,0);
-    stats.innerHTML=counts.map(item=>'<div class="waterlogging-capture-stat"><span>'+escapeHTML(item.name)+'</span><strong>'+item.count+'</strong><small>verified 360° records</small></div>').join('')+
-      '<div class="waterlogging-capture-stat waterlogging-capture-stat-total"><span>Combined</span><strong>'+total+'</strong><small>returned capture records</small></div>';
+    const total=sources.panoramax.length;
+    stats.innerHTML='<div class="waterlogging-capture-stat waterlogging-capture-stat-total"><span>India · Panoramax index</span><strong>'+total+'</strong><small>verified full-sphere captures in radius</small></div>';
     const failures=sources.failures||[];
-    const requiredProviders=radiusM>25000?['KartaView','Panoramax']:['Mapillary','KartaView','Panoramax'];
-    const allRequiredProvidersUnavailable=requiredProviders.every(name=>
-      failures.some(message=>String(message).startsWith(name+':')||String(message).startsWith(name+' tile unavailable:'))
-    );
+    const allRequiredProvidersUnavailable=failures.some(message=>String(message).startsWith('Panoramax India index:'));
     status.textContent=total
-      ? total+' verified 360° record(s) found within '+radiusLabel+' of '+state.location.name+'. These are contributor captures, not guaranteed coverage of every street. Select “Open 360°” to view a panorama.'
+      ? total+' verified India-based 360° capture(s) found within '+radiusLabel+' of '+state.location.name+'. Only records from FORECASTRA’s India-filtered Panoramax index are used.'
       : allRequiredProvidersUnavailable
-        ? 'FORECASTRA could not verify 360° imagery within '+radiusLabel+' of '+state.location.name+' because the relevant public catalogues were unavailable. This is not confirmation that imagery is absent.'
-        : 'No verified public 360° image was found for '+state.location.name+' within '+radiusLabel+'. FORECASTRA checked the available public catalogues; this area may not have contributed street panoramas.';
-    if(failures.length)status.textContent+=' Provider status: '+failures.join(' · ');
+        ? 'FORECASTRA could not check its India-only 360° catalogue within '+radiusLabel+' of '+state.location.name+'. This does not confirm that imagery is absent.'
+        : 'No verified public 360° image from India was found for '+state.location.name+' within '+radiusLabel+'. FORECASTRA checked its India-only Panoramax index; there may be no contributed panorama for this area.';
+    if(failures.length)status.textContent+=' Catalogue status: '+failures.join(' · ');
     const empty=$('waterloggingNative360Empty');
     if(empty&&!empty.hidden){
       const title=empty.querySelector('strong'),description=empty.querySelector('span');
@@ -4211,20 +4159,12 @@ ${weatherInsightsMarkup('overview')}
       }
     }
     const rows=[];
-    sources.mapillary.forEach((candidate,index)=>{
-      const image=candidate.image||{};
-      rows.push({provider:'Mapillary',index,distance:candidate.distance,date:waterloggingCaptureDate(image.captured_at,true),title:'Mapillary panoramic capture',detail:'Contributor image · '+(candidate.id||'')});
-    });
-    sources.kartaview.forEach((candidate,index)=>{
-      const photo=candidate.photo||{};
-      rows.push({provider:'KartaView',index,distance:candidate.distance,date:waterloggingCaptureDate(photo.shotDate||photo.dateAdded),title:'KartaView spherical capture',detail:'Community panorama · '+(candidate.id||'')});
-    });
     sources.panoramax.forEach((candidate,index)=>{
       const license=candidate.feature?.license||candidate.properties?.license||'licence shown by source';
-      const instanceName=candidate.instance?.name||candidate.properties?.instance?.name||'Panoramax instance';
+      const instanceName=candidate.instance?.name||candidate.properties?.instance?.name||'India-based Panoramax instance';
       const contributor=(candidate.providers||candidate.feature?.properties?.providers||[])
         .find(provider=>Array.isArray(provider?.roles)&&provider.roles.includes('producer'))?.name;
-      rows.push({provider:'Panoramax',index,distance:candidate.distance,date:waterloggingCaptureDate(candidate.properties?.datetime||candidate.properties?.datetimetz),title:'Panoramax capture · '+instanceName,detail:'Federated public photo · '+candidate.id+(contributor?' · '+contributor:'')+' · '+license});
+      rows.push({provider:'India · Panoramax',index,distance:candidate.distance,date:waterloggingCaptureDate(candidate.properties?.datetime||candidate.properties?.datetimetz),title:'India capture · '+instanceName,detail:'India-only catalogue · '+candidate.id+(contributor?' · '+contributor:'')+' · '+license});
     });
     rows.sort((a,b)=>(a.distance??Infinity)-(b.distance??Infinity));
     const pageSize=150;
@@ -4249,61 +4189,59 @@ ${weatherInsightsMarkup('overview')}
     state.waterloggingCaptureInventoryPage=1;
     const requestToken=(state.waterloggingCaptureInventoryRequestToken||0)+1;
     state.waterloggingCaptureInventoryRequestToken=requestToken;
-    const mapillaryToken=(state.waterloggingMapillaryRequestToken||0)+1;
-    const kartaToken=(state.waterloggingKarta360RequestToken||0)+1;
-    state.waterloggingMapillaryRequestToken=mapillaryToken;
-    state.waterloggingKarta360RequestToken=kartaToken;
-    if(status)status.textContent='Searching for verified full 360° captures within '+Math.round(radiusM/1000)+' km of '+state.location.name+'…';
-    if(list)list.innerHTML='<div class="waterlogging-capture-empty">Checking public 360° imagery catalogues. A wider search can take longer…</div>';
-    const tasks=await Promise.allSettled([
-      radiusM<=25000?fetchMapillary360Photos(lat,lon,mapillaryToken,radiusM):Promise.resolve([]),
-      fetchKartaView360Photos(lat,lon,kartaToken,radiusM),
-      fetchPanoramax360Photos(lat,lon,requestToken,radiusM)
-    ]);
-    if(requestToken!==state.waterloggingCaptureInventoryRequestToken)return;
-    const mapillary=tasks[0].status==='fulfilled'?tasks[0].value:[];
-    const kartaResult=tasks[1].status==='fulfilled'?tasks[1].value:{photos:[]};
-    const kartaview=Array.isArray(kartaResult)?kartaResult:(kartaResult?.photos||[]);
-    const panoramax=tasks[2].status==='fulfilled'?tasks[2].value:[];
-    state.waterloggingMapillaryCandidates=mapillary;
-    state.waterloggingKarta360Candidates=kartaview;
-    state.waterloggingPanoramaxCandidates=panoramax;
-    const failures=[];
-    (mapillary.providerFailures||[]).forEach(message=>failures.push('Mapillary tile unavailable: '+message));
-    (kartaResult.failures||[]).forEach(error=>failures.push('KartaView: '+(error?.message||String(error))));
-    if(radiusM<=25000&&tasks[0].status==='rejected')failures.push('Mapillary: '+(tasks[0].reason?.message||'unavailable'));
-    if(tasks[1].status==='rejected')failures.push('KartaView: '+(tasks[1].reason?.message||'unavailable'));
-    if(tasks[2].status==='rejected')failures.push('Panoramax: '+(tasks[2].reason?.message||'unavailable'));
-    state.waterloggingCaptureInventoryFailures=failures;
-    renderWaterloggingCaptureInventory({mapillary,kartaview,panoramax,failures});
-
-    // Open the closest real panorama automatically so the search does not stop at a list of coordinates.
-    const candidates=[];
-    mapillary.forEach((item,index)=>candidates.push({provider:'Mapillary',index,distance:Number(item.distance)}));
-    kartaview.forEach((item,index)=>candidates.push({provider:'KartaView',index,distance:Number(item.distance)}));
-    panoramax.forEach((item,index)=>candidates.push({provider:'Panoramax',index,distance:Number(item.distance)}));
-    candidates.sort((a,b)=>(a.distance??Infinity)-(b.distance??Infinity));
-    let opened=false,openedDistance=null,openedProvider=null;
-    for(const candidate of candidates.slice(0,8)){
-      try{
-        if(candidate.provider==='Mapillary')opened=await openMapillaryCaptureFromInventory(candidate.index);
-        else if(candidate.provider==='KartaView')opened=await openKartaViewCaptureFromInventory(candidate.index);
-        else if(candidate.provider==='Panoramax')opened=openPanoramaxCaptureCandidate(state.waterloggingPanoramaxCandidates?.[candidate.index]);
-      }catch(error){
-        console.warn('Could not open nearby '+candidate.provider+' panorama:',error?.message||error);
+    state.waterloggingMapillaryRequestToken=(state.waterloggingMapillaryRequestToken||0)+1;
+    state.waterloggingKarta360RequestToken=(state.waterloggingKarta360RequestToken||0)+1;
+    state.waterloggingMapillaryCandidates=[];
+    state.waterloggingKarta360Candidates=[];
+    if(status)status.textContent='Confirming the selected location is in India, then searching the India-only 360° catalogue…';
+    if(list)list.innerHTML='<div class="waterlogging-capture-empty">Searching only verified public 360° captures located in India…</div>';
+    try{
+      const countryLabel=await reverseGeocodeSelectedPlace(lat,lon);
+      if(requestToken!==state.waterloggingCaptureInventoryRequestToken)return;
+      if(!/(^|,\\s*)India$/i.test(String(countryLabel||''))){
+        state.waterloggingPanoramaxCandidates=[];
+        state.waterloggingCaptureInventoryFailures=['Selected location is not confirmed as India.'];
+        if(status)status.textContent='FORECASTRA’s 360° image search is currently restricted to locations confirmed within India. The selected location was not confirmed as India.';
+        if(list)list.innerHTML='<div class="waterlogging-capture-empty">India-only 360° imagery is enabled. Select a location in India to search its public panoramas.</div>';
+        const stats=$('waterloggingCaptureProviderStats');
+        if(stats)stats.innerHTML='';
+        return;
       }
-      if(opened){openedDistance=candidate.distance;openedProvider=candidate.provider;break;}
-    }
-    if(opened){
-      const distanceLabel=Number.isFinite(openedDistance)?(openedDistance/1000).toFixed(1)+' km away':'distance unavailable';
-      const context=Number.isFinite(openedDistance)&&openedDistance>25000
-        ?' This is a regional reference, not an image of the selected street itself.'
-        :'';
-      native360SetStatus('A real 360° panorama is open in the viewer for '+state.location.name+' · nearest loadable '+openedProvider+' capture '+distanceLabel+'.'+context+' The capture list also shows other available views.');
-    }else if(candidates.length){
-      native360SetStatus('360° records were found, but the closest viewer could not load them. Choose another “Open 360°” result below.',true);
-    }else{
-      native360SetStatus('No verified public 360° image was found for '+state.location.name+' within '+Math.round(radiusM/1000)+' km. FORECASTRA checked the available public catalogues; there may be no contributor imagery in this area.');
+      const panoramax=await fetchPanoramax360Photos(lat,lon,requestToken,radiusM);
+      if(requestToken!==state.waterloggingCaptureInventoryRequestToken)return;
+      state.waterloggingPanoramaxCandidates=panoramax;
+      const failures=[];
+      state.waterloggingCaptureInventoryFailures=failures;
+      renderWaterloggingCaptureInventory({mapillary:[],kartaview:[],panoramax,failures});
+
+      const candidates=panoramax.map((item,index)=>({provider:'Panoramax',index,distance:Number(item.distance)}));
+      candidates.sort((a,b)=>(a.distance??Infinity)-(b.distance??Infinity));
+      let opened=false,openedDistance=null;
+      for(const candidate of candidates.slice(0,8)){
+        try{
+          opened=openPanoramaxCaptureCandidate(state.waterloggingPanoramaxCandidates?.[candidate.index]);
+        }catch(error){
+          console.warn('Could not open India-indexed Panoramax panorama:',error?.message||error);
+        }
+        if(opened){openedDistance=candidate.distance;break;}
+      }
+      if(opened){
+        const distanceLabel=Number.isFinite(openedDistance)?(openedDistance/1000).toFixed(1)+' km away':'distance unavailable';
+        const context=Number.isFinite(openedDistance)&&openedDistance>25000
+          ?' This is a regional reference, not an image of the selected street itself.'
+          :'';
+        native360SetStatus('A real India-based 360° panorama is open for '+state.location.name+' · nearest indexed capture '+distanceLabel+'.'+context+' Only images from India are used.');
+      }else if(candidates.length){
+        native360SetStatus('India-based 360° records were found, but the viewer could not load them. Choose another India capture below.',true);
+      }else{
+        native360SetStatus('No verified public 360° image from India was found for '+state.location.name+' within '+Math.round(radiusM/1000)+' km. FORECASTRA checked its India-only Panoramax index; there may be no contributor imagery in this area.');
+      }
+    }catch(error){
+      if(requestToken!==state.waterloggingCaptureInventoryRequestToken)return;
+      state.waterloggingPanoramaxCandidates=[];
+      state.waterloggingCaptureInventoryFailures=['Panoramax India index: '+(error?.message||String(error))];
+      if(status)status.textContent='FORECASTRA could not check its India-only 360° catalogue: '+(error?.message||error)+'. No worldwide imagery fallback is used.';
+      if(list)list.innerHTML='<div class="waterlogging-capture-empty">The India-only 360° catalogue is temporarily unavailable. FORECASTRA has not substituted worldwide imagery.</div>';
     }
   }
   async function openMapillaryCaptureFromInventory(index){
