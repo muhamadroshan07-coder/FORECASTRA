@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { neon } from "npm:@neondatabase/serverless@1.2.2";
+import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.1.1";
 
 const ALLOWED_ORIGINS = new Set([
   "https://muhamadroshan07-coder.github.io",
@@ -7,7 +8,7 @@ const ALLOWED_ORIGINS = new Set([
   "http://127.0.0.1:8000",
 ]);
 const HEADERS: Record<string,string> = {
-  "Access-Control-Allow-Headers": "apikey, authorization, content-type, x-forecastra-ingest-secret",
+  "Access-Control-Allow-Headers": "apikey, authorization, content-type, x-forecastra-github-oidc",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
@@ -59,6 +60,23 @@ function parseDatabase(){
 function validIndiaExtent(lat:number,lon:number){
   return lat>=6&&lat<=38&&lon>=68&&lon<=98;
 }
+const GITHUB_JWKS=createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
+async function isTrustedGithubIngest(token:string){
+  if(!token)return false;
+  try{
+    const {payload}=await jwtVerify(token,GITHUB_JWKS,{
+      issuer:"https://token.actions.githubusercontent.com",
+      audience:"forecastra-panoramax-india"
+    });
+    return payload.repository==="muhamadroshan07-coder/FORECASTRA" &&
+      payload.ref==="refs/heads/ux-redesign" &&
+      payload.workflow_ref==="muhamadroshan07-coder/FORECASTRA/.github/workflows/panoramax-india-sync.yml@refs/heads/ux-redesign" &&
+      ["push","workflow_dispatch","schedule"].includes(String(payload.event_name||""));
+  }catch(error){
+    console.warn("GitHub Actions OIDC validation failed:",error instanceof Error?error.message:"invalid token");
+    return false;
+  }
+}
 
 Deno.serve((request:Request)=>withOriginCors(request,async()=>{
   const origin=request.headers.get("origin");
@@ -82,9 +100,8 @@ Deno.serve((request:Request)=>withOriginCors(request,async()=>{
   try{
     const sql=parseDatabase();
     if(action==="ingest"){
-      const expected=Deno.env.get("PANORAMAX_INGEST_SECRET")||"";
-      const supplied=request.headers.get("x-forecastra-ingest-secret")||"";
-      if(!safeEqual(supplied,expected))return json({error:"Ingestion authentication failed."},403);
+      const githubToken=request.headers.get("x-forecastra-github-oidc")||"";
+      if(!await isTrustedGithubIngest(githubToken))return json({error:"Ingestion is restricted to the authorised FORECASTRA GitHub Actions workflow."},403);
       const batch=Array.isArray(body.batch)?body.batch:[];
       if(batch.length<1||batch.length>100)return json({error:"Ingestion batches must contain 1 to 100 records."},400);
       const clean=batch.map((value,index)=>{
