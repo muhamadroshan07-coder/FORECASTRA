@@ -94,7 +94,7 @@ jobs:
     if: github.ref == 'refs/heads/ux-redesign' && github.event_name != 'pull_request'
     needs: [validate, build]
     environment:
-      name: github-pages
+      name: github-pages-ux-redesign
       url: ${{ steps.deployment.outputs.page_url }}
     permissions:
       contents: read
