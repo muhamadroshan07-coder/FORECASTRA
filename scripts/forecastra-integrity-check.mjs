@@ -381,6 +381,9 @@ console.log('FORECASTRA integrity checks passed.');
 
 assert.match(app, /id="waterloggingCaptureChennai"/, 'the 360 imagery explorer must offer a separate Chennai-region coverage browser');
 assert.match(app, /fetchPanoramaxIndiaIndexed360Photos/, 'the 360 panorama search must query FORECASTRA’s India Panoramax metadata index');
+assert.match(app, /candidate\.instance\?\.url/, 'indexed Panoramax captures must preserve the actual federated instance host');
+assert.match(app, /candidate\.providers\|\|candidate\.feature\?\.properties\?\.providers/, 'Panoramax capture opening must preserve contributor attribution');
+assert.match(app, /CC-BY-SA/, 'Panoramax photo cards must show the contributor licence');
 assert.match(app, /waterloggingPanoramaxIndiaIndexStatus/, 'the India map must show the national metadata index count and sync status');
 assert.match(app, /forecastra-panoramax-india-catalogue/, 'the app must call the protected Panoramax India catalogue function');
 assert.match(app, /WATERLOGGING_CHENNAI_COVERAGE_AREAS/, 'the Chennai coverage browser must support city and suburb map focus presets');
