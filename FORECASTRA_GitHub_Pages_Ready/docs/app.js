@@ -7746,9 +7746,22 @@ ${weatherInsightsMarkup('overview')}
     intelNotice('METAR reports are fixed-airport observations. They are not rainfall-gauge totals or full-city measurements. They remain separate from NOAA GHCN-Daily raw records and are used for forecast comparison only when station coordinates and forecast times match.','warning');
   }
     function floodMappingPage(){
-    return pageHeading('Flood Inundation Mapping','Explore imported event records and district flood summaries; map only records with verified coordinates','<button class="secondary-btn" id="refreshFloodMap">↻ Refresh inventory</button>')+
-    '<div id="floodMapStatus" class="info-strip">Loading historical flood inventory and district summaries…</div><div id="floodMapMetrics"></div><div id="floodEventMap" class="intel-map intel-map-tall"></div><div id="floodEventTable" style="margin-top:14px"></div>'+
-    intelNotice('An event is mapped only when its source record contains verified latitude and longitude. Un-geocoded events and district aggregates remain tables; no location is invented. The page does not contain satellite-derived flood boundaries, live inundation or flood depth.','warning');
+    return pageHeading('Flood Inundation Mapping','Explore archived Chennai flood layers alongside historical event records','<button class="secondary-btn" id="refreshFloodMap">↻ Refresh inventory</button>')+
+    `<section class="content-card" style="margin:14px 0">
+      <div class="api-diagnostics-head"><div><h2>CHENNAI FLOOD SPATIAL ARCHIVE · NEON POSTGIS</h2><p>Search the nine imported KML datasets around the selected map coordinate.</p></div><span class="status-pill">ARCHIVED SOURCE DATA</span></div>
+      <div class="report-actions" style="align-items:center;margin:10px 0">
+        <label for="chennaiArchiveRadius" class="metric-foot">Search radius</label>
+        <select id="chennaiArchiveRadius" class="secondary-btn" aria-label="Chennai archive search radius"><option value="1000">1 km</option><option value="2000" selected>2 km</option><option value="5000">5 km</option><option value="10000">10 km</option></select>
+        <button class="secondary-btn" id="refreshChennaiArchive" type="button">↻ Search selected location</button>
+      </div>
+      <div id="chennaiArchiveStatus" class="info-strip">Connecting to the Chennai spatial archive…</div>
+      <div id="chennaiArchiveMetrics"></div>
+      <div id="chennaiArchiveMap" class="intel-map intel-map-tall"></div>
+      <div id="chennaiArchiveTable" style="margin-top:14px"></div>
+    </section>`+
+    intelNotice('The Neon archive contains historical source polygons, historic flood points and labelled return-period scenario layers. A nearby match is not evidence of current flooding, a live water boundary, a measured street depth or a calibrated probability. Original source GeoJSON is retained; spatial search uses a validated 2D PostGIS copy.','warning')+
+    '<div id="floodMapStatus" class="info-strip">Loading the separate historical event inventory and district summaries…</div><div id="floodMapMetrics"></div><div id="floodEventMap" class="intel-map intel-map-tall"></div><div id="floodEventTable" style="margin-top:14px"></div>'+
+    intelNotice('The separate historical event inventory is mapped only when its source record contains verified latitude and longitude. Un-geocoded events and district aggregates remain tables; no location is invented.','warning');
   }
   function landslideScreeningPage(){
     return pageHeading('Landslide Susceptibility Screening','Review rainfall context, terrain sample and ERA5-Land soil-moisture history before building a validated susceptibility model')+
@@ -8072,6 +8085,98 @@ ${weatherInsightsMarkup('overview')}
       status.textContent=(data.note||'Historical flood inventory loaded.')+' · '+Number(data.inventoryCount||unlocated.length+events.length).toLocaleString(languageLocale())+' inventory records.';
     }catch(error){console.error('Flood evidence load failed',error);status.innerHTML='<span class="warning-text">Historical flood records could not load right now. Please try again in a moment.</span> <button class="small-btn" type="button" onclick="document.getElementById(\'refreshFloodMap\')?.click()">↻ Retry</button>';}
   }
+  async function loadChennaiFloodArchive(){
+    const status=$('chennaiArchiveStatus');
+    const metrics=$('chennaiArchiveMetrics');
+    const table=$('chennaiArchiveTable');
+    const refresh=$('refreshChennaiArchive');
+    const radiusSelect=$('chennaiArchiveRadius');
+    if(!status||!metrics||!table)return;
+
+    const run=async()=>{
+      const radiusM=Number(radiusSelect?.value||2000);
+      status.textContent='Querying the Neon PostGIS archive around '+state.location.lat.toFixed(4)+'°, '+state.location.lon.toFixed(4)+'°…';
+      if(refresh){refresh.disabled=true;refresh.textContent='Searching…';}
+      try{
+        if(!state.supabase?.functions?.invoke)throw new Error('Supabase is not configured in this browser.');
+        const {data,error}=await state.supabase.functions.invoke('forecastra-chennai-flood-archive',{
+          body:{lat:Number(state.location.lat),lon:Number(state.location.lon),radius_m:radiusM,limit:100}
+        });
+        if(error)throw new Error(await edgeFunctionErrorMessage(error,'Chennai flood archive request failed.'));
+        if(!data?.ok)throw new Error(data?.error||'The Chennai archive returned an incomplete response.');
+
+        const features=Array.isArray(data.features)?data.features:[];
+        const datasets=Array.isArray(data.datasetCounts)?data.datasetCounts:[];
+        const archive=data.archive||{};
+        const search=data.search||{};
+        metrics.innerHTML='<div class="metric-grid">'+
+          metric('ARCHIVE FEATURES',Number(archive.totalFeatures||0).toLocaleString(languageLocale()),'rows','Nine imported KML datasets')+
+          metric('NEARBY MATCHES',Number(search.totalMatches||0).toLocaleString(languageLocale()),'features','Within '+Number(search.radiusM||radiusM).toLocaleString(languageLocale())+' m')+
+          metric('FEATURES DRAWN',features.length,'features','Nearest results returned by the API')+
+          metric('DATASETS IN RADIUS',datasets.length,'/ 9','Datasets with a nearby spatial match')+
+          '</div>';
+
+        const map=intelMapCreate('chennaiArchiveMap',[state.location.lat,state.location.lon],13);
+        if(map){
+          L.circleMarker([state.location.lat,state.location.lon],{radius:7,color:'#42c9e8',weight:2,fillColor:'#42c9e8',fillOpacity:.9})
+            .bindPopup('<strong>Selected FORECASTRA location</strong><br>'+escapeHTML(state.location.name||'Selected coordinate'))
+            .addTo(map);
+          if(features.length){
+            const layer=L.geoJSON({type:'FeatureCollection',features},{
+              style:feature=>{
+                const category=String(feature?.properties?.category||'').toLowerCase();
+                const scenario=Number(feature?.properties?.returnPeriodYears||0)>0;
+                const color=scenario?'#e4a54b':category.includes('high')?'#df7278':category.includes('moderate')?'#e4a54b':'#35bddb';
+                return {color,weight:1,opacity:.85,fillColor:color,fillOpacity:.16};
+              },
+              pointToLayer:(feature,latlng)=>L.circleMarker(latlng,{radius:5,color:'#dfad5b',weight:1,fillOpacity:.8}),
+              onEachFeature:(feature,layer)=>{
+                const p=feature.properties||{};
+                const details=[
+                  '<strong>'+escapeHTML(p.datasetName||'Chennai archive feature')+'</strong>',
+                  p.category?'Category: '+escapeHTML(p.category):'',
+                  p.returnPeriodYears?'Scenario: '+escapeHTML(p.returnPeriodYears)+'-year return period':'',
+                  Number.isFinite(Number(p.distanceM))?'Distance: '+Number(p.distanceM).toFixed(0)+' m':''
+                ].filter(Boolean).join('<br>');
+                layer.bindPopup(details);
+              }
+            }).addTo(map);
+            const bounds=layer.getBounds();
+            if(bounds.isValid())map.fitBounds(bounds,{padding:[20,20],maxZoom:15});
+          }
+        }
+
+        const datasetRows=datasets.map(row=>'<tr><td>'+escapeHTML(row.datasetName)+'</td><td>'+Number(row.matchedFeatures||0).toLocaleString(languageLocale())+'</td></tr>').join('');
+        const featureRows=features.slice(0,40).map(feature=>{
+          const p=feature.properties||{};
+          return '<tr><td>'+escapeHTML(p.datasetName||'—')+'</td><td>'+escapeHTML(p.geometryType||feature.geometry?.type||'—')+'</td><td>'+escapeHTML(p.category||'—')+'</td><td>'+(p.returnPeriodYears?escapeHTML(p.returnPeriodYears)+' yr':'—')+'</td><td>'+num(p.distanceM,0)+' m</td></tr>';
+        }).join('');
+        table.innerHTML='<div class="two-col">'+
+          '<section class="content-card"><h3>DATASETS MATCHED IN SEARCH RADIUS</h3><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>DATASET</th><th>NEARBY FEATURES</th></tr></thead><tbody>'+(datasetRows||'<tr><td colspan="2">No archive features found in this radius.</td></tr>')+'</tbody></table></div></section>'+
+          '<section class="content-card"><h3>NEAREST ARCHIVE FEATURES</h3><p class="metric-foot">Showing up to 40 of '+Number(search.returnedFeatures||features.length)+' returned features; API limit '+Number(search.limit||100)+'.</p><div class="intel-table-wrap"><table class="forecast-table"><thead><tr><th>DATASET</th><th>GEOMETRY</th><th>SOURCE CLASS</th><th>RETURN PERIOD</th><th>DISTANCE</th></tr></thead><tbody>'+(featureRows||'<tr><td colspan="5">No nearby features returned.</td></tr>')+'</tbody></table></div></section>'+
+          '</div>';
+
+        status.textContent='Connected to Neon archive · '+Number(archive.totalFeatures||0).toLocaleString(languageLocale())+' stored features across '+Number(archive.totalDatasets||0)+' datasets · '+Number(search.totalMatches||0).toLocaleString(languageLocale())+' features matched within '+radiusM.toLocaleString(languageLocale())+' m · checked '+new Date(data.checkedAt||Date.now()).toLocaleTimeString(languageLocale(),{timeZone:'Asia/Kolkata'})+' IST.';
+      }catch(error){
+        status.innerHTML='<span class="warning-text">Chennai Neon archive unavailable: '+escapeHTML(error?.message||String(error))+'</span><p class="metric-foot">Check that the NEON_DATABASE_URL secret is set in Supabase Edge Function Secrets, using the read-only archive-reader role.</p>';
+        metrics.innerHTML='';
+        table.innerHTML='';
+      }finally{
+        if(refresh){refresh.disabled=false;refresh.textContent='↻ Search selected location';}
+      }
+    };
+
+    if(refresh&&!refresh.dataset.bound){
+      refresh.dataset.bound='1';
+      refresh.addEventListener('click',run);
+    }
+    if(radiusSelect&&!radiusSelect.dataset.bound){
+      radiusSelect.dataset.bound='1';
+      radiusSelect.addEventListener('change',run);
+    }
+    await run();
+  }
+
   async function loadRiverIntelligence(){
     const status=$('riverIntelStatus'),metrics=$('riverIntelMetrics'),table=$('riverIntelTable');if(!status)return;status.textContent='Retrieving source records around the selected coordinates…';
     try{
@@ -8662,7 +8767,7 @@ ${weatherInsightsMarkup('overview')}
     if(state.page==='Weather Radar')loadWeatherRadar();
     if(state.page==='Ensemble Forecasting')loadEnsembleModels();
     if(state.page==='Weather Station Network'){loadScienceReadiness();loadLiveMetar();}
-    if(state.page==='Flood Inundation Mapping')loadFloodMapping();
+    if(state.page==='Flood Inundation Mapping'){loadFloodMapping();loadChennaiFloodArchive();}
     if(state.page==='Multi-Hazard Interaction')loadMultiHazardWorkspace();
     if(state.page==='River Intelligence')loadRiverIntelligence();
     if(state.page==='Infrastructure Intelligence')loadInfrastructureIntel();
