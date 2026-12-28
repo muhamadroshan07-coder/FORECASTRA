@@ -74,7 +74,9 @@ jobs:
           ! grep -q "api.kartaview.org/2.0/photo/" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function kartaViewIsFullSphere" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q "function openGoogleMaps360ForSelectedLocation" FORECASTRA_GitHub_Pages_Ready/docs/app.js
-          grep -q "map_action" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          grep -q "External global Street View is disabled" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          ! grep -q "api.kartaview.org/2.0/photo/" FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          ! grep -q "graph.mapillary.com/images" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           ! grep -q "chennai3DArchiveMarkup" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           ! grep -q "porurAreaPhotoArchiveMarkup" FORECASTRA_GitHub_Pages_Ready/docs/app.js
           grep -q 'id="waterloggingNative360Canvas"' FORECASTRA_GitHub_Pages_Ready/docs/app.js
