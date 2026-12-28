@@ -77,6 +77,76 @@ jobs:
           grep -q 'data-plan-tier="student-plus"' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           grep -q "has_forecastra_student_plus_access" FORECASTRA_GitHub_Pages_Ready/docs/app.js
 
+      - name: Smoke test live Chennai Neon archive through Supabase
+        if: github.event_name == 'push' && github.ref == 'refs/heads/ux-redesign'
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import { runInNewContext } from 'node:vm';
+
+          const configSandbox = { window: {} };
+          runInNewContext(
+            readFileSync('FORECASTRA_GitHub_Pages_Ready/docs/config.js', 'utf8'),
+            configSandbox,
+            { timeout: 1000 }
+          );
+          const config = configSandbox.window.FORECASTRA_CONFIG;
+          if (!config?.supabaseUrl || !config?.supabaseAnonKey?.startsWith('sb_publishable_')) {
+            throw new Error('The public Supabase browser configuration is missing or invalid.');
+          }
+
+          const origin = 'https://muhamadroshan07-coder.github.io';
+          const endpoint = config.supabaseUrl.replace(/\/+$/, '') +
+            '/functions/v1/forecastra-chennai-flood-archive';
+          const commonHeaders = {
+            origin,
+            apikey: config.supabaseAnonKey,
+            authorization: `Bearer ${config.supabaseAnonKey}`,
+            'content-type': 'application/json'
+          };
+
+          const preflight = await fetch(endpoint, {
+            method: 'OPTIONS',
+            headers: {
+              origin,
+              'access-control-request-method': 'POST',
+              'access-control-request-headers': 'apikey,authorization,content-type'
+            },
+            signal: AbortSignal.timeout(30000)
+          });
+          if (preflight.status !== 204 ||
+              preflight.headers.get('access-control-allow-origin') !== origin) {
+            throw new Error(`GitHub Pages CORS preflight failed (HTTP ${preflight.status}).`);
+          }
+
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: commonHeaders,
+            body: JSON.stringify({ lat: 13.0827, lon: 80.2707, radius_m: 2000, limit: 100 }),
+            signal: AbortSignal.timeout(30000)
+          });
+          const raw = await response.text();
+          let data;
+          try { data = JSON.parse(raw); }
+          catch { throw new Error(`Archive API returned non-JSON data (HTTP ${response.status}).`); }
+
+          if (!response.ok || data?.ok !== true) {
+            throw new Error(`Archive API failed (HTTP ${response.status}): ${data?.error || 'unknown error'}`);
+          }
+          if (response.headers.get('access-control-allow-origin') !== origin) {
+            throw new Error('Archive API did not allow the GitHub Pages origin.');
+          }
+          const totalFeatures = Number(data.archive?.totalFeatures || 0);
+          const totalDatasets = Number(data.archive?.totalDatasets || 0);
+          const matches = Number(data.search?.totalMatches || 0);
+          const returned = Array.isArray(data.features) ? data.features.length : 0;
+          if (totalFeatures < 11500 || totalDatasets < 9 || matches < 1 || returned < 1) {
+            throw new Error('Archive API response did not contain the expected Chennai spatial data.');
+          }
+
+          console.log(`Live Neon archive verified: ${totalFeatures} features, ${totalDatasets} datasets, ${matches} nearby matches, ${returned} returned.`);
+          NODE
+
 
   build:
     name: Package GitHub Pages artifact
