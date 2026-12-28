@@ -21,5 +21,13 @@ jobs:
         run: node --check FORECASTRA_GitHub_Pages_Ready/docs/app.js
       - name: Check test script syntax
         run: node --check scripts/forecastra-integrity-check.mjs
+      - name: Run water-balance model tests
+        run: node scripts/test-waterlogging-model.mjs
+      - name: Run waterlogging assessment tests
+        run: node scripts/test-waterlogging-assessment.mjs
+      - name: Run terrain tests
+        run: node scripts/test-waterlogging-terrain.mjs
+      - name: Run viewer tests
+        run: node scripts/test-waterlogging-viewer.mjs
       - name: Verify project guardrails and integrations
         run: node scripts/forecastra-integrity-check.mjs
