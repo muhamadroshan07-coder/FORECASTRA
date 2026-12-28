@@ -31,7 +31,7 @@ REQUEST_TIMEOUT_SECONDS = 90
 
 
 def config_value(source: str, key: str) -> str:
-    match = re.search(r"\\b" + re.escape(key) + r"\\s*:\\s*'([^']+)'", source)
+    match = re.search(rf"(?m)^\s*{re.escape(key)}\s*:\s*'([^']+)'", source)
     if not match:
         raise RuntimeError(f"Missing browser configuration field: {key}")
     return match.group(1)
