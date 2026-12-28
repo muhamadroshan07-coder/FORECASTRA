@@ -380,6 +380,12 @@ console.log('FORECASTRA integrity checks passed.');
 
 
 assert.match(app, /id="waterloggingCaptureChennai"/, 'the 360 imagery explorer must offer a separate Chennai-region coverage browser');
+assert.match(app, /async function reverseGeocodeSelectedPlace\(/, 'device and map-selected coordinates must resolve to a readable city or locality name');
+assert.match(app, /topLocationName/, 'the top bar must display the selected place name separately from its coordinates');
+assert.match(app, /openMapillaryCaptureFromInventory\(candidate.index\)/, 'nearby imagery search must attempt to open the closest Mapillary panorama');
+assert.match(app, /openKartaViewCaptureFromInventory\(candidate.index\)/, 'nearby imagery search must attempt to open the closest KartaView panorama');
+assert.match(app, /openPanoramaxCaptureCandidate\(state\.waterloggingPanoramaxCandidates\?\.\[candidate\.index\]\)/, 'nearby imagery search must attempt to open the closest indexed Panoramax panorama');
+assert.match(app, /A real 360° panorama is open in the viewer/, 'the user must receive a clear confirmation when a real panorama opens');
 assert.match(app, /fetchPanoramaxIndiaIndexed360Photos/, 'the 360 panorama search must query FORECASTRA’s India Panoramax metadata index');
 assert.match(app, /candidate\.instance\?\.url/, 'indexed Panoramax captures must preserve the actual federated instance host');
 assert.match(app, /candidate\.providers\|\|candidate\.feature\?\.properties\?\.providers/, 'Panoramax capture opening must preserve contributor attribution');
