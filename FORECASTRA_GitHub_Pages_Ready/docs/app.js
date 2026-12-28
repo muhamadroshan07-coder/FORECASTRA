@@ -4244,7 +4244,7 @@ ${weatherInsightsMarkup('overview')}
     if(status)status.textContent='Searching for verified full 360° captures within '+Math.round(radiusM/1000)+' km of '+state.location.name+'…';
     if(list)list.innerHTML='<div class="waterlogging-capture-empty">Checking public 360° imagery catalogues. A wider search can take longer…</div>';
     const tasks=await Promise.allSettled([
-      fetchMapillary360Photos(lat,lon,mapillaryToken,radiusM),
+      radiusM<=25000?fetchMapillary360Photos(lat,lon,mapillaryToken,radiusM):Promise.resolve([]),
       fetchKartaView360Photos(lat,lon,kartaToken,radiusM),
       fetchPanoramax360Photos(lat,lon,requestToken,radiusM)
     ]);
