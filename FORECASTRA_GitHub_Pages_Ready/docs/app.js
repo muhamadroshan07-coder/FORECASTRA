@@ -4004,7 +4004,7 @@ ${weatherInsightsMarkup('overview')}
   }
   async function fetchPanoramaxIndiaCatalogue(action,payload={}){
     const config=window.FORECASTRA_CONFIG||{};
-    const base=String(config.supabaseUrl||'').replace(/\\/+$/,'');
+    const base=String(config.supabaseUrl||'').replace(/\/+$/,'');
     const key=String(config.supabaseAnonKey||'');
     if(!base||!key)throw new Error('FORECASTRA public API configuration is missing.');
     const response=await fetch(base+'/functions/v1/forecastra-panoramax-india-catalogue',{
