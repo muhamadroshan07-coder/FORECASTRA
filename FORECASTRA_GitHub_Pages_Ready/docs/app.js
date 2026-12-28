@@ -2892,9 +2892,9 @@ ${weatherInsightsMarkup('overview')}
       waterloggingRainfallModelMarkup()+
       '<div id="waterloggingMapStatus" class="info-strip" role="status" aria-live="polite">Native 360° viewer ready. Search public captures for the selected coordinates.</div>'+
       '<section class="waterlogging-capture-explorer content-card" aria-label="360 degree capture explorer">'+
-      '<div class="waterlogging-capture-explorer-head"><div><span class="api-overline">PUBLIC STREET IMAGERY CATALOGUE</span><h3>Find 360° street images</h3><p>Search nearby public 360° captures. The closest verified panorama opens automatically when one is found; widen the search to 25 km for regional coverage.</p></div><div class="waterlogging-capture-explorer-actions"><button type="button" class="small-btn" id="waterloggingCaptureSearch">↻ &nbsp;Search this area</button><button type="button" class="primary-btn" id="waterloggingCaptureChennai">Chennai-wide 360° map</button><button type="button" class="small-btn" id="waterloggingCaptureIndia">India-wide 360° map</button></div></div>'+
-      '<div class="waterlogging-capture-radius-picker"><label for="waterloggingCaptureRadius">SEARCH RADIUS</label><select id="waterloggingCaptureRadius" aria-label="Public panorama search radius"><option value="5000">5 km · nearby streets</option><option value="10000" selected>10 km · nearby city coverage</option><option value="25000">25 km · broad regional coverage</option></select><span>Searches real public full 360° captures around the selected location.</span></div>'+
-      '<div id="waterloggingCaptureInventoryStatus" class="waterlogging-capture-inventory-status" role="status" aria-live="polite">Ready to search Mapillary, KartaView and Panoramax around '+escapeHTML(state.location.name)+'.</div>'+
+      '<div class="waterlogging-capture-explorer-head"><div><span class="api-overline">PUBLIC STREET IMAGERY CATALOGUE</span><h3>Find 360° street images</h3><p>Search nearby public 360° captures. The closest verified panorama opens automatically. FORECASTRA searches out to 500 km before reporting that no public 360° capture was found.</p></div><div class="waterlogging-capture-explorer-actions"><button type="button" class="small-btn" id="waterloggingCaptureSearch">↻ &nbsp;Search this area</button><button type="button" class="primary-btn" id="waterloggingCaptureChennai">Chennai-wide 360° map</button><button type="button" class="small-btn" id="waterloggingCaptureIndia">India-wide 360° map</button></div></div>'+
+      '<div class="waterlogging-capture-radius-picker"><label for="waterloggingCaptureRadius">SEARCH RADIUS</label><select id="waterloggingCaptureRadius" aria-label="Public panorama search radius"><option value="5000">5 km · nearby streets</option><option value="10000">10 km · nearby area</option><option value="25000">25 km · local region</option><option value="50000">50 km · wider region</option><option value="100000">100 km · regional search</option><option value="250000">250 km · extended search</option><option value="500000" selected>500 km · widest search</option></select><span>Searches verified public full 360° captures up to 500 km away. Large-radius searches use KartaView and Panoramax; Mapillary is queried up to 25 km to avoid excessive tiled requests.</span></div>'+
+      '<div id="waterloggingCaptureInventoryStatus" class="waterlogging-capture-inventory-status" role="status" aria-live="polite">Ready to search public 360° imagery around '+escapeHTML(state.location.name)+'.</div>'+
       '<div id="waterloggingCaptureProviderStats" class="waterlogging-capture-provider-stats"></div>'+
       '<div id="waterloggingCaptureInventoryList" class="waterlogging-capture-inventory-list"><p class="metric-foot">Search this area to see matching 360° images and how far away they are.</p></div>'+
       '<div id="waterloggingChennaiCoveragePanel" class="waterlogging-city-coverage-panel" hidden><div class="waterlogging-india-coverage-heading"><div><strong>CHENNAI REGION · PUBLIC 360° COVERAGE</strong><p>Browse real, published equirectangular panoramas across Chennai and nearby suburbs. Pan and zoom the map; choose an area to jump to it.</p></div><button type="button" class="small-btn" id="waterloggingCloseChennaiCoverage">Close map</button></div><div class="waterlogging-capture-radius-picker"><label for="waterloggingChennaiCoverageRegion">AREA</label><select id="waterloggingChennaiCoverageRegion" aria-label="Choose a Chennai coverage area"><option value="metro">Chennai and suburbs · overview</option><option value="central">Central Chennai</option><option value="porur">Porur</option><option value="poonamallee">Poonamallee</option><option value="anna-nagar">Anna Nagar</option><option value="ambattur">Ambattur</option><option value="avadi">Avadi</option><option value="madhavaram">Madhavaram</option><option value="thiruvottiyur">Thiruvottiyur</option><option value="guindy">Guindy</option><option value="adyar">Adyar</option><option value="velachery">Velachery</option><option value="perungudi">Perungudi</option><option value="sholinganallur">Sholinganallur</option><option value="tambaram">Tambaram</option></select><span>Panoramax map is filtered to 360° equirectangular captures.</span></div><iframe id="waterloggingChennaiPanoramaxFrame" title="Chennai region public 360 degree panorama coverage map" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="waterlogging-provider-links"><a id="waterloggingChennaiMapillaryLink" target="_blank" rel="noopener noreferrer">Mapillary · 360° captures in this area</a><a id="waterloggingChennaiKartaViewLink" target="_blank" rel="noopener noreferrer">KartaView · capture coverage map</a><a id="waterloggingChennaiGoogleLink" target="_blank" rel="noopener noreferrer">Google Street View · selected area</a><a id="waterloggingChennaiAppleLink" target="_blank" rel="noopener noreferrer">Apple Maps · selected area</a></div><p class="waterlogging-india-coverage-note">The embedded map displays Panoramax catalogue captures only. Mapillary, KartaView and Google links open their own public maps. These are separate contributor/provider datasets—not proof that every road is covered. Use “Search this area” below to query nearby captures from all three free public catalogues.</p></div>'+
@@ -3439,9 +3439,9 @@ ${weatherInsightsMarkup('overview')}
     return waterloggingDistanceMeters({lat,lon},{lat:imageLat,lon:imageLon});
   }
   function waterloggingCaptureSearchRadiusMeters(){
-    const allowed=[5000,10000,25000];
-    const value=Number($('waterloggingCaptureRadius')?.value||state.waterloggingCaptureRadiusMeters||10000);
-    return allowed.includes(value)?value:10000;
+    const allowed=[5000,10000,25000,50000,100000,250000,500000];
+    const value=Number($('waterloggingCaptureRadius')?.value||state.waterloggingCaptureRadiusMeters||500000);
+    return allowed.includes(value)?value:500000;
   }
   async function fetchMapillary360Photos(lat,lon,requestToken,radiusMeters=5000){
     const token=waterloggingMapillaryToken();
@@ -4182,7 +4182,7 @@ ${weatherInsightsMarkup('overview')}
     const failures=sources.failures||[];
     status.textContent=total
       ? total+' verified 360° record(s) found within '+radiusLabel+' of '+state.location.name+'. These are contributor captures, not guaranteed coverage of every street. Select “Open 360°” to view a panorama.'
-      : 'No verified public 360° records were returned within '+radiusLabel+' of '+state.location.name+'. This does not mean every street has been surveyed.';
+      : 'No verified public 360° image was found for '+state.location.name+' within '+radiusLabel+'. FORECASTRA searched the available public catalogues; this area may not have contributed street panoramas.';
     if(failures.length)status.textContent+=' Some provider searches were unavailable: '+failures.join(' · ');
     const empty=$('waterloggingNative360Empty');
     if(empty&&!empty.hidden){
@@ -4241,8 +4241,8 @@ ${weatherInsightsMarkup('overview')}
     const kartaToken=(state.waterloggingKarta360RequestToken||0)+1;
     state.waterloggingMapillaryRequestToken=mapillaryToken;
     state.waterloggingKarta360RequestToken=kartaToken;
-    if(status)status.textContent='Searching Mapillary, KartaView and Panoramax for verified full 360° captures within '+Math.round(radiusM/1000)+' km of '+state.location.name+'…';
-    if(list)list.innerHTML='<div class="waterlogging-capture-empty">Checking three public 360° imagery catalogues…</div>';
+    if(status)status.textContent='Searching for verified full 360° captures within '+Math.round(radiusM/1000)+' km of '+state.location.name+'…';
+    if(list)list.innerHTML='<div class="waterlogging-capture-empty">Checking public 360° imagery catalogues. A wider search can take longer…</div>';
     const tasks=await Promise.allSettled([
       fetchMapillary360Photos(lat,lon,mapillaryToken,radiusM),
       fetchKartaView360Photos(lat,lon,kartaToken,radiusM),
@@ -4259,7 +4259,7 @@ ${weatherInsightsMarkup('overview')}
     const failures=[];
     (mapillary.providerFailures||[]).forEach(message=>failures.push('Mapillary tile unavailable: '+message));
     (kartaResult.failures||[]).forEach(error=>failures.push('KartaView: '+(error?.message||String(error))));
-    if(tasks[0].status==='rejected')failures.push('Mapillary: '+(tasks[0].reason?.message||'unavailable'));
+    if(radiusM<=25000&&tasks[0].status==='rejected')failures.push('Mapillary: '+(tasks[0].reason?.message||'unavailable'));
     if(tasks[1].status==='rejected')failures.push('KartaView: '+(tasks[1].reason?.message||'unavailable'));
     if(tasks[2].status==='rejected')failures.push('Panoramax: '+(tasks[2].reason?.message||'unavailable'));
     state.waterloggingCaptureInventoryFailures=failures;
@@ -4287,7 +4287,7 @@ ${weatherInsightsMarkup('overview')}
     }else if(candidates.length){
       native360SetStatus('360° records were found, but the closest viewer could not load them. Choose another “Open 360°” result below.',true);
     }else{
-      native360SetStatus('No verified public 360° photo was returned within '+Math.round(radiusM/1000)+' km of '+state.location.name+'. Try a wider search radius or the India-wide coverage map.');
+      native360SetStatus('No verified public 360° image was found for '+state.location.name+' within '+Math.round(radiusM/1000)+' km. FORECASTRA checked the available public catalogues; there may be no contributor imagery in this area.');
     }
   }
   async function openMapillaryCaptureFromInventory(index){
