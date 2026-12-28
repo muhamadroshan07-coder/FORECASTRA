@@ -203,7 +203,7 @@ Deno.serve((request:Request)=>withOriginCors(request,async()=>{
       const radiusM=body.radius_m===undefined?5000:numberOrNull(body.radius_m);
       const limit=body.limit===undefined?100:numberOrNull(body.limit);
       if(lat===null||lon===null||!validIndiaExtent(lat,lon))return json({error:"Select a location inside India."},400);
-      if(radiusM===null||!Number.isInteger(radiusM)||radiusM<100||radiusM>50000)return json({error:"Search radius must be 100 to 50,000 metres."},400);
+      if(radiusM===null||!Number.isInteger(radiusM)||radiusM<100||radiusM>500000)return json({error:"Search radius must be 100 to 500,000 metres."},400);
       if(limit===null||!Number.isInteger(limit)||limit<1||limit>200)return json({error:"Result limit must be 1 to 200."},400);
       const captures=await sql`
         SELECT picture_id AS id,latitude AS lat,longitude AS lon,captured_at,license,
