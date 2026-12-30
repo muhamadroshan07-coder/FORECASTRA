@@ -36,7 +36,7 @@ const primaryNav = nav.slice(nav.indexOf('class="nav-group nav-primary-group"'),
 for (const [page,label] of [['Overview','Home'],['Weather','Forecast'],['Disaster Monitoring','Hazards'],['3D Earth','Explore'],['Research AI','Research AI']]) {
   assert.match(primaryNav, new RegExp('data-primary-nav="true"[^>]*data-page="' + page + '"'), label + ' must be a primary destination');
 }
-assert.match(nav, /<summary class="nav-heading">All modules<\\/summary>/, 'all specialist routes must be reachable from one collapsed All modules disclosure');
+assert.ok(nav.includes('<summary class="nav-heading">All modules</summary>'), 'all specialist routes must be reachable from one collapsed All modules disclosure');
 assert.doesNotMatch(html, /data-page="API Management"/, 'API management must remain out of the public navigation');
 for (const page of ['Rainfall','Flood Intelligence','Waterlogging &amp; Stagnant Water','Cyclone Tracking','Ocean &amp; Tsunami','Notification','Landslide Susceptibility Screening','Global Intelligence','Weather Radar','River Intelligence','Traffic Impact','Thermal Satellite','Weather Station Network','Climate Analytics','Historical Explorer','Event Intelligence','Data Laboratory','Reports','Forecast Validation Centre','Plans &amp; Access','Settings']) {
   assert.ok(nav.includes('data-page="' + page + '"'), 'All modules must retain ' + page);
@@ -44,8 +44,8 @@ for (const page of ['Rainfall','Flood Intelligence','Waterlogging &amp; Stagnant
 for (const page of ['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Infrastructure Intelligence','What-If Scenario Lab','Interactive Timeline','Scientific Reports','College Workspace','Research Projects']) {
   assert.match(nav, new RegExp('data-page="' + page + '"[^>]*data-plan-tier="student-plus"'), page + ' must be marked Student Plus');
 }
-assert.doesNotMatch(html, /waterlogging-additional-360-sources\\.js/, 'global and non-India supplemental imagery discovery must not be loaded');
-assert.match(html, /app\\.js\\?v=20261230-infra-ux-v1/, 'the repaired frontend must receive a fresh cache version');
+assert.ok(!html.includes('waterlogging-additional-360-sources.js'), 'global and non-India supplemental imagery discovery must not be loaded');
+assert.ok(html.includes('app.js?v=20261230-infra-ux-v1'), 'the repaired frontend must receive a fresh cache version');
 assert.match(html, /data-page="Research Projects"/, 'Student Research Workspace must remain reachable inside All modules');
 assert.match(html, /data-page="College Workspace"/, 'College Workspace must remain reachable inside All modules');
 assert.match(app, /forecastraSimpleNavigationV2/, 'new users must start with the compact everyday navigation by default');
@@ -74,7 +74,7 @@ assert.match(weatherSources, /WEATHERAPI_KEY/, 'WeatherAPI cross-check must rema
 assert.match(weatherSources, /OPENWEATHER_API_KEY/, 'OpenWeather cross-check must remain server-side');
 assert.match(visualCrossing, /VISUAL_CROSSING_KEY/, 'Visual Crossing API key must remain server-side');
 assert.match(readiness, /Flood prediction validation remains NOT EVALUATED/, 'readiness must not imply flood-model validation');
-assert.match(css, /body\.simple-navigation \.advanced-nav-group/, 'simple mode must hide specialist navigation groups');
+assert.match(css, /\.nav-advanced-details>summary/, 'specialist navigation must use a keyboard-accessible disclosure control');
 assert.match(html, /data-page="Plans &amp; Access"/, 'the subscription plans page must be reachable from navigation');
 const pageScriptTags = html.split('\n').filter((line) => line.includes('<script') && line.includes('</script>'));
 const pageScriptTag = (filename) => pageScriptTags.find((tag) => tag.includes(`./${filename}?`)) || '';
