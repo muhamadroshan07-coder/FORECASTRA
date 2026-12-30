@@ -417,3 +417,15 @@ assert.match(read('../neon/migrations/20261228_panoramax_india_captures.sql'), /
 assert.ok(read('../scripts/sync-panoramax-india.py').includes('https://api.panoramax.xyz/data/geoparquet/panoramax.parquet'), 'the importer must use the official Panoramax GeoParquet export');
 assert.match(read('../.github/workflows/panoramax-india-sync.yml'), /schedule:/, 'the India Panoramax metadata index must have a scheduled refresh');
 assert.match(imageryDiagnostic, /Madhavaram/, 'the public imagery diagnostic must sample Chennai northern suburbs');
+
+// Selected-location drainage API shape and source-provenance regression checks.
+assert.match(app, /const drainageInventory=drainage\?\.drainage_inventory\|\|null/, 'location impact must read the nested drainage_inventory object returned by the SQL RPC');
+assert.match(app, /drainageInventory\?\.sample_features/, 'nearby drainage samples must come from the nested RPC result');
+assert.match(app, /item\.width_m/, 'nearby drainage rows must surface source-reported width');
+assert.match(app, /item\.depth_m/, 'nearby drainage rows must surface source-reported depth');
+assert.match(app, /drainageInventory\.status_good/, 'drainage summary must use the source Good count from the RPC');
+assert.match(app, /drainageInventory\.status_bad/, 'drainage summary must use the source Bad count from the RPC');
+assert.match(app, /drainageInventory\?\.within_dataset_extent/, 'locations outside the mapped extent must not be shown as a zero-feature result');
+assert.match(app, /drainageInventory\?\.latest_import_at/, 'drainage evidence must display its source import timestamp');
+assert.doesNotMatch(app, /drainage\?\.sample_features/, 'location impact must not read obsolete top-level drainage sample fields');
+assert.doesNotMatch(app, /drainage\.feature_count|drainage\.obstacle_flagged|drainage\.status_not_good/, 'location impact must not display count fields absent from the actual RPC response');
