@@ -53,7 +53,7 @@ assert.match(app, /class="weather-hero"/, 'Overview must retain its weather-firs
 assert.match(app, /overview-forecast-section/, 'Overview must retain the seven-day forecast strip');
 assert.doesNotMatch(app, /overview-evidence-grid/, 'Overview must keep the earlier uncluttered layout');
 assert.match(app, /function weatherInsightsMarkup/, 'Overview, Weather and Rainfall must have a defined forecast-insights renderer');
-assert.match(app, /<p>\$\{escapeHTML\(placeName\)\}<\\/p>/, 'reverse-geocoded location labels must be HTML-escaped before insertion');
+assert.ok(app.includes('<p>${escapeHTML(placeName)}</p>'), 'reverse-geocoded location labels must be HTML-escaped before insertion');
 const reportAIStart = app.indexOf('async function runWeatherDocumentAI');
 const reportAIEnd = app.indexOf('async function handleDatasetUpload', reportAIStart);
 const reportAIBlock = reportAIStart >= 0 && reportAIEnd > reportAIStart ? app.slice(reportAIStart, reportAIEnd) : '';
