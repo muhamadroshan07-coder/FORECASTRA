@@ -1,11 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isAllowedOrigin, withOriginCors } from "../_shared/cors.ts";
 import { corsHeaders as supabaseCorsHeaders } from "npm:@supabase/supabase-js@2.120.0/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const ORIGIN = "https://muhamadroshan07-coder.github.io";
 const HEADERS = {
   ...supabaseCorsHeaders,
-  "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Headers": supabaseCorsHeaders["Access-Control-Allow-Headers"] + ", x-forecastra-session-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
@@ -836,64 +834,77 @@ function parseErddapPointCsv(csv: string) {
   return rows;
 }
 
-async function ingestNoaaOisst(db: ReturnType<typeof createClient>) {
+async function ingestNoaaOisst(
+  db: ReturnType<typeof createClient>,
+  requestedYear = new Date().getUTCFullYear(),
+  skipIfRecentlyIngested = true,
+) {
   const datasetKey = "noaa-oisst-v2-1";
-  if (await shouldSkipRecent(db, datasetKey, 7)) {
+  if (skipIfRecentlyIngested && await shouldSkipRecent(db, datasetKey, 7)) {
     return { dataset: datasetKey, status: "skipped_recently_ingested", inserted_or_updated: 0 };
   }
-  // Read the provider's published coverage end so a delayed ERDDAP mirror
-  // is not queried for dates that it has not published yet.
-  const infoJson = await fetchText(
-    "https://upwell.pfeg.noaa.gov/erddap/info/oisst_rclone/index.json",
-    500_000,
-    "application/json",
-    12_000,
-  );
-  const parsedInfo = JSON.parse(infoJson);
-  const metadataText = typeof parsedInfo === "string" ? parsedInfo : infoJson;
-  const coverageIndex = metadataText.indexOf("time_coverage_end");
-  const coverageSnippet = coverageIndex >= 0 ? metadataText.slice(coverageIndex, coverageIndex + 700) : "";
-  const endDate = findIsoDate(coverageSnippet);
-  if (!endDate) {
-    throw new Error("NOAA OISST time_coverage_end was not found in structured metadata. " +
-      coverageSnippet.slice(0, 180));
+  if (!Number.isInteger(requestedYear) || requestedYear < 2020 || requestedYear > new Date().getUTCFullYear()) {
+    throw new Error("NOAA OISST year must be from 2020 through the current UTC year.");
   }
-  // Start with the recent daily archive to keep the first backfill bounded.
-  // Earlier OISST years can be added later in smaller year-by-year batches.
-  const startDate = "2020-01-01";
-  // OISST is daily at 12Z and the gridded sst variable has a depth dimension.
-  // The nearest documented 0.25-degree ocean cell east of Chennai is selected.
+
+  const datasetId = "noaa_ncei_9bc6_2d0d_9403";
+  // Read the current published time_coverage_end instead of guessing the most recent day.
+  const infoUrl = "https://upwell.pfeg.noaa.gov/erddap/info/" + datasetId + "/index.json";
+  const infoJson = await fetchText(infoUrl, 500_000, "application/json", 20_000);
+  const coverageIndex = infoJson.indexOf("time_coverage_end");
+  const coverageSnippet = coverageIndex >= 0 ? infoJson.slice(coverageIndex, coverageIndex + 900) : "";
+  const publishedEnd = findIsoDate(coverageSnippet);
+  if (!publishedEnd) {
+    throw new Error("NOAA/NCEI OISST metadata did not publish a parsable time_coverage_end.");
+  }
+
+  // One bounded year per request avoids the timeout seen with the multi-year rclone query.
+  const yearStart = String(requestedYear) + "-01-01";
+  const calendarYearEnd = String(requestedYear) + "-12-31";
+  const latestAllowedDate = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const publishedLimit = publishedEnd < latestAllowedDate ? publishedEnd : latestAllowedDate;
+  const yearEnd = calendarYearEnd < publishedLimit ? calendarYearEnd : publishedLimit;
+  if (yearEnd < yearStart) {
+    throw new Error("NOAA/NCEI OISST has not published values for the requested year yet.");
+  }
+
   const cellLatitude = 13.125;
   const cellLongitude = 80.375;
   const constraint =
-    "sst[(" + startDate + "T12:00:00Z):1:(" + endDate +
+    "sst[(" + yearStart + "T12:00:00Z):1:(" + yearEnd +
     "T12:00:00Z)][(0.0)][(" + cellLatitude + ")][(" + cellLongitude + ")]";
-  const url = "https://upwell.pfeg.noaa.gov/erddap/griddap/oisst_rclone.csv?" +
+  const url = "https://upwell.pfeg.noaa.gov/erddap/griddap/" + datasetId + ".csv?" +
     encodeURIComponent(constraint);
-  const csv = await fetchText(url, 8_000_000, "text/csv,text/plain", 12_000);
-  const points = parseErddapPointCsv(csv);
+  const csv = await fetchText(url, 2_000_000, "text/csv,text/plain", 45_000);
+  const points = parseErddapPointCsv(csv)
+    .filter((point) => point.date >= yearStart && point.date <= yearEnd);
   if (!points.length) {
-    throw new Error("NOAA ERDDAP returned no parsable OISST point records for the selected Chennai grid cell.");
+    throw new Error("NOAA/NCEI ERDDAP returned no parsable OISST values for " + requestedYear +
+      " at the selected Chennai nearshore grid cell.");
   }
+
   const rows = points.map((point) => ({
     dataset_key: datasetKey,
     region_key: "chennai_nearshore_cell_13.125_80.375",
     variable: "sea_surface_temperature",
-    observed_at: point.date + "T00:00:00.000Z",
+    observed_at: point.date + "T12:00:00.000Z",
     value: point.value,
     unit: "°C",
     data_kind: "NOAA OISST v2.1 daily 0.25-degree gridded sea-surface temperature analysis",
-    source_version: "NOAA/NCEI OISST v2.1",
+    source_version: "NOAA/NCEI OISST v2.1 · " + datasetId,
     source_record_id: point.date,
     raw_row: {
-      source_dataset_id: "oisst_rclone",
-      source_endpoint: "NOAA ERDDAP griddap",
+      source_dataset_id: datasetId,
+      source_endpoint: url,
       latitude: cellLatitude,
       longitude: cellLongitude,
-      reference_location: "Chennai",
-      requested_start: startDate,
-      requested_end: endDate,
+      reference_location: "Chennai nearshore ocean grid cell",
+      requested_year: requestedYear,
+      requested_start: yearStart,
+      requested_end: yearEnd,
+      valid_time_utc: point.date + "T12:00:00.000Z",
       value_is_missing: point.value === null,
+      note: "Gridded analysis, not a tide gauge, buoy observation or tsunami warning.",
     },
   }));
   const written = await upsertBatches(
@@ -901,41 +912,66 @@ async function ingestNoaaOisst(db: ReturnType<typeof createClient>) {
     "historical_climate_observations",
     rows,
     "dataset_key,region_key,variable,observed_at",
+    400,
   );
-  const numericDays = points.filter((point) => point.value !== null).length;
-  const firstDate = points[0].date;
-  const lastDate = points[points.length - 1].date;
+  const archiveCount = await db.from("historical_climate_observations")
+    .select("id", { count: "exact", head: true })
+    .eq("dataset_key", datasetKey);
+  if (archiveCount.error) throw new Error("OISST rows were written but archive count verification failed.");
+  const yearsResult = await db.from("historical_climate_observations")
+    .select("observed_at")
+    .eq("dataset_key", datasetKey)
+    .order("observed_at", { ascending: true })
+    .limit(10_000);
+  if (yearsResult.error) throw new Error("OISST coverage verification query failed.");
+  const storedDates = (yearsResult.data || [])
+    .map((item) => String(item.observed_at).slice(0, 10))
+    .filter((date) => date.length === 10 && date[4] === "-" && date[7] === "-")
+    .sort();
+  const yearsWithRows = [...new Set(storedDates.map((date) => date.slice(0, 4)))];
+
   await updateCatalog(db, datasetKey, {
     status: "available",
-    temporal_start: firstDate,
-    temporal_end: lastDate,
-    spatial_coverage: "Nearest 0.25-degree ocean analysis cell east of Chennai (13.125 N, 80.375 E)",
+    temporal_start: storedDates[0] || points[0].date,
+    temporal_end: storedDates[storedDates.length - 1] || points[points.length - 1].date,
+    spatial_coverage: "Single NOAA/NCEI 0.25-degree nearshore ocean analysis cell (13.125 N, 80.375 E) east of Chennai",
+    integration_status: "partially_ingested",
     metadata: {
-      record_count: written,
-      numeric_days: numericDays,
-      missing_days: points.length - numericDays,
-      time_start: firstDate,
-      time_end: lastDate,
-      version: "v2.1",
-      source_dataset_id: "oisst_rclone",
+      provider: "NOAA/NCEI",
+      record_count: archiveCount.count || 0,
+      rows_upserted_this_run: written,
+      imported_years: yearsWithRows,
+      requested_year: requestedYear,
+      year_start: yearStart,
+      year_end: yearEnd,
+      time_start: storedDates[0] || points[0].date,
+      time_end: storedDates[storedDates.length - 1] || points[points.length - 1].date,
+      numeric_days: points.filter((point) => point.value !== null).length,
+      missing_days: points.filter((point) => point.value === null).length,
+      published_product_end: publishedEnd,
+      version: "v2.1 final daily analysis",
+      source_dataset_id: datasetId,
       source_endpoint: url,
       cell_latitude: cellLatitude,
       cell_longitude: cellLongitude,
       spatial_resolution: "0.25 degree",
-      variable: "daily sea surface temperature",
+      variable: "sea surface temperature",
       unit: "degree_C",
-      source_product: "NOAA/NCEI Optimum Interpolation Sea Surface Temperature v2.1, final daily analysis",
-      note: "Interpolated daily ocean analysis blending satellite, ship, buoy and Argo observations. This is a gridded ocean cell, not a coastal tide gauge or a direct thermometer at the selected user coordinate. It is not a tsunami indicator.",
+      update_policy: "One bounded calendar-year chunk per request, capped at NOAA-published time_coverage_end.",
+      note: "NOAA OISST is a gridded daily analysis that blends satellite, ship, buoy and Argo inputs. A grid-cell value is not a direct local measurement, tide-gauge value or tsunami indicator. This archive currently samples one Chennai nearshore cell, not the whole Indian coast.",
     },
   });
   return {
     dataset: datasetKey,
     status: "ingested",
+    requested_year: requestedYear,
     inserted_or_updated: written,
-    numeric_days: numericDays,
-    missing_days: points.length - numericDays,
-    start: firstDate,
-    end: lastDate,
+    archive_record_count: archiveCount.count || 0,
+    numeric_days: points.filter((point) => point.value !== null).length,
+    missing_days: points.filter((point) => point.value === null).length,
+    published_product_end: publishedEnd,
+    start: points[0].date,
+    end: points[points.length - 1].date,
     grid_cell: { latitude: cellLatitude, longitude: cellLongitude },
   };
 }
@@ -1458,155 +1494,6 @@ async function ingestWorldPopTamilNaduExposure(db: ReturnType<typeof createClien
 }
 
 
-const SOILGRIDS_REFERENCE_POINTS = [
-  { id: "chennai", name: "Chennai", lon: 80.2707, lat: 13.0827 },
-  { id: "coimbatore", name: "Coimbatore", lon: 76.9558, lat: 11.0168 },
-  { id: "madurai", name: "Madurai", lon: 78.1198, lat: 9.9252 },
-  { id: "tiruchirappalli", name: "Tiruchirappalli", lon: 78.7047, lat: 10.7905 },
-  { id: "cuddalore", name: "Cuddalore", lon: 79.7680, lat: 11.7447 },
-] as const;
-async function ingestSoilGridsTamilNaduSamples(db: ReturnType<typeof createClient>) {
-  const datasetKey = "isric-soilgrids-v2";
-  const sourceUrl = "https://rest.isric.org/soilgrids/v2.0/properties/query";
-  const sourceVersion = "SoilGrids v2.0 · 250 m";
-  if (await shouldSkipRecent(db, datasetKey, 30)) {
-    return { dataset: datasetKey, status: "skipped_recently_ingested", inserted_or_updated: 0 };
-  }
-  const startedAt = new Date().toISOString();
-  const properties = [
-    "bdod","cec","cfvo","clay","nitrogen","phh2o","sand","silt","soc","ocd","wv0010","wv0033","wv1500"
-  ];
-  const depths = ["0-5cm","5-15cm","15-30cm","30-60cm","60-100cm","100-200cm"];
-  const statistics = ["Q0.5","mean","uncertainty"];
-  const rows: Record<string, unknown>[] = [];
-  const failedPoints: Array<{ id: string; reason: string }> = [];
-  for (let index = 0; index < SOILGRIDS_REFERENCE_POINTS.length; index++) {
-    // ISRIC asks users to keep the REST API to five calls per minute.
-    // A 15.1-second interval keeps the five point queries below that rate.
-    if (index > 0) await new Promise((resolve) => setTimeout(resolve, 15_100));
-    const point = SOILGRIDS_REFERENCE_POINTS[index];
-    try {
-      const params = new URLSearchParams({ lon: String(point.lon), lat: String(point.lat) });
-      for (const property of properties) params.append("property", property);
-      for (const depth of depths) params.append("depth", depth);
-      for (const statistic of statistics) params.append("value", statistic);
-      const response = await fetch(sourceUrl + "?" + params.toString(), {
-        headers: { Accept: "application/json", "User-Agent": "FORECASTRA/1.0 (environmental research)" },
-        signal: AbortSignal.timeout(50_000),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error("SoilGrids API HTTP " + response.status + ": " +
-          String(payload?.detail || payload?.message || "").slice(0, 180));
-      }
-      const layers = payload?.properties?.layers;
-      if (!Array.isArray(layers) || !layers.length) {
-        throw new Error("SoilGrids response did not include property layers.");
-      }
-      for (const layer of layers as Array<Record<string, unknown>>) {
-        const propertyCode = String(layer.name || "");
-        if (!properties.includes(propertyCode)) continue;
-        const propertyDepths = Array.isArray(layer.depths) ? layer.depths as Array<Record<string, unknown>> : [];
-        for (const depth of propertyDepths) {
-          const depthLabel = String(depth.label || "");
-          if (!depths.includes(depthLabel)) continue;
-          const values = depth.values && typeof depth.values === "object"
-            ? depth.values as Record<string, unknown> : {};
-          for (const statistic of statistics) {
-            const value = safeNumber(values[statistic]);
-            if (value === null) continue;
-            const unitInfo = layer.unit_measure && typeof layer.unit_measure === "object"
-              ? layer.unit_measure as Record<string, unknown> : {};
-            rows.push({
-              dataset_key: datasetKey,
-              reference_id: point.id,
-              reference_name: point.name,
-              reference_type: "reference_city_centre",
-              latitude: point.lat,
-              longitude: point.lon,
-              property_code: propertyCode,
-              depth_label: depthLabel,
-              statistic,
-              value,
-              mapped_unit: String(unitInfo.mapped_units || ""),
-              conventional_unit: String(unitInfo.target_units || unitInfo.conventional_units || ""),
-              source_version: sourceVersion,
-              source_url: sourceUrl,
-              license_name: "ISRIC data policy",
-              raw_record: {
-                provider: "ISRIC SoilGrids",
-                model_resolution_m: 250,
-                property: layer,
-                depth,
-                statistic,
-                note: "Modelled SoilGrids 250 m property estimate; not a field sample or laboratory soil test.",
-              },
-              retrieved_at: new Date().toISOString(),
-            });
-          }
-        }
-      }
-      if (!rows.some((row) => row.reference_id === point.id)) {
-        throw new Error("No numeric property values were returned for this coordinate.");
-      }
-    } catch (error) {
-      failedPoints.push({
-        id: point.id,
-        reason: error instanceof Error ? error.message.slice(0, 220) : "SoilGrids query failed.",
-      });
-    }
-  }
-  if (!rows.length) {
-    throw new Error("SoilGrids returned no usable reference-point samples. " +
-      failedPoints.map((item) => item.id + ": " + item.reason).join(" | ").slice(0, 400));
-  }
-  const written = await upsertBatches(
-    db,
-    "soilgrids_reference_samples",
-    rows,
-    "dataset_key,reference_id,property_code,depth_label,statistic,source_version",
-    400,
-  );
-  const countResult = await db.from("soilgrids_reference_samples")
-    .select("id", { count: "exact", head: true })
-    .eq("dataset_key", datasetKey);
-  if (countResult.error) throw new Error("SoilGrids rows were written but archive count verification failed.");
-  const completedAt = new Date().toISOString();
-  const failed = failedPoints.length > 0;
-  await updateCatalog(db, datasetKey, {
-    status: "available",
-    spatial_coverage: "Five named Tamil Nadu reference-city coordinates; 250 m SoilGrids pixel samples",
-    integration_status: failed ? "partially_ingested" : "partially_ingested",
-    metadata: {
-      provider: "ISRIC SoilGrids v2.0",
-      source_version: sourceVersion,
-      model_resolution_m: 250,
-      reference_points: SOILGRIDS_REFERENCE_POINTS.length - failedPoints.length,
-      requested_reference_points: SOILGRIDS_REFERENCE_POINTS.length,
-      property_codes: properties,
-      depth_intervals: depths,
-      statistics: statistics,
-      records_upserted_last_run: written,
-      record_count: countResult.count || 0,
-      failed_points: failedPoints,
-      api_rate_limit: "5 calls per minute; sequential requests spaced 15.1 seconds apart",
-      note: "Point samples are spatially representative of a 250 m model grid cell, not measured soil profiles. This is a reference subset, not a complete Tamil Nadu raster ingest.",
-    },
-  });
-  return {
-    dataset: datasetKey,
-    status: failed ? "partial" : "ingested",
-    inserted_or_updated: written,
-    archive_record_count: countResult.count || 0,
-    reference_points_completed: SOILGRIDS_REFERENCE_POINTS.length - failedPoints.length,
-    failed_points: failedPoints,
-    properties: properties.length,
-    depths: depths.length,
-    statistics,
-  };
-}
-
-
 type IngestionJobSpec = {
   datasetKey: string;
   provider: string;
@@ -1677,14 +1564,14 @@ async function runAuditedIngestion(
   return { ...result, ingestion_audit: auditError ? "not_recorded" : "recorded" };
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve((req: Request) => withOriginCors(req, async () => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
-    if (origin && origin !== ORIGIN) return new Response("Origin is not allowed.", { status: 403 });
+    if (origin && !isAllowedOrigin(origin)) return new Response("Origin is not allowed.", { status: 403 });
     return new Response(null, { status: 204, headers: HEADERS });
   }
   if (req.method !== "POST") return json({ error: "Use POST for fixed public-data ingestion." }, 405);
-  if (origin && origin !== ORIGIN) return json({ error: "Origin is not allowed." }, 403);
+  if (origin && !isAllowedOrigin(origin)) return json({ error: "Origin is not allowed." }, 403);
   if (!hasValidPublishableKey(req)) return json({ error: "A valid FORECASTRA publishable API key is required." }, 401);
 
   let body: Record<string, unknown>;
@@ -1695,7 +1582,7 @@ Deno.serve(async (req: Request) => {
   } catch {
     return json({ error: "The request body must be valid JSON." }, 400);
   }
-  const allowedActions = new Set(["ingest_all", "ingest_era5_land", "ingest_marine_model", "ingest_noaa_oisst", "ingest_noaa_ghcnd_chennai", "ingest_noaa_ghcnd_window", "ingest_nasa_power_extended_year", "ingest_worldpop_exposure"]);
+  const allowedActions = new Set(["ingest_all", "ingest_era5_land", "ingest_marine_model", "ingest_noaa_oisst", "ingest_noaa_oisst_year", "ingest_noaa_ghcnd_chennai", "ingest_noaa_ghcnd_window", "ingest_nasa_power_extended_year", "ingest_worldpop_exposure"]);
   if (typeof body.action !== "string" || !allowedActions.has(body.action)) {
     return json({ error: "Unsupported ingestion action." }, 400);
   }
@@ -1734,7 +1621,17 @@ Deno.serve(async (req: Request) => {
     } else if (body.action === "ingest_marine_model") {
       jobs = [{ datasetKey: "open-meteo-marine-chennai-hourly", provider: "Open-Meteo Marine", run: async () => await ingestMarineModel(db) }];
     } else if (body.action === "ingest_noaa_oisst") {
-      jobs = [{ datasetKey: "noaa-oisst-v2-1", provider: "NOAA/NCEI OISST v2.1", run: async () => await ingestNoaaOisst(db) }];
+      const year = Number(body.year ?? new Date().getUTCFullYear());
+      if (!Number.isInteger(year) || year < 2020 || year > new Date().getUTCFullYear()) {
+        return json({ error: "Supply a NOAA OISST year from 2020 through the current UTC year." }, 400);
+      }
+      jobs = [{ datasetKey: "noaa-oisst-v2-1", provider: "NOAA/NCEI OISST v2.1", run: async () => await ingestNoaaOisst(db, year, true) }];
+    } else if (body.action === "ingest_noaa_oisst_year") {
+      const year = Number(body.year);
+      if (!Number.isInteger(year) || year < 2020 || year > new Date().getUTCFullYear()) {
+        return json({ error: "Supply a NOAA OISST backfill year from 2020 through the current UTC year." }, 400);
+      }
+      jobs = [{ datasetKey: "noaa-oisst-v2-1", provider: "NOAA/NCEI OISST v2.1", run: async () => await ingestNoaaOisst(db, year, false) }];
     } else if (body.action === "ingest_noaa_ghcnd_chennai") {
       jobs = [{ datasetKey: "noaa-ghcnd-madras-minambakkam", provider: "NOAA NCEI GHCN-Daily", run: async () => await ingestNoaaGhcnDaily(db) }];
     } else if (body.action === "ingest_worldpop_exposure") {
@@ -1770,4 +1667,4 @@ Deno.serve(async (req: Request) => {
     console.error("forecastra-open-climate-ingest:", message);
     return json({ error: message.slice(0, 260) }, 500);
   }
-});
+}));
