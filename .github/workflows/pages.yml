@@ -163,6 +163,32 @@ jobs:
           }
 
           console.log(`Live Neon archive verified: ${totalFeatures} features, ${totalDatasets} datasets, ${matches} nearby matches, ${returned} returned.`);
+
+          const drainageEndpoint = config.supabaseUrl.replace(/\\/+$/, '') +
+            '/functions/v1/forecastra-drainage-context';
+          const drainageResponse = await fetch(drainageEndpoint, {
+            method: 'POST',
+            headers: commonHeaders,
+            body: JSON.stringify({ lat: 13.0827, lon: 80.2707, radius_m: 1000 }),
+            signal: AbortSignal.timeout(30000)
+          });
+          const drainageRaw = await drainageResponse.text();
+          let drainageData;
+          try { drainageData = JSON.parse(drainageRaw); }
+          catch { throw new Error(`Drainage context API returned non-JSON data (HTTP ${drainageResponse.status}).`); }
+          if (!drainageResponse.ok || drainageData?.ok !== true ||
+              drainageResponse.headers.get('access-control-allow-origin') !== origin) {
+            throw new Error(`Drainage context API failed (HTTP ${drainageResponse.status}): ${drainageData?.error || 'CORS/response validation failed'}`);
+          }
+          const drainageInventory = drainageData.data?.drainage_inventory;
+          const drainageSample = drainageInventory?.sample_features?.[0];
+          if (!drainageInventory || drainageInventory.within_dataset_extent !== true ||
+              Number(drainageInventory.total_in_radius || 0) < 1 ||
+              !Array.isArray(drainageInventory.sample_features) ||
+              !drainageSample || drainageSample.width_m == null || drainageSample.depth_m == null) {
+            throw new Error('Drainage API did not return the nested inventory contract and source dimensions.');
+          }
+          console.log(`Live drainage context verified: ${drainageInventory.total_in_radius} nearby segments; source width/depth and nested inventory shape present.`);
           NODE
 
       - name: Probe free public 360 imagery coverage in Chennai
