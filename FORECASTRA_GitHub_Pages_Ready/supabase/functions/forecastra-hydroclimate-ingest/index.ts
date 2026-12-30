@@ -334,115 +334,109 @@ async function ingestChirps(db: ReturnType<typeof createClient>, body: Record<st
   return { dataset: "chirps-v3-daily-rainfall", ...result, coverage: { start, end }, sourceUrls, failures: failures.slice(0, 20) };
 }
 
-async function ingestModis(db: ReturnType<typeof createClient>) {
+async function ingestModis(db: ReturnType<typeof createClient>, pointId: string) {
   const startedAt = new Date().toISOString();
-  const rows: Record<string, unknown>[] = [];
-  const failures: Array<Record<string, unknown>> = [];
-  const latestDates: Record<string, string[]> = {};
+  const point = REFERENCE_POINTS.find((item) => item.id === pointId);
+  if (!point) throw new Error("Unknown MODIS reference point. Supply an ID from the supported Tamil Nadu reference points.");
+  const dateUrl = new URL(MODIS_ROOT + "/dates");
+  dateUrl.searchParams.set("latitude", String(point.lat));
+  dateUrl.searchParams.set("longitude", String(point.lon));
+  const datePayload = await fetchJson(dateUrl.toString(), 500_000, 15000);
+  const dates = Array.isArray(datePayload?.dates) ? datePayload.dates : [];
+  const chosen = dates
+    .filter((item: any) => typeof item?.modis_date === "string" && /^A\d{7}$/.test(item.modis_date))
+    .sort((a: any, b: any) => String(a.calendar_date).localeCompare(String(b.calendar_date)))
+    .slice(-3);
+  if (!chosen.length) throw new Error("TESViS returned no MODIS composite dates for this point.");
 
-  for (const point of REFERENCE_POINTS) {
-    try {
-      const dateUrl = new URL(MODIS_ROOT + "/dates");
-      dateUrl.searchParams.set("latitude", String(point.lat));
-      dateUrl.searchParams.set("longitude", String(point.lon));
-      const datePayload = await fetchJson(dateUrl.toString(), 500_000, 20000);
-      const dates = Array.isArray(datePayload?.dates) ? datePayload.dates : [];
-      const chosen = dates
-        .filter((item: any) => typeof item?.modis_date === "string" && /^A\d{7}$/.test(item.modis_date))
-        .sort((a: any, b: any) => String(a.calendar_date).localeCompare(String(b.calendar_date)))
-        .slice(-10);
-      if (!chosen.length) throw new Error("TESViS returned no composite dates for this point.");
-      latestDates[point.id] = chosen.map((item: any) => String(item.calendar_date));
-
-      const subsetUrl = new URL(MODIS_ROOT + "/subset");
-      subsetUrl.searchParams.set("latitude", String(point.lat));
-      subsetUrl.searchParams.set("longitude", String(point.lon));
-      subsetUrl.searchParams.set("startDate", chosen[0].modis_date);
-      subsetUrl.searchParams.set("endDate", chosen[chosen.length - 1].modis_date);
-      subsetUrl.searchParams.set("kmAboveBelow", "1");
-      subsetUrl.searchParams.set("kmLeftRight", "1");
-      const csv = await fetchText(subsetUrl.toString(), 2_000_000, 30000, "text/csv");
-      const lines = csv.split(/\r?\n/).filter((line) => line.trim().length > 0);
-      const byDate = new Map<string, Record<string, any>>();
-      for (const line of lines) {
-        const cells = csvCells(line);
-        if (cells.length < 7) continue;
-        const modisDate = cells[2];
-        const band = cells[5];
-        if (!chosen.some((item: any) => item.modis_date === modisDate)) continue;
-        const shape = /Samp(\d+)Line(\d+)/i.exec(cells[3] || "");
-        const samples = shape ? Number(shape[1]) * Number(shape[2]) : cells.length - 6;
-        const centerIndex = Math.floor((samples - 1) / 2);
-        const value = safeNumber(cells[6 + centerIndex]);
-        const entry = byDate.get(modisDate) || { date: modisDate, sourceRows: {}, values: {} };
-        entry.sourceRows[band] = cells[0];
-        entry.values[band] = value;
-        entry.sampleShape = shape ? { columns: Number(shape[1]), rows: Number(shape[2]) } : null;
-        entry.sampleCount = samples;
-        byDate.set(modisDate, entry);
-      }
-
-      for (const chosenDate of chosen) {
-        const entry = byDate.get(chosenDate.modis_date);
-        if (!entry) {
-          failures.push({ point: point.id, date: chosenDate.calendar_date, reason: "No raster rows returned for composite date." });
-          continue;
-        }
-        const ndviRaw = safeNumber(entry.values["250m_16_days_NDVI"]);
-        const eviRaw = safeNumber(entry.values["250m_16_days_EVI"]);
-        const quality = safeNumber(entry.values["250m_16_days_pixel_reliability"]);
-        const accepted = quality === 0;
-        const ndvi = accepted && ndviRaw !== null && ndviRaw >= -2000 && ndviRaw <= 10000 ? ndviRaw * 0.0001 : null;
-        const evi = accepted && eviRaw !== null && eviRaw >= -2000 && eviRaw <= 10000 ? eviRaw * 0.0001 : null;
-        const calendarDate = chosenDate.calendar_date || modisCalendarDate(chosenDate.modis_date);
-        if (!calendarDate) {
-          failures.push({ point: point.id, date: chosenDate.modis_date, reason: "Invalid MODIS calendar date." });
-          continue;
-        }
-        const sourceRow = entry.sourceRows["250m_16_days_NDVI"] || "MOD13Q1." + chosenDate.modis_date;
-        rows.push({
-          product_id: "MOD13Q1.061",
-          observation_date: calendarDate,
-          composite_day: modisDayNumber(chosenDate.modis_date),
-          latitude: point.lat,
-          longitude: point.lon,
-          ndvi,
-          evi,
-          pixel_reliability: quality === null ? -1 : Math.trunc(quality),
-          source_file: "https://modis.ornl.gov/rst/api/v1/MOD13Q1/subset",
-          extra_data: {
-            provider: "ORNL DAAC TESViS REST service / NASA LP DAAC MOD13Q1",
-            source_product: "MOD13Q1.061",
-            source_row_ids: entry.sourceRows,
-            reference_point: point,
-            center_pixel_index: Math.floor((Number(entry.sampleCount || 1) - 1) / 2),
-            sample_shape: entry.sampleShape,
-            pixel_reliability: quality,
-            qc_rule: "Only pixel_reliability=0 is accepted for NDVI/EVI values; other quality classes are retained with null indices.",
-            scale_factor: 0.0001,
-            source_band: "250m_16_days_NDVI / 250m_16_days_EVI",
-            source_file_id: sourceRow,
-            data_kind: "250m 16-day gridded satellite vegetation index; point-centred pixel",
-            source_date: chosenDate.calendar_date,
-          },
-        });
-      }
-    } catch (error) {
-      failures.push({ point: point.id, reason: error instanceof Error ? error.message : "MODIS/TESViS request failed." });
-    }
+  // One point and at most three 16-day composites per request prevent a
+  // single edge invocation from exhausting its memory/CPU budget.
+  const subsetUrl = new URL(MODIS_ROOT + "/subset");
+  subsetUrl.searchParams.set("latitude", String(point.lat));
+  subsetUrl.searchParams.set("longitude", String(point.lon));
+  subsetUrl.searchParams.set("startDate", chosen[0].modis_date);
+  subsetUrl.searchParams.set("endDate", chosen[chosen.length - 1].modis_date);
+  subsetUrl.searchParams.set("kmAboveBelow", "1");
+  subsetUrl.searchParams.set("kmLeftRight", "1");
+  const csv = await fetchText(subsetUrl.toString(), 350_000, 20000, "text/csv");
+  const lines = csv.split(/\r?\n/).filter((line) => line.trim().length > 0);
+  const byDate = new Map<string, Record<string, any>>();
+  for (const line of lines) {
+    const cells = csvCells(line);
+    if (cells.length < 7) continue;
+    const modisDate = cells[2];
+    const band = cells[5];
+    if (!chosen.some((item: any) => item.modis_date === modisDate)) continue;
+    const shape = /Samp(\d+)Line(\d+)/i.exec(cells[3] || "");
+    const sampleColumns = shape ? Number(shape[1]) : 1;
+    const sampleRows = shape ? Number(shape[2]) : 1;
+    const sampleCount = sampleColumns * sampleRows;
+    const centerIndex = Math.floor((sampleCount - 1) / 2);
+    const value = safeNumber(cells[6 + centerIndex]);
+    const entry = byDate.get(modisDate) || { date: modisDate, sourceRows: {}, values: {}, sampleShape: null, sampleCount };
+    entry.sourceRows[band] = cells[0];
+    entry.values[band] = value;
+    entry.sampleShape = shape ? { columns: sampleColumns, rows: sampleRows } : null;
+    byDate.set(modisDate, entry);
   }
 
-  const written = rows.length ? await upsertInBatches(db, "modis_vegetation_16day", rows, "product_id,observation_date,latitude,longitude", 100) : 0;
-  const dates = rows.map((row) => String(row.observation_date)).sort();
-  const start = dates[0] || null;
-  const end = dates[dates.length - 1] || null;
+  const rows: Record<string, unknown>[] = [];
+  const failures: Array<Record<string, unknown>> = [];
+  for (const chosenDate of chosen) {
+    const entry = byDate.get(chosenDate.modis_date);
+    if (!entry) {
+      failures.push({ point: point.id, date: chosenDate.calendar_date, reason: "No raster rows returned for composite date." });
+      continue;
+    }
+    const ndviRaw = safeNumber(entry.values["250m_16_days_NDVI"]);
+    const eviRaw = safeNumber(entry.values["250m_16_days_EVI"]);
+    const quality = safeNumber(entry.values["250m_16_days_pixel_reliability"]);
+    const accepted = quality === 0;
+    const ndvi = accepted && ndviRaw !== null && ndviRaw >= -2000 && ndviRaw <= 10000 ? ndviRaw * 0.0001 : null;
+    const evi = accepted && eviRaw !== null && eviRaw >= -2000 && eviRaw <= 10000 ? eviRaw * 0.0001 : null;
+    const calendarDate = chosenDate.calendar_date || modisCalendarDate(chosenDate.modis_date);
+    if (!calendarDate) {
+      failures.push({ point: point.id, date: chosenDate.modis_date, reason: "Invalid MODIS calendar date." });
+      continue;
+    }
+    rows.push({
+      product_id: "MOD13Q1.061",
+      observation_date: calendarDate,
+      composite_day: modisDayNumber(chosenDate.modis_date),
+      latitude: point.lat,
+      longitude: point.lon,
+      ndvi,
+      evi,
+      pixel_reliability: quality === null ? -1 : Math.trunc(quality),
+      source_file: "https://modis.ornl.gov/rst/api/v1/MOD13Q1/subset",
+      extra_data: {
+        provider: "ORNL DAAC TESViS REST service / NASA LP DAAC MOD13Q1",
+        source_product: "MOD13Q1.061",
+        source_row_ids: entry.sourceRows,
+        reference_point: point,
+        center_pixel_index: Math.floor((Number(entry.sampleCount || 1) - 1) / 2),
+        sample_shape: entry.sampleShape,
+        pixel_reliability: quality,
+        qc_rule: "Only pixel_reliability=0 is accepted for NDVI/EVI values; other quality classes are retained with null indices.",
+        scale_factor: 0.0001,
+        source_band: "250m_16_days_NDVI / 250m_16_days_EVI",
+        data_kind: "250m 16-day gridded satellite vegetation index; point-centred pixel",
+        source_date: chosenDate.calendar_date,
+      },
+    });
+  }
+
+  const written = rows.length ? await upsertInBatches(db, "modis_vegetation_16day", rows, "product_id,observation_date,latitude,longitude", 10) : 0;
+  const datesWritten = rows.map((row) => String(row.observation_date)).sort();
+  const start = datesWritten[0] || null;
+  const end = datesWritten[datesWritten.length - 1] || null;
   const result = await auditRun(db, "nasa-modis-mod13q1-ornl-point-series", "NASA LP DAAC / ORNL DAAC TESViS", startedAt, written, failures.length, start, end, "MOD13Q1 Collection 6.1 (061)", {
-    reference_points: REFERENCE_POINTS,
-    latest_composite_dates: latestDates,
+    reference_point: point,
+    latest_composite_dates: chosen.map((item: any) => item.calendar_date),
     resolution_m: 250,
     temporal_resolution_days: 16,
-    source_url: "https://modis.ornl.gov/rst/api/v1/MOD13Q1/subset",
-    qa_rule: "Only central pixel reliability class 0 is used to populate NDVI/EVI. Non-zero QA classes are retained with null index values.",
+    source_url: subsetUrl.toString(),
+    qa_rule: "Only central pixel reliability class 0 is used to populate NDVI/EVI. Non-zero QA classes are retained with null indices.",
   });
   if (written > 0) {
     await ensureCatalog(db, {
@@ -470,8 +464,7 @@ async function ingestModis(db: ReturnType<typeof createClient>) {
         spatial_resolution_m: 250,
         temporal_resolution_days: 16,
         imported_rows: written,
-        reference_points: REFERENCE_POINTS,
-        latest_composite_dates: latestDates,
+        imported_reference_points: [point.id],
         quality_filter: "center pixel reliability=0 (Good data)",
         note: "Summary-statistic imports with conflicting spatial metadata are not used by this point-sample series.",
       },
@@ -485,7 +478,7 @@ async function ingestModis(db: ReturnType<typeof createClient>) {
       tags: ["MODIS", "NDVI", "EVI", "TESViS", "Tamil Nadu"],
     });
   }
-  return { dataset: "nasa-modis-mod13q1-ornl-point-series", ...result, coverage: { start, end }, failures: failures.slice(0, 30) };
+  return { dataset: "nasa-modis-mod13q1-ornl-point-series", ...result, point: point.id, coverage: { start, end }, failures: failures.slice(0, 10) };
 }
 
 const SOIL_PROPERTIES = [
@@ -572,28 +565,23 @@ async function fetchSoilGridPoint(point: typeof REFERENCE_POINTS[number], proper
   };
 }
 
-async function ingestSoilGrids(db: ReturnType<typeof createClient>) {
+async function ingestSoilGrids(db: ReturnType<typeof createClient>, pointId: string) {
   const startedAt = new Date().toISOString();
+  const point = REFERENCE_POINTS.find((item) => item.id === pointId);
+  if (!point) throw new Error("Unknown SoilGrids reference point. Supply an ID from the supported Tamil Nadu reference points.");
   const depths = ["0-5cm"];
   const rows: Record<string, unknown>[] = [];
   const failures: Array<Record<string, unknown>> = [];
-  const jobs: Array<{ point: typeof REFERENCE_POINTS[number]; property: typeof SOIL_PROPERTIES[number]; depth: string }> = [];
-  for (const point of REFERENCE_POINTS) for (const property of SOIL_PROPERTIES) for (const depth of depths) jobs.push({ point, property, depth });
-
-  const concurrency = 3;
-  for (let offset = 0; offset < jobs.length; offset += concurrency) {
-    const batch = jobs.slice(offset, offset + concurrency);
-    const settled = await Promise.allSettled(batch.map((job) => fetchSoilGridPoint(job.point, job.property, job.depth)));
-    settled.forEach((item, index) => {
-      const job = batch[index];
-      if (item.status === "fulfilled") rows.push(item.value);
-      else failures.push({ point: job.point.id, property: job.property.code, depth: job.depth, reason: item.reason instanceof Error ? item.reason.message : "SoilGrids WCS request failed." });
-    });
+  for (const property of SOIL_PROPERTIES) {
+    try {
+      rows.push(await fetchSoilGridPoint(point, property, depths[0]));
+    } catch (error) {
+      failures.push({ point: point.id, property: property.code, depth: depths[0], reason: error instanceof Error ? error.message : "SoilGrids WCS request failed." });
+    }
   }
-
-  const written = rows.length ? await upsertInBatches(db, "soilgrids_reference_samples", rows, "dataset_key,reference_id,property_code,depth_label,statistic,source_version", 100) : 0;
+  const written = rows.length ? await upsertInBatches(db, "soilgrids_reference_samples", rows, "dataset_key,reference_id,property_code,depth_label,statistic,source_version", 10) : 0;
   const result = await auditRun(db, "isric-soilgrids-v2", "ISRIC World Soil Information", startedAt, written, failures.length, null, null, "SoilGrids 2.0 250m", {
-    reference_points: REFERENCE_POINTS,
+    reference_point: point,
     property_codes: SOIL_PROPERTIES.map((p) => p.code),
     depth_intervals: depths,
     statistic: "Q0.5 median prediction",
@@ -608,10 +596,10 @@ async function ingestSoilGrids(db: ReturnType<typeof createClient>) {
       last_ingested_at: result.completedAt,
       metadata: {
         integration_status: "wcs_reference_point_samples_ingested",
-        records_upserted: written,
+        records_upserted_this_run: written,
         rest_api_status: "temporarily_paused",
         active_access_method: "WCS spatial subset and GeoTIFF point sampling",
-        imported_points: REFERENCE_POINTS.map((p) => p.id),
+        imported_points: [point.id],
         properties: SOIL_PROPERTIES,
         depths,
         last_import_failures: failures,
@@ -619,7 +607,7 @@ async function ingestSoilGrids(db: ReturnType<typeof createClient>) {
       },
     });
   }
-  return { dataset: "isric-soilgrids-v2", ...result, failures: failures.slice(0, 30) };
+  return { dataset: "isric-soilgrids-v2", ...result, point: point.id, failures: failures.slice(0, 10) };
 }
 
 async function ingestDfsi(db: ReturnType<typeof createClient>) {
@@ -755,8 +743,8 @@ Deno.serve(async (req: Request) => {
     if (!await allowAction(db, req, action)) return json({ error: "This ingestion action has reached its request limit. Try later." }, 429, origin);
     let result: unknown;
     if (action === "ingest_chirps") result = await ingestChirps(db, body);
-    else if (action === "ingest_modis") result = await ingestModis(db);
-    else if (action === "ingest_soilgrids") result = await ingestSoilGrids(db);
+    else if (action === "ingest_modis") result = await ingestModis(db, typeof body.pointId === "string" ? body.pointId : "chennai-city");
+    else if (action === "ingest_soilgrids") result = await ingestSoilGrids(db, typeof body.pointId === "string" ? body.pointId : "chennai-city");
     else result = await ingestDfsi(db);
     return json({ ok: true, action, result, checkedAt: new Date().toISOString() }, 200, origin);
   } catch (error) {
