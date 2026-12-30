@@ -90,3 +90,12 @@ The latest readiness snapshot in the repository (8 December 2026) reports:
 4. Implement SoilGrids WCS spatial subsets with CRS, depth, units and QC provenance; keep soil-derived infiltration estimates explicitly modelled and locally calibrated.
 5. Add current, independently sourced drainage-condition/capacity observations before claiming hydraulic capability.
 6. Establish precipitation forecast verification, complete push subscription/delivery testing, and keep each source's freshness status visible in the interface.
+
+## 8. Alert coverage and ingestion follow-up — 30 December 2026
+
+- Confirmed that official bulletin screens already read the dedicated `official_alerts` table, not the empty generic `alerts` table. The app now displays latest stored `ingested_at`, a freshness label, the number of current CAP Actual / active / non-expired records, and the distinct area labels supplied in those bulletins. It warns that these names do not form a complete map and that missing labels are not an all-clear.
+- Latest live SACHET query: 1,246 total rows, 28 current active CAP Actual records, 21 distinct affected-area strings; latest stored ingestion 2026-12-30 07:50:06 UTC.
+- Disabled the old SoilGrids browser import control that called an unsupported public action and attempted the paused REST API. No SoilGrids rows were added. The next implementation must use ISRIC WCS / GeoTIFF extraction, not the paused REST API.
+- Rebuilt NOAA OISST ingestion around bounded monthly `oisst_rclone` queries, up to three concurrent month requests, source-published time_coverage_end and partial-month preservation. Active Supabase Edge Function v38 contains this design. The seven-day NOAA source test succeeded, but the annual import timed out before the monthly implementation was deployed; an earlier invalid NCEI ID attempt returned HTTP 404. Both attempts inserted 0 rows.
+- The monthly retry has not yet been verified against the database because the two failed public ingestion tests consumed the Edge Function's configured two-request quota for the per-IP window. Do not label OISST ingested until the quota resets, a monthly run completes, and database rows plus audit counts are verified.
+- Updated regression checks for bounded monthly OISST behaviour. GitHub Pages workflow #1486 passed frontend validation, live Neon archive smoke test and Pages deployment.
