@@ -45,7 +45,7 @@ for (const page of ['Ensemble Forecasting','Flood Inundation Mapping','Multi-Haz
   assert.match(nav, new RegExp('data-page="' + page + '"[^>]*data-plan-tier="student-plus"'), page + ' must be marked Student Plus');
 }
 assert.ok(!html.includes('waterlogging-additional-360-sources.js'), 'global and non-India supplemental imagery discovery must not be loaded');
-assert.ok(html.includes('app.js?v=20261230-infra-ux-v1'), 'the repaired frontend must receive a fresh cache version');
+assert.ok(html.includes('app.js?v=20261230-alert-soil-v2'), 'the repaired frontend must receive a fresh cache version');
 assert.match(html, /data-page="Research Projects"/, 'Student Research Workspace must remain reachable inside All modules');
 assert.match(html, /data-page="College Workspace"/, 'College Workspace must remain reachable inside All modules');
 assert.match(app, /forecastraSimpleNavigationV2/, 'new users must start with the compact everyday navigation by default');
