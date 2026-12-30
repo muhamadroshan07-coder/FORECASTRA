@@ -68,7 +68,7 @@ The latest readiness snapshot in the repository (8 December 2026) reports:
 - Removed the legacy supplemental 360° provider script from the live HTML. The app's public imagery search remains restricted to its India-filtered Panoramax index and India location gate; the retired script is no longer allowed to add global provider shortcuts or unverified panorama candidates.
 - Fixed the uploaded-weather-report AI flow. The prompt is now declared before it is used, extracted document text is included in the AI context with a bounded size, and the document is identified as user-uploaded without implying publisher or current-validity verification.
 - Added regression tests for the five-item navigation, hidden legacy 360 script, Plus-tier route tags and report-AI prompt/text handling.
-- Updated the source registry: CHIRPS v2 is superseded by a new CHIRPS v3 record; SoilGrids now records the paused REST API and the WCS/WebDAV alternatives. These sources remain registered, not ingested.
+- Updated the source registry: CHIRPS v2 is superseded by a new CHIRPS v3 record; SoilGrids now records the paused REST API and the WCS/WebDAV alternatives; NRSC/Bhuvan National Hydrology Project is catalogued as portal-access-only. These sources remain registered, not ingested.
 - GitHub Pages workflow #1466 completed successfully on ux-redesign; JavaScript/integrity checks and the live Chennai Neon archive smoke test passed.
 
 ### Current blockers — do not hide or fabricate
@@ -76,7 +76,7 @@ The latest readiness snapshot in the repository (8 December 2026) reports:
 - 6,876 historic flood inventory events still have zero verified source coordinate pairs; model comparison remains empty (0 runs / 0 event-score rows).
 - 10,256 drainage geometries do not include verified hydraulic capacity, condition, blockage or flow measurements.
 - Forecast verification has 15,751 matched pairs but only 2,134 distinct observation IDs and zero precipitation pairs. This is not a precipitation skill score or all-India accuracy claim.
-- CHIRPS v3 is registered but no project records have been ingested. SoilGrids has zero samples; its REST API is paused and WCS raster sampling remains to be built.
+- CHIRPS v3 is registered but no project records have been ingested. SoilGrids has zero samples; its REST API is paused and WCS raster sampling remains to be built. NRSC/Bhuvan has no imported rows or verified programmatic API; its spatial flood-forecast coverage is basin-specific (Godavari/Tapi), not Tamil Nadu.
 - MODIS vegetation time-series table and DFSI table remain empty; 81 NDVI pixels are from one historical date, not a current trend.
 - NOAA OISST failed before inserting rows; source-specific bounded retry is still needed.
 - Browser push delivery is not proven until a real opt-in subscription and successful test delivery are recorded.
