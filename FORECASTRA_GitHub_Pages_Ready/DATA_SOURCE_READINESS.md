@@ -32,6 +32,8 @@ This snapshot supersedes the older 9 December figures below wherever counts over
 
 ### Source and ingestion corrections
 
+- The live catalogue now contains 51 registered sources across 15 topics. NRSC / Bhuvan National Hydrology Project hydrology products are registered as portal-access-only; programmatic access, terms and downloads have not been verified, and no Bhuvan rows are ingested.
+
 - CHIRPS: the live catalogue now marks chirps-v2-daily-rainfall as superseded and registers chirps-v3-daily-rainfall. CHIRPS v3 is available from the UCSB Climate Hazards Center in preliminary and final products. Its daily rnl and sat variants allocate pentadal totals using ERA5 and IMERG Late V07 respectively; daily values are derived time-disaggregations, not independent daily station measurements. No CHIRPS v3 pixels or point series have yet been ingested into FORECASTRA. Prefer pentad/monthly totals where scientifically appropriate and retain product variant/release provenance. Official notes: https://www.chc.ucsb.edu/data/chirps3.
 - SoilGrids: the live catalogue now records the official REST API pause and WCS/WebDAV alternatives. No SoilGrids samples are stored. WCS supports spatial subsets through GetCapabilities, DescribeCoverage and GetCoverage; this is a future raster workflow, not a working import today. REST status: https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html. WCS docs: https://docs.isric.org/globaldata/soilgrids/wcs.html.
 - Official warnings: official_alerts is the live SACHET table consumed for current-warning logic. The generic alerts table being empty is not proof that the SACHET path is empty; expiry and CAP status must be filtered explicitly.
