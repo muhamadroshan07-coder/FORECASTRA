@@ -363,18 +363,22 @@ async function ingestModis(db: ReturnType<typeof createClient>, pointId: string)
   const byDate = new Map<string, Record<string, any>>();
   for (const line of lines) {
     const cells = csvCells(line);
-    if (cells.length < 7) continue;
+    if (cells.length < 6) continue;
     const modisDate = cells[2];
-    const band = cells[5];
+    // TESViS CSV puts the band in the source filename (column 1);
+    // numeric pixel values start at column 6 (zero-based index 5).
+    const sourceFile = cells[0] || "";
+    const band = sourceFile.slice(sourceFile.lastIndexOf(".") + 1);
+    if (!band.startsWith("250m_16_days_")) continue;
     if (!chosen.some((item: any) => item.modis_date === modisDate)) continue;
     const shape = /Samp(\d+)Line(\d+)/i.exec(cells[3] || "");
     const sampleColumns = shape ? Number(shape[1]) : 1;
     const sampleRows = shape ? Number(shape[2]) : 1;
     const sampleCount = sampleColumns * sampleRows;
     const centerIndex = Math.floor((sampleCount - 1) / 2);
-    const value = safeNumber(cells[6 + centerIndex]);
+    const value = safeNumber(cells[5 + centerIndex]);
     const entry = byDate.get(modisDate) || { date: modisDate, sourceRows: {}, values: {}, sampleShape: null, sampleCount };
-    entry.sourceRows[band] = cells[0];
+    entry.sourceRows[band] = sourceFile;
     entry.values[band] = value;
     entry.sampleShape = shape ? { columns: sampleColumns, rows: sampleRows } : null;
     byDate.set(modisDate, entry);
