@@ -1,6 +1,36 @@
 # FORECASTRA — Categorised Environmental Dataset Catalogue
 
-Last verified: **6 December 2026**
+Last verified: **30 December 2026**
+
+## Verified update — 30 December 2026
+
+The live Supabase registry now contains **50 source records across 15 topic categories**. The updated counts are:
+
+| Registry measure | Live result |
+|---|---:|
+| Registered source records | 50 |
+| Topic categories | 15 |
+| Rows marked available | 17 |
+| Records with an available/in-archive or integrated integration_status | 16 |
+| Records whose integration state is authentication-related | 12 |
+
+A status of available in the source registry is not an assurance of recent data or local completeness. The 30 December update adds a new CHIRPS v3 product record and corrects the SoilGrids access method; both remain **not ingested**.
+
+### CHIRPS transition
+
+- chirps-v2-daily-rainfall is marked superseded_by_chirps_v3; no CHIRPS v2 time series is stored.
+- chirps-v3-daily-rainfall is registered with the UCSB CHC product metadata, CC BY 4.0 citation, preliminary/final release distinction, and both daily methods (rnl / ERA5 and sat / IMERG Late V07).
+- CHIRPS v3 daily values distribute a pentadal total over days using the chosen timing input. Keep the source variant explicit; the two daily products do not represent independent daily station observations.
+- **Stored CHIRPS v3 records: 0.** A basin/city raster extraction pipeline, product-versioned file manifest, QC handling and point/polygon sampling remain to be implemented.
+
+### SoilGrids access correction
+
+- ISRIC's SoilGrids REST API v2.0 is officially paused. The old REST importer must remain disabled and must not be described as an operational ingestion pipeline.
+- The catalogue now points to the official WCS spatial-subset service and WebDAV bulk raster access.
+- **Stored SoilGrids samples: 0.** A WCS GetCapabilities / DescribeCoverage / GetCoverage workflow, coordinate/CRS validation, GeoTIFF sampling, depth/unit mapping and provenance checks remain outstanding.
+- SoilGrids outputs are modelled 250 m predictions, not field or laboratory soil samples; hydraulic parameterisation requires separate validation.
+
+Official references: https://www.chc.ucsb.edu/data/chirps3 ; https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html ; https://docs.isric.org/globaldata/soilgrids/wcs.html.
 
 ## Purpose
 
@@ -17,15 +47,15 @@ A source listed in this file is not automatically ingested, locally complete, or
 
 ## Current registry snapshot
 
-Supabase `historical_dataset_catalog` contains **49 source records across 15 topic categories**.
+Supabase historical_dataset_catalog contains **50 source records across 15 topic categories** as of 30 December 2026. The dated update above is authoritative for the current registry counts.
 
 | Registry measure | Verified count |
 |---|---:|
-| Registered source records | 49 |
+| Registered source records | 50 |
 | Scientific topic categories | 15 |
 | Catalogue status marked available | 17 |
-| Records requiring provider credentials / account access | 13 |
-| Sources with an existing archive or integrated application path | 17 |
+| Records with authentication-related integration states | 12 |
+| Records with an available/in-archive or integrated integration_status | 16 |
 
 These counts describe catalogue and integration status; they are not counts of complete national datasets. The Data Laboratory loads the registry directly from Supabase and supports topic and integration-state filters.
 
