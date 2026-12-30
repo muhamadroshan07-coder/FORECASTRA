@@ -356,9 +356,9 @@ async function ingestModis(db: ReturnType<typeof createClient>, pointId: string)
   subsetUrl.searchParams.set("longitude", String(point.lon));
   subsetUrl.searchParams.set("startDate", chosen[0].modis_date);
   subsetUrl.searchParams.set("endDate", chosen[chosen.length - 1].modis_date);
-  subsetUrl.searchParams.set("kmAboveBelow", "1");
-  subsetUrl.searchParams.set("kmLeftRight", "1");
-  const csv = await fetchText(subsetUrl.toString(), 350_000, 20000, "text/csv");
+  subsetUrl.searchParams.set("kmAboveBelow", "0");
+  subsetUrl.searchParams.set("kmLeftRight", "0");
+  const csv = await fetchText(subsetUrl.toString(), 100_000, 45000, "text/csv");
   const lines = csv.split(/\r?\n/).filter((line) => line.trim().length > 0);
   const byDate = new Map<string, Record<string, any>>();
   for (const line of lines) {
