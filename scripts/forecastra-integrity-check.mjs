@@ -339,7 +339,14 @@ assert.ok(multihazard.includes('cachedSourceRecords'), 'failed hazard feeds must
 assert.ok(warnings.includes('cacheReused'), 'SACHET warm-cache use must remain visible in provenance');
 assert.ok(warnings.includes('runPool(nodes, 10'), 'SACHET detail retrieval must use bounded concurrency');
 assert.ok(climateIngest.includes('AbortSignal.timeout(timeoutMs)'), 'climate imports must support source-specific deadlines');
-assert.ok(climateIngest.includes('"application/json",\n    12_000,'), 'OISST metadata fetch must fail fast');
+assert.ok(climateIngest.includes('"oisst_rclone"'), 'OISST must use the verified NOAA ERDDAP mirror dataset');
+assert.ok(climateIngest.includes('info/\" + datasetId + \"/index.json'), 'OISST must read the provider-published coverage end before importing');
+assert.ok(climateIngest.includes('"application/json", 15_000'), 'OISST metadata fetch must have a bounded 15-second timeout');
+assert.ok(climateIngest.includes('const monthRanges:'), 'OISST imports must be split into calendar-month requests');
+assert.ok(climateIngest.includes('offset += 3'), 'OISST monthly requests must be bounded to three concurrent months');
+assert.ok(climateIngest.includes('"text/csv,text/plain", 15_000'), 'each OISST monthly request must have a bounded 15-second timeout');
+assert.ok(climateIngest.includes('status: isPartial ? "partial" : "ingested"'), 'partial OISST imports must preserve successful months and report failed months');
+assert.ok(!climateIngest.includes('noaa_ncei_9bc6_2d0d_9403'), 'OISST must not use the unavailable NCEI ERDDAP dataset ID');
 assert.ok(app.includes('restoreWeatherCache'), 'the Overview must restore a recent cached forecast');
 assert.ok(app.includes('weatherCacheUsed'), 'cached forecast state must be visibly labelled');
 assert.ok(app.includes('overviewElevationValue'), 'elevation must update separately from forecast rendering');
