@@ -24,6 +24,8 @@ jobs:
       - name: Validate frontend JavaScript and required assets
         run: |
           node --check FORECASTRA_GitHub_Pages_Ready/docs/app.js
+          test "$(grep -o 'data-primary-nav=\"true\"' FORECASTRA_GitHub_Pages_Ready/docs/index.html | wc -l | tr -d ' ')" = "5"
+          ! grep -q 'waterlogging-additional-360-sources.js' FORECASTRA_GitHub_Pages_Ready/docs/index.html
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-model.js
           node --check FORECASTRA_GitHub_Pages_Ready/docs/waterlogging-human-depth.js
           grep -q 'waterlogging-depth-interpretation' FORECASTRA_GitHub_Pages_Ready/docs/app.js
