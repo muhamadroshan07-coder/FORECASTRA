@@ -54,6 +54,14 @@ assert.match(app, /overview-forecast-section/, 'Overview must retain the seven-d
 assert.doesNotMatch(app, /overview-evidence-grid/, 'Overview must keep the earlier uncluttered layout');
 assert.match(app, /function weatherInsightsMarkup/, 'Overview, Weather and Rainfall must have a defined forecast-insights renderer');
 assert.ok(app.includes('<p>${escapeHTML(placeName)}</p>'), 'reverse-geocoded location labels must be HTML-escaped before insertion');
+assert.match(app, /officialAlertCoverageMarkup/, 'official warning views must report database freshness and issuer-supplied affected areas');
+assert.match(app, /latestIngestedAt/, 'official alert freshness must use the saved ingested_at timestamp');
+assert.match(app, /AREAS NAMED IN CURRENT ACTIVE BULLETINS/, 'alert coverage must be labelled as bulletin-supplied areas, not complete geographic coverage');
+assert.match(app, /from\('official_alerts'\)/, 'the official warning UI must read the dedicated official_alerts table');
+assert.doesNotMatch(app, /from\('alerts'\)/, 'the official warning UI must not depend on the empty generic alerts table');
+assert.doesNotMatch(app, /ingest_soilgrids_tn_samples/, 'the paused SoilGrids REST action must not remain callable from the browser');
+assert.match(app, /WCS integration pending/, 'SoilGrids must explain that the WCS importer is not yet implemented');
+assert.match(app, /id="importSoilGridsSamples"[^>]*disabled/, 'the SoilGrids import control must remain disabled until the WCS pipeline works');
 const reportAIStart = app.indexOf('async function runWeatherDocumentAI');
 const reportAIEnd = app.indexOf('async function handleDatasetUpload', reportAIStart);
 const reportAIBlock = reportAIStart >= 0 && reportAIEnd > reportAIStart ? app.slice(reportAIStart, reportAIEnd) : '';
