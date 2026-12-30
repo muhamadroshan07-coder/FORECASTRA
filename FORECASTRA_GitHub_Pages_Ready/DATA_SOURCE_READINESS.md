@@ -17,16 +17,17 @@ This snapshot supersedes the older 9 December figures below wherever counts over
 
 | Dataset / check | Live result | Interpretation and remaining gap |
 |---|---:|---|
-| official_alerts | 1,243 total; 27 current CAP Actual + active + non-expired | Latest issue: 2026-12-30 07:12 UTC; latest ingestion: 07:25 UTC. 1,204 expired rows are retained for history and must not be displayed as current. This is NDMA SACHET feed coverage, not an all-clear. |
+| official_alerts | 1,246 total; 28 current CAP Actual + active + non-expired | 21 distinct issuer-supplied affected-area strings; latest stored ingestion: 2026-12-30 07:50:06 UTC. These labels are not a complete map of all warning coverage, and absence from the list is not an all-clear. Expired rows are retained for history and not shown as active. |
 | historical_weather | 16,772 rows | NASA POWER daily gridded estimates at one Chennai reference coordinate, 1981-01-01 to 2026-12-02. Not a Tamil Nadu rain-gauge network. |
-| forecast_verification_results | 15,751 pairs / 2,134 distinct observation IDs | Repeated forecast vintages reuse some station reports; pair count is not an independent observation count. Zero precipitation verification pairs are stored. |
+| forecast_verification_results | 15,759 pairs / 2,135 distinct observation IDs | Repeated forecast vintages reuse some station reports; pair count is not an independent observation count. Zero precipitation verification pairs are stored. |
 | india_flood_inventory | 6,876 dated events / 0 verified coordinate pairs | Event source coordinates are missing. Do not assign district centroids or approximate points to create a false geospatial validation set. |
 | model_comparison_runs / model_comparison_event_scores | 0 / 0 | No baseline-vs-enhanced flood experiment, event-level scores, held-out test, or flood-skill estimate exists. |
 | drainage_infrastructure | 10,256 geometries | All currently checked features have geometry. This is a mapped inventory, not verified drainage capacity, blockage, condition, or flow. |
 | soilgrids_reference_samples | 0 | ISRIC REST API v2 is paused. The catalog now records WCS/WebDAV as alternatives; a bounded WCS raster-subset and GeoTIFF sampling pipeline is not implemented. |
 | modis_vegetation_16day | 0 | No vegetation time series. The 81 modis_ndvi_pixels rows are a single historical date (2015-11-01), not current monitoring. |
 | dfsi | 0 | No drought/flood composite index is stored; a source catalogue entry is not a calculated dataset. |
-| dataset_ingestion_runs | 44 audit rows; 20 success; 2 failed | Latest completion 2026-12-30 04:15:07 UTC. Remaining runs include non-success statuses such as skipped; do not interpret all audit rows as imports. |
+| dataset_ingestion_runs | 46 audit rows; 20 success; 4 failed; 22 skipped | Latest completion: 2026-12-30 07:51:42 UTC. A scheduled/import audit entry is not proof that data was inserted; inspect the per-dataset status and upsert count. |
+| OISST archive | 0 rows | The 2026-12-30 retry returned HTTP 404 for an unavailable NCEI dataset ID, then the corrected annual rclone request timed out. A monthly-chunk importer has since been deployed in `forecastra-open-climate-ingest` v38, but the new monthly action has not yet been run successfully. A seven-day source test returned valid SST rows for the Chennai nearshore cell (13.125 N, 80.375 E); source reachability is not proof of ingestion. The public ingestion request limit was reached during the failed tests, so the importer must be retried after the quota resets. |
 | Marine model archive | 2,016 records upserted on 2026-12-30 | Model archive/forecast data, not direct buoy or tide-gauge observations. |
 | ERA5 daily archive | 12,740 rows upserted on 2026-12-28 | The latest successful weekly archive job is dated 28 Dec; preserve model/reanalysis semantics and source date coverage. |
 
@@ -48,6 +49,16 @@ This snapshot supersedes the older 9 December figures below wherever counts over
 - One security-advisor warning remains on public.has_forecastra_student_plus_access(): it is SECURITY DEFINER, but takes no caller-supplied user ID, requires auth.uid(), uses an empty search path, and is executable only by authenticated, postgres and service_role. It is intentionally limited to returning the caller's own entitlement state. Keep under review; do not grant it to anon or broaden access to silence the warning.
 - Internal RLS-enabled tables with no browser policies remain fail-closed. Do not add broad public policies to make empty tables visible.
 - Public no-login API calls still need quotas and bounded inputs. A publishable key and Origin allowlist are not user authentication and do not prevent every non-browser client or distributed abuse pattern.
+
+
+### 30 December follow-up — alert UI and ingestion
+
+- The app already reads NDMA SACHET bulletins from `official_alerts`; the generic `alerts` table is not the official CAP source. The Notifications, Disaster Monitoring and warning views now display the latest saved ingestion time, freshness state and issuer-supplied affected-area names. The coverage note explicitly says those labels are not a complete geographic warning map.
+- Current live alert query: 1,246 SACHET rows, 28 CAP Actual + active + future-expiry records, 21 distinct affected-area strings, latest `ingested_at` 2026-12-30 07:50:06 UTC.
+- The previous browser SoilGrids REST action has been removed and its control disabled. The REST API is paused; the WCS raster sampling workflow remains unimplemented. Table remains at 0 rows.
+- The ingestion Edge Function `forecastra-open-climate-ingest` is active at version 38. The NOAA OISST importer is now monthly-chunked (3 concurrent months, 15-second bounded requests, partial-month audit support) and uses the source `oisst_rclone` whose metadata and seven-day Chennai-cell sample returned HTTP 200.
+- **OISST is still not ingested.** The first new action test used an unavailable NCEI dataset ID and returned HTTP 404; the annual rclone request timed out. Both wrote 0 records. The monthly version was deployed after those attempts, but the public ingestion request quota had already been consumed by the failed tests. The next valid retry must occur after the configured per-IP limit resets, and must be checked against `historical_climate_observations` plus `dataset_ingestion_runs` before the catalogue is marked ingested.
+- GitHub Pages workflow #1486 passed all validation, live Chennai Neon archive smoke test and deployment steps.
 
 ### Current scientific status
 
