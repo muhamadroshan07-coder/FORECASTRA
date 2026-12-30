@@ -1,6 +1,6 @@
 # FORECASTRA — Official Sources and Data Readiness
 
-Last reviewed: 9 December 2026
+Last reviewed: 30 December 2026
 
 ## Product rules
 
@@ -9,9 +9,57 @@ Last reviewed: 9 December 2026
 - A missing feed, empty table, stale cache, API failure or unknown validity is a data-coverage state — never convert it into a disaster warning or an all-clear.
 - FORECASTRA displays government-issued warnings; it does not issue or replace them. Original CAP wording must be preserved without rewriting, and every bulletin must show its issuing sender, area, issue time, expiry/validity and source link.
 
-## Current verified state — 9 December 2026
+## Latest live verification — 30 December 2026
 
-This section supersedes older point-in-time row counts and implementation notes further below. Counts were checked against the live Supabase database on 9 December 2026. They describe stored rows and coverage, not scientific accuracy.
+This snapshot supersedes the older 9 December figures below wherever counts overlap. It was checked against the live Supabase project on 30 December 2026. Counts describe stored records and validated query conditions, not geographic completeness or scientific skill.
+
+### Current archive and service status
+
+| Dataset / check | Live result | Interpretation and remaining gap |
+|---|---:|---|
+| official_alerts | 1,243 total; 27 current CAP Actual + active + non-expired | Latest issue: 2026-12-30 07:12 UTC; latest ingestion: 07:25 UTC. 1,204 expired rows are retained for history and must not be displayed as current. This is NDMA SACHET feed coverage, not an all-clear. |
+| historical_weather | 16,772 rows | NASA POWER daily gridded estimates at one Chennai reference coordinate, 1981-01-01 to 2026-12-02. Not a Tamil Nadu rain-gauge network. |
+| forecast_verification_results | 15,751 pairs / 2,134 distinct observation IDs | Repeated forecast vintages reuse some station reports; pair count is not an independent observation count. Zero precipitation verification pairs are stored. |
+| india_flood_inventory | 6,876 dated events / 0 verified coordinate pairs | Event source coordinates are missing. Do not assign district centroids or approximate points to create a false geospatial validation set. |
+| model_comparison_runs / model_comparison_event_scores | 0 / 0 | No baseline-vs-enhanced flood experiment, event-level scores, held-out test, or flood-skill estimate exists. |
+| drainage_infrastructure | 10,256 geometries | All currently checked features have geometry. This is a mapped inventory, not verified drainage capacity, blockage, condition, or flow. |
+| soilgrids_reference_samples | 0 | ISRIC REST API v2 is paused. The catalog now records WCS/WebDAV as alternatives; a bounded WCS raster-subset and GeoTIFF sampling pipeline is not implemented. |
+| modis_vegetation_16day | 0 | No vegetation time series. The 81 modis_ndvi_pixels rows are a single historical date (2015-11-01), not current monitoring. |
+| dfsi | 0 | No drought/flood composite index is stored; a source catalogue entry is not a calculated dataset. |
+| dataset_ingestion_runs | 44 audit rows; 20 success; 2 failed | Latest completion 2026-12-30 04:15:07 UTC. Remaining runs include non-success statuses such as skipped; do not interpret all audit rows as imports. |
+| Marine model archive | 2,016 records upserted on 2026-12-30 | Model archive/forecast data, not direct buoy or tide-gauge observations. |
+| ERA5 daily archive | 12,740 rows upserted on 2026-12-28 | The latest successful weekly archive job is dated 28 Dec; preserve model/reanalysis semantics and source date coverage. |
+
+### Source and ingestion corrections
+
+- CHIRPS: the live catalogue now marks chirps-v2-daily-rainfall as superseded and registers chirps-v3-daily-rainfall. CHIRPS v3 is available from the UCSB Climate Hazards Center in preliminary and final products. Its daily rnl and sat variants allocate pentadal totals using ERA5 and IMERG Late V07 respectively; daily values are derived time-disaggregations, not independent daily station measurements. No CHIRPS v3 pixels or point series have yet been ingested into FORECASTRA. Prefer pentad/monthly totals where scientifically appropriate and retain product variant/release provenance. Official notes: https://www.chc.ucsb.edu/data/chirps3.
+- SoilGrids: the live catalogue now records the official REST API pause and WCS/WebDAV alternatives. No SoilGrids samples are stored. WCS supports spatial subsets through GetCapabilities, DescribeCoverage and GetCoverage; this is a future raster workflow, not a working import today. REST status: https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html. WCS docs: https://docs.isric.org/globaldata/soilgrids/wcs.html.
+- Official warnings: official_alerts is the live SACHET table consumed for current-warning logic. The generic alerts table being empty is not proof that the SACHET path is empty; expiry and CAP status must be filtered explicitly.
+- OISST: the NOAA OISST import previously timed out before writing data. No OISST rows are claimed. It remains isolated from the weekly ingest_all batch so a slow source cannot block unrelated imports.
+- Schedules: the weekly climate batch is scheduled Mondays at 04:10 UTC, while the marine-model ingestion is scheduled daily at 04:15 UTC. Cron schedule execution is not proof that every individual data source succeeded; consult the per-dataset ingestion audit.
+
+### Security and operational checks — 30 December
+
+- Supabase health and performance advisor checks returned no warning-level issues in this audit.
+- RLS audit found browser-write policies only on the private research chat tables: session operations are constrained by the per-browser owner token, and message inserts require the matching owner token and matching session. No broad anonymous insert/update/delete policy was found in the inspected public and storage policy set.
+- The privileged forecastra_location_drainage_context RPC is executable only by service_role and postgres; browser access goes through its guarded Edge Function.
+- One security-advisor warning remains on public.has_forecastra_student_plus_access(): it is SECURITY DEFINER, but takes no caller-supplied user ID, requires auth.uid(), uses an empty search path, and is executable only by authenticated, postgres and service_role. It is intentionally limited to returning the caller's own entitlement state. Keep under review; do not grant it to anon or broaden access to silence the warning.
+- Internal RLS-enabled tables with no browser policies remain fail-closed. Do not add broad public policies to make empty tables visible.
+- Public no-login API calls still need quotas and bounded inputs. A publishable key and Origin allowlist are not user authentication and do not prevent every non-browser client or distributed abuse pattern.
+
+### Current scientific status
+
+Weather verification is a growing pilot, not an all-India accuracy claim. The 15,751 matched forecast-vintage pairs are associated with 2,134 distinct observation IDs; repeated vintages reuse some observations. No precipitation pairs exist, so rainfall MAE/RMSE, wet-day hit rate and extreme-rainfall skill must remain unreported.
+
+**Flood prediction validation remains NOT EVALUATED.** The event inventory lacks source-backed coordinates, and there are zero model-comparison runs and zero event-level score rows. No flood accuracy, precision, recall, false-alarm rate, lead-time score or probability calibration may be claimed.
+
+**Infrastructure evidence is incomplete.** Mapped drainage geometries do not reveal verified capacity, blockage, condition, connectivity or operational flow. Do not convert these line features into hydraulic performance or road-closure certainty without additional observations.
+
+## Historical baseline snapshot — 9 December 2026
+
+
+
+This section is preserved as a historical point-in-time record. It is superseded by the 30 December live verification above wherever counts or service states overlap. The counts below describe the 9 December snapshot, not current live totals.
 
 ### Live data inventory
 
