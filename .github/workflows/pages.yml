@@ -164,8 +164,7 @@ jobs:
 
           console.log(`Live Neon archive verified: ${totalFeatures} features, ${totalDatasets} datasets, ${matches} nearby matches, ${returned} returned.`);
 
-          const drainageEndpoint = config.supabaseUrl.replace(/\\/+$/, '') +
-            '/functions/v1/forecastra-drainage-context';
+          const drainageEndpoint = new URL('/functions/v1/forecastra-drainage-context', config.supabaseUrl).toString();
           const drainageResponse = await fetch(drainageEndpoint, {
             method: 'POST',
             headers: commonHeaders,
