@@ -19,10 +19,10 @@ This snapshot supersedes the older 9 December figures below wherever counts over
 |---|---:|---|
 | official_alerts | 1,246 total; 28 current CAP Actual + active + non-expired | 21 distinct issuer-supplied affected-area strings; latest stored ingestion: 2026-12-30 07:50:06 UTC. These labels are not a complete map of all warning coverage, and absence from the list is not an all-clear. Expired rows are retained for history and not shown as active. |
 | historical_weather | 16,772 rows | NASA POWER daily gridded estimates at one Chennai reference coordinate, 1981-01-01 to 2026-12-02. Not a Tamil Nadu rain-gauge network. |
-| forecast_verification_results | 15,759 pairs / 2,135 distinct observation IDs | Repeated forecast vintages reuse some station reports; pair count is not an independent observation count. Zero precipitation verification pairs are stored. |
+| forecast_verification_results | 15,759 pairs / 2,135 distinct observation IDs | Current pairs contain temperature and wind errors, but zero precipitation-error pairs. The stored fixed-station METAR/accepted NOAA live rows do not contain precipitation. GHCN-Daily has 36,948 precipitation rows at Madras Minambakkam through 24 Aug 2025, while the stored forecast archive begins 5 Dec 2026; these periods do not overlap. Do not calculate precipitation skill by pairing unrelated dates. |
 | india_flood_inventory | 6,876 dated events / 0 verified coordinate pairs | Event source coordinates are missing. Do not assign district centroids or approximate points to create a false geospatial validation set. |
 | model_comparison_runs / model_comparison_event_scores | 0 / 0 | No baseline-vs-enhanced flood experiment, event-level scores, held-out test, or flood-skill estimate exists. |
-| drainage_infrastructure | 10,256 geometries | All currently checked features have geometry. This is a mapped inventory, not verified drainage capacity, blockage, condition, or flow. |
+| drainage_infrastructure | 10,256 geometries | All 10,256 rows have source STATUS and numeric width/depth/length attributes; 9,429 source STATUS labels are `Good`, 824 are `Bad`, and 3 are other values. 1,892 rows have a non-empty OBSTACLES attribute. The archive was imported 14 Nov 2026; it has no construction/survey dates. These are GIS source attributes, not current field inspections, measured hydraulic capacity, verified blockage, or live flow. |
 | soilgrids_reference_samples | 0 | ISRIC REST API v2 is paused. The catalog now records WCS/WebDAV as alternatives; a bounded WCS raster-subset and GeoTIFF sampling pipeline is not implemented. |
 | modis_vegetation_16day | 0 | No vegetation time series. The 81 modis_ndvi_pixels rows are a single historical date (2015-11-01), not current monitoring. |
 | dfsi | 0 | No drought/flood composite index is stored; a source catalogue entry is not a calculated dataset. |
@@ -327,3 +327,12 @@ The new products extend the research references for rainfall extremes, drought m
 - OISST is not a tide gauge, coastal buoy observation, tsunami warning or flood forecast. The NOAA source mirror and first ingestion still require a successful runtime check.
 - Existing database audit at the time of this change: 290,799 climate-observation rows across NASA POWER, ERA5, ERA5-Land and NASA GISTEMP; 1,307 PSMSL monthly rows; 132 official alert records; 6,876 India flood inventory rows, with zero rows containing both latitude and longitude; zero accepted forecast-verification pairs; zero model-comparison runs; zero SoilGrids reference samples.
 - Next high-priority data gaps: geocoded historical flood-event evidence, independent forecast verification pairs, GPM IMERG precipitation, Sentinel-1 flood scenes, and a verified India river-gauge feed. GPM/ESA access and product terms must be checked before import; do not label a catalogue record as ingested data.
+
+
+### 30 Dec 2026 live re-audit and interface correction
+
+- The selected-location drainage SQL RPC returns its data under `drainage_inventory`, not at the JSON root. The previous page renderer read the wrong shape and consequently showed false zero/unavailable counts. The client now reads the nested object, uses the RPC's `total_in_radius`, `status_good`, `status_bad`, and `water_flow_yes/no` fields, and displays source width/depth by nearby segment.
+- The UI checks `within_dataset_extent`; an out-of-extent location is not displayed as a zero-drain location.
+- The UI displays the inventory import date separately from a field-survey date and labels `STATUS`, `WATER_FLOW`, width and depth as source GIS attributes. No current hydraulic capacity or field-verified blockage is claimed.
+- The national flood inventory remains 6,876 dated IMD rows, 6,816 with district-list strings, no event coordinates and no event source IDs. Several records list multiple districts/states; no centroid coordinates have been assigned.
+- The precipitation verification hold remains: 15,759 existing pairs / 2,135 observation IDs, zero precipitation pairs; no matching historic forecast vintage overlaps the stored GHCN-Daily precipitation period.
