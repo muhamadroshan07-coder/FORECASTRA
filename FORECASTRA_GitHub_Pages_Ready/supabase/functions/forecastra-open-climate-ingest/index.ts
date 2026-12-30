@@ -868,39 +868,81 @@ async function ingestNoaaOisst(
   }
 
   const datasetId = "oisst_rclone";
-  // Read the current published time_coverage_end instead of guessing the most recent day.
   const infoUrl = "https://upwell.pfeg.noaa.gov/erddap/info/" + datasetId + "/index.json";
-  const infoJson = await fetchText(infoUrl, 500_000, "application/json", 20_000);
+  const infoJson = await fetchText(infoUrl, 500_000, "application/json", 15_000);
   const coverageIndex = infoJson.indexOf("time_coverage_end");
   const coverageSnippet = coverageIndex >= 0 ? infoJson.slice(coverageIndex, coverageIndex + 900) : "";
   const publishedEnd = findIsoDate(coverageSnippet);
   if (!publishedEnd) {
-    throw new Error("NOAA/NCEI OISST metadata did not publish a parsable time_coverage_end.");
+    throw new Error("NOAA OISST metadata did not contain a parsable time_coverage_end.");
   }
 
-  // One bounded year per request avoids the timeout seen with the multi-year rclone query.
   const yearStart = String(requestedYear) + "-01-01";
   const calendarYearEnd = String(requestedYear) + "-12-31";
   const latestAllowedDate = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const publishedLimit = publishedEnd < latestAllowedDate ? publishedEnd : latestAllowedDate;
   const yearEnd = calendarYearEnd < publishedLimit ? calendarYearEnd : publishedLimit;
   if (yearEnd < yearStart) {
-    throw new Error("NOAA/NCEI OISST has not published values for the requested year yet.");
+    throw new Error("NOAA OISST has not published values for the requested year yet.");
   }
 
   const cellLatitude = 13.125;
   const cellLongitude = 80.375;
-  const constraint =
-    "sst[(" + yearStart + "T12:00:00Z):1:(" + yearEnd +
-    "T12:00:00Z)][(0.0)][(" + cellLatitude + ")][(" + cellLongitude + ")]";
-  const url = "https://upwell.pfeg.noaa.gov/erddap/griddap/" + datasetId + ".csv?" +
-    encodeURIComponent(constraint);
-  const csv = await fetchText(url, 2_000_000, "text/csv,text/plain", 45_000);
-  const points = parseErddapPointCsv(csv)
-    .filter((point) => point.date >= yearStart && point.date <= yearEnd);
+  const monthRanges: Array<{ start: string; end: string }> = [];
+  for (let month = 0; month < 12; month++) {
+    const first = new Date(Date.UTC(requestedYear, month, 1)).toISOString().slice(0, 10);
+    const last = new Date(Date.UTC(requestedYear, month + 1, 0)).toISOString().slice(0, 10);
+    const start = first < yearStart ? yearStart : first;
+    const end = last > yearEnd ? yearEnd : last;
+    if (start <= end) monthRanges.push({ start, end });
+  }
+
+  const points: Array<{ date: string; value: number | null }> = [];
+  const completedMonths: string[] = [];
+  const failedMonths: Array<{ month: string; reason: string }> = [];
+  const fetchMonth = async (range: { start: string; end: string }) => {
+    const constraint =
+      "sst[(" + range.start + "T12:00:00Z):1:(" + range.end +
+      "T12:00:00Z)][(0.0)][(" + cellLatitude + ")][(" + cellLongitude + ")]";
+    const url = "https://upwell.pfeg.noaa.gov/erddap/griddap/" + datasetId + ".csv?" +
+      encodeURIComponent(constraint);
+    try {
+      const csv = await fetchText(url, 350_000, "text/csv,text/plain", 15_000);
+      const monthPoints = parseErddapPointCsv(csv)
+        .filter((point) => point.date >= range.start && point.date <= range.end);
+      if (!monthPoints.length) {
+        return { range, monthPoints, error: "The source returned no parseable daily rows for this month." };
+      }
+      return { range, monthPoints, error: null };
+    } catch (error) {
+      return {
+        range,
+        monthPoints: [] as Array<{ date: string; value: number | null }>,
+        error: error instanceof Error ? error.message.slice(0, 220) : "Monthly NOAA request failed.",
+      };
+    }
+  };
+
+  // Three small, read-only slices at a time keep each HTTP response and the
+  // aggregate edge-function run bounded. A failed month does not discard good months.
+  for (let offset = 0; offset < monthRanges.length; offset += 3) {
+    const batch = monthRanges.slice(offset, offset + 3);
+    const batchResults = await Promise.all(batch.map(fetchMonth));
+    for (const result of batchResults) {
+      const monthKey = result.range.start.slice(0, 7);
+      if (result.error) {
+        failedMonths.push({ month: monthKey, reason: result.error });
+      } else {
+        points.push(...result.monthPoints);
+        completedMonths.push(monthKey);
+      }
+    }
+  }
+
+  points.sort((a, b) => a.date.localeCompare(b.date));
   if (!points.length) {
-    throw new Error("NOAA/NCEI ERDDAP returned no parsable OISST values for " + requestedYear +
-      " at the selected Chennai nearshore grid cell.");
+    throw new Error("No NOAA OISST monthly slice returned usable values. " +
+      failedMonths.map((item) => item.month + ": " + item.reason).join(" | ").slice(0, 500));
   }
 
   const rows = points.map((point) => ({
@@ -915,7 +957,7 @@ async function ingestNoaaOisst(
     source_record_id: point.date,
     raw_row: {
       source_dataset_id: datasetId,
-      source_endpoint: url,
+      source_endpoint: "https://upwell.pfeg.noaa.gov/erddap/griddap/" + datasetId,
       latitude: cellLatitude,
       longitude: cellLongitude,
       reference_location: "Chennai nearshore ocean grid cell",
@@ -949,6 +991,7 @@ async function ingestNoaaOisst(
     .filter((date) => date.length === 10 && date[4] === "-" && date[7] === "-")
     .sort();
   const yearsWithRows = [...new Set(storedDates.map((date) => date.slice(0, 4)))];
+  const isPartial = failedMonths.length > 0;
 
   await updateCatalog(db, datasetKey, {
     status: "available",
@@ -964,6 +1007,8 @@ async function ingestNoaaOisst(
       requested_year: requestedYear,
       year_start: yearStart,
       year_end: yearEnd,
+      completed_months_this_run: completedMonths,
+      failed_months_this_run: failedMonths,
       time_start: storedDates[0] || points[0].date,
       time_end: storedDates[storedDates.length - 1] || points[points.length - 1].date,
       numeric_days: points.filter((point) => point.value !== null).length,
@@ -971,25 +1016,27 @@ async function ingestNoaaOisst(
       published_product_end: publishedEnd,
       version: "v2.1 final daily analysis",
       source_dataset_id: datasetId,
-      source_endpoint: url,
+      source_endpoint: "https://upwell.pfeg.noaa.gov/erddap/griddap/" + datasetId,
       cell_latitude: cellLatitude,
       cell_longitude: cellLongitude,
       spatial_resolution: "0.25 degree",
       variable: "sea surface temperature",
       unit: "degree_C",
-      update_policy: "One bounded calendar-year chunk per request, capped at NOAA-published time_coverage_end.",
+      update_policy: "Monthly bounded queries, three concurrent months per batch. Current-year requests stop at the NOAA-published time_coverage_end.",
       note: "NOAA OISST is a gridded daily analysis that blends satellite, ship, buoy and Argo inputs. A grid-cell value is not a direct local measurement, tide-gauge value or tsunami indicator. This archive currently samples one Chennai nearshore cell, not the whole Indian coast.",
     },
   });
   return {
     dataset: datasetKey,
-    status: "ingested",
+    status: isPartial ? "partial" : "ingested",
     requested_year: requestedYear,
     inserted_or_updated: written,
     archive_record_count: archiveCount.count || 0,
     numeric_days: points.filter((point) => point.value !== null).length,
     missing_days: points.filter((point) => point.value === null).length,
     published_product_end: publishedEnd,
+    completed_months: completedMonths,
+    failed_months: failedMonths,
     start: points[0].date,
     end: points[points.length - 1].date,
     grid_cell: { latitude: cellLatitude, longitude: cellLongitude },
