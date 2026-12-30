@@ -761,7 +761,7 @@
     if(value===null||value===undefined||typeof value==='number'||typeof value==='boolean')return value;
     if(typeof value==='string') {
       const longText=/description|message|instruction|excerpt|limitation|note|error|reason|headline|title/i.test(key);
-      const limit=strict?(longText?150:110):(longText?340:240);
+      const limit=key==='uploadedReportText'?(strict?12_000:14_000):(strict?(longText?150:110):(longText?340:240));
       return aiUtf8Trim(value,limit);
     }
     if(depth>=8)return '[nested detail omitted to keep the AI request compact]';
@@ -798,7 +798,7 @@
     if(aiUtf8Length(JSON.stringify(compact))<=AI_CONTEXT_MAX_BYTES)return compact;
     // Last-resort priority pass: preserve location, current conditions, graph
     // values and source evidence before optional uploaded-file examples.
-    const priorities=['location','selectedLocation','responseLanguage','retrievedAt','timezone',
+    const priorities=['location','selectedLocation','uploadedReportMetadata','uploadedReportText','responseLanguage','retrievedAt','timezone',
       'geographicCoverage','weatherRetrievedAt','weatherRefreshError','current','researchGraphData',
       'daily','elevationM','screeningIndicators','interconnectedModuleEvidence',
       'databaseContext','dataCatalog','uploadedWeatherDocument','uploadedDataset'];
@@ -9668,8 +9668,14 @@ ${weatherInsightsMarkup('overview')}
     const target=$('weatherAiExplanation');if(!target||!state.weatherDocument)return;
     target.textContent='Analysing the uploaded report with FORECASTRA Research AI…';
     try{
-      const context=await aiContext(question);
       const question='Analyse the uploaded weather report and explain it to a general reader. Identify report type and issuing organisation only when explicitly stated. Explain purpose, key findings, important variables and units, dates and validity period, affected locations, what values mean and practical meaning. Distinguish measured observations, forecasts, numerical model output, satellite/radar products and official warnings. Point out uncertainty, missing context, possible expiry and anything that cannot be established. Do not invent details or treat the document as a current official warning without evidence.';
+      const report=state.weatherDocument;
+      if(!report?.excerpt)throw new Error('The extracted report text is no longer available. Upload the document again.');
+      const context={
+        ...(await aiContext(question)),
+        uploadedReportMetadata:{name:report.name,identifiedType:report.kind,verificationNote:'User-uploaded document. Publisher identity and current validity are not independently verified.'},
+        uploadedReportText:String(report.excerpt).slice(0,14_000)
+      };
       const result=await getJSON('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,context,history:[]})});
       target.textContent=result.answer||'The AI service returned no explanation.';
     }catch(error){target.textContent='Automatic AI explanation is unavailable: '+error.message+'. The extracted report and first-pass identification remain available above.';}
