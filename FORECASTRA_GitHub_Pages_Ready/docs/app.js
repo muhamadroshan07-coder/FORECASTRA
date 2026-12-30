@@ -12,7 +12,7 @@
     trafficLastResult: null,
     trafficContext:null,trafficHistory:null,trafficContextLoading:false,trafficContextLocationKey:null,trafficContextError:null,trafficHistoryError:null,trafficFetchedAt:null,trafficRouteResult:null,
     trafficIndiaMap:null,trafficIndiaLayers:null,trafficIndiaCityData:[],trafficIndiaCityDataFetchedAt:null,trafficLocationDetails:null,
-    notifications: [], chat: [], recognition: null, officialAlerts: [], tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingCycloneEvent:'latest', waterloggingRainMode:'forecast', waterloggingRainModeFallback:false, waterloggingRainDurationHours:4, waterloggingRainIntensityMmHr:5, waterloggingRunoffCoefficient:0.65, waterloggingInfiltrationCapacityMmPerHour:5, waterloggingDrainageCapacityMmPerHour:5, waterloggingInitialWaterDepthMm:0, waterloggingPondedDepthMm:0, waterloggingWaterModelResult:null, waterloggingDepthAnalysis:null, waterloggingVisualWaterEnabled:true, waterloggingAIAnalysisBusy:false, waterloggingFloodSimulationEnabled:true, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
+    notifications: [], chat: [], recognition: null, officialAlerts: [], officialAlertCoverage: null, tamilWarningMeta: null, researchStationLocationKey: null, weatherLocationKey: null, forecastArchive: null, forecastArchiveError: null, forecastArchiveLoading: false, forecastArchiveRequestKey: null, forecastArchiveLocationKey: null, thermalMap: null, thermalOverlay: null, thermalBaseLayer: null, thermalStreetLayer: null, thermalLocationMarker: null, thermalLayerControl: null, thermalSelectedProduct: 'MODIS_Terra_Land_Surface_Temp_Day', thermalImageStatus: 'Map initialisation pending', thermalRequestToken: 0, thermalAuxiliaryEnabled: {}, thermalAuxiliaryLayers: {}, globeLayerEnabled: {}, globeOverlayLayers: {}, globeLayerRequests: {}, radarRequestToken: 0, intelMaps: [], waterloggingCycloneEvent:'latest', waterloggingRainMode:'forecast', waterloggingRainModeFallback:false, waterloggingRainDurationHours:4, waterloggingRainIntensityMmHr:5, waterloggingRunoffCoefficient:0.65, waterloggingInfiltrationCapacityMmPerHour:5, waterloggingDrainageCapacityMmPerHour:5, waterloggingInitialWaterDepthMm:0, waterloggingPondedDepthMm:0, waterloggingWaterModelResult:null, waterloggingDepthAnalysis:null, waterloggingVisualWaterEnabled:true, waterloggingAIAnalysisBusy:false, waterloggingFloodSimulationEnabled:true, waterloggingCycloneEvidenceRequestToken:0, intelHubData: null, intelHubFetchedAt: null, intelHubError: null, riverIntelData: null, floodIntelData: null, infrastructureIntelData: null, radarFrames: [], radarOverlay: null, ensembleData: null,
     cycloneRecords: [], cycloneSources: [], cycloneFetchedAt: null, cycloneOffline: false, cycloneMode: 'current',
     hazardRecords: [], hazardSources: [], hazardFetchedAt: null, hazardOffline: false, hazardFrom: null, hazardTo: null,
     listening: false, talkMode: false, aiBusy: false, dailyUsage: null, responseDepth: 'standard', dailyUsageRequestId: 0, studentPlusAccess:false,
@@ -4689,7 +4689,7 @@ ${weatherInsightsMarkup('overview')}
       const unknown=classified.filter(item=>item.status==='unknown');
       const cancelled=classified.filter(item=>item.status==='cancelled');
       const refreshNote=state.officialAlertFeedStatus||'Saved NDMA SACHET CAP records loaded. Live feed refresh has not been verified in this page session.';
-      const meta='<div class="info-strip">'+escapeHTML(refreshNote)+' · '+classified.length+' saved alert record(s). All displayed timestamps use IST. Only issuer-verified, unexpired records appear as active.</div>';
+      const meta='<div class="info-strip">'+escapeHTML(refreshNote)+' · '+classified.length+' saved alert record(s). All displayed timestamps use IST. Only issuer-verified, unexpired records appear as active.</div>'+officialAlertCoverageMarkup();
 
       const card=item=>{
         const statusLabel=item.status==='active'?'ACTIVE · EXPIRY VERIFIED'
@@ -5852,6 +5852,13 @@ ${weatherInsightsMarkup('overview')}
       metric('REFERENCE LOCATIONS','5','','Chennai, Coimbatore, Madurai, Tiruchirappalli, Cuddalore')+
       metric('PROPERTY LAYERS','13','','Texture, bulk density, pH, carbon and water-retention proxies')+
       metric('DEPTH INTERVALS','6','','0–5 cm to 100–200 cm');
+    const soilImportStatus=$('soilGridsImportStatus');
+    if(soilImportStatus){
+      const sampleCount=Number(state.soilGridsSampleCount||0);
+      soilImportStatus.textContent=sampleCount
+        ?sampleCount.toLocaleString(languageLocale())+' stored modelled grid-cell values. The import method is being migrated to ISRIC WCS; these are not field measurements.'
+        :'NOT INGESTED · ISRIC has paused its REST API. The WCS raster-subset and GeoTIFF sampling pipeline is not yet implemented; no samples have been fabricated.';
+    }
     const status=$('datasetRegistryStatus');
     if(status)status.textContent=state.datasetCatalogError?'Catalogue refresh failed: '+state.datasetCatalogError:'Registry loaded · '+all.length+' registered sources · '+Number(state.datasetExposureCount||0).toLocaleString(languageLocale())+' population records';
   }
@@ -5883,38 +5890,6 @@ ${weatherInsightsMarkup('overview')}
       state.datasetCatalogError=error?.message||'Dataset registry could not be loaded.';
       if(target)target.innerHTML='<div class="info-strip warning-strip">Could not load the source registry: '+escapeHTML(state.datasetCatalogError)+'</div>';
       const status=$('datasetRegistryStatus');if(status)status.textContent='Registry unavailable · '+state.datasetCatalogError;
-    }
-  }
-
-  async function importSoilGridsSamples() {
-    const button=$('importSoilGridsSamples');
-    const status=$('soilGridsImportStatus');
-    if(!state.supabase?.functions?.invoke){statusToast('Supabase is not connected.',true);return;}
-    if(button){button.disabled=true;button.textContent='Querying SoilGrids (rate-limited)…';}
-    if(status)status.textContent='Requesting SoilGrids v2 properties for five reference points. The API limit is five requests per minute; requests are spaced accordingly. Missing layers are left blank.';
-    try{
-      const result=await state.supabase.functions.invoke('forecastra-open-climate-ingest',{body:{action:'ingest_soilgrids_tn_samples'}});
-      if(result.error){
-        let detail='';
-        try{const response=result.error.context;if(response?.clone){const payload=await response.clone().json();detail=payload?.error||payload?.message||'';}}catch(_){}
-        throw new Error(detail||result.error.message||'SoilGrids import request failed.');
-      }
-      const payload=result.data||{};
-      const item=Array.isArray(payload.results)?payload.results[0]||{}:payload;
-      if(item.status==='error'||payload.error)throw new Error(item.message||payload.error||'SoilGrids import failed.');
-      const count=Number(item.inserted_or_updated||item.rows_upserted||0);
-      const points=Number(item.reference_points_completed||0);
-      const failed=Array.isArray(item.failed_points)?item.failed_points.length:0;
-      const message='SoilGrids import finished: '+count.toLocaleString(languageLocale())+' values upserted · '+points+' locations completed · '+failed+' failed.';
-      if(status)status.textContent=message+' 250 m modelled samples are not field measurements.';
-      statusToast(message,failed>0||item.status==='partial');
-      await loadDatasetRegistry();
-    }catch(error){
-      const message=error?.message||'SoilGrids import failed.';
-      if(status)status.textContent='Import failed: '+message;
-      statusToast(message,true);
-    }finally{
-      if(button){button.disabled=false;button.textContent='↻ Import / refresh SoilGrids samples';}
     }
   }
 
@@ -5981,10 +5956,10 @@ ${weatherInsightsMarkup('overview')}
         </div>
         <div class="content-card" style="margin-top:12px">
           <h3>TAMIL NADU · SOIL PROPERTY REFERENCE SAMPLES</h3>
-          <p>ISRIC SoilGrids v2 · 250 m modelled properties · 13 property layers · six depth intervals · median, mean and uncertainty summaries at five named reference points.</p>
+          <p>ISRIC SoilGrids v2 · 250 m modelled soil-property maps. Planned sampling: five reference locations, 13 properties and six depth intervals.</p>
           <div id="soilGridsSummary" class="metric-grid"><div class="info-strip">Checking SoilGrids archive…</div></div>
-          <div class="report-actions" style="margin-top:12px"><button class="primary-btn" id="importSoilGridsSamples" type="button">↻ Import / refresh SoilGrids samples</button></div>
-          <div class="metric-foot" id="soilGridsImportStatus" role="status" aria-live="polite">SoilGrids is a modelled 250 m soil-property product. Sampled coordinates are reference points, not a complete district soil map or laboratory analysis.</div>
+          <div class="report-actions" style="margin-top:12px"><button class="secondary-btn" id="importSoilGridsSamples" type="button" disabled title="Unavailable while ISRIC REST is paused and WCS sampling is not implemented">SoilGrids import unavailable · WCS integration pending</button></div>
+          <div class="metric-foot" id="soilGridsImportStatus" role="status" aria-live="polite">ISRIC SoilGrids REST API v2 is paused. No sample rows are stored. WCS spatial extraction and GeoTIFF sampling must be implemented before this control can be enabled. SoilGrids values are model predictions, not field or laboratory measurements.</div>
         </div>
         <div id="datasetRegistryStatus" class="info-strip" role="status" aria-live="polite">Waiting for source registry…</div>
         <div id="datasetRegistryRows" style="margin-top:12px"><div class="info-strip">Loading categorised dataset catalogue…</div></div>
@@ -6647,17 +6622,50 @@ ${weatherInsightsMarkup('overview')}
     await Promise.all([refreshIndiaOfficialWarnings(false),refreshTamilNaduOfficialWarnings(false)]);
     try {
       let {data,error} = await state.supabase.from('official_alerts')
-        .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,cap_status,cap_msg_type,source_url,original_message,original_description,original_instruction,original_note,source_sender,source_language,event_name,urgency,certainty,source_identifier,onset_at,source_sent_at')
+        .select('source_agency,hazard_type,severity,headline,description,affected_area,issued_at,expires_at,alert_status,cap_status,cap_msg_type,source_url,original_message,original_description,original_instruction,original_note,source_sender,source_language,event_name,urgency,certainty,source_identifier,onset_at,source_sent_at,ingested_at')
         .eq('source_agency','NDMA SACHET')
         .order('issued_at',{ascending:false}).limit(200);
       if(error){
         const fallback=await state.supabase.from('official_alerts')
-          .select('source_agency,hazard_type,severity,headline,affected_area,issued_at,expires_at,alert_status,cap_status,cap_msg_type,source_url,original_message')
+          .select('source_agency,hazard_type,severity,headline,affected_area,issued_at,expires_at,alert_status,cap_status,cap_msg_type,source_url,original_message,ingested_at')
           .eq('source_agency','NDMA SACHET').order('issued_at',{ascending:false}).limit(10);
         data=fallback.data; error=fallback.error;
       }
       if (error) throw error;
       state.officialAlerts=(data||[]).map(item=>({...item,status:classifyOfficialCapRecord(item)}));
+
+      const checkedAt=new Date().toISOString();
+      const [activeAreaResult,latestStoredResult]=await Promise.all([
+        state.supabase.from('official_alerts')
+          .select('affected_area,ingested_at',{count:'exact'})
+          .eq('source_agency','NDMA SACHET')
+          .eq('alert_status','active').eq('cap_status','Actual')
+          .gt('expires_at',checkedAt).neq('cap_msg_type','Cancel')
+          .order('ingested_at',{ascending:false}).limit(200),
+        state.supabase.from('official_alerts')
+          .select('ingested_at')
+          .eq('source_agency','NDMA SACHET')
+          .not('ingested_at','is',null)
+          .order('ingested_at',{ascending:false}).limit(1)
+      ]);
+      if(activeAreaResult.error || latestStoredResult.error){
+        state.officialAlertCoverage={
+          checkedAt,
+          error:activeAreaResult.error?.message || latestStoredResult.error?.message || 'Coverage metadata query failed',
+          activeCount:null,
+          areas:[],
+          latestIngestedAt:null
+        };
+      }else{
+        const activeRows=activeAreaResult.data||[];
+        const areas=[...new Set(activeRows.map(item=>String(item.affected_area||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+        state.officialAlertCoverage={
+          checkedAt,
+          activeCount:activeAreaResult.count??activeRows.length,
+          areas,
+          latestIngestedAt:latestStoredResult.data?.[0]?.ingested_at || activeRows.map(item=>item.ingested_at).filter(Boolean).sort().at(-1) || null
+        };
+      }
       computeMetrics();
       notifyNewOfficialAlerts();
       const meta=state.indiaWarningMeta||{};
@@ -6670,11 +6678,28 @@ ${weatherInsightsMarkup('overview')}
     if (['Notification','Disaster Monitoring','Weather','Overview'].includes(state.page)) renderPage();
   }
 
+  function officialAlertCoverageMarkup() {
+    const coverage=state.officialAlertCoverage;
+    const fmt=value=>value&&Number.isFinite(Date.parse(value))
+      ?new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value))+' IST'
+      :'Not available';
+    if(!coverage || coverage.error){
+      return '<section class="content-card official-alert-coverage"><div class="eyebrow">FEED FRESHNESS &amp; AREA COVERAGE</div><p class="metric-foot">The saved-alert coverage check is unavailable in this session. Do not infer that an area has no warning. '+escapeHTML(coverage?.error||'Refresh official alerts to check the database.')+'</p></section>';
+    }
+    const ageHours=coverage.latestIngestedAt?Math.max(0,(Date.now()-Date.parse(coverage.latestIngestedAt))/3600000):null;
+    const freshness=ageHours===null?'NO INGESTION TIMESTAMP':ageHours>2?'STALE · LAST STORED BULLETIN IS OVER 2 HOURS OLD':'RECENT · LAST STORED BULLETIN WITHIN 2 HOURS';
+    const areas=Array.isArray(coverage.areas)?coverage.areas:[];
+    const areaMarkup=areas.length
+      ?areas.slice(0,12).map(area=>'<span class="status-pill">'+escapeHTML(area)+'</span>').join(' ')+(areas.length>12?'<span class="metric-foot">+'+(areas.length-12)+' more named areas</span>':'')
+      :'<span class="metric-foot">No affected-area names were supplied in the active CAP records returned.</span>';
+    return '<section class="content-card official-alert-coverage"><div class="eyebrow">FEED FRESHNESS &amp; AREA COVERAGE</div><div class="list-row"><span>LAST STORED SACHET BULLETIN INGESTED</span><strong>'+escapeHTML(fmt(coverage.latestIngestedAt))+'</strong></div><div class="list-row"><span>DATABASE FRESHNESS</span><strong>'+escapeHTML(freshness)+'</strong></div><div class="list-row"><span>CURRENT CAP ACTUAL · ACTIVE · NOT EXPIRED</span><strong>'+Number(coverage.activeCount||0).toLocaleString(languageLocale())+'</strong></div><div class="eyebrow" style="margin-top:10px">AREAS NAMED IN CURRENT ACTIVE BULLETINS</div><div class="official-alert-area-list">'+areaMarkup+'</div><p class="metric-foot">Area labels are taken from issuing-agency bulletin text. They are not a complete map of warning coverage, and an area absent from this list is not confirmed hazard-free. Checked '+escapeHTML(fmt(coverage.checkedAt))+'.</p></section>';
+  }
+
   function officialHazardMessagesMarkup() {
     const items=state.officialAlerts||[];
     const time=value=>value?new Intl.DateTimeFormat(languageLocale(),{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):'Not supplied';
-    if(!items.length)return '<div class="coverage">No saved CAP messages are available. This does not mean no official warning exists. Check the issuing authority directly.</div>';
-    return items.map(item=>{
+    if(!items.length)return officialAlertCoverageMarkup()+'<div class="coverage">No saved CAP messages are available. This does not mean no official warning exists. Check the issuing authority directly.</div>';
+    return officialAlertCoverageMarkup()+items.map(item=>{
       const status=item.status==='active'?'ACTIVE · EXPIRY VERIFIED':item.status==='expired'?'EXPIRED · HISTORICAL':item.status==='cancelled'?'CANCELLED BY ISSUER':'VALIDITY UNKNOWN';
       const message=item.original_message||item.headline||'Original warning text unavailable';
       const link=item.source_url&&/^https:\/\/sachet\.ndma\.gov\.in\//.test(item.source_url)?item.source_url:'https://sachet.ndma.gov.in/';
@@ -6773,7 +6798,7 @@ ${weatherInsightsMarkup('overview')}
       '<div class="form-grid" style="margin-top:12px"><div class="field"><label for="pushRadius">ALERT RADIUS</label><select id="pushRadius">'+radiusOptions+'</select></div><div class="field"><label for="pushForecastWatches">LOCAL FORECAST WATCHES</label><select id="pushForecastWatches"><option value="on" '+(forecastOn?'selected':'')+'>On · rainfall and wind watches</option><option value="off" '+(!forecastOn?'selected':'')+'>Off · source alerts only</option></select></div></div>'+
       '<div class="report-actions" style="margin-top:12px"><button class="secondary-btn" id="savePushPreferences" disabled>Save preferences</button><button class="secondary-btn" id="refreshPushStatus">Check connection</button></div>'+
       '<p class="metric-foot">Location: '+escapeHTML(state.location.name)+' · '+Number(state.location.lat).toFixed(3)+', '+Number(state.location.lon).toFixed(3)+'. The service checks every 10 minutes and sends a push only when an event matches this location, radius and selected hazard types.</p></div>');
-    const officialPanel=panel('OFFICIAL ALERTS',active+' active · '+(state.officialAlertFeedStatus||'Feed status has not been checked yet.'),'<div class="report-actions"><button class="secondary-btn" id="refreshIndiaWarnings">↻ Refresh official alerts</button></div>'+cards+'<p class="metric-foot">Clearing this page hides items in this browser. It does not remove the source bulletin.</p>');
+    const officialPanel=panel('OFFICIAL ALERTS',active+' active · '+(state.officialAlertFeedStatus||'Feed status has not been checked yet.'),officialAlertCoverageMarkup()+'<div class="report-actions"><button class="secondary-btn" id="refreshIndiaWarnings">↻ Refresh official alerts</button></div>'+cards+'<p class="metric-foot">Clearing this page hides items in this browser. It does not remove the source bulletin.</p>');
     return pageHeading('Notifications','Phone connection and official nearby hazard alerts','<button class="secondary-btn" id="clearAllNotifications">Clear displayed alerts</button>')+'<div class="notifications-layout"><div class="notifications-settings">'+phonePanel+'</div><div class="notifications-alerts">'+officialPanel+'</div></div>';
   }
     function renderSecondaryProvider(targetId, stateText, values = null, error = false) {
