@@ -867,7 +867,7 @@ async function ingestNoaaOisst(
     throw new Error("NOAA OISST year must be from 2020 through the current UTC year.");
   }
 
-  const datasetId = "noaa_ncei_9bc6_2d0d_9403";
+  const datasetId = "oisst_rclone";
   // Read the current published time_coverage_end instead of guessing the most recent day.
   const infoUrl = "https://upwell.pfeg.noaa.gov/erddap/info/" + datasetId + "/index.json";
   const infoJson = await fetchText(infoUrl, 500_000, "application/json", 20_000);
