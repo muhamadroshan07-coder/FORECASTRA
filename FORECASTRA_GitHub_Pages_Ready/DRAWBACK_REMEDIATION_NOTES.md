@@ -1,6 +1,6 @@
 # FORECASTRA — Drawback Remediation Notes
 
-Review date: 9 December 2026  
+Review date: 30 December 2026  
 Repository: `muhamadroshan07-coder/FORECASTRA`
 
 This note distinguishes code that already exists from limitations that remain. A source file or configured endpoint is not proof of a successful live request, complete data coverage or scientific validation.
@@ -35,7 +35,7 @@ This note distinguishes code that already exists from limitations that remain. A
 
 ## 5. User experience complexity
 
-**Changes in this commit:** First-time visitors see the essential navigation groups. Specialist Intelligence Lab, Hazard Research, Spatial Research and Mobility & Response groups can be revealed without deleting or disabling those workspaces. Research AI is also reachable directly from the Overview.
+**30 December interface correction:** First-time visitors now see exactly five primary destinations — Home, Forecast, Hazards, Explore and Research AI. The remaining specialist and account routes are retained inside one collapsed **All modules** disclosure; no routes were deleted. The old supplemental 360° script that added worldwide provider shortcuts is no longer loaded, preserving the India-only public imagery path. Research AI remains directly accessible from the primary navigation.
 
 **Remaining limitation:** The specialist screens still contain technical terms. Each should continue to add plain-language explanations, units, provenance and clear "not available" states.
 
@@ -59,3 +59,34 @@ The latest readiness snapshot in the repository (8 December 2026) reports:
 2. Run pre-registered Model A / Model B comparisons on held-out events, then report precision, recall, false-alarm rate, lead time and calibration only when supported.
 3. Expand weather verification across stations, variables, lead times and seasons. Keep forecast vintages separate from observations.
 4. Continue improving module-specific plain-language explanations and provider health reporting.
+
+## 7. Live re-audit and repairs — 30 December 2026
+
+### Implemented in ux-redesign
+
+- Simplified primary navigation to five plain-language destinations and retained the other modules under a collapsed All modules disclosure. Student Plus module tags remain explicit.
+- Removed the legacy supplemental 360° provider script from the live HTML. The app's public imagery search remains restricted to its India-filtered Panoramax index and India location gate; the retired script is no longer allowed to add global provider shortcuts or unverified panorama candidates.
+- Fixed the uploaded-weather-report AI flow. The prompt is now declared before it is used, extracted document text is included in the AI context with a bounded size, and the document is identified as user-uploaded without implying publisher or current-validity verification.
+- Added regression tests for the five-item navigation, hidden legacy 360 script, Plus-tier route tags and report-AI prompt/text handling.
+- Updated the source registry: CHIRPS v2 is superseded by a new CHIRPS v3 record; SoilGrids now records the paused REST API and the WCS/WebDAV alternatives. These sources remain registered, not ingested.
+- GitHub Pages workflow #1466 completed successfully on ux-redesign; JavaScript/integrity checks and the live Chennai Neon archive smoke test passed.
+
+### Current blockers — do not hide or fabricate
+
+- 6,876 historic flood inventory events still have zero verified source coordinate pairs; model comparison remains empty (0 runs / 0 event-score rows).
+- 10,256 drainage geometries do not include verified hydraulic capacity, condition, blockage or flow measurements.
+- Forecast verification has 15,751 matched pairs but only 2,134 distinct observation IDs and zero precipitation pairs. This is not a precipitation skill score or all-India accuracy claim.
+- CHIRPS v3 is registered but no project records have been ingested. SoilGrids has zero samples; its REST API is paused and WCS raster sampling remains to be built.
+- MODIS vegetation time-series table and DFSI table remain empty; 81 NDVI pixels are from one historical date, not a current trend.
+- NOAA OISST failed before inserting rows; source-specific bounded retry is still needed.
+- Browser push delivery is not proven until a real opt-in subscription and successful test delivery are recorded.
+- A scoped security-advisor warning remains on the authenticated-only Student Plus entitlement helper. The inspected owner-scoped RPC and RLS policies were not broadened; continue periodic review.
+
+### Next engineering sequence
+
+1. Assemble a source-backed geospatial flood-event evaluation set; preserve location uncertainty and event-date provenance.
+2. Run a pre-registered and held-out comparison of the rainfall/elevation/drainage baseline against the enhanced model only after event locations, rainfall coverage and outcome labels have been verified.
+3. Build CHIRPS v3 raster clipping/sampling with preliminary/final and rnl/sat variants stored separately; then match with gauges at compatible times.
+4. Implement SoilGrids WCS spatial subsets with CRS, depth, units and QC provenance; keep soil-derived infiltration estimates explicitly modelled and locally calibrated.
+5. Add current, independently sourced drainage-condition/capacity observations before claiming hydraulic capability.
+6. Establish precipitation forecast verification, complete push subscription/delivery testing, and keep each source's freshness status visible in the interface.
