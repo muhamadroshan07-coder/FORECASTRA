@@ -4,11 +4,11 @@ Last verified: **30 December 2026**
 
 ## Verified update — 30 December 2026
 
-The live Supabase registry now contains **50 source records across 15 topic categories**. The updated counts are:
+The live Supabase registry now contains **51 source records across 15 topic categories**. The updated counts are:
 
 | Registry measure | Live result |
 |---|---:|
-| Registered source records | 50 |
+| Registered source records | 51 |
 | Topic categories | 15 |
 | Rows marked available | 17 |
 | Records with an available/in-archive or integrated integration_status | 16 |
@@ -31,6 +31,13 @@ A status of available in the source registry is not an assurance of recent data 
 - SoilGrids outputs are modelled 250 m predictions, not field or laboratory soil samples; hydraulic parameterisation requires separate validation.
 
 Official references: https://www.chc.ucsb.edu/data/chirps3 ; https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html ; https://docs.isric.org/globaldata/soilgrids/wcs.html.
+
+### NRSC / Bhuvan National Hydrology Project
+
+- Added the official Bhuvan-NHP hydrology portfolio as a catalogued source. NRSC lists country-scale runoff, evapotranspiration and soil-moisture products, plus spatial flood early-warning products for the Godavari and Tapi basins.
+- The Bhuvan portal describes visualization, query and download access; FORECASTRA has not verified a programmatic API, bulk-use terms or actual file retrieval.
+- **FORECASTRA records ingested: 0.** Keep the Godavari/Tapi flood-forecast geography separate from national-scale hydrology products; do not imply Tamil Nadu basin coverage.
+- Official portal: https://bhuvan.nrsc.gov.in/nhp/about-portal.
 
 ## Purpose
 
