@@ -27,27 +27,39 @@ const ownerPreviewMigration = read('supabase/migrations/20261210160328_forecastr
 const quotaRefundMigration = read('supabase/migrations/20261215062300_forecastra_daily_quota_refund_uses_charge_date.sql');
 
 assert.doesNotMatch(html, /id="simpleNavigationToggle"/, 'redundant bottom Student Plus navigation toggle must stay removed');
-assert.equal((html.match(/advanced-nav-group/g) || []).length, 3, 'three remaining specialist navigation groups should be collapsible');
-assert.match(html, /data-page="Overview"/, 'the everyday navigation must include Overview');
-for (const page of ['Weather','Rainfall','Flood Intelligence','Waterlogging &amp; Stagnant Water','Cyclone Tracking','Ocean &amp; Tsunami','Disaster Monitoring','Notification','Research AI','Plans &amp; Access','Settings']) {
-  assert.ok(html.includes('data-page="' + page + '"'), 'everyday navigation is missing ' + page);
+assert.equal((html.match(/data-primary-nav="true"/g) || []).length, 5, 'exactly five plain-language destinations must appear in primary navigation');
+assert.equal((html.match(/advanced-nav-group/g) || []).length, 3, 'the three Student Plus research groups must remain grouped inside All modules');
+const navStart = html.indexOf('<nav class="nav-scroll"');
+const navEnd = html.indexOf('</nav>', navStart) + 6;
+const nav = html.slice(navStart, navEnd);
+const primaryNav = nav.slice(nav.indexOf('class="nav-group nav-primary-group"'), nav.indexOf('<details class="nav-advanced-details">'));
+for (const [page,label] of [['Overview','Home'],['Weather','Forecast'],['Disaster Monitoring','Hazards'],['3D Earth','Explore'],['Research AI','Research AI']]) {
+  assert.match(primaryNav, new RegExp('data-primary-nav="true"[^>]*data-page="' + page + '"'), label + ' must be a primary destination');
 }
-for (const page of ['Thermal Satellite','Ensemble Forecasting','Weather Station Network','Flood Inundation Mapping','Landslide Susceptibility Screening','Multi-Hazard Interaction','Forecast Validation Centre','Infrastructure Intelligence','Environmental Digital Twin','What-If Scenario Lab','Interactive Timeline','Scientific Reports','Research Projects']) {
-  assert.ok(html.includes('data-page="' + page + '"'), 'Student Plus navigation is missing ' + page);
-}
+assert.match(nav, /<summary class="nav-heading">All modules<\\/summary>/, 'all specialist routes must be reachable from one collapsed All modules disclosure');
 assert.doesNotMatch(html, /data-page="API Management"/, 'API management must remain out of the public navigation');
-assert.match(html, /data-page="Global Intelligence"/, 'Global Intelligence must be visible in Free navigation');
-assert.match(html, /data-page="3D Earth"/, '3D Earth must be visible in Free navigation');
-for (const page of ['Climate Analytics','Historical Explorer','Event Intelligence','Weather Radar','River Intelligence','Traffic Impact']) assert.match(html,new RegExp('data-page="'+page+'"'),'Free navigation must expose '+page);
-const publicNav=html.slice(html.indexOf('<nav class="nav-scroll"'),html.indexOf('class="nav-group advanced-nav-group"'));
-for (const page of ['Global Intelligence','3D Earth','Climate Analytics','Historical Explorer','Event Intelligence','Weather Radar','River Intelligence','Traffic Impact']) assert.ok(publicNav.includes('data-page="'+page+'"'),page+' must appear before the Student Plus groups');
-assert.match(html, /data-page="College Workspace"/, 'institutional workspace must remain available in the hidden specialist navigation');
-assert.match(html, /data-page="Research Projects" data-plan-tier="student-plus"/, 'Student Research Workspace must be identified as Student Plus');
+for (const page of ['Rainfall','Flood Intelligence','Waterlogging &amp; Stagnant Water','Cyclone Tracking','Ocean &amp; Tsunami','Notification','Landslide Susceptibility Screening','Global Intelligence','Weather Radar','River Intelligence','Traffic Impact','Thermal Satellite','Weather Station Network','Climate Analytics','Historical Explorer','Event Intelligence','Data Laboratory','Reports','Forecast Validation Centre','Plans &amp; Access','Settings']) {
+  assert.ok(nav.includes('data-page="' + page + '"'), 'All modules must retain ' + page);
+}
+for (const page of ['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Infrastructure Intelligence','What-If Scenario Lab','Interactive Timeline','Scientific Reports','College Workspace','Research Projects']) {
+  assert.match(nav, new RegExp('data-page="' + page + '"[^>]*data-plan-tier="student-plus"'), page + ' must be marked Student Plus');
+}
+assert.doesNotMatch(html, /waterlogging-additional-360-sources\\.js/, 'global and non-India supplemental imagery discovery must not be loaded');
+assert.match(html, /app\\.js\\?v=20261230-infra-ux-v1/, 'the repaired frontend must receive a fresh cache version');
+assert.match(html, /data-page="Research Projects"/, 'Student Research Workspace must remain reachable inside All modules');
+assert.match(html, /data-page="College Workspace"/, 'College Workspace must remain reachable inside All modules');
 assert.match(app, /forecastraSimpleNavigationV2/, 'new users must start with the compact everyday navigation by default');
 assert.match(app, /class="weather-hero"/, 'Overview must retain its weather-first hero');
 assert.match(app, /overview-forecast-section/, 'Overview must retain the seven-day forecast strip');
 assert.doesNotMatch(app, /overview-evidence-grid/, 'Overview must keep the earlier uncluttered layout');
 assert.match(app, /function weatherInsightsMarkup/, 'Overview, Weather and Rainfall must have a defined forecast-insights renderer');
+const reportAIStart = app.indexOf('async function runWeatherDocumentAI');
+const reportAIEnd = app.indexOf('async function handleDatasetUpload', reportAIStart);
+const reportAIBlock = reportAIStart >= 0 && reportAIEnd > reportAIStart ? app.slice(reportAIStart, reportAIEnd) : '';
+assert.ok(reportAIBlock.indexOf('const question=') >= 0 && reportAIBlock.indexOf('const question=') < reportAIBlock.indexOf('aiContext(question)'), 'uploaded-report AI must define its prompt before building context');
+assert.match(reportAIBlock, /uploadedReportText/, 'uploaded-report AI must send extracted document text, not just a generic prompt');
+assert.ok(app.includes("key==='uploadedReportText'?(strict?12_000:14_000)"), 'AI context compaction must preserve a bounded excerpt of uploaded report text');
+assert.ok(app.includes("'uploadedReportText','responseLanguage'"), 'uploaded report text must be included in the AI context priority pass');
 assert.match(app, /weather-insights-grid/, 'forecast insights must render a responsive plain-language summary grid');
 assert.match(app, /if\(id==='overviewWindChart'\)\{[\s\S]*?return;[\s\S]*?\}/, 'the compact Overview wind sparkline must not inject a long explanation panel into the weather hero');
 assert.match(app, /collectInterconnectedResearchEvidence/, 'Research AI must collect relevant module evidence');
@@ -249,10 +261,10 @@ const specialistNav = html.slice(html.indexOf('<nav class="nav-scroll"'), html.i
 function assertNavigationTier(page, isPlus) {
   const pageIndex = specialistNav.indexOf('data-page="' + page + '"');
   assert.ok(pageIndex >= 0, 'navigation is missing ' + page);
-  const groupStart = specialistNav.lastIndexOf('<div class="nav-group', pageIndex);
-  const groupEnd = specialistNav.indexOf('>', groupStart);
-  const groupOpening = specialistNav.slice(groupStart, groupEnd + 1);
-  assert.equal(groupOpening.includes('advanced-nav-group'), isPlus, page + ' must be in the correct access group');
+  const buttonStart = specialistNav.lastIndexOf('<button', pageIndex);
+  const buttonEnd = specialistNav.indexOf('>', buttonStart);
+  const buttonOpening = specialistNav.slice(buttonStart, buttonEnd + 1);
+  assert.equal(buttonOpening.includes('data-plan-tier="student-plus"'), isPlus, page + ' must be marked with the correct access tier');
 }
 for (const page of ['Ensemble Forecasting','Flood Inundation Mapping','Multi-Hazard Interaction','Environmental Digital Twin','Research Projects','Infrastructure Intelligence','What-If Scenario Lab','Interactive Timeline','Scientific Reports','College Workspace']) {
   assertNavigationTier(page, true);
